@@ -1,0 +1,32 @@
+# Single-window launcher for Sakura Passage. Leave editors and other projects alone.
+[CmdletBinding()]
+param(
+    [switch] $CloseOnly,
+    [string] $GodotPath = (Join-Path $PSScriptRoot '..\Tools\Godot-4.5.1\Godot_v4.5.1-stable_win64.exe')
+)
+
+$ErrorActionPreference = 'Stop'
+$engine = (Resolve-Path -LiteralPath $GodotPath).Path
+$project = (Resolve-Path -LiteralPath $PSScriptRoot).Path
+$projectPattern = '(?:^|\s)--path\s+"?' + [regex]::Escape($project.Replace('\','/')) + '/?"?(?=\s|$)'
+$running = Get-CimInstance Win32_Process -Filter "Name LIKE 'Godot%.exe'"
+foreach ($instance in $running) {
+    if ($instance.ExecutablePath -ne $engine -or !$instance.CommandLine) { continue }
+    $line = $instance.CommandLine.Replace('\','/')
+    if ($line -notmatch $projectPattern -or $line -match '(?:^|\s)(?:--editor|-e|--headless|--script|--project-manager)(?=\s|$)') { continue }
+    $game = Get-Process -Id $instance.ProcessId -ErrorAction SilentlyContinue
+    if (!$game -or $game.MainWindowTitle -ne 'Sakura Passage (DEBUG)') { continue }
+    if (!$game.CloseMainWindow() -or !$game.WaitForExit(6000)) {
+        throw "The existing Sakura Passage game is still open. No second window was started."
+    }
+}
+if ($CloseOnly) { return }
+$game = Start-Process -FilePath $engine -WorkingDirectory $project -WindowStyle Normal -ArgumentList @('--path', ('"'+$project+'"'), '--fullscreen','--log-file','user://logs/sakura-debug.log') -PassThru
+if (!$game.WaitForInputIdle(10000)) { throw 'Game is still starting.' }
+for ($attempt = 0; $attempt -lt 80; $attempt++) {
+    $game.Refresh()
+    if ($game.HasExited) { throw 'Godot closed during startup.' }
+    if ($game.MainWindowTitle -eq 'Sakura Passage (DEBUG)') { break }
+    Start-Sleep -Milliseconds 100
+}
+$game | Select-Object Id, MainWindowTitle

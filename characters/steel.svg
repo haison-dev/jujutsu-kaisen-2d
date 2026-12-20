@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="210" viewBox="0 0 1040 210">
+<defs>
+<linearGradient id="s"><stop stop-color="#365478"/><stop offset=".18" stop-color="#94c7d6"/><stop offset=".22" stop-color="#e1fcff"/><stop offset=".32" stop-color="#7cb5cc"/><stop offset=".64" stop-color="#426b92"/><stop offset=".78" stop-color="#abd9e5"/><stop offset=".86" stop-color="#f1ffff"/><stop offset="1" stop-color="#6399b7"/></linearGradient>
+</defs>
+<path fill="#efffff" stroke="#140f21" stroke-width="14" d="M10 126 Q681 129 1026 14 Q979 93 847 109 Q509 179 10 187Z"/>
+<path fill="url(#s)" d="M17 133 Q674 137 1011 26 L949 73 Q547 166 17 171Z"/>
+<path fill="#233456" d="M18 135 Q624 133 976 39 Q650 139 18 146Z"/>
+<path fill="#fff" d="M169 135 L209 135 L177 175 L144 175Z M228 134 L238 134 L211 174 L201 175Z M702 85 L747 79 L721 123 L676 130Z" opacity=".72"/>
+<path stroke="#52839c" stroke-width="4" fill="none" d="M63 166 Q500 160 862 96 L938 79 L905 59"/>
+<path fill="#d48536" stroke="#251323" stroke-width="8" d="M3 120 L68 121 L61 191 L3 193Z"/>
+<path fill="#ffe299" d="M8 126 L62 126 L58 143 L9 161Z M11 178 L56 171 L54 184 L10 187Z"/>
+</svg>
