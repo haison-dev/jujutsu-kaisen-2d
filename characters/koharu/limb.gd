@@ -38,10 +38,10 @@ func build_leg() -> void:
 	var faces := []
 	for i in ROWS + 1:
 		var y := i - 10.0
-		var center := 605.0 + 16.0 * (1.0 - smoothstep(0, 30, y))
-		var v := 710.0 + y * 6.0
-		coords.append(Vector2(center - 154, v))
-		coords.append(Vector2(center + 154, v))
+		var center := 237.0 + 41.0 * (1.0 - smoothstep(0, 29, y))
+		var v := clampf(561.0 + y * 5.2 - 31.0 * smoothstep(0, 30, y) * (1.0 - smoothstep(33, 69, y)), 511.0, 1000.0)
+		coords.append(Vector2(center - 164, v))
+		coords.append(Vector2(center + 164, v))
 		if i > 0:
 			var j := i * 2
 			faces.append(PackedInt32Array([j - 2, j - 1, j]))
