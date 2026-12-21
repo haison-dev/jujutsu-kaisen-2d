@@ -1,4 +1,4 @@
-extends "res://world/pixel.gd"
+extends Node2D
 
 const GOJO := Vector2(1560,527)
 const GOJO_SIZE := Vector2(192,205)
@@ -45,6 +45,9 @@ var level := 1
 var life := 100
 var training := 0
 var save_path := "user://hunt.cfg"
+var destination := Vector2.INF
+var facing := 1.0
+@onready var hero := $Pixels/Yuji
 @onready var hud := $Interface/HUD
 
 func talk() -> void:
@@ -71,7 +74,8 @@ func choose_training() -> void:
 var clock := 0.0
 
 func _ready() -> void:
-	super()
+	get_viewport().size_changed.connect(layout)
+	$Sprite.texture = $Pixels.get_texture()
 	get_window().title = "Jujutsu Kaisen • Yuji Itadori"
 	$Portal.draw.connect(draw_portal)
 	for point in [POST,Vector2(550,1002),Vector2(2410,1002),Vector2(550,1450),Vector2(1530,1450),Vector2(2410,1450)]:
@@ -138,7 +142,9 @@ func update_impact() -> void:
 	fx.show()
 
 func layout() -> void:
-	sync_sprite()
+	var center: Vector2 = hero.position-Vector2(0,96)
+	$Pixels.canvas_transform = Transform2D(0,Vector2($Pixels.size)*0.5-center)
+	$Sprite.position = center
 	update_impact()
 	var screen := get_viewport_rect().size
 	hud.scale = Vector2.ONE*minf(screen.x/1440.0,screen.y/810.0)
@@ -241,7 +247,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k==KEY_ESCAPE and approaching:
 			approaching = false
 			destination = Vector2.INF
-		elif k in [KEY_ESCAPE,KEY_F11]: super(e)
+		elif k==KEY_ESCAPE: get_tree().quit()
+		elif k==KEY_F11:
+			var fullscreen := DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		elif k==KEY_SPACE: cast(0)
 		elif k in [KEY_1,KEY_2,KEY_3,KEY_4]: cast(k-KEY_1+1)
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
