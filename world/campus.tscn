@@ -1,0 +1,61 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://world/campus.gd" id="1"]
+[ext_resource type="Script" path="res://characters/yuji/yuji.gd" id="2"]
+[ext_resource type="Texture2D" path="res://characters/gojo.png" id="4"]
+
+[ext_resource type="Script" path="res://world/campus_hud.gd" id="5"]
+[ext_resource type="Shader" path="res://world/campus_grade.gdshader" id="6"]
+
+[ext_resource type="Shader" path="res://world/impact.gdshader" id="7"]
+
+[sub_resource type="ShaderMaterial" id="Pulse"]
+shader = ExtResource("7")
+
+[sub_resource type="ShaderMaterial" id="Grade"]
+shader = ExtResource("6")
+
+[node name="Campus" type="Node2D"]
+script = ExtResource("1")
+actor_path = NodePath("Pixels/Yuji")
+
+[node name="Ground" type="Node2D" parent="."]
+material = SubResource("Grade")
+texture_filter = 1
+z_index = -2
+
+[node name="Portal" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Pixels" type="SubViewport" parent="."]
+transparent_bg = true
+size = Vector2i(1280,720)
+render_target_update_mode = 4
+
+[node name="Yuji" type="Node2D" parent="Pixels"]
+script = ExtResource("2")
+texture_filter = 1
+
+[node name="Impact" type="ColorRect" parent="."]
+visible = false
+material = SubResource("Pulse")
+mouse_filter = 2
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="TeacherShadow" type="Node2D" parent="."]
+scale = Vector2(1,0.18)
+z_index = -1
+
+[node name="Gojo" type="Sprite2D" parent="."]
+texture = ExtResource("4")
+texture_filter = 1
+centered = false
+
+[node name="Overlay" type="Node2D" parent="."]
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Node2D" parent="Interface"]
+script = ExtResource("5")

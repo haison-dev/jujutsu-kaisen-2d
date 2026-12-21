@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Sakura Passage"
-run/main_scene="res://world/pixel.tscn"
+run/main_scene="res://world/campus.tscn"
 config/features=PackedStringArray("4.5","GL Compatibility")
 [display]
 window/size/viewport_width=1920

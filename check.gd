@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	var stage = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	var stage = load("res://world/pixel.tscn").instantiate()
 	root.add_child(stage)
 	stage.bones = true
 	await physics_frame

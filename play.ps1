@@ -15,7 +15,7 @@ foreach ($instance in $running) {
     $line = $instance.CommandLine.Replace('\','/')
     if ($line -notmatch $projectPattern -or $line -match '(?:^|\s)(?:--editor|-e|--headless|--script|--project-manager)(?=\s|$)') { continue }
     $game = Get-Process -Id $instance.ProcessId -ErrorAction SilentlyContinue
-    if (!$game -or $game.MainWindowTitle -ne 'Sakura Passage (DEBUG)') { continue }
+    if (!$game -or $game.MainWindowTitle -notmatch '^(Sakura Passage|Jujutsu Kaisen)') { continue }
     if (!$game.CloseMainWindow() -or !$game.WaitForExit(6000)) {
         throw "The existing Sakura Passage game is still open. No second window was started."
     }
@@ -26,7 +26,7 @@ if (!$game.WaitForInputIdle(10000)) { throw 'Game is still starting.' }
 for ($attempt = 0; $attempt -lt 80; $attempt++) {
     $game.Refresh()
     if ($game.HasExited) { throw 'Godot closed during startup.' }
-    if ($game.MainWindowTitle -eq 'Sakura Passage (DEBUG)') { break }
+    if ($game.MainWindowTitle -match '^(Sakura Passage|Jujutsu Kaisen)') { break }
     Start-Sleep -Milliseconds 100
 }
 $game | Select-Object Id, MainWindowTitle
