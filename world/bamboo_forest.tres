@@ -1,0 +1,92 @@
+[gd_resource type="Resource" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="1"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="2"]
+
+[sub_resource type="Resource" id="curse_01"]
+script = ExtResource("2")
+id = &"curse_01"
+kind = 0
+position = Vector2(665, 625)
+
+[sub_resource type="Resource" id="curse_02"]
+script = ExtResource("2")
+id = &"curse_02"
+kind = 1
+position = Vector2(1320, 566)
+
+[sub_resource type="Resource" id="curse_03"]
+script = ExtResource("2")
+id = &"curse_03"
+kind = 0
+position = Vector2(2010, 655)
+
+[sub_resource type="Resource" id="curse_04"]
+script = ExtResource("2")
+id = &"curse_04"
+kind = 1
+position = Vector2(2690, 548)
+
+[sub_resource type="Resource" id="curse_05"]
+script = ExtResource("2")
+id = &"curse_05"
+kind = 1
+position = Vector2(1080, 1002)
+
+[sub_resource type="Resource" id="curse_06"]
+script = ExtResource("2")
+id = &"curse_06"
+kind = 0
+position = Vector2(1590, 1040)
+
+[sub_resource type="Resource" id="curse_07"]
+script = ExtResource("2")
+id = &"curse_07"
+kind = 1
+position = Vector2(2090, 953)
+
+[sub_resource type="Resource" id="curse_08"]
+script = ExtResource("2")
+id = &"curse_08"
+kind = 0
+position = Vector2(2460, 1130)
+
+[sub_resource type="Resource" id="curse_09"]
+script = ExtResource("2")
+id = &"curse_09"
+kind = 0
+position = Vector2(554, 1450)
+
+[sub_resource type="Resource" id="curse_10"]
+script = ExtResource("2")
+id = &"curse_10"
+kind = 1
+position = Vector2(1240, 1520)
+
+[sub_resource type="Resource" id="curse_11"]
+script = ExtResource("2")
+id = &"curse_11"
+kind = 0
+position = Vector2(1900, 1455)
+
+[sub_resource type="Resource" id="curse_12"]
+script = ExtResource("2")
+id = &"curse_12"
+kind = 1
+position = Vector2(2660, 1490)
+
+[sub_resource type="Resource" id="forest_boss"]
+script = ExtResource("2")
+id = &"forest_boss"
+kind = 2
+position = Vector2(3010, 963)
+
+[resource]
+script = ExtResource("1")
+id = &"bamboo_forest"
+mob_level = 1
+boss_level = 5
+spawns = Array[ExtResource("2")]([SubResource("curse_01"), SubResource("curse_02"), SubResource("curse_03"), SubResource("curse_04"), SubResource("curse_05"), SubResource("curse_06"), SubResource("curse_07"), SubResource("curse_08"), SubResource("curse_09"), SubResource("curse_10"), SubResource("curse_11"), SubResource("curse_12"), SubResource("forest_boss")])
+individual_respawn = true
+respawn_seconds = 5.0
+boss_respawn_seconds = 8.0

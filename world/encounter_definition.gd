@@ -1,0 +1,53 @@
+extends Resource
+
+const Spawn := preload("res://world/encounter_spawn.gd")
+
+@export var id: StringName
+@export var mob_level := 1
+@export var boss_level := 1
+# Array order is the order used for combat targeting and draw order ties.
+@export var spawns: Array[Spawn] = []
+@export var respawn_seconds: float
+@export var individual_respawn := false
+@export var single_wave := false
+@export var boss_respawn_seconds := 8.0
+
+
+func validation_error() -> String:
+	if mob_level < 1 or boss_level < mob_level:
+		return "Invalid enemy levels."
+	if id.is_empty() or spawns.is_empty():
+		return "Encounter needs an ID and at least one spawn."
+	if not is_finite(respawn_seconds) or respawn_seconds <= 0:
+		return "Respawn delay must be finite and positive."
+	if individual_respawn and (not is_finite(boss_respawn_seconds) or boss_respawn_seconds <= 0):
+		return "Boss respawn delay must be finite and positive."
+	var seen: Array[StringName] = []
+	for spawn in spawns:
+		if spawn == null or spawn.id.is_empty() or spawn.id in seen:
+			return "Spawn IDs must be present and unique within an encounter."
+		if not spawn.position.is_finite() or spawn.kind not in Spawn.Kind.values():
+			return "Invalid position or actor kind for spawn %s." % spawn.id
+		seen.append(spawn.id)
+	if id == &"jogo":
+		var order := [Spawn.Kind.ASH, Spawn.Kind.EMBER_INSECT, Spawn.Kind.VENT, Spawn.Kind.VENT, Spawn.Kind.JOGO]
+		if not single_wave or individual_respawn or spawns.size() != order.size():
+			return "Invalid Jogo training encounter."
+		for i in order.size():
+			if spawns[i].kind != order[i]: return "Invalid Jogo training wave order."
+	elif id in [&"roppongi", &"eishu"]:
+		if not single_wave or individual_respawn or spawns.size() < 2:
+			return "Story encounters require one wave and at least one mob."
+		var mob := Spawn.Kind.MANNEQUIN if id == &"roppongi" else Spawn.Kind.DETENTION_CURSE
+		var boss := Spawn.Kind.HOSTAGE_CURSE if id == &"roppongi" else Spawn.Kind.FINGER_BEARER
+		for i in spawns.size():
+			if spawns[i].kind != (boss if i == spawns.size()-1 else mob):
+				return "Story encounters require regular enemies followed by one boss."
+	return ""
+
+
+func find_spawn(spawn_id: StringName) -> Spawn:
+	for spawn in spawns:
+		if spawn.id == spawn_id:
+			return spawn
+	return null

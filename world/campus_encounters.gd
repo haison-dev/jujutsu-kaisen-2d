@@ -1,0 +1,128 @@
+extends RefCounted
+
+signal loot_roll(at: Vector2, is_boss: bool, lethal: bool)
+signal enemy_defeated(is_boss: bool)
+
+const Definition := preload("res://world/encounter_definition.gd")
+const Spawn := preload("res://world/encounter_spawn.gd")
+const Target := preload("res://world/combat_target.gd")
+const TrainingPost := preload("res://world/training_post.gd")
+const Curse := preload("res://world/forest_curse.gd")
+const StoryCurse := preload("res://world/story_curse.gd")
+const TrialTarget := preload("res://world/jogo/trial_target.gd")
+
+const Zone := preload("res://world/zones/zone.gd")
+const Story := preload("res://world/main_story.gd")
+const Trial := preload("res://world/jogo/trial.gd")
+
+var _zones: Array[Zone]
+var _groups: Array[Array] = []
+var _active_definition: Definition
+var _active_targets: Array = []
+var _respawn_elapsed := 0.0
+var _dead_time: Dictionary[int, float] = {}
+# A respawn does not undo a kill for the current forest visit.
+var defeated: Dictionary[int, bool] = {}
+
+
+func _init(zones: Array[Zone]) -> void:
+	_zones = zones
+
+func validation_error() -> String:
+	var seen: Array[StringName] = []
+	for zone in _zones:
+		var definition := zone.encounter
+		if definition == null or definition.id in seen:
+			return "Encounter definitions must be present and have unique IDs."
+		var error := definition.validation_error()
+		if not error.is_empty():
+			return "%s: %s" % [definition.id, error]
+		seen.append(definition.id)
+	if not StoryCurse.Skills.RULES.valid(): return "Invalid special grade attack data."
+	for atlas in StoryCurse.ATLASES:
+		var error: String = atlas.validation_error(6)
+		if not error.is_empty(): return "Story atlas: " + error
+	return Curse.resource_validation_error()
+
+
+func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial) -> void:
+	for zone in _zones:
+		var definition := zone.encounter
+		var group: Array = []
+		for spawn in definition.spawns:
+			var actor: Target
+			if spawn.kind == Spawn.Kind.TRAINING_POST:
+				actor = TrainingPost.new()
+				actor.position = spawn.position
+			elif definition.id == &"jogo":
+				var opponent := TrialTarget.new()
+				opponent.setup(spawn.position, spawn.kind, field, trial)
+				opponent.defeated.connect(_on_roll.bind(group.size()))
+				actor = opponent
+			else:
+				var curse: Curse = StoryCurse.new() if spawn.kind >= Spawn.Kind.MANNEQUIN else Curse.new()
+				curse.field = field
+				curse.setup(spawn.position, spawn.kind)
+				if curse is StoryCurse:
+					curse.configure_mission(story.chapters[curse.chapter])
+				curse.loot_roll.connect(_on_roll.bind(group.size()))
+				actor = curse
+			if spawn.kind not in [Spawn.Kind.TRAINING_POST, Spawn.Kind.VENT]:
+				actor.level = definition.boss_level if actor.boss else definition.mob_level
+			actor.damaged.connect(parent.reward_damage.bind(actor))
+			group.append(actor)
+			parent.add_child(actor)
+		_groups.append(group)
+
+
+func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
+	if lethal:
+		defeated[slot] = true
+		enemy_defeated.emit(boss)
+	loot_roll.emit(at, boss, lethal)
+
+func activate(index: int) -> Array:
+	_dead_time.clear()
+	defeated.clear()
+	_respawn_elapsed = 0.0
+	_active_definition = _zones[index].encounter
+	_active_targets = _groups[index]
+	for group_index in _groups.size():
+		for actor: Target in _groups[group_index]:
+			actor.visible = group_index == index
+			if actor.visible:
+				actor.reset()
+	return _active_targets
+
+
+func tick_respawn(dt: float, player_busy: bool) -> bool:
+	if _active_definition.single_wave: return false
+	if _active_definition.individual_respawn:
+		var changed := false
+		for i in _active_targets.size():
+			var actor: Target = _active_targets[i]
+			if actor.hp > 0:
+				continue
+			var delay := _active_definition.boss_respawn_seconds if actor.boss else _active_definition.respawn_seconds
+			_dead_time[i] = _dead_time.get(i, 0.0) + dt
+			if _dead_time[i] >= delay:
+				_dead_time.erase(i)
+				actor.reset()
+				changed = true
+		return changed
+	if player_busy:
+		_respawn_elapsed = 0.0
+		return false
+	var has_defeated := false
+	for actor: Target in _active_targets:
+		if actor.hp <= 0:
+			has_defeated = true
+	if not has_defeated:
+		return false
+	_respawn_elapsed += dt
+	if _respawn_elapsed < _active_definition.respawn_seconds:
+		return false
+	for actor: Target in _active_targets:
+		actor.reset()
+	_respawn_elapsed = 0.0
+	return true

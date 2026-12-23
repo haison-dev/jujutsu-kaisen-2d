@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/special_grade_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+hold_seconds = 14.0
+hold_radius = 455.0
+fan_range = 590.0
+fan_half_width = 28.0
+fan_charge = 1.05
+fan_travel = 0.64
+fan_damage = 18
+nova_radius = 278.0
+nova_charge = 1.22
+nova_travel = 0.52
+nova_damage = 25
+cooldown = 1.65
+empowered_cooldown = 1.05

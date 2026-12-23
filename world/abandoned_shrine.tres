@@ -1,0 +1,68 @@
+[gd_resource type="Resource" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="1"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="2"]
+
+[sub_resource type="Resource" id="shrine_0"]
+script = ExtResource("2")
+id = &"shrine_0"
+kind = 0
+position = Vector2(900, 730)
+
+[sub_resource type="Resource" id="shrine_1"]
+script = ExtResource("2")
+id = &"shrine_1"
+kind = 1
+position = Vector2(1100, 1280)
+
+[sub_resource type="Resource" id="shrine_2"]
+script = ExtResource("2")
+id = &"shrine_2"
+kind = 0
+position = Vector2(1450, 984)
+
+[sub_resource type="Resource" id="shrine_3"]
+script = ExtResource("2")
+id = &"shrine_3"
+kind = 1
+position = Vector2(1720, 625)
+
+[sub_resource type="Resource" id="shrine_4"]
+script = ExtResource("2")
+id = &"shrine_4"
+kind = 0
+position = Vector2(1775, 1520)
+
+[sub_resource type="Resource" id="shrine_5"]
+script = ExtResource("2")
+id = &"shrine_5"
+kind = 1
+position = Vector2(2170, 1135)
+
+[sub_resource type="Resource" id="shrine_6"]
+script = ExtResource("2")
+id = &"shrine_6"
+kind = 0
+position = Vector2(2640, 655)
+
+[sub_resource type="Resource" id="shrine_7"]
+script = ExtResource("2")
+id = &"shrine_7"
+kind = 1
+position = Vector2(2790, 1450)
+
+[sub_resource type="Resource" id="shrine_8"]
+script = ExtResource("2")
+id = &"shrine_8"
+kind = 4
+position = Vector2(2940, 1000)
+
+[resource]
+script = ExtResource("1")
+id = &"abandoned_shrine"
+mob_level = 5
+boss_level = 10
+spawns = Array[ExtResource("2")]([SubResource("shrine_0"), SubResource("shrine_1"), SubResource("shrine_2"), SubResource("shrine_3"), SubResource("shrine_4"), SubResource("shrine_5"), SubResource("shrine_6"), SubResource("shrine_7"), SubResource("shrine_8")])
+individual_respawn = true
+respawn_seconds = 6.0
+boss_respawn_seconds = 12.0

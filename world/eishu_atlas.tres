@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/eishu_actors.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(45, 18, 395, 540), Rect2i(504, 4, 404, 550), Rect2i(955, 54, 550, 504), Rect2i(65, 650, 400, 347), Rect2i(497, 630, 425, 365), Rect2i(942, 650, 586, 350)])
+foot_anchors = PackedVector2Array(264, 542, 742, 544, 1305, 531, 250, 965, 712, 965, 1332, 965)
+frame_scales = PackedFloat64Array(0.59, 0.59, 0.59, 0.53, 0.53, 0.53)
