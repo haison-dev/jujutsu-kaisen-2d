@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://i8ich8iv7qip"
-path="res://.godot/imported/gojo.png-c4f1b746b63e02a634fa791317710c5b.ctex"
+uid="uid://7ownbrxenfu3"
+path="res://.godot/imported/campus_npcs.png-f51f26db90ecc431a3a3c84bbe6a5015.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://characters/gojo.png"
-dest_files=["res://.godot/imported/gojo.png-c4f1b746b63e02a634fa791317710c5b.ctex"]
+source_file="res://characters/campus_npcs.png"
+dest_files=["res://.godot/imported/campus_npcs.png-f51f26db90ecc431a3a3c84bbe6a5015.ctex"]
 
 [params]
 

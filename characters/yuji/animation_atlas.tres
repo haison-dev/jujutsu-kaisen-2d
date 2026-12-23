@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/yuji/fighter.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(0, 0, 362, 362), Rect2i(362, 0, 362, 362), Rect2i(724, 0, 362, 362), Rect2i(1086, 0, 362, 362), Rect2i(0, 366, 362, 337), Rect2i(362, 366, 362, 337), Rect2i(724, 366, 362, 337), Rect2i(1086, 366, 362, 337), Rect2i(0, 707, 362, 370), Rect2i(362, 707, 362, 370), Rect2i(724, 707, 362, 370), Rect2i(1086, 707, 362, 370)])
+foot_anchors = PackedVector2Array(199, 351, 520, 351, 863, 351, 1210, 351, 190, 691, 539, 690, 895, 689, 1244, 690, 173, 1043, 479, 1043, 857, 1043, 1251, 1043)
+scale = 0.635
+part_rects = Dictionary[StringName, Rect2i]({
+&"guard_legs": Rect2i(0, 236, 362, 68),
+&"jab_arm": Rect2i(944, 145, 80, 55),
+&"jab_lower": Rect2i(724, 208, 362, 154),
+&"jab_upper": Rect2i(724, 0, 226, 208)
+})
+pivots = Dictionary[StringName, Vector2]({
+&"jab_elbow": Vector2(950, 171)
+})

@@ -1,23 +1,27 @@
 extends Node2D
 
 var heading := Vector2.RIGHT
-const SHEET := preload("res://characters/yuji/fighter.png")
-const SPRITE_SCALE := 0.635
+const ATLAS := preload("res://characters/yuji/animation_atlas.tres")
+const Locomotion := preload("res://characters/yuji/locomotion.gd")
+const ComboPose := preload("res://characters/yuji/combo_pose.gd")
+const ReactionPose := preload("res://characters/yuji/reaction_pose.gd")
+const RespawnEffect := preload("res://characters/yuji/respawn_effect.gd")
+const SkillFX := preload("res://characters/yuji/skill_fx.gd")
+var respawn: RespawnEffect
+var reaction := ReactionPose.new()
+const COMBO_LENGTH := 3
+var rig: Locomotion
 # Same jab and knuckles as the first Space attack, with the flash just beyond them.
 const JAB_SHIFT := Vector2(14,0)
 const CONTACT := Vector2(116,-114)
 const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
-# Foot anchors, measured in the original sheet. The run cycle has a shorter row.
-const FEET := [
-	Vector2(199,351),Vector2(520,351),Vector2(863,351),Vector2(1210,351),
-	Vector2(190,691),Vector2(539,690),Vector2(895,689),Vector2(1244,690),
-	Vector2(173,1043),Vector2(479,1043),Vector2(857,1043),Vector2(1251,1043)]
 const SCARLET := Color("ff222e")
 const HOT := Color("ff9886")
-var arts: Node2D = self
 var action := -1
 var combo := 0
 var elapsed := 0.0
+var buff_seconds := 60.0
+var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var buff := 0.0
 var clock := 0.0
 var step := 0.0
@@ -25,16 +29,56 @@ var frame := 0
 const ECHO_DELAY := 0.17
 var connected := false
 
+static func animation_validation_error() -> String:
+	var error := ATLAS.validation_error(12)
+	if not error.is_empty():
+		return error
+	for id in [&"jab_arm", &"jab_upper", &"jab_lower"]:
+		if not ATLAS.part_rects.has(id):
+			return "Missing jab sprite part: %s." % id
+	if not ATLAS.pivots.has(&"jab_elbow"):
+		return "Missing jab elbow pivot."
+	if not Rect2(ATLAS.part_rects[&"jab_arm"]).has_point(ATLAS.pivots[&"jab_elbow"]):
+		return "The jab elbow pivot must be inside the arm sprite part."
+	error = Locomotion.GuardSkin.validation_error()
+	if error.is_empty():
+		error = Locomotion.PROFILE.validation_error()
+	return error if not error.is_empty() else Locomotion.StrideSkin.PROFILE.validation_error()
+
 func impact_time() -> float:
 	return TIMES[action]*0.4
 
+func begin_respawn(await_choice := false) -> void:
+	if not rig:
+		return
+	if not respawn:
+		respawn = RespawnEffect.new(rig)
+		add_child(respawn)
+	respawn.start(rig, await_choice)
+	queue_redraw()
+
+func stop_respawn() -> void:
+	if respawn and respawn.visible:
+		respawn.finish(rig)
+		queue_redraw()
+
+func cooldown(slot: int) -> float:
+	return buff if slot == 4 else cooldowns[slot]
+
 func cast(slot: int) -> void:
+	stop_respawn()
+	reaction.clear()
 	connected = false
 	freeze_fx = 0
 	if elapsed>0.48: combo = 0
 	action = combo if slot==0 else slot+2
-	combo = (combo+1)%3 if slot==0 else 0
+	combo = (combo+1)%COMBO_LENGTH if slot==0 else 0
 	elapsed = 0
+	if rig:
+		rig.visible = action < COMBO_LENGTH
+		if not rig.visible:
+			rig.idle(clock)
+		queue_redraw()
 
 const VANISH := 0.08
 const RETURN_AT := 0.60
@@ -50,12 +94,15 @@ const BLINK_RANGE := 560.0
 const STRIKE_GAP := 130.0
 var blink_from := Vector2.ZERO
 
-func blink_to_nearest(targets: Dictionary, projection: Vector2, bounds: Callable, look: float) -> Vector2:
+func blink_to_nearest(targets: Dictionary, projection: Vector2, bounds: Callable, look: float, preferred := -1) -> Vector2:
 	blink_from = position
 	var nearest := -1
 	var best := BLINK_RANGE
 	for id in targets:
 		var delta: Vector2 = (targets[id]-position)/projection
+		if id == preferred and delta.length() <= BLINK_RANGE:
+			nearest = id
+			break
 		if delta.length()<=best:
 			best = delta.length()
 			nearest = id
@@ -112,19 +159,39 @@ func next_cut() -> int:
 func vanished() -> bool:
 	return action==3 and elapsed>=VANISH and elapsed<RETURN_AT
 
-func pose(dt: float, distance: float, moving: bool) -> void:
+func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RIGHT) -> void:
+	if action >= 0:
+		reaction.clear()
 	clock += dt
 	elapsed += dt
-	buff = maxf(0,buff-dt)
+	buff = move_toward(buff, 0, dt)
+	for slot in range(1, cooldowns.size()):
+		cooldowns[slot] = move_toward(cooldowns[slot], 0, dt)
 	if action>=0 and elapsed>=TIMES[action]:
 		action = -1
 		elapsed = 0
+	if rig:
+		if not respawn or not respawn.visible:
+			rig.visible = action < COMBO_LENGTH
+		if action >= 0 and action < COMBO_LENGTH:
+			ComboPose.apply(rig, action, clock, dt, elapsed, impact_time(), TIMES[action])
+		elif action < 0:
+			if moving:
+				rig.run(distance / absf(scale.x), projected_axis)
+			else:
+				rig.idle(clock, dt, reaction.kind == ReactionPose.Kind.NONE)
+			reaction.apply(rig, dt, signf(scale.x))
+			if moving:
+				stop_respawn()
+			elif respawn and respawn.visible:
+				respawn.advance(rig, dt)
 	if action<0:
+		# Retain legacy frame IDs for fallback and callers that inspect movement.
 		step = fmod(step+distance/40,4) if moving else 0.0
 		frame = 4+int(step) if moving else 0
 	else:
 		var t: float = elapsed/TIMES[action]
-		if action==6 and t>=0.4 and elapsed-dt<TIMES[action]*0.4: buff = 60.0
+		if action==6 and t>=0.4 and elapsed-dt<TIMES[action]*0.4: buff = buff_seconds
 		frame = [2,3,9,8,3,10,11][action]
 		if t<0.3 or t>0.82: frame = 1
 		if action==3: frame = 1 if elapsed<VANISH else 0
@@ -160,43 +227,54 @@ func draw_punch(t: float) -> void:
 		3,5:
 			# Draw the forearm behind the chin, pivoting from the sleeve into extension.
 			var bend := lerpf(0.66,0.0,drive) if frame==3 else lerpf(0.15,0.78,recover)
-			var elbow := (Vector2(950,171)-FEET[2])*SPRITE_SCALE+shift
+			var pivot: Vector2 = ATLAS.pivots[&"jab_elbow"]
+			var foot: Vector2 = ATLAS.foot_anchors[2]
+			var size := ATLAS.frame_scale(2)
+			var elbow := (pivot-foot)*size+shift
 			if t<0.4: wind_up(t/0.4,true,elbow+Vector2(28,0).rotated(bend))
 			draw_set_transform(elbow.round(),bend)
-			var arm := Rect2(944,145,80,55)
-			draw_texture_rect_region(SHEET,Rect2(Vector2(-6,-26)*SPRITE_SCALE,arm.size*SPRITE_SCALE),arm)
+			var arm := Rect2(ATLAS.part_rects[&"jab_arm"])
+			draw_texture_rect_region(ATLAS.texture,Rect2((arm.position-pivot)*size,arm.size*size),arm)
 			draw_set_transform(Vector2.ZERO)
 			# Only exclude the extended sleeve. Keep the full width below the belt.
-			var upper := Rect2(724,0,226,208)
-			var lower := Rect2(724,208,362,154)
-			var origin: Vector2 = ((upper.position-FEET[2])*SPRITE_SCALE).round()+shift
-			draw_texture_rect_region(SHEET,Rect2(origin,upper.size*SPRITE_SCALE),upper)
-			origin.y += upper.size.y*SPRITE_SCALE
-			draw_texture_rect_region(SHEET,Rect2(origin,lower.size*SPRITE_SCALE),lower)
+			var upper := Rect2(ATLAS.part_rects[&"jab_upper"])
+			var lower := Rect2(ATLAS.part_rects[&"jab_lower"])
+			var origin := ((upper.position-foot)*size).round()+shift
+			draw_texture_rect_region(ATLAS.texture,Rect2(origin,upper.size*size),upper)
+			origin.x += (lower.position.x-upper.position.x)*size
+			origin.y += (lower.position.y-upper.position.y)*size
+			draw_texture_rect_region(ATLAS.texture,Rect2(origin,lower.size*size),lower)
 		4:
 			sprite(2,JAB_SHIFT,Color.WHITE)
 
 func sprite(id: int, offset: Vector2, tint: Color) -> void:
-	var row := floori(id/4.0)
-	var src := Rect2(362*(id%4),[0,366,707][row],362,[362,337,370][row])
-	var origin: Vector2 = (src.position-FEET[id])*SPRITE_SCALE
-	draw_texture_rect_region(SHEET,Rect2(origin.round()+offset,src.size*SPRITE_SCALE),src,tint)
+	var src := Rect2(ATLAS.frame_rects[id])
+	var size := ATLAS.frame_scale(id)
+	var origin: Vector2 = (src.position-ATLAS.foot_anchors[id])*size
+	draw_texture_rect_region(ATLAS.texture,Rect2(origin.round()+offset,src.size*size),src,tint)
+
+static func idle_offset(seconds: float) -> float:
+	return roundf(1.5 * sin(seconds * 4))
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,Vector2(1,0.18))
 	draw_circle(Vector2.ZERO,76,Color("100c2e75"))
 	draw_set_transform(Vector2.ZERO)
+	if respawn and respawn.visible:
+		return
 	var t: float = elapsed/TIMES[action] if action>=0 else 0.0
+	if buff>0 and not vanished():
+		aura(clock)
 	if action==3:
 		draw_flash_cut()
 		return
-	if buff>0:
-		aura(clock)
+	if rig and rig.visible:
+		return
 	if action==5:
 		draw_punch(t)
 		return
 	var offset := Vector2.ZERO
-	if frame==0: offset.y = round(1.5*sin(clock*4))
+	if frame==0: offset.y = idle_offset(clock)
 	if frame in [2,3,10]: offset.x = 14
 	if action==4:
 		var wind := smoothstep(0,0.34,t)
@@ -212,31 +290,21 @@ func _draw() -> void:
 		var age := elapsed-impact_time()
 		if age>=0: draw_double_hit(age)
 		return
-	if action==6 and t>0.32:
-		var u := (t-0.32)/0.68
-		var power := sin(PI*u)
-		var size := Vector2(184,49)*(0.45+u)
-		wave(Vector2.ZERO,size,PI,9,Color(NIGHT,power))
-		wave(Vector2.ZERO,size,PI,5,Color(SCARLET,power))
-		for side in [-1,1]:
-			var fist := Vector2(55*side,-80)
-			glow(fist,Vector2(60,82),Color(SCARLET,power*0.8))
-			sparks(fist,u,105,SCARLET,12)
-			wave(fist,Vector2(22,36),u*TAU*side,5,Color(CRIMSON,power))
 
 func aura(time: float) -> void:
-	var strength := minf(1,buff*2)
-	glow(Vector2(0,-72),Vector2(122,126),Color(CRIMSON,0.38*strength))
-	for i in 18:
-		var u := fposmod(time*(0.72+0.12*sin(i*4.7))+i*0.618,1.0)
+	SkillFX.ignition(self,buff_seconds-buff)
+	var pulse := 0.5 + 0.5*sin(time*5.4)
+	glow(Vector2(0,-89),Vector2(123,139),Color(SkillFX.BLUE,0.48+0.13*pulse))
+	glow(Vector2(0,-6),Vector2(95,22),Color(SkillFX.ICE,0.44))
+	for i in 16:
+		var u := fposmod(time*(0.78+0.18*sin(i*4.7))+i*0.618,1.0)
 		var side := 1 if i%2==0 else -1
-		var x := side*(59+16*sin(i*7.2+u*5))
-		var p := Vector2(x,-u*(155+56*cos(i*9.2)))
-		var tip := p+Vector2(side*11*sin(i+u*6),-25-20*sin(i))
-		var fade := strength*sin(PI*u)
-		streak(p,tip,6*fade,Color(NIGHT,fade))
-		streak(p+Vector2(3*side,0),tip,3*fade,Color(SCARLET,fade))
-		draw_rect(Rect2(tip+Vector2(0,-9),Vector2(4,4)),Color(HOT,fade))
+		var x := side*(53+21*sin(i*2.7)+u*12+8*sin(i+u*7))
+		var p := Vector2(x,-u*(162+29*cos(i*9.2)))
+		var tip := p+Vector2(side*4*sin(i+u*6),-8-5*cos(i))
+		var fade := 0.66*sin(PI*u)
+		streak(p,tip,4*fade,Color(SkillFX.BLUE,fade))
+		streak(p.lerp(tip,0.38),tip,2*fade,Color(SkillFX.ICE,fade))
 
 const NIGHT := Color("10040a")
 const CRIMSON := Color("e00025")
@@ -244,6 +312,12 @@ var freeze_fx := 0.0
 var halo := GradientTexture2D.new()
 
 func _ready() -> void:
+	var error := Locomotion.PROFILE.validation_error()
+	if error.is_empty():
+		rig = Locomotion.new()
+		add_child(rig)
+	else:
+		push_warning("Using legacy locomotion: " + error)
 	halo.width = 128
 	halo.height = 128
 	halo.fill = GradientTexture2D.FILL_RADIAL
@@ -288,7 +362,8 @@ func sparks(at: Vector2,t: float,reach: float,c: Color,count: int,bias:=0.0) -> 
 		if i%3==0: draw_rect(Rect2(pos.round(),Vector2(4,4)),Color(HOT,1-u))
 
 func wind_up(t: float,black: bool,fist:=Vector2(41,-111)) -> void:
-	var color := CRIMSON if black else SCARLET
+	var color := CRIMSON if black else SkillFX.ICE
+	if black: SkillFX.compression(self,fist,t)
 	glow(fist,Vector2(70,64)*t,Color(color,0.65*t))
 	for i in 11:
 		var v := Vector2.from_angle(i*2.4+t*1.7)
@@ -309,31 +384,29 @@ func draw_double_hit(age: float) -> void:
 		sparks(p,first,104,Color("ff1838"),16,0.4)
 		glint(p,68*force)
 		# The second pulse catches up with the physical punch.
-		for i in 3:
-			var x := p+Vector2(-138*(1-first),0)
-			wave(x,Vector2(16,54)*(1.2-first*0.7),i*2+first*3,4,Color(SCARLET,first))
+		SkillFX.echo(self,p,first)
 		return
 	var t := (age-ECHO_DELAY)/(TIMES[4]-impact_time()-ECHO_DELAY)
 	if t>=1: return
 	var fade := 1-smoothstep(0.22,1,t)
 	var burst := 1-pow(1-t,3)
-	glow(p,Vector2(216,151),Color("6b0014",0.72*fade))
+	glow(p,Vector2(216,151),Color("092565",0.72*fade))
 	for i in 11:
 		var v := Vector2.from_angle(sin(i*2.4)*0.81)
 		v.x *= 1.1+0.5*sin(i*7.8)
 		var tip := p+v*(74+burst*87+25*cos(i*5.7))
 		var base := p+v*burst*45
 		streak(base,tip,16*fade,Color(NIGHT,fade))
-		streak(base,tip,8*fade,Color(SCARLET,fade))
-		streak(base,tip,3*fade,Color(HOT,fade))
+		streak(base,tip,8*fade,Color(SkillFX.BLUE,fade))
+		streak(base,tip,3*fade,Color(SkillFX.ICE,fade))
 	for j in 2:
 		var at := p+Vector2(burst*(69+j*87),0)
 		var radius := Vector2(48,136)*(0.36+burst)*(1-j*0.28)
 		wave(at,radius,-0.2,15,Color(NIGHT,fade))
-		wave(at,radius,-0.2,9,Color(SCARLET,fade))
-		wave(at,radius,-0.2,3,Color(HOT,fade))
-	sparks(p,t,182,SCARLET,28,0.6)
-	glow(p,Vector2(110,90),Color(SCARLET,fade))
+		wave(at,radius,-0.2,9,Color(SkillFX.BLUE,fade))
+		wave(at,radius,-0.2,3,Color(SkillFX.ICE,fade))
+	sparks(p,t,182,SkillFX.ICE,28,0.6)
+	glow(p,Vector2(110,90),Color(SkillFX.ICE,fade))
 	glint(p,78*fade)
 
 func draw_black_flash(age: float) -> void:
@@ -346,6 +419,7 @@ func draw_black_flash(age: float) -> void:
 	var red := Color(CRIMSON,fade)
 	glow(p,Vector2(192,202),Color("380019",0.88*fade))
 	glow(p,Vector2(168,146),Color(CRIMSON,0.64*fade))
+	SkillFX.shock(self,p,t)
 	for j in 3:
 		var radius := Vector2(150,134)*(0.46+burst*0.90+j*0.09)
 		var front := p+Vector2(radius.x*0.87,0)
@@ -416,11 +490,13 @@ func blade_sweep(at: Vector2, angle: float, reach: float, bend: float, u: float)
 		var edge := PackedVector2Array()
 		var width: float = [31,23,12,3][layer]*fade
 		var offset: float = [0,-2,-10,-16][layer]*fade
-		for sign_y in [1,-1]:
-			for j in 41:
-				var k: int = j if sign_y==1 else 40-j
-				var taper := sin(PI*k/40.0)*(1+0.11*sin(k*2.5+layer+u*6))
-				edge.append(path[k]+side*(offset+width*sign_y)*taper)
+		edge.resize(80)
+		edge[0] = path[0]
+		edge[40] = path[40]
+		for k in range(1, 40):
+			var taper := sin(PI*k/40.0)*(1+0.11*sin(k*2.5+layer+u*6))
+			edge[k] = path[k]+side*(offset+width)*taper
+			edge[80-k] = path[k]+side*(offset-width)*taper
 		var c: Color = [NIGHT,CRIMSON,SCARLET,Color("ffe4cc")][layer]
 		draw_colored_polygon(edge,Color(c,fade))
 	for i in [-1,1]:
@@ -470,6 +546,7 @@ func draw_flash_cut() -> void:
 	var focus := center
 	if not cut_ids.is_empty(): focus += cut_offsets[0]/scale
 	glow(focus,Vector2(345,236),Color("41000f",0.68*sin(PI*phase)))
+	SkillFX.tunnel(self,focus,phase)
 	draw_speed_wake(center,phase)
 	for i in cut_ids.size():
 		var age := elapsed-VANISH-i*CUT_STEP

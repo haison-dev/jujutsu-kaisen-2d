@@ -1,0 +1,81 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/yuji/stride_profile.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/yuji/animation_atlas.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+atlas = ExtResource("2")
+regions = Dictionary[StringName, Rect2i]({
+&"head": Rect2i(157, 35, 140, 148),
+&"torso": Rect2i(159, 144, 82, 99),
+&"hips": Rect2i(154, 212, 82, 45),
+&"upper_arm": Rect2i(110, 129, 71, 69),
+&"forearm": Rect2i(111, 169, 48, 44),
+&"far_forearm": Rect2i(224, 185, 33, 34),
+&"fist": Rect2i(118, 197, 45, 41),
+&"far_fist": Rect2i(241, 187, 50, 43),
+&"thigh": Rect2i(120, 220, 95, 78),
+&"shin": Rect2i(109, 255, 63, 63),
+&"far_thigh": Rect2i(190, 224, 94, 66),
+&"far_shin": Rect2i(236, 251, 50, 63),
+&"shoe": Rect2i(93, 316, 51, 35),
+&"far_shoe": Rect2i(242, 310, 66, 41)
+})
+pivots = Dictionary[StringName, Vector2]({
+&"head": Vector2(220, 135),
+&"torso": Vector2(196, 220),
+&"hips": Vector2(194, 221),
+&"upper_arm": Vector2(161, 149),
+&"forearm": Vector2(131, 177),
+&"far_forearm": Vector2(231, 201),
+&"fist": Vector2(138, 206),
+&"far_fist": Vector2(249, 204),
+&"thigh": Vector2(189, 232),
+&"shin": Vector2(147, 276),
+&"far_thigh": Vector2(209, 235),
+&"far_shin": Vector2(260, 270),
+&"shoe": Vector2(106.9090909090909, 329),
+&"far_shoe": Vector2(260, 329)
+})
+sizes = Dictionary[StringName, Vector2]({
+&"head": Vector2(88.9, 93.98),
+&"torso": Vector2(52.07, 62.865),
+&"hips": Vector2(52.07, 28.575),
+&"upper_arm": Vector2(48.28, 46.92),
+&"forearm": Vector2(32.64, 46.64),
+&"far_forearm": Vector2(44.22, 24.48),
+&"fist": Vector2(30.465, 27.757),
+&"far_fist": Vector2(31.75, 27.305),
+&"thigh": Vector2(64.6, 53.04),
+&"shin": Vector2(49.14, 49.14),
+&"far_thigh": Vector2(63.92, 44.88),
+&"far_shin": Vector2(32, 50.4),
+&"shoe": Vector2(34.3, 22.203022),
+&"far_shoe": Vector2(34.3, 26.009255)
+})
+outlines = Dictionary[StringName, PackedVector2Array]({
+&"torso": PackedVector2Array(160, 144, 240, 146, 240, 193, 230, 207, 220, 215, 223, 234, 160, 238, 165, 193),
+&"hips": PackedVector2Array(165, 220, 185, 214, 214, 215, 230, 225, 230, 239, 217, 249, 190, 250, 171, 244, 163, 235),
+&"upper_arm": PackedVector2Array(111, 184, 136, 154, 152, 139, 164, 138, 175, 149, 172, 161, 148, 179, 136, 190, 118, 189),
+&"forearm": PackedVector2Array(113, 179, 127, 170, 143, 176, 148, 189, 144, 198, 130, 201, 116, 201),
+&"far_forearm": PackedVector2Array(229, 199, 236, 190, 250, 187, 251, 214, 239, 215, 228, 207),
+&"fist": PackedVector2Array(118, 210, 128, 205, 133, 199, 145, 198, 156, 203, 161, 211, 158, 221, 148, 232, 129, 232, 118, 222),
+&"thigh": PackedVector2Array(127, 265, 153, 234, 163, 227, 196, 226, 208, 241, 202, 257, 163, 284, 148, 288, 135, 283),
+&"shin": PackedVector2Array(109, 285, 136, 268, 149, 263, 159, 272, 159, 286, 142, 307, 133, 315, 109, 315),
+&"far_thigh": PackedVector2Array(193, 239, 206, 226, 222, 226, 246, 235, 269, 248, 279, 264, 275, 277, 260, 282, 239, 279, 192, 255),
+&"far_shin": PackedVector2Array(241, 272, 253, 258, 269, 257, 280, 265, 282, 281, 271, 302, 269, 314, 242, 314)
+})
+corrections = Dictionary[StringName, float]({
+&"torso": -0.22,
+&"upper_arm": -0.775,
+&"forearm": 0.07,
+&"far_forearm": 1.57,
+&"fist": -1.62,
+&"far_fist": -0.08,
+&"thigh": -0.78,
+&"shin": -0.545,
+&"far_thigh": 0.98,
+&"far_shin": -0.018
+})
+rear_cuff_width = 38
