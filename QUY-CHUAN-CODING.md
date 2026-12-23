@@ -1,0 +1,161 @@
+# Hướng dẫn coding cho AI · Sakura Passage
+
+Đọc [AGENTS.md](AGENTS.md) trước khi làm việc. Chỉ sửa phần được yêu cầu. Giữ tương thích save và lối chơi một nhân vật.
+
+<a id="toc"></a>
+## Mục lục
+
+| Mã | Tra nhanh |
+|---|---|
+| 01 | [Xác nhận yêu cầu mơ hồ](#ask) |
+| 02 | [Chọn đúng nơi sửa](#architecture) |
+| 03 | [Giảm phụ thuộc và kiểu động](#types) |
+| 04 | [Viết gọn và tái sử dụng](#reuse) |
+| 05 | [Đặt tên thống nhất](#names) |
+| 06 | [Tối ưu hiệu năng](#performance) |
+| 07 | [Kiểm chứng và comment](#evidence) |
+| 08 | [Chặn lỗi lặp bằng lint](#lint) |
+| 09 | [Kiểm thử tự động](#tests) |
+| 10 | [Cập nhật tài liệu và trả lời](#finish) |
+| 11 | [Pixel art và căn vị trí NPC](#pixel-art) |
+| 12 | [Mọi thiết kế phải bám sát Jujutsu Kaisen](#jjk-design) |
+
+<a id="ask"></a>
+## 01 · Xác nhận yêu cầu mơ hồ
+
+- Nếu câu hỏi hoặc yêu cầu có nhiều cách hiểu, **hỏi lại và chờ người dùng chọn** trước khi trả lời theo một cách hiểu hoặc sửa phần liên quan.
+- Hỏi một câu ngắn, đưa 2–3 lựa chọn cụ thể và đánh dấu phương án đề xuất. Khi thiếu dữ liệu để đưa lựa chọn, hỏi thẳng thông tin còn thiếu.
+- Ví dụ “Bạn muốn tối ưu A. FPS khi chiến đấu, B. thời gian tải bản đồ hay C. cấu trúc mã?”
+- Khi yêu cầu đã rõ, thực hiện ngay. Không hỏi lại điều người dùng đã chốt.
+
+<a id="architecture"></a>
+## 02 · Chọn đúng nơi sửa
+
+Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi sửa. Với nội dung game, tra [storyboard](docs/storyboard/JJK-Storyboard.json) theo [AGENTS.md](AGENTS.md).
+
+| Trách nhiệm | Điểm bắt đầu |
+|---|---|
+| Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/entrance.tscn`, `world/entrance.gd`, `world/class_preview.gd`, `world/local_accounts.gd` |
+| Điều phối scene, input, chuyển khu | `world/campus.gd` |
+| Màn chuyển cảnh khi qua cổng | `world/zone_transition.gd` |
+| Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/game_settings.gd`, `world/settings_panel.gd`, `world/campus_auto_combat.gd`, `world/ground_loot.gd` |
+| Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*.tres`, `zone.gd`, `catalog.gd` trong cùng thư mục |
+| Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/campus_encounters.gd`, `world/enemy_field.gd` |
+| Cổng khu phụ, điều phối viên và nhóm cấp phó bản | `world/campus.gd`, `characters/campus_npcs.tres`, `world/dungeon_panel.gd` |
+| Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `world/enemy_motion.gd`, `world/enemy_fx.gd` |
+| Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/campus_movement.gd`, `world/campus_combat.gd`, `world/campus_auto_combat.gd` |
+| HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/campus_quest_panel.gd` |
+| Hành trang, thông tin khi rê chuột, chỉ số và cấp mặc | `world/campus_bag.gd`, `world/campus_item_tooltip.gd`, `world/hunt_equipment.gd`, `world/hud_art.gd` |
+| Cốt truyện, tiến độ, giao dịch, lưu game | `world/main_story.gd`, `world/story_director.gd`, `world/hunt_progress.gd`, `world/hunt_economy.gd`, `world/hunt_save.gd` |
+
+- Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD.
+- Đặt dữ liệu cân bằng trong tài nguyên hiện có. Giữ trạng thái từng lượt chơi ngoài tài nguyên dùng chung.
+- HUD hiển thị và phát yêu cầu. Module nghiệp vụ quyết định điều kiện, chi phí và phần thưởng.
+
+<a id="types"></a>
+## 03 · Giảm phụ thuộc và kiểu động
+
+- Khai báo kiểu tham số, giá trị trả về và phần tử của mảng, từ điển khi biết kiểu. Dùng `:=` khi Godot suy luận được kiểu cụ thể.
+- Ưu tiên truyền đúng dữ liệu hàm cần. Quái dùng `EnemyField`. Chỉ truyền cả `CampusGame` hoặc `CampusHUD` khi thực sự cần.
+- Scene gốc nối các thành phần. Tránh để module con dò cây bằng `get_parent()` hoặc phụ thuộc đường dẫn node của module khác.
+- Gọi hàm trực tiếp cho thao tác đơn giản. Dùng signal cho sự kiện như `walk_requested` khi nơi phát không cần biết nơi xử lý.
+- Với dữ liệu save hoặc JSON chưa rõ kiểu, kiểm tra kiểu và miền giá trị trước khi sử dụng.
+
+<a id="reuse"></a>
+## 04 · Viết gọn và tái sử dụng
+
+- Nếu 1–2 dòng rõ nghĩa là đủ, viết đúng 1–2 dòng. Không thêm lớp, hàm bọc, cờ hoặc cấu hình dự phòng cho nhu cầu giả định.
+- Mỗi hàm làm một việc. Trả về sớm khi điều kiện không hợp lệ. Tránh lồng nhiều nhánh hoặc nén nhiều lệnh trên một dòng.
+- Tìm hàm có sẵn trước khi viết. **Từ hàm thứ ba có cùng logic, bắt buộc gom phần chung vào một hàm** và chuyển mọi nơi liên quan sang dùng hàm đó.
+- Đặt hàm chung tại module sở hữu quy tắc. Chỉ truyền phần khác nhau. Giữ riêng các nghiệp vụ có quy tắc khác nhau dù cú pháp giống nhau.
+
+<a id="names"></a>
+## 05 · Đặt tên thống nhất
+
+Viết định danh bằng tiếng Anh. Dùng cùng một tên cho cùng khái niệm trong phạm vi sửa. Giữ nguyên khóa save, ID tài nguyên và API đang được dùng.
+
+| Loại | Quy tắc | Ví dụ |
+|---|---|---|
+| File, hàm, biến, tham số | `snake_case`, hàm bắt đầu bằng động từ | `load_zones`, `map_index` |
+| Thành phần nội bộ | Tiền tố `_` | `_active_targets` |
+| Lớp, kiểu, enum | `PascalCase` | `CampusGame`, `Phase` |
+| Hằng, giá trị enum | `UPPER_SNAKE_CASE` | `MAP_SIZE`, `TRAINING_POST` |
+| Boolean | `is_`, `has_`, `can_`, `should_` | `can_attack` |
+| Danh sách, số lượng, đơn vị | Số nhiều, `_count`, ghi rõ đơn vị nếu dễ nhầm | `targets`, `target_count`, `respawn_seconds` |
+| Signal | Sự kiện đã xảy ra | `enemy_defeated`, `walk_requested` |
+
+Tránh tên mơ hồ như `data`, `tmp`, `g` trong mã mới. Giữ các viết tắt quen thuộc như `hp`, `id`, `dt`.
+
+<a id="performance"></a>
+## 06 · Tối ưu hiệu năng
+
+- Trong `_process`, `_physics_process` và `_draw`, tránh tải tài nguyên, tạo mảng tạm, dò node hoặc quét toàn bộ mục tiêu lặp lại khi dữ liệu chưa đổi.
+- Tính một lần và dùng lại trong cùng lượt cập nhật. Chỉ lưu kết quả lâu hơn khi biết rõ lúc nào phải cập nhật lại.
+- Khi tối ưu tốc độ, đo trước và sau trên cùng tình huống. Chỉ báo mức cải thiện đã đo được.
+
+<a id="evidence"></a>
+## 07 · Kiểm chứng và comment
+
+- Đọc mã thực thi, nơi gọi, tài nguyên và test. Comment có thể lỗi thời. Xác minh hành vi trước khi dựa vào nhận xét cũ.
+- Ưu tiên tên rõ nghĩa. Chỉ comment ngắn về lý do khó suy ra, ràng buộc tương thích hoặc ngoại lệ. Xóa comment sai trong phần đang sửa.
+
+<a id="lint"></a>
+## 08 · Chặn lỗi lặp bằng lint
+
+- Khi cùng lỗi AI xuất hiện lần thứ hai, tìm nguyên nhân và thêm quy tắc lint nếu có thể phát hiện tĩnh đáng tin cậy.
+- Tìm bộ lint hiện có trước. Nếu chưa có, đặt kiểm tra nhỏ trong `tools/`, ghi lệnh chạy vào [mục 09](#tests) và nối vào quy trình tự động. Không dựng cả framework cho một lỗi.
+- Mỗi quy tắc cần một mẫu sai bị chặn và một mẫu đúng được phép. Báo đường dẫn, dòng, cách sửa và trả mã thoát khác 0 khi vi phạm.
+- Lỗi phụ thuộc trạng thái lúc chạy cần test hồi quy. Không dùng dò chuỗi dễ báo nhầm để thay test hành vi.
+
+<a id="tests"></a>
+## 09 · Kiểm thử tự động
+
+1. Xem `git status --short` trước khi sửa. Giữ nguyên thay đổi ngoài phạm vi.
+2. Khi sửa lỗi, tái hiện bằng test. Khi đổi hành vi, thêm ca bình thường và ca biên vào [check_campus.gd](check_campus.gd), gọi từ `run()`. Dùng save riêng của test.
+3. Chạy lint hiện có nếu có. Sau khi sửa mã hoặc tài nguyên, chạy khối PowerShell sau từ gốc dự án.
+
+```powershell
+$godot = '..\Tools\Godot-4.5.1\Godot_v4.5.1-stable_win64_console.exe'
+if (-not (Test-Path -LiteralPath $godot)) { $godot = (Get-Command godot -ErrorAction Stop).Source }
+function Invoke-CampusCheck([string[]] $Options) {
+    $log = & $godot --headless @Options 2>&1 | ForEach-Object { "$_" }
+    $exitCode = $LASTEXITCODE
+    $log
+    if ($exitCode -ne 0 -or $log -match 'ERROR:|Assertion failed') { throw 'Godot check failed' }
+}
+Invoke-CampusCheck -Options @('--import')
+Invoke-CampusCheck -Options @('--script', 'res://check_campus.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_entrance.gd')
+git diff --check
+if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
+```
+
+4. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
+5. Sau khi thêm tính năng game và kiểm thử đạt, Codex tự mở game cho người dùng xem theo [AGENTS.md](AGENTS.md). Với thay đổi chỉ ở tài liệu, kiểm tra mục lục, liên kết và lệnh vừa viết.
+
+<a id="finish"></a>
+## 10 · Cập nhật tài liệu và trả lời
+
+- **Mọi mục mới phải có mã, anchor duy nhất và liên kết trong [mục lục](#toc) ngay trong cùng lần sửa.** Đổi tên hoặc xóa mục thì cập nhật liên kết tương ứng. Giữ anchor cũ nếu còn nơi tham chiếu.
+- Khi thêm module, cập nhật [mục 02](#architecture) và [tài liệu kiến trúc](docs/architecture.md). Khi thêm lint hoặc test runner, cập nhật [mục 09](#tests).
+- Trả lời tiếng Việt bằng 1–3 gạch đầu dòng ngắn. Nêu kết quả, kiểm thử và điều còn vướng nếu có. Chỉ giải thích dài khi người dùng yêu cầu.
+
+<a id="pixel-art"></a>
+## 11 · Pixel art và căn vị trí NPC
+
+- Áp dụng [quy chuẩn Jujutsu Kaisen](#jjk-design) trước khi phác thảo.
+- Tra [storyboard](docs/storyboard/JJK-Storyboard.json) và ảnh mẫu. Phác thảo đúng tóc, mặt, trang phục, phụ kiện, dáng đứng và hướng nhìn. So trực tiếp với Gojo, Maki và Yuji ở kích thước chơi.
+- Dùng PNG nền trong, viền tối liền nét, cụm pixel rõ, 3–5 sắc độ mỗi chất liệu và cùng hướng sáng. Giữ độ dày nét, tỉ lệ đầu và thân nhất quán. Không dựng nhân vật bằng ô vuông trong mã, chữ ASCII hay hình khối tạm.
+- NPC sân trường dùng [atlas chung](characters/campus_npcs.tres), khung không chồng nhau, lọc Nearest, tỉ lệ đồng nhất. Chiều cao phần hiện hình của người trưởng thành chênh dưới 10% so với Yuji. Không kéo dãn riêng từng trục.
+- Đặt neo ở giữa hai đế giày, sai số dọc dưới 4 đơn vị thế giới. Dùng `NPC_ROW_Y`, `NPC_POSITIONS` và `place_npc()` cho hình và bóng. Tên, vùng bấm, bản đồ và đích đi lấy từ cùng tọa độ. Không vẽ sẵn bóng hay tên vào ảnh.
+- Thêm NPC vào `check_npc_art()` và kiểm tra bấm từ xa. Xem lại hai hướng quay, đường chân, tên và bóng ở tỉ lệ chơi trước khi bàn giao. Xem [kiểm thử](#tests).
+
+<a id="jjk-design"></a>
+## 12 · Mọi thiết kế phải bám sát Jujutsu Kaisen
+
+- **Bắt buộc từ bản phác thảo đến bản đưa vào game**, kể cả khi vẽ lại. Áp dụng cho nhân vật, NPC, quái, boss, bản đồ, vật phẩm, trang bị, kỹ năng, hoạt ảnh, hiệu ứng, màn chuyển cảnh, giao diện, icon và họa tiết.
+- Trước khi vẽ, xác định đối tượng và giai đoạn cốt truyện. Đối chiếu ảnh người dùng cung cấp, [storyboard](docs/storyboard/JJK-Storyboard.json), [mẫu hình ảnh](docs/storyboard/JJK-Storyboard.html) và tài nguyên đã duyệt của dự án. Nếu thiếu căn cứ hoặc các mẫu mâu thuẫn, [hỏi và chờ người dùng chọn](#ask).
+- Giữ đúng tạo hình, trang phục, màu sắc, ký hiệu, chú cụ và đặc trưng thuật thức. Chỉ giản lược chi tiết để hình rõ ở kích thước chơi. Không tự đổi nhân vật, thêm phụ kiện sai bối cảnh, dùng nhân vật vô danh hoặc mang hình ảnh từ game khác vào thay thế.
+- Với nút chức năng và khung giao diện, dùng bảng màu, nét vẽ và họa tiết đã duyệt. Ảnh game khác chỉ dùng để tham khảo bố cục và thao tác. Ví dụ, icon Tổ đội dùng mẫu Yuji và Gojo đã duyệt.
+- Trước khi bàn giao, so trực tiếp với mẫu ở kích thước hiển thị thực tế, kể cả trạng thái thu gọn. Sửa mọi chi tiết sai trước khi tích hợp. Với sprite, kiểm tra thêm [quy chuẩn pixel art](#pixel-art).
