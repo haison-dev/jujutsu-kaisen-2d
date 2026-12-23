@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/growth_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+exp_steps = PackedInt32Array(100, 150, 200, 260, 330, 410, 500, 600, 710, 830)
+extra_exp_per_level = 130
+mob_exp = 10
+boss_exp = 50
+training_exp = 25
+forest_exp = 100
+starting_hp = 100
+hp_per_level = 12
+hp_per_armor = 22
+starting_ce = 100
+points_per_level = 3
+attack_per_strength = 1
+hp_per_vitality = 8
+speed_per_agility = 2
+ce_per_spirit = 5
