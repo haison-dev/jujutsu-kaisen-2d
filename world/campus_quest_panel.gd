@@ -1,0 +1,181 @@
+extends RefCounted
+
+const TABS := preload("res://world/hud_art/quest_tabs.svg")
+const ICONS := preload("res://world/hud_art/quest_icons.png")
+const PANEL := Rect2(22, 178, 238, 108)
+const ICON := Rect2(4, 163, 40, 40)
+const MINIMIZE := Rect2(260, 174, 30, 32)
+const ROWS := 2
+const ROW_HEIGHT := 38
+const LIST := Rect2(27, 203, 225, ROWS * ROW_HEIGHT)
+const INK := Color("381b18")
+const LABELS := [["Nv. Chính", "Nv. Ngày"], ["Tổ đội", "Bang hội"]]
+
+var first := 0
+var zone := -1
+var daily := false
+var social_open := true
+var guild := false
+
+func social_offset(hud: CampusHUD) -> Vector2:
+	return Vector2(0, 124 if hud.expanded else 48)
+
+func expand_button() -> Rect2:
+	return Rect2(47, 174, 30, 32)
+
+func scroll(hud: CampusHUD, point: Vector2, direction: int) -> void:
+	if not hud.expanded or daily or not PANEL.has_point(point): return
+	var count := objectives(hud.g).size()
+	first = clampi(first + direction, 0, maxi(0, count - ROWS))
+	hud.queue_redraw()
+
+func click(hud: CampusHUD, point: Vector2) -> bool:
+	var local := point - social_offset(hud)
+	if ICON.has_point(local) or (MINIMIZE if social_open else expand_button()).has_point(local):
+		social_open = not social_open
+		return true
+	if social_open and PANEL.has_point(local):
+		if local.y < LIST.position.y: guild = local.x >= PANEL.get_center().x
+		return true
+	if ICON.has_point(point) or (MINIMIZE if hud.expanded else expand_button()).has_point(point):
+		hud.expanded = not hud.expanded
+		return true
+	if not hud.expanded or not PANEL.has_point(point): return false
+	if point.y < LIST.position.y:
+		daily = point.x >= PANEL.get_center().x
+		return true
+	if daily or not LIST.has_point(point): return true
+	var stage := hud.g
+	var count := objectives(stage).size()
+	if count > ROWS and point.x >= LIST.end.x - 16:
+		scroll(hud, point, -1 if point.y < LIST.get_center().y else 1)
+		return true
+	var index := first + floori((point.y - LIST.position.y) / ROW_HEIGHT)
+	if index >= count: return true
+	var q = stage.progress.quests
+	if stage.map_index == stage.SHRINE:
+		var quest = q.ALL[index]
+		if q.paid(quest) or q.ready(quest) or not q.accepted(quest):
+			hud.request_walk(stage.zone.gate)
+		else:
+			walk_to_target(hud,quest.boss)
+	elif stage.map_index == 0:
+		if index == 0:
+			if stage.training in [1, 2]:
+				hud.request_walk(stage.training_post_position - Vector2(stage.hero.STRIKE_GAP, 0))
+			else:
+				stage.approach_npc(false)
+		elif not stage.progress.forest_complete:
+			hud.request_walk(stage.zone.gate)
+		elif stage.training == 3:
+			var quest = q.ALL[index - 1]
+			if q.accepted(quest) and not q.ready(quest) and not q.paid(quest):
+				stage.request_shrine()
+			else:
+				stage.approach_npc(quest == q.SIDE)
+	elif stage.map_index == stage.Story.JOGO:
+		if stage.trial.phase == stage.Trial.Phase.FINISHED:
+			hud.request_walk(stage.zone.gate)
+		else:
+			walk_to_target(hud,stage.trial.phase == stage.Trial.Phase.BOSS)
+	elif stage.map_index == 1 or stage.director.replay or stage.progress.story.step == stage.Story.Step.REPORT:
+		hud.request_walk(stage.zone.gate)
+	else:
+		walk_to_target(hud,stage.progress.story.step == stage.Story.Step.BOSS)
+	return true
+
+func walk_to_target(hud: CampusHUD, boss: bool) -> void:
+	var stage := hud.g
+	var closest := Vector2.INF
+	for actor in stage.targets:
+		if actor.hp > 0 and actor.boss == boss and actor.position.distance_to(stage.hero.position) < closest.distance_to(stage.hero.position):
+			closest = actor.position
+	if closest.is_finite(): hud.request_walk(closest - Vector2(130,0))
+
+func draw(hud: CampusHUD) -> void:
+	draw_panel(hud, Vector2.ZERO, false, hud.expanded, daily)
+	draw_panel(hud, social_offset(hud), true, social_open, guild)
+
+func draw_panel(hud: CampusHUD, offset: Vector2, social: bool, opened: bool, second: bool) -> void:
+	var center := PANEL.get_center() + offset
+	if opened:
+		hud.draw_texture_rect(TABS, Rect2(PANEL.position + offset, Vector2(-PANEL.size.x if second else PANEL.size.x, PANEL.size.y)), false)
+		for i in 2:
+			var at := Vector2(center.x + (-49 if i == 0 else 54), PANEL.position.y + 17)
+			var active := i == int(second)
+			hud.text(LABELS[int(social)][i], at + offset, 14, INK if active else hud.IVORY, 0 if active else 2)
+		if social or second:
+			hud.text("Chưa mở", center + Vector2(0, 15), 16, hud.IVORY, 3)
+		else:
+			draw_objectives(hud)
+	var cell := ICONS.get_size().y
+	hud.draw_texture_rect_region(ICONS, Rect2(ICON.position + offset, ICON.size), Rect2(cell * int(social), 0, cell, cell))
+	var button := MINIMIZE if opened else expand_button()
+	var pos := button.get_center() + offset
+	var size := 33 if button.has_point(hud.get_local_mouse_position() - offset) else 30
+	hud.draw_texture_rect_region(ICONS, Rect2(pos - Vector2.ONE * size * 0.5, Vector2(-size if opened else size, size)), Rect2(cell * 2, 0, cell, cell))
+
+func draw_objectives(hud: CampusHUD) -> void:
+	var rows := objectives(hud.g)
+	if zone != hud.g.map_index:
+		first = 0
+		zone = hud.g.map_index
+	first = clampi(first, 0, maxi(0, rows.size() - ROWS))
+	for i in mini(ROWS, rows.size()):
+		var index := first + i
+		var row := Rect2(LIST.position + Vector2(0, i * ROW_HEIGHT), Vector2(211, ROW_HEIGHT))
+		if row.has_point(hud.get_local_mouse_position()): hud.draw_rect(row, Color("ffde9226"))
+		var color := Color("ffda61") if index == 0 else Color.WHITE
+		if rows[index].begins_with("Đã "): color = Color("b7ffc6")
+		var label := ("– " if index == 0 else "• ") + rows[index]
+		var lines := hud.font.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, 15)
+		var at := row.position + Vector2(3, 15 if lines.y > 23 else 24)
+		hud.draw_multiline_string_outline(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, 15, 2, 3, INK)
+		hud.draw_multiline_string(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, 15, 2, color)
+	if rows.size() > ROWS:
+		var track := Rect2(LIST.end.x - 4, LIST.position.y + 3, 3, LIST.size.y - 10)
+		hud.draw_rect(track, INK)
+		var unit := track.size.y / rows.size()
+		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD)
+
+func objectives(g: CampusGame) -> Array[String]:
+	if g.training < 3:
+		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Dùng Ảnh Trảm [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
+		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]
+	var q = g.progress.quests
+	var s = g.progress.story
+	if g.map_index == 1:
+		return ["Đã dọn Rừng trúc" if g.progress.forest_complete else "Còn %d điểm quái trong rừng" % g.remaining_spawns(), "Về trường gặp Gojo"]
+	if g.map_index == g.Story.JOGO: return g.trial.objectives(g)
+	if g.progress.story.has_area(g.map_index):
+		if g.director.replay: return ["Ôn lại trận chiến", "Về trường qua cổng trái"]
+		if s.step == s.Step.SEARCH: return [s.current.search, "Tìm trong tòa nhà" if s.chapter == 0 else "Khám xét khu giam giữ"]
+		if s.step == s.Step.REPORT: return ["Đã hoàn thành  ·  Về trường", "Gặp Gojo nhận thưởng"]
+		if g.map_index == g.Story.EISHU:
+			var skills = g.targets.back().special
+			return [s.current.objective, "Đánh trúng và ở gần  ·  %d giây" % ceili(skills.HOLD-skills.held)]
+		return [s.current.objective, "Giải cứu đứa trẻ"]
+	if g.map_index == 0:
+		var objective := "Gặp Gojo nhận nhiệm vụ"
+		if s.step == s.Step.REPORT: objective = "Gặp Gojo nhận thưởng"
+		elif s.step == s.Step.COMPLETE: objective = "Đầu mối tiếp theo · Rạp phim"
+		elif s.step != s.Step.OFFER: objective = "Gặp Gojo để tiếp tục"
+		if not g.progress.forest_complete: return [objective, "Dọn Rừng trúc"]
+		var rows: Array[String] = [objective]
+		for quest in q.ALL:
+			var npc := "Gojo" if quest.boss else "Maki"
+			if q.paid(quest): rows.append("Đã hoàn thành · " + quest.title)
+			elif q.ready(quest): rows.append("Trả nhiệm vụ · " + npc)
+			elif q.accepted(quest): rows.append(quest.title + " · " + q.tally(quest))
+			else: rows.append(npc + " · " + quest.title)
+		return rows
+	var main := "Gặp Gojo để mở Đền hoang"
+	if q.paid(q.MAIN): main = "Đã hoàn thành  ·  " + q.MAIN.title
+	elif q.ready(q.MAIN): main = "Trả nhiệm vụ cho Gojo"
+	elif q.accepted(q.MAIN):
+		main = "Hạ %s  %s" % [q.MAIN.title, q.tally(q.MAIN)] if g.map_index == g.SHRINE else "Cổng tây đến Đền hoang"
+	var side := "Nhiệm vụ phụ  ·  Gặp Maki"
+	if q.paid(q.SIDE): side = "Đã hoàn thành  ·  " + q.SIDE.title
+	elif q.ready(q.SIDE): side = "Nhận thưởng tại Maki"
+	elif q.accepted(q.SIDE): side = "Phụ  ·  Quái thường ở đền  " + q.tally(q.SIDE)
+	return [main, side]

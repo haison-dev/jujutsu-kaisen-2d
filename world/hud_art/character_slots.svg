@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="192" viewBox="0 0 288 96">
+ <g stroke="#271322" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Crossed collar and wide sleeves -->
+  <path fill="#b43d38" d="M36 9h24l24 12 8 34-18 7-9-19 10 38-26 6-28-5 10-39-9 19-18-7 8-34z"/>
+  <path fill="#722235" stroke="none" d="M14 25l12 8 5-5-4 12-6 19-14-5zm68 0-12 8-5-5 4 12 6 19 14-5zM30 48l15 6-8 28-14-2zm33 1-11 5 4 29 17-4z"/>
+  <path fill="#352034" d="M36 10h24L47 34z"/>
+  <path fill="#e59a47" stroke-width="2" d="M32 12l5-6 16 26-6 8z"/>
+  <path fill="#ffd17c" stroke-width="2" d="M58 6l7 6-21 36-7-2z"/>
+  <path fill="none" stroke="#f2b659" stroke-width="3" d="M9 48l14 6m50 0 14-6M26 74q21 8 44-1M50 54l-5 28"/>
+  <path fill="#212840" d="M28 41q20 4 40 0v12q-20 4-40 0z"/>
+  <path fill="none" stroke="#d18a36" d="M30 47q18 4 36 0"/>
+  <path fill="#5dcdc0" stroke="#ffcc6b" stroke-width="2" d="M47 48l6-6 6 6-6 6z"/>
+  <path fill="#f7bd5d" stroke="none" d="M61 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+ </g>
+ <g transform="translate(96)" stroke="#231629" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Horse in profile with a lacquered bridle -->
+  <path fill="#34455b" d="M48 16Q75 9 87 37l-11-3q13 11 15 29l-12-7 8 25-25 3-21-48z"/>
+  <path stroke="#638491" fill="none" d="M54 21q15-2 23 8M68 34l13 12M72 51l8 19"/>
+  <path fill="#ac5436" d="M29 22l-1-15 13 12 10-13 3 13q17 9 17 31l9 31q-27 12-52 0 19-15 19-34l-11 4-16 18-13-6 1-11 18-24z"/>
+  <path fill="#e59652" stroke="none" d="M10 57l18-28 11-5-10 18-11 17zm37-4q11-3 14-14 6 25-22 39l-5 1z"/>
+  <path fill="#492633" d="M7 54l12 1 5 10-8 5-10-6z"/>
+  <path fill="#47303b" d="M31 34l8-2-4 6-4-1z"/>
+  <path fill="#324758" d="M47 20q-14-5-27 3l5 2-10 10 15-4z"/>
+  <path stroke="#f5bf60" stroke-width="4" fill="none" d="M20 42l14 11m6-9 10-21M35 82q26-7 35-27"/>
+  <path fill="#1f716a" stroke="#ffcc76" d="M34 46l6-6 6 6-6 7zM53 77l8-10 9 8-8 10z"/>
+  <path stroke="#ffd27a" fill="none" stroke-width="2" d="M12 59h2M53 29l6 6"/>
+ </g>
+ <g transform="translate(192)" stroke="#2e1524" stroke-width="3" stroke-linejoin="round">
+  <!-- Enamel crest and split ribbons -->
+  <path fill="#bc3335" d="M29 47L13 87l17-6 10 10 9-33 9 33 10-10 16 6-16-40z"/>
+  <path stroke="#efa444" fill="none" d="M33 56l-9 23 8-4 5 6 7-22m20-3 9 23-8-4-5 6-7-22"/>
+  <path fill="#cd7b32" d="M48 4l10 8 12-1 4 12 10 7-4 12 1 11-12 5-8 11-13-3-13 3-8-11-12-5 1-11-4-12 10-7 4-12 12 1z"/>
+  <circle fill="#27324c" stroke="#ffcd70" stroke-width="5" cx="48" cy="37" r="25"/>
+  <path fill="#f5b743" stroke="#a85c2b" stroke-width="1" d="M48 14l7 14 15 5-11 11 3 13-14-7-14 7 3-13-11-11 15-5z"/>
+  <path fill="#cc3b38" d="M48 25l9 11-9 11-9-11z"/>
+  <path fill="#ff9b5b" stroke="none" d="M48 29v10l-5-3z"/>
+ </g>
+</svg>
