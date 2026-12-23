@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/forest_attack_timing.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+spawn_cooldown = 0.45
+curse_attack_cooldown = 1.65
+boss_attack_cooldown = 1.35
+post_slam_attack_cooldown = 1.1
+slam_cooldown = 4.8
+curse_windup = 0.45
+boss_windup = 0.66
+attack_pose_duration = 0.21
+slam_charge_duration = 0.92
+slam_recovery_duration = 0.52

@@ -1,0 +1,46 @@
+[gd_resource type="Resource" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="1"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="2"]
+
+[sub_resource type="Resource" id="tutorial_post"]
+script = ExtResource("2")
+id = &"tutorial_post"
+kind = 3
+position = Vector2(1530, 1450)
+
+[sub_resource type="Resource" id="post_02"]
+script = ExtResource("2")
+id = &"post_02"
+kind = 3
+position = Vector2(690, 1450)
+
+[sub_resource type="Resource" id="post_03"]
+script = ExtResource("2")
+id = &"post_03"
+kind = 3
+position = Vector2(1110, 1450)
+
+[sub_resource type="Resource" id="post_04"]
+script = ExtResource("2")
+id = &"post_04"
+kind = 3
+position = Vector2(1950, 1450)
+
+[sub_resource type="Resource" id="post_05"]
+script = ExtResource("2")
+id = &"post_05"
+kind = 3
+position = Vector2(2370, 1450)
+
+[sub_resource type="Resource" id="post_06"]
+script = ExtResource("2")
+id = &"post_06"
+kind = 3
+position = Vector2(2790, 1450)
+
+[resource]
+script = ExtResource("1")
+id = &"campus_training"
+spawns = Array[ExtResource("2")]([SubResource("tutorial_post"), SubResource("post_02"), SubResource("post_03"), SubResource("post_04"), SubResource("post_05"), SubResource("post_06")])
+respawn_seconds = 6.0
