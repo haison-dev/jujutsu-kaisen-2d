@@ -992,10 +992,7 @@ func check_skill_cooldowns() -> void:
 	print("OK: repeated skills blocked during cast and recovery")
 
 func check_energy_cloak() -> void:
-	var stage = load("res://world/campus.tscn").instantiate()
-	stage.save_path = test_dir + "/cloak.cfg"
-	root.add_child(stage)
-	stage.set_physics_process(false)
+	var stage := create_test_stage(test_dir + "/cloak.cfg")
 	var hero = stage.hero
 	var cloak = stage.energy_cloak
 	var sprite = stage.get_node("Sprite")
@@ -2755,10 +2752,7 @@ func check_economy(stage) -> void:
 	print("OK: insufficient yen and rollback on failed purchase or potion save")
 
 func check_npc_services() -> void:
-	var stage = load("res://world/campus.tscn").instantiate()
-	stage.save_path = test_dir + "/services.cfg"
-	root.add_child(stage)
-	stage.set_physics_process(false)
+	var stage := create_test_stage(test_dir + "/services.cfg")
 	var panel = stage.hud.lessons
 	var shop = stage.hud.shop
 	var progress = stage.progress
@@ -3033,10 +3027,7 @@ func check_enemy_motion() -> void:
 	print("OK: enemy patrol at 60 Hz, pose blends, reset, slam, fan, nova and jet")
 
 func check_field_loot() -> void:
-	var stage = load("res://world/campus.tscn").instantiate()
-	stage.save_path = test_dir + "/field.cfg"
-	root.add_child(stage)
-	stage.set_physics_process(false)
+	var stage := create_test_stage(test_dir + "/field.cfg")
 	stage.transfer()
 	var mob = stage.targets[0]
 	var boss = stage.targets.back()
