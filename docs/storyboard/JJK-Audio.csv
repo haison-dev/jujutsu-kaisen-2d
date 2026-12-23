@@ -1,0 +1,33 @@
+﻿Mã,Kênh,Tên,Thời gian hoặc BPM,Chất âm,Kích hoạt và quy tắc,Phân cảnh
+M01,Music,Sân trường,76,"Dây gảy thưa, sáo mộc, nền chim xa.","H0–HE khi ở trường. Vào sau tiếng cổng. Lặp 16 ô nhịp. Hạ 5 dB khi đối thoại, tan dần 0,8 giây lúc rời sân.",H0–HE
+M02,Music,Dấu vết,92,"Piano trầm, nhịp gỗ rỗng, dây kéo ngắn.","S01, S02, S05. Từ khi bắt đầu tìm kiếm. Thêm trống ở pha giao chiến. Ngắt khi con tin ra ngoài hoặc lộ dấu Mahito.","S01, S02, S05"
+M03,Music,Vùng áp lực,124,"Trống lớn, dây trầm và âm nền méo nhẹ.","S03, S04, S06. Dẫn bằng tiếng cửa hoặc nhịp tim. Tăng lớp gõ sau 7 giây ở Eishu. Nhường tiếng tru và khoảnh khắc Junpei.","S03, S04, S06"
+M04,Music,Đổi nhịp,136,"Tiết tấu đảo, dây bật, trống tay.","S07–S09. Bắt đầu sau còi hoặc dấu kết giới. Bỏ một nhịp ở Hắc Thiểm. Tan khi phá liên kết cuối, nối sang tiếng lật giấy.","S07, S08, S09"
+M05,Music,Mùa hè cũ,80,"Piano dịu, đàn dây kéo dài, tiếng ve tách riêng.",S10–S11. Khi ảnh cũ phủ màn hình. Ngắt ở cú đánh đầu của Toji. Trở lại bằng dây đơn khi hai người bạn xa nhau.,"S10, S11"
+M06,Music,Đường ga,144,"Nhịp tàu, bass ngắt, trống dày theo lớp.","S12–S18. Mở từ radio sau tín hiệu lỗi. Rút còn nền khi phong ấn. Tắt tại S17C và S18A, trở lại ở pha giáp.","S12, S13, S14, S15, S16, S17, S18"
+M07,Music,Sau màn tuyết,72,Dây lạnh và giai điệu sân trường rời rạc.,"S19. Gió trước, nhạc sau 1 giây. Ngừng nhịp trống tại vạch thoát. Chuyển M01 trong 2 giây khi về sân.",S19
+C01,Combat,Bước chân,"0,14 s theo chân trụ","Đế giày chạm gạch, đất hoặc nước.","3 biến thể mỗi nền, nghỉ 90 ms. Tắt khi đứng.","S05B, S07B"
+C02,Combat,Đấm thường,"0,12 + 0,19 s",Gió ngắn lúc vung. Cú đập khô khi trúng.,Đánh hụt chỉ có gió. Tối đa 3 tiếng va cùng lúc.,"S01B, S12C"
+C03,Combat,Trúng giáp hoặc gỗ,"0,28 s khi xác nhận","Tiếng nặng bị chặn, mảnh gỗ rơi.",Một lần mỗi mục tiêu mỗi đòn. Hiện vết nứt.,"S02B, S06C, S11B, S14A, S15C, S17B, S18B"
+C04,Combat,1 · Ảnh Trảm,"0,32 s khi xuất chiêu",Hai đường gió sắc giao nhau.,Lệch nhau 65 ms. Không phát nếu thiếu CE.,Theo sự kiện
+C05,Combat,2 · Kính Đình Quyền,Theo hai mốc đòn,Đấm trầm rồi chú lực dội muộn.,Bám sự kiện sát thương. Không dùng âm để tạo hit.,Theo sự kiện
+C06,Combat,3 · Hắc Thiểm,"0,55 s lúc trúng","Hút hơi, tiếng nổ khô, đuôi điện ngắn.","Hạ nhạc 4 dB trong 0,25 s. Hụt chỉ có tiếng vung.","S08C, S18C"
+C07,Combat,4 · Chú lực,"0,3 s rồi lặp","Luồng khí ôm thân, dao động thấp.","Một lớp cho aura. Tắt trong 0,15 s khi hết hiệu lực.",Theo sự kiện
+B01,Warn,Eishu · Liên xạ,"1,05 s trước bắn","Tụ âm cao dần, tách thành loạt tia.","Vẽ 3 hoặc 5 vệt đồng bộ. Một tiếng loạt, tránh cộng âm.",S03B
+B02,Warn,Eishu · Sóng,"1,22 s trước nổ","Trầm lan từ tâm, vành sáng mở rộng.","Đổi cao độ ở 0,25 s cuối. Giữ đường viền khi tắt tiếng.",S03B
+B03,Warn,Đủ 14 giây,"1,6 s lúc rút",Tiếng tru đơn độc ở xa.,Cắt báo đòn. Hiện tín hiệu rút lui cùng lúc.,S03C
+B04,Warn,Đòn có báo trước,Theo thời gian tụ,"Một nhịp đặc trưng theo cảnh, đọc cùng vạch nền.","Gai 0,9 s, băng 1 s. Hủy khi ngắt đòn hoặc đổi vùng.","S08B, S14C, S19B"
+U01,UI,Rê qua ô,"0,05 s khi vào ô","Gõ gỗ nhẹ, cao và ngắn.","Cách 100 ms, không lặp trên cùng ô. Có thể tắt.",Theo sự kiện
+U02,UI,Bấm chọn,"0,08 s khi thả",Một tiếng tách khô ở giữa.,Chỉ phát với thao tác hợp lệ. Bàn phím dùng chung.,"S02A, S12B"
+U03,UI,Xác nhận / quay lại,"0,18 s","Hai nốt lên khi nhận, xuống khi đóng.",Thay U02 khi xác nhận. X và Esc dùng cùng tiếng.,"S04C, S13C"
+U04,UI,Chuyển tab / hồ sơ,"0,21 s",Tiếng trang giấy lật mềm.,Chỉ phát khi đổi nội dung. Giới hạn 4 lần mỗi giây.,"S10A, S10B, S10C"
+U05,UI,"Mua, bán, đổi ấn","0,36 s sau giao dịch","Đồng xu chạm khay, đổi ấn thêm tiếng chuông.",Lỗi phát tiếng cộc thấp và hiện lý do. Không trừ đồ.,Theo sự kiện
+U06,UI,Hoàn tất,"0,85 s sau lưu","Ba nốt sáng, đuôi ngắn.",Một lần theo mã thưởng. Xem lại không phát.,S19C
+H01,State,Hạ gục,"1,2 s","Nhịp tim ngừng, âm gió quanh bia.",Chỉ ở HP bằng 0 trong trận thật. Dừng Auto và âm đòn.,Theo sự kiện
+H02,State,Hồi phục,"0,65 s",Chuông mềm và luồng khí lên.,Phát sau khi cộng HP hoặc CE. Giảm âm với thuốc.,Theo sự kiện
+A01,Amb,Sân trường,Lặp 36 s,"Gió lá, chim, mặt hồ.",Nối chéo 2 s. Giảm khi mở hội thoại.,Theo sự kiện
+A02,Amb,Sân và rừng,Lặp 24 s,"Côn trùng, tán lá, tiếng cành khô.",Tiết chế tần số cao khi có tiếng báo gai.,"S01A, S01C, S07A, S07C, S08A, S11A, S11C"
+A03,Amb,Roppongi,Lặp 28 s,"Cửa sổ lỏng, kính vụn, tiếng vọng phòng.","Tiếng trẻ là sự kiện một lần, đặt riêng khỏi nền.",S02C
+A04,Amb,Không gian kín,Lặp 32 s,"Nước nhỏ, tiếng phòng hoặc sóng đã lọc.",Chọn lớp theo địa điểm. Gỡ bộ lọc khi rời cảnh.,"S03A, S05A, S05C, S06A, S06B, S09A, S09C, S15A, S15B"
+A05,Amb,Lãnh địa,Lặp 16 s,"Âm trầm xa, dư âm không gian đổi màu.",Biến thể theo lãnh địa. Ngắt ngay khi thoát.,"S04A, S04B, S09B"
+A06,Amb,Ga Shibuya,Lặp 40 s,"Loa ga, kim loại rung, gió cuối hầm.",Chừa khoảng cho radio. Tắt tàu ở mốc phong ấn.,"S12A, S13A, S13B, S14B, S16A, S16B, S16C, S17A, S17C, S18A, S19A"

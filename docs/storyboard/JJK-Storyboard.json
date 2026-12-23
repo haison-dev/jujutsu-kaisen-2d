@@ -1,0 +1,1783 @@
+{
+  "version": 1,
+  "source": "cot-truyen.docx",
+  "reference_note": "Ảnh dùng tham chiếu. Số tập bản thảo và số tập ảnh là hai trường riêng.",
+  "scenes": [
+    {
+      "id": "S01",
+      "arc": "Nguyền Thai Đới Thiên",
+      "arc_no": 1,
+      "docx_episodes": "1–2",
+      "title": "Vật chứa",
+      "location": "Trường Sugisawa và sân thượng Cao chuyên",
+      "status": "Dẫn nhập mới",
+      "goal": "Đưa đàn anh ra khỏi trường và cho thấy cái giá của việc cứu người.",
+      "art": "Hành lang, lớp học, mái trường • mắt chớp, lông vàng, dây bùa",
+      "logic": "Buộc nhả con tin trước khi kể đoạn nuốt ngón tay.",
+      "retry": "Thử lại ở cửa lớp, giữ lối vào đã mở.",
+      "qa": "Bỏ qua cảnh mái trường vẫn mở bài tập đúng một lần.",
+      "music": "M02",
+      "shots": [
+        {
+          "id": "S01A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "6 s",
+          "title": "Ô cửa còn sáng",
+          "staging": "Toàn cảnh chạng vạng. Đẩy máy vào ô cửa duy nhất sáng đèn. Cận tay Megumi chỉ mẩu giấy niêm bị xé.",
+          "sound_ui": "Chuông tan học tắt giữa nhịp. Megumi nói “Đừng để họ bóc lá bùa.”",
+          "exit": "Khi Megumi dứt lời, hiện hướng lên tầng.",
+          "next": "S01B",
+          "ref": "1-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/1-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/01.php",
+          "cue": [
+            "A02"
+          ]
+        },
+        {
+          "id": "S01B",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "60–90 s",
+          "title": "Băng qua lớp học",
+          "staging": "Theo ngang Yuji từ sân vào lớp. Chú linh lông vàng lao thẳng. Mắt trên trần đồng loạt mở trước cú vồ của chú linh nhiều mắt.",
+          "sound_ui": "Gạch vàng báo đường lao. Hiện “Giải cứu đàn anh” khi bàn học đổ.",
+          "exit": "Thoát đường lao, đánh vỡ tay đang giữ đàn anh.",
+          "next": "S01C",
+          "ref": "1-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/1-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/01.php",
+          "cue": [
+            "C02"
+          ]
+        },
+        {
+          "id": "S01C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "14 s",
+          "title": "Mười giây trên mái",
+          "staging": "Cắt cận ngón tay rồi tối hình lúc Yuji nuốt. Trên mái, giữ toàn cảnh đúng 10 giây cho màn thử sức Sukuna và Gojo. Yuji lấy lại quyền kiểm soát.",
+          "sound_ui": "Đếm bằng tiếng tích tắc. Dứt âm khi Gojo xác nhận Yuji đã trở lại.",
+          "exit": "Kết cảnh hoặc bỏ qua, mở sân tập.",
+          "next": "H0",
+          "ref": "2-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/2-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/02.php",
+          "cue": [
+            "A02"
+          ]
+        }
+      ],
+      "next": "H0"
+    },
+    {
+      "id": "S02",
+      "arc": "Nguyền Thai Đới Thiên",
+      "arc_no": 1,
+      "docx_episodes": "3",
+      "title": "Con tin ở Roppongi",
+      "location": "Tòa nhà bỏ hoang",
+      "status": "Đã có lõi",
+      "goal": "Phá thế kìm, để đứa trẻ rời khỏi tòa nhà an toàn.",
+      "art": "Phòng trưng bày, kính vỡ • ma-nơ-canh, tay quái, ba lô",
+      "logic": "SEARCH → BOSS → REPORT. Chỉ lần báo cáo đầu mở Eishu.",
+      "retry": "Tải lại sau tiếng kêu vào thẳng pha boss.",
+      "qa": "Không sinh Nobara đánh hộ. Trả nhiệm vụ hai lần chỉ cộng tiền và EXP một lần.",
+      "music": "M02",
+      "shots": [
+        {
+          "id": "S02A",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "5–10 s",
+          "title": "Chia lối tìm kiếm",
+          "staging": "Gojo giao việc tại trường. Cắt qua dãy cửa sổ màu hổ phách. Nobara đi lối khác qua lời kể. Đặt người chơi bên trái.",
+          "sound_ui": "Gojo nói “Hai em chia nhau tìm kiếm.” Hiện mục tiêu đầu tiên khi trao quyền.",
+          "exit": "Chọn Đến Roppongi sau khi hoàn thành sân tập.",
+          "next": "S02B",
+          "ref": "3-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/3-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/03.php",
+          "cue": [
+            "U02"
+          ]
+        },
+        {
+          "id": "S02B",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–90 s",
+          "title": "Tiếng kêu sau vách",
+          "staging": "Máy bám ngang. Ma-nơ-canh nứt ngực, vươn tay. Hạ một con để nghe tiếng trẻ, tạm dừng rồi hé lộ boss giữ con tin ở phía phải.",
+          "sound_ui": "Tiếng móng cào tắt khi mở khung truyện. Sau Tiếp tục, hiện “Phá thế kìm của chú linh”.",
+          "exit": "Hạ ma-nơ-canh rồi đánh hết thanh boss. Trẻ đứng ngoài vùng chọn.",
+          "next": "S02C",
+          "ref": "3-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/3-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/03.php",
+          "cue": [
+            "C03"
+          ]
+        },
+        {
+          "id": "S02C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "9 s",
+          "title": "Cánh tay bỏ lại",
+          "staging": "Yuji đỡ đứa trẻ. Cắt sang cánh tay bị bỏ lại và một chiếc đinh rung. Lời kể cho biết Nobara dùng Cộng Hưởng hạ chú linh đang trốn.",
+          "sound_ui": "Một nhát búa, tiếng cửa thoát hiểm. Chọn Đưa đứa trẻ ra ngoài rồi kết thúc nhiệm vụ.",
+          "exit": "Qua cổng trái, báo Gojo để nhận 120 EXP và 100 Yên.",
+          "next": "H1",
+          "ref": "3-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/3-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/03.php",
+          "cue": [
+            "A03"
+          ]
+        }
+      ],
+      "next": "H1"
+    },
+    {
+      "id": "S03",
+      "arc": "Nguyền Thai Đới Thiên",
+      "arc_no": 1,
+      "docx_episodes": "4–5",
+      "title": "Mười bốn giây ở Eishu",
+      "location": "Trại cải tạo Eishu",
+      "status": "Đã có lõi",
+      "goal": "Giữ chân đặc cấp cho tới khi nhận tín hiệu rút lui.",
+      "art": "Cổng sắt, lưới thông gió • Finger Bearer, tia quạt, sóng tròn",
+      "logic": "Boss còn tối thiểu 1 HP. Tín hiệu rút lui kết thúc trận, không đổi nhân vật.",
+      "retry": "Ra khỏi trại và vào lại sẽ tính lại 14 giây. Giữ pha BOSS.",
+      "qa": "Kiểm tra biên 455, tạm dừng, nhận thưởng và mỗi lần tung chiêu chỉ gây sát thương một lần.",
+      "music": "M03",
+      "shots": [
+        {
+          "id": "S03A",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "30–60 s",
+          "title": "Hành lang biến dạng",
+          "staging": "Mở trên cửa sắt xanh. Yuji tìm người sống sót. Sau khi hạ một chú linh cấp thấp, máy dừng ở khoảng tối nơi Nobara vừa biến mất.",
+          "sound_ui": "Tiếng nước rơi. Megumi đi tìm Nobara trong lời kể. Hiện “Cầm chân Finger Bearer”.",
+          "exit": "Hạ một quái thường và xác nhận cảnh chạm trán.",
+          "next": "S03B",
+          "ref": "4-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/4-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/04.php",
+          "cue": [
+            "A04"
+          ]
+        },
+        {
+          "id": "S03B",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "14 s gần boss",
+          "title": "Chờ tiếng tru",
+          "staging": "Đặt boss trắng xám bên phải, giữ cả quạt và vành sóng trong hình. Đánh trúng rồi ở gần. Chạy ngang khỏi tia hoặc ra ngoài vòng báo.",
+          "sound_ui": "Thanh vàng đếm thời gian còn lại. Âm tụ cao dần trước loạt bắn. Từ giây 7, quạt tăng từ 3 lên 5 tia.",
+          "exit": "Tích đủ 14 giây trong bán kính 455. Ra ngoài thì dừng đếm.",
+          "next": "S03C",
+          "ref": "4-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/4-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/04.php",
+          "cue": [
+            "B01",
+            "B02"
+          ]
+        },
+        {
+          "id": "S03C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "12 s",
+          "title": "Tín hiệu rút lui",
+          "staging": "Tiếng tru báo an toàn. Qua lời kể, Sukuna hai ngón hạ đặc cấp, lấy tim Yuji rồi đối đầu Megumi. Yuji giành lại cơ thể. Chuyển sang hồi sinh bí mật.",
+          "sound_ui": "Hạ nhạc xuống một nhịp tim. Hiện Xem diễn biến tiếp. Kết bằng tiếng khóa cửa phòng tập.",
+          "exit": "Báo Gojo để nhận 180 EXP và 150 Yên. Mở hồ sơ Jogo theo thiết kế.",
+          "next": "H2",
+          "ref": "5-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/5-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/05.php",
+          "cue": [
+            "B03"
+          ]
+        }
+      ],
+      "next": "H2"
+    },
+    {
+      "id": "S04",
+      "arc": "Nguyền Thai Đới Thiên",
+      "arc_no": 1,
+      "docx_episodes": "7",
+      "title": "Bài học về lãnh địa",
+      "location": "Sườn núi và Cái Quan Thiết Vi Sơn",
+      "status": "Cảnh kể mới",
+      "goal": "Cho người chơi đọc được sự chênh lệch giữa hai lãnh địa.",
+      "art": "Đường núi, miệng núi lửa, khoảng không • Jogo, tro, đồng tử",
+      "logic": "Đây là cảnh quan sát Gojo đấu Jogo, không ghi nhận hạ boss.",
+      "retry": "Xem lại từ đường núi, không tiêu vật phẩm.",
+      "qa": "Xem lại và bỏ qua đều mở cùng đầu mối. Không mang hiệu ứng nhiệt về trường.",
+      "music": "M03",
+      "shots": [
+        {
+          "id": "S04A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "5 s",
+          "title": "Đường núi im tiếng",
+          "staging": "Toàn cảnh xe dừng giữa khúc cua. Vệt tro cắt ngang đèn pha. Dùng lời dẫn đưa Yuji tới quan sát Gojo đối đầu Jogo.",
+          "sound_ui": "Tiếng động cơ chìm dưới tiếng đá nứt. Tắt cụm kỹ năng.",
+          "exit": "Bắt đầu bài học sau đoạn Yuji hồi sinh.",
+          "next": "S04B",
+          "ref": "7-5",
+          "source": "https://jujutsukaisen.jp/images/episodes/7-5.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/07.php",
+          "cue": [
+            "A05"
+          ]
+        },
+        {
+          "id": "S04B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "8 s",
+          "title": "Núi lửa khép lại",
+          "staging": "Đặt Jogo một mắt sát mép phải. Đá nóng trùm kín khung khi Cái Quan Thiết Vi Sơn mở. Máy đứng yên để thấy vùng ảnh hưởng.",
+          "sound_ui": "Âm trầm dồn. Gojo nhắc quan sát ranh giới. Không vẽ thanh máu của Yuji.",
+          "exit": "Khi vòng đá khép, cắt vào mắt người quan sát.",
+          "next": "S04C",
+          "ref": "7-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/7-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/07.php",
+          "cue": [
+            "A05"
+          ]
+        },
+        {
+          "id": "S04C",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "5–12 s",
+          "title": "Lớp không gian thứ hai",
+          "staging": "Tro dừng trong không trung. Từ đồng tử đen mở ra chiều sâu xanh thẳm. Sơ đồ hai lớp thay thế cảnh giao tranh.",
+          "sound_ui": "Hiện “Lãnh địa mạnh hơn lấn át lớp trước”. Cho xem lại hoặc đóng hồ sơ.",
+          "exit": "Xác nhận bài học rồi nhận đầu mối từ rạp phim.",
+          "next": "S05",
+          "ref": "7-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/7-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/07.php",
+          "cue": [
+            "U03"
+          ]
+        }
+      ],
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "arc": "Vs. Mahito",
+      "arc_no": 2,
+      "docx_episodes": "9–10",
+      "title": "Dấu vết dưới rạp phim",
+      "location": "Rạp chiếu và cống ngầm",
+      "status": "Đề xuất",
+      "goal": "Theo dấu nạn nhân cùng Nanami và nhận ra kẻ điều khiển phía sau.",
+      "art": "Hàng ghế, nắp cống • Nanami, người biến đổi, vệt chỉ khâu",
+      "logic": "Chỉ cụm chú lực cho tiến độ. Nạn nhân không cho EXP hay vật phẩm.",
+      "retry": "Giữ dấu đã điều tra, bắt đầu lại ở miệng cống.",
+      "qa": "Đổi mục tiêu bằng Tab và Auto đều bỏ qua nạn nhân sau khi nhận diện.",
+      "music": "M02",
+      "shots": [
+        {
+          "id": "S05A",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "15–25 s",
+          "title": "Ghế trống",
+          "staging": "Máy quét ngang rạp tối rồi giữ ở ghế bị xô lệch. Nanami giải thích cách đọc tàn dư. Đưa quyền cho Yuji khi đèn hành lang sáng.",
+          "sound_ui": "Tiếng cuộn phim lặp, nhỏ dần ở cửa sau. Hiện “Kiểm tra dấu vết”.",
+          "exit": "Xem dấu ở ghế và cửa thoát theo bất kỳ thứ tự nào.",
+          "next": "S05B",
+          "ref": "9-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/9-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/09.php",
+          "cue": [
+            "A04"
+          ]
+        },
+        {
+          "id": "S05B",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–75 s",
+          "title": "Lần theo tàn dư",
+          "staging": "Xuống cống theo dòng nước. Một bóng người lảo đảo chắn lối. Khi Nanami nhận diện nạn nhân qua lời dẫn, đổi mục tiêu sang cụm chú lực phía sau.",
+          "sound_ui": "Tiếng thở và nước dội phân biệt hai hướng. Dấu khóa tự rời nạn nhân.",
+          "exit": "Phá hai cụm chú lực và tới bậc thang.",
+          "next": "S05C",
+          "ref": "10-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/10-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/10.php",
+          "cue": [
+            "C01"
+          ]
+        },
+        {
+          "id": "S05C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "8 s",
+          "title": "Khuôn mặt có đường khâu",
+          "staging": "Qua lời kể của Nanami, thấy Mahito chạm tay vào tường. Phản chiếu dưới nước nối sang gương mặt Junpei bên ngoài rạp.",
+          "sound_ui": "Ngắt nhạc khi bàn tay chạm tường. Mở hồ sơ Mahito.",
+          "exit": "Ghi đầu mối Junpei, chuyển đến trường Satozakura.",
+          "next": "S06",
+          "ref": "10-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/10-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/10.php",
+          "cue": [
+            "A04"
+          ]
+        }
+      ],
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "arc": "Vs. Mahito",
+      "arc_no": 2,
+      "docx_episodes": "11–13",
+      "title": "Một cánh cửa khép muộn",
+      "location": "Trường Satozakura",
+      "status": "Đề xuất",
+      "goal": "Cản Junpei, rồi phá vỏ lãnh địa để tiếp cận Mahito.",
+      "art": "Hành lang, sứa Moon Dregs, tay biến hình, vỏ lãnh địa",
+      "logic": "Hai giai đoạn tách mục tiêu. Junpei không nhận sát thương trực tiếp.",
+      "retry": "Lặp pha hiện tại. Không phải xem lại đoạn mất Junpei.",
+      "qa": "Không đánh trúng mục tiêu phía trong trước khi vỏ vỡ. Không ghi Mahito đã chết.",
+      "music": "M03",
+      "shots": [
+        {
+          "id": "S06A",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "30–45 s",
+          "title": "Junpei chặn đường",
+          "staging": "Giữ Junpei ở cuối hành lang. Moon Dregs thả xúc tu theo đường kẻ nền. Người chơi đánh đứt hai xúc tu, tiếp cận bạn học.",
+          "sound_ui": "Tiếng điện rít lệch trái phải. Mục tiêu ghi “Chặn thức thần”.",
+          "exit": "Đứt hai xúc tu, khóa đòn trước khi bật hội thoại.",
+          "next": "S06B",
+          "ref": "11-5",
+          "source": "https://jujutsukaisen.jp/images/episodes/11-5.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/11.php",
+          "cue": [
+            "A04"
+          ]
+        },
+        {
+          "id": "S06B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "10 s",
+          "title": "Một lời hứa bị cắt ngang",
+          "staging": "Trung cảnh Yuji đưa tay. Mahito bước vào giữa hai người. Cắt sang bậc thang trống và tiếng gọi Junpei. Nanami đối đầu Mahito qua lời kể.",
+          "sound_ui": "Một tiếng gọi không có hồi đáp. Hạ toàn bộ nhạc trong 1 giây.",
+          "exit": "Kết cảnh, lưu mốc trước trận Mahito.",
+          "next": "S06C",
+          "ref": "12-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/12-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/12.php",
+          "cue": [
+            "A04"
+          ]
+        },
+        {
+          "id": "S06C",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "60–90 s",
+          "title": "Từ ngoài phá vào",
+          "staging": "Vỏ lãnh địa bao lấy Nanami. Tránh bàn tay trồi từ sàn, đánh đúng ba vết nứt. Cắt cận cú đấm cuối, kể Mahito thoát đi.",
+          "sound_ui": "Nhịp tim nhanh dần sau mỗi vết nứt. Vỏ vỡ phát tiếng kính trầm.",
+          "exit": "Đủ ba vết nứt. Mở thư mời giao lưu tại trường.",
+          "next": "S07",
+          "ref": "12-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/12-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/12.php",
+          "cue": [
+            "C03"
+          ]
+        }
+      ],
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "arc": "Giao lưu hội Kyoto",
+      "arc_no": 3,
+      "docx_episodes": "15–17",
+      "title": "Giao lưu hai trường",
+      "location": "Rừng Cao chuyên Tokyo",
+      "status": "Đề xuất",
+      "goal": "Đấu tập với Todo và hiểu nhịp đổi hướng trước cuộc xâm nhập.",
+      "art": "Rừng thi đấu, dải ruy băng • Todo, chổi, kiếm gỗ, cung",
+      "logic": "Tín hiệu sau đòn mở cửa phản công 1,2 giây. Đòn nhiều hit chỉ tính một lần.",
+      "retry": "Thua đấu tập trở lại vạch, không dùng bùa.",
+      "qa": "HP thật không đổi khi rời đấu tập. Không sinh đồ rơi từ học sinh.",
+      "music": "M04",
+      "shots": [
+        {
+          "id": "S07A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "6 s",
+          "title": "Hai hàng đấu thủ",
+          "staging": "Hai đội đứng hai bên cổng cây. Toàn cảnh co dần về Todo và Yuji. Không đưa đồng đội vào danh sách tác chiến.",
+          "sound_ui": "Tín hiệu xuất phát bằng hai nhịp trống. Ẩn phần thưởng quái.",
+          "exit": "Chuyển luật đấu tập, hồi đầy HP trong lượt.",
+          "next": "S07B",
+          "ref": "15-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/15-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/15.php",
+          "cue": [
+            "A02"
+          ]
+        },
+        {
+          "id": "S07B",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–75 s",
+          "title": "Đọc vai Todo",
+          "staging": "Khóa máy đủ rộng cho hai người. Vai trái hạ trước cú móc. Người chơi bước ngang, chờ Todo hết đà rồi đánh phản công.",
+          "sound_ui": "Một tiếng giậm trước cú móc. Bộ đếm ghi “Phản công 0/3”.",
+          "exit": "Ghi ba phản công sau ba đòn khác nhau.",
+          "next": "S07C",
+          "ref": "15-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/15-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/15.php",
+          "cue": [
+            "C01"
+          ]
+        },
+        {
+          "id": "S07C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "12 s",
+          "title": "Các trận song song",
+          "staging": "Ba lát cắt kể Nobara đấu Nishimiya Momo, Maki đấu Miwa rồi Mai, Megumi đấu Kamo Noritoshi. Chổi dừng giữa trời khi màn chắn hạ.",
+          "sound_ui": "Tiếng gió chổi nối sang tiếng kim loại rồi dây cung. Trống đột ngột im.",
+          "exit": "Xóa luật đấu tập. Cắt sang rừng sâu.",
+          "next": "S08",
+          "ref": "17-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/17-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/17.php",
+          "cue": [
+            "A02"
+          ]
+        }
+      ],
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "arc": "Giao lưu hội Kyoto",
+      "arc_no": 3,
+      "docx_episodes": "18–20",
+      "title": "Rễ cây sau màn chắn",
+      "location": "Rừng sâu",
+      "status": "Đề xuất",
+      "goal": "Mở đường qua rễ cây và đánh Hắc Thiểm khi lớp gỗ của Hanami lộ điểm yếu.",
+      "art": "Màn đen, rìu xương của Juzo, rễ, mặt nạ Hanami, sét đỏ",
+      "logic": "Cửa đánh dài 2,5 giây. Nếu lỡ, Hanami lặp chuỗi báo đòn thay vì khóa nhiệm vụ.",
+      "retry": "Lưu hai gốc đã phá. Hồi đủ CE tối thiểu khi thử lại.",
+      "qa": "Đánh hụt và thiếu CE đều có lượt sau. Không sinh Todo hỗ trợ.",
+      "music": "M04",
+      "shots": [
+        {
+          "id": "S08A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "10 s",
+          "title": "Màn chắn hạ xuống",
+          "staging": "Juzo Kumiya chắn lối bằng rìu xương. Qua báo cáo, Megumi, Toge và Kamo cầm cự trước Hanami rồi Maki nhập trận. Gojo bị chặn ngoài màn.",
+          "sound_ui": "Âm rền từ tán cây. Cắt mỗi tin theo tiếng rễ nứt.",
+          "exit": "Trả quyền ở bìa rừng, đánh dấu hai cụm rễ.",
+          "next": "S08B",
+          "ref": "18-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/18-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/18.php",
+          "cue": [
+            "A02"
+          ]
+        },
+        {
+          "id": "S08B",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–60 s",
+          "title": "Bẻ hai gốc rễ",
+          "staging": "Cảnh ngang. Hai hàng gai chạy ngược chiều, chừa một khe đất trống. Đánh gốc rễ trong lúc đầu gai thu về.",
+          "sound_ui": "Đường nứt nổi trước gai 0,9 giây. Tiếng gỗ răng rắc đi cùng vệt đất.",
+          "exit": "Hai gốc gãy, mở khiên ngực Hanami.",
+          "next": "S08C",
+          "ref": "19-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/19-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/19.php",
+          "cue": [
+            "B04"
+          ]
+        },
+        {
+          "id": "S08C",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–75 s",
+          "title": "Nhịp Hắc Thiểm",
+          "staging": "Lời Todo gợi nhịp. Hanami lộ thân sau cú đập. Người chơi tự áp sát và tung chiêu 3. Cắt ngắn sang lời kể lúc màn chắn mất.",
+          "sound_ui": "Nhắc phím 3 khi đủ CE. Dừng hình 80 ms ở cú trúng rồi trả nhạc rừng.",
+          "exit": "Hắc Thiểm trúng vùng lộ. Hanami rút lui, sân giao lưu an toàn.",
+          "next": "S09",
+          "ref": "20-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/20-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/20.php",
+          "cue": [
+            "C06"
+          ]
+        }
+      ],
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "arc": "Khởi đầu tương đồng",
+      "arc_no": 4,
+      "docx_episodes": "23–24",
+      "title": "Hai phía cầu Yasohachi",
+      "location": "Chân cầu và bờ suối",
+      "status": "Đề xuất",
+      "goal": "Tách trận của Megumi khỏi phần người chơi phá liên kết độc của Eso và Kechizu.",
+      "art": "Trụ cầu, bóng nước • đặc cấp thứ hai, gai độc, hai thanh mục tiêu",
+      "logic": "Mỗi dây gãy bỏ một tầng độc. Phân biệt ID đặc cấp cầu với boss trại.",
+      "retry": "Thử lại từ bờ suối với hai boss, xóa độc cũ.",
+      "qa": "Hạ theo hai thứ tự đều kết thúc đúng một lần. Không kéo độc vào hồi ức.",
+      "music": "M04",
+      "shots": [
+        {
+          "id": "S09A",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "15–25 s",
+          "title": "Ranh giới dưới cầu",
+          "staging": "Góc thấp nhìn lên trụ cầu. Yuji lần theo hai dấu trên bờ suối. Một vùng tối tách Megumi khỏi đường đi của người chơi.",
+          "sound_ui": "Nước nhỏ giọt nhanh hơn khi tới dấu cuối. Ghi “Lần theo kết giới”.",
+          "exit": "Đi qua cả hai dấu, hiện cảnh phía bên kia.",
+          "next": "S09B",
+          "ref": "23-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/23-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/23.php",
+          "cue": [
+            "A04"
+          ]
+        },
+        {
+          "id": "S09B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "9 s",
+          "title": "Đặc cấp thứ hai",
+          "staging": "Megumi đối đầu Finger Bearer thứ hai và mở Ám Ế Đình Viên. Mặt nước đen phủ khung, chuyển sang vệt độc đỏ trên tay Yuji.",
+          "sound_ui": "Âm chìm dưới nước. Hiện nhãn “Phía Megumi” trong 2 giây.",
+          "exit": "Khép hồ sơ Megumi. Không dùng đồng hồ của Eishu.",
+          "next": "S09C",
+          "ref": "23-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/23-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/23.php",
+          "cue": [
+            "A05"
+          ]
+        },
+        {
+          "id": "S09C",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "75–120 s",
+          "title": "Phá liên kết độc",
+          "staging": "Giữ Eso và Kechizu trong cùng khung. Chuyển Tab phá hai dây độc trước khi đánh từng mục tiêu. Nobara phối hợp trong lời kết.",
+          "sound_ui": "Vòng gai kèm số tầng độc. Dây đứt có cao độ khác nhau. Cắt về suối khi cả hai ngã.",
+          "exit": "Hạ cả hai, xóa độc, mở hồi ức của Gojo.",
+          "next": "S10",
+          "ref": "24-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/24-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/24.php",
+          "cue": [
+            "A04"
+          ]
+        }
+      ],
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "arc": "Hoài Ngọc / Ngọc Chiết",
+      "arc_no": 5,
+      "docx_episodes": "25–26",
+      "title": "Hộ tống qua mùa hè",
+      "location": "Dinh thự cổ và khách sạn Okinawa",
+      "status": "Hồ sơ mới",
+      "goal": "Mở hồi ức Gojo và Geto thời trẻ, giữ người chơi ở hiện tại.",
+      "art": "Hồ sơ giấy, khách sạn, nắng biển • Hồng Long, Khẩu Liệt Nữ, Bách Túc",
+      "logic": "Hồ sơ mang nhãn quá khứ. Danh mục chú linh là tư liệu, không đặt cả ba vào trận khách sạn.",
+      "retry": "Thoát sớm về bàn hồ sơ. Tiếp tục từ thẻ gần nhất.",
+      "qa": "Túi đồ và HP giữ nguyên. Không đưa Yuji vào quá khứ.",
+      "music": "M05",
+      "shots": [
+        {
+          "id": "S10A",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "6–12 s",
+          "title": "Hồ sơ năm cũ",
+          "staging": "Tại trường, người chơi chạm ảnh cũ. Mép giấy thành khung cửa dinh thự. Gắn nhãn hồi ức trước khi chuyển thời gian.",
+          "sound_ui": "Tiếng lật giấy, ve hè. Thay HUD chiến đấu bằng nút tiếp và xem lại.",
+          "exit": "Mở hồ sơ sau Yasohachi. Giữ nguyên vị trí tại trường.",
+          "next": "S10B",
+          "ref": "25-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/25-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/25.php",
+          "cue": [
+            "U04"
+          ]
+        },
+        {
+          "id": "S10B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "14 s",
+          "title": "Nhiệm vụ bảo vệ",
+          "staging": "Kể Gojo và Geto nhận nhiệm vụ hộ tống. Tách nguyền sư Q khỏi Bàn Tinh Giáo bằng hai thẻ hồ sơ. Chuyển sang khách sạn có lối nhìn ra biển.",
+          "sound_ui": "Điện thoại rung một nhịp. Cụm “Bảo vệ Riko” ở góc dưới.",
+          "exit": "Hai thẻ đã hiện hoặc chọn xem tóm tắt.",
+          "next": "S10C",
+          "ref": "26-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/26-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/26.php",
+          "cue": [
+            "U04"
+          ]
+        },
+        {
+          "id": "S10C",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "10–25 s",
+          "title": "Ba dấu vết của Geto",
+          "staging": "Lật ba ô minh họa Hồng Long, Khẩu Liệt Nữ và Bách Túc Nguyền theo danh mục của bản thảo. Đóng bằng ánh nắng trên kính khách sạn.",
+          "sound_ui": "Ba tiếng giấy trượt. Không dùng còi báo boss cho hồ sơ.",
+          "exit": "Chọn Đi tiếp để về Mộ Tinh Cung.",
+          "next": "S11",
+          "ref": "26-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/26-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/26.php",
+          "cue": [
+            "U04"
+          ]
+        }
+      ],
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "arc": "Hoài Ngọc / Ngọc Chiết",
+      "arc_no": 5,
+      "docx_episodes": "27–28",
+      "title": "Hai lần đối mặt Toji",
+      "location": "Mộ Tinh Cung",
+      "status": "Hồ sơ mới",
+      "goal": "Dựng ba trận theo đúng thứ tự và kết lại bằng rạn nứt giữa hai người bạn.",
+      "art": "Bậc đá, kho chú cụ, vật chứa quấn vai, quầng tím",
+      "logic": "Xem liên tục ba thẻ. Bỏ qua trọn đoạn vẫn ghi mốc kết hồi ức.",
+      "retry": "Mở lại hồ sơ tại thẻ đã đọc, không tính là hồi sinh.",
+      "qa": "Lần thua của Gojo không mở bảng chết. Xác nhận không đổi nhân vật.",
+      "music": "M05",
+      "shots": [
+        {
+          "id": "S11A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "8 s",
+          "title": "Lần chạm trán đầu",
+          "staging": "Sau cổng trường, Toji bước ra từ điểm mù. Cắt liên tiếp cổ tay, lưỡi dao, kính rơi và nền đá. Gojo thua lần đầu.",
+          "sound_ui": "Im tiếng dò chú lực vì Toji không có chú lực. Chỉ nghe bước chân.",
+          "exit": "Máy hạ xuống bậc đá, chuyển cho Geto.",
+          "next": "S11B",
+          "ref": "27-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/27-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/27.php",
+          "cue": [
+            "A02"
+          ]
+        },
+        {
+          "id": "S11B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "10 s",
+          "title": "Kho vũ khí sống",
+          "staging": "Khung nghiêng theo chú linh tích trữ quấn quanh Toji. Geto tung chú linh. Chuyển nhanh giữa hai lớp tiền cảnh để thấy Toji đổi vũ khí.",
+          "sound_ui": "Hai tiếng thép rút khác cao độ. Lời dẫn xác nhận thất bại của Geto.",
+          "exit": "Cắt theo ánh kim sang mắt Gojo.",
+          "next": "S11C",
+          "ref": "28-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/28-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/28.php",
+          "cue": [
+            "C03"
+          ]
+        },
+        {
+          "id": "S11C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "14 s",
+          "title": "Thức tỉnh",
+          "staging": "Gojo trở lại và thắng lần hai. Thay chớp trắng bằng vùng tím thu dần. Dừng ở khoảng cách giữa Gojo và Geto. Dẫn sang những lựa chọn khác nhau.",
+          "sound_ui": "Nhạc rút còn tiếng ve, rồi tiếng giấy gấp ở hiện tại.",
+          "exit": "Đóng hồi ức. Trả quyền tại trường trước cuộc gọi khẩn.",
+          "next": "S12",
+          "ref": "28-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/28-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/28.php",
+          "cue": [
+            "A02"
+          ]
+        }
+      ],
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "30–31",
+      "title": "Tín hiệu ở Meiji Jingumae",
+      "location": "Hồ chứa và lối xuống ga",
+      "status": "Đề xuất",
+      "goal": "Nối tin về Mechamaru với nhiệm vụ của Yuji tại nhà ga.",
+      "art": "Hồ đêm, bộ thu, hành lang ga • Mechamaru, Mahito, châu chấu",
+      "logic": "Tách hồ chứa và ga bằng cảnh cắt. Không đưa Mechamaru vào nhóm chiến đấu.",
+      "retry": "Thử lại sau cổng vé, radio không phát chồng.",
+      "qa": "Mất tín hiệu vẫn có mũi tên. Tắt âm vẫn đọc được hướng quét.",
+      "music": "M06",
+      "shots": [
+        {
+          "id": "S12A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "10 s",
+          "title": "Tín hiệu đứt đoạn",
+          "staging": "Cảnh riêng ở hồ chứa. Mechamaru đối đầu Mahito, chùm sáng lướt trên mặt nước. Đèn máy tắt. Cắt về máy thu trong tay Yuji.",
+          "sound_ui": "Radio rè ba lần. Ghi rõ “Trước đó” rồi chuyển về hiện tại.",
+          "exit": "Nhận chỉ thị xuống ga Meiji Jingumae.",
+          "next": "S12B",
+          "ref": "31-5",
+          "source": "https://jujutsukaisen.jp/images/episodes/31-5.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/31.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S12B",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "12–20 s",
+          "title": "Lối xuống ga",
+          "staging": "Máy bám Yuji qua cổng soát vé. Chọn lối có tín hiệu dội lại. Dải gạch nổi dẫn tới điểm chặn sâu trong đường hầm.",
+          "sound_ui": "Tiếng tàu qua đầu. Biểu tượng tín hiệu nhấp nháy kèm hướng.",
+          "exit": "Vượt cổng đúng. Lối cụt trả về ngã rẽ.",
+          "next": "S12C",
+          "ref": "32-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/32-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/32.php",
+          "cue": [
+            "U02"
+          ]
+        },
+        {
+          "id": "S12C",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–75 s",
+          "title": "Đòn bốn tay",
+          "staging": "Chú linh châu chấu cấp 2 lên tiếng rồi quét hai tầng. Bước khỏi dải sàn bị đánh dấu, tiếp cận khi bốn tay thu về.",
+          "sound_ui": "Tiếng cánh khô trước mỗi cú quét. Khi hạ xong, radio ghép lại thành lời.",
+          "exit": "Hạ châu chấu, mở liên lạc tới B5F.",
+          "next": "S13",
+          "ref": "32-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/32-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/32.php",
+          "cue": [
+            "C02"
+          ]
+        }
+      ],
+      "next": "S13"
+    },
+    {
+      "id": "S13",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "32–33",
+      "title": "Ngục Môn Cương",
+      "location": "Ga Shibuya tầng B5F",
+      "status": "Cảnh kể mới",
+      "goal": "Giải thích vì sao Gojo biến mất khỏi tuyến chỉ huy.",
+      "art": "Sân ga đông người, tín hiệu tàu, khối Ngục Môn Cương",
+      "logic": "Lưu cờ cùng mốc mới. Từ đây bảng liên lạc nhận báo cáo thay Gojo. Bài học cũ mở qua hồ sơ.",
+      "retry": "Nạp lại ở điểm nhận tin nếu lưu lỗi. Không ẩn NPC trước khi lưu xong.",
+      "qa": "Bỏ qua vẫn chuyển đầu mối. Không mất học kỹ năng hoặc quyền vào khu phụ.",
+      "music": "M06",
+      "shots": [
+        {
+          "id": "S13A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "7 s",
+          "title": "Một người giữa đám đông",
+          "staging": "Toàn cảnh từ trên cao. Lấy vòng người quanh Gojo làm tâm. Jogo và Hanami tiến từ hai phía, Choso giữ khoảng cách.",
+          "sound_ui": "Loa tàu bị ngắt. Hiện địa danh B5F. Không hiển thị lệnh tấn công.",
+          "exit": "Đám đông dồn về cột ga, máy cắt gần.",
+          "next": "S13B",
+          "ref": "32-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/32-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/32.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S13B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "12 s",
+          "title": "Bốn hướng ép sát",
+          "staging": "Theo đường ray sang Mahito và người biến đổi. Lời kể nối cuộc chạm trán với khoảnh khắc Kenjaku trong thân xác Geto bước ra.",
+          "sound_ui": "Dừng tiếng tàu khi Gojo nhận diện khuôn mặt quen. Chuyển sang nhịp kim loại.",
+          "exit": "Ngục Môn Cương mở trong khung hình.",
+          "next": "S13C",
+          "ref": "33-5",
+          "source": "https://jujutsukaisen.jp/images/episodes/33-5.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/33.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S13C",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "6–12 s",
+          "title": "Mất liên lạc",
+          "staging": "Cận khối phong ấn khép lại. Chuyển sang máy thu của Yuji. Người chơi xác nhận tin và nhìn biểu tượng hướng dẫn đổi sang Ijichi.",
+          "sound_ui": "Một tiếng khóa trầm. Hiện “Gojo đã bị phong ấn”.",
+          "exit": "Xác nhận để ghi cờ phong ấn và mở tuyến tháp.",
+          "next": "S14",
+          "ref": "33-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/33-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/33.php",
+          "cue": [
+            "U03"
+          ]
+        }
+      ],
+      "next": "S14"
+    },
+    {
+      "id": "S14",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "34–37",
+      "title": "Từ mái tháp xuống ga",
+      "location": "Tháp Shibuya và khu vệ sinh",
+      "status": "Đề xuất",
+      "goal": "Giải cơ chế Nghịch chuyển rồi cầm cự trước Choso mà vẫn giữ kết cục thua.",
+      "art": "Cọc màn, bùa gọi hồn, vòi phun, đường ngắm máu",
+      "logic": "Kết cục thua là một mốc thành công. Chỉ HP về 0 trước vòi thứ hai mới là thất bại chơi.",
+      "retry": "Tải lại ở đầu pha hiện tại, giữ cọc màn đã phá.",
+      "qa": "Bật cùng vòi hai lần chỉ tính một. Cảnh Choso thắng không tiêu bùa.",
+      "music": "M06",
+      "shots": [
+        {
+          "id": "S14A",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–75 s",
+          "title": "Nghịch chuyển",
+          "staging": "Megumi giải thích qua bộ đàm. Đòn mạnh lên Jiro Awasaka chỉ làm dấu giáp lóe. Dùng đòn thường phá ba lớp rồi đánh bật cọc màn.",
+          "sound_ui": "Dấu mũi tên đảo trên giáp. Mỗi cú đúng nghe một tiếng gõ gỗ.",
+          "exit": "Ba đòn thường trúng khi giáp bật và phá cọc.",
+          "next": "S14B",
+          "ref": "35-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/35-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/35.php",
+          "cue": [
+            "C03"
+          ]
+        },
+        {
+          "id": "S14B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "8 s",
+          "title": "Vật chủ đổi dạng",
+          "staging": "Cắt sang Ogami gọi hồn Toji. Hình phản chiếu trên kính tháp đổi khuôn mặt. Màn hạ, thanh kim loại chuyển thành ống nước.",
+          "sound_ui": "Tiếng chuỗi hạt rơi hòa vào tiếng nước. Lưu mốc nhà ga.",
+          "exit": "Trao quyền bên cửa khu vệ sinh.",
+          "next": "S14C",
+          "ref": "35-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/35-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/35.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S14C",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–60 s",
+          "title": "Tia máu qua làn nước",
+          "staging": "Choso ngắm dọc lối hẹp. Yuji kích hai vòi để cắt đường ngắm Xích Huyết Thao Thuật. Sau lần thứ hai, chuyển sang cảnh Yuji bị áp đảo.",
+          "sound_ui": "Đường đỏ kèm ký hiệu kép. Còi vòi nước át nhạc trong 0,4 giây.",
+          "exit": "Bật hai vòi khác nhau. Kết thúc bằng thất bại theo truyện.",
+          "next": "S15",
+          "ref": "37-5",
+          "source": "https://jujutsukaisen.jp/images/episodes/37-5.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/37.php",
+          "cue": [
+            "B04"
+          ]
+        }
+      ],
+      "next": "S15"
+    },
+    {
+      "id": "S15",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "38–39",
+      "title": "Bãi biển dưới sân ga",
+      "location": "Ga tàu và lãnh địa Dagon",
+      "status": "Cảnh kể mới",
+      "goal": "Theo dõi chiến trường thứ hai khi Yuji vắng mặt.",
+      "art": "Sóng xuyên gạch, bầy cá, Dagon, gậy dài và lối nứt",
+      "logic": "Dùng lớp hiệu ứng cho bầy cá. Không tạo hàng chục tác nhân chiến đấu.",
+      "retry": "Xem lại từ đầu hồ sơ tại ga.",
+      "qa": "Kết thúc hoặc bỏ qua đều gỡ hiệu ứng nước và khôi phục âm thanh bình thường.",
+      "music": "M06",
+      "shots": [
+        {
+          "id": "S15A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "7 s",
+          "title": "Nước tràn lên ga",
+          "staging": "Máy sát nền gạch. Nước phủ vạch dừng tàu rồi biến thành bãi biển. Nanami, Maki và Naobito bị kéo vào lãnh địa của Dagon.",
+          "sound_ui": "Phanh tàu chuyển thành sóng biển. Giữ tên từng người 2 giây.",
+          "exit": "Hiện toàn cảnh bãi biển, không bật điều khiển.",
+          "next": "S15B",
+          "ref": "38-5",
+          "source": "https://jujutsukaisen.jp/images/episodes/38-5.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/38.php",
+          "cue": [
+            "A04"
+          ]
+        },
+        {
+          "id": "S15B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "11 s",
+          "title": "Khe mở của Megumi",
+          "staging": "Dagon dạng bạch tuộc tung đàn quái biển. Dùng lớp bóng cá ở tiền cảnh và hai lớp bọt để gợi số đông. Megumi mở khe thoát.",
+          "sound_ui": "Lọc âm dưới nước. Ánh viền xanh đánh dấu khe mở.",
+          "exit": "Một bóng người lao ngược qua khe.",
+          "next": "S15C",
+          "ref": "39-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/39-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/39.php",
+          "cue": [
+            "A04"
+          ]
+        },
+        {
+          "id": "S15C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "9 s",
+          "title": "Toji bước vào",
+          "staging": "Đường gậy xé mặt nước. Toji hồi sinh hạ Dagon, sau đó tách Megumi khỏi nhóm. Máy trở về nền ga ướt.",
+          "sound_ui": "Cắt tiếng sóng cùng một cú va trầm. Đặt âm bước chân ở cuối đường tàu.",
+          "exit": "Ghi hai tuyến tách nhau, chuyển sang Jogo.",
+          "next": "S16",
+          "ref": "39-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/39-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/39.php",
+          "cue": [
+            "C03"
+          ]
+        }
+      ],
+      "next": "S16"
+    },
+    {
+      "id": "S16",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "40–41",
+      "title": "Mưa lửa trên đại lộ",
+      "location": "Trung tâm Shibuya",
+      "status": "Cảnh kể mới",
+      "goal": "Nối hậu quả trận Dagon với sức phá hủy của Sukuna trong cơ thể Yuji.",
+      "art": "Đại lộ, biển đèn, kính nóng chảy, thiên thạch",
+      "logic": "Đổi quầy Maki sang tủ tiếp tế từ mốc này. Không ghi người chơi đã hạ Jogo.",
+      "retry": "Xem lại từ cửa ga. Không nhân đôi thay đổi tại trường.",
+      "qa": "Giảm hiệu ứng vẫn thấy bóng thiên thạch. Không đưa bộ chiêu Sukuna vào thanh kỹ năng.",
+      "music": "M06",
+      "shots": [
+        {
+          "id": "S16A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "7 s",
+          "title": "Hơi nóng cuối ga",
+          "staging": "Khung cửa ga chia đôi hình. Jogo lướt qua Nanami, Maki và Naobito vừa thoát nạn. Mỗi lần khuất sau cột, một đèn tắt.",
+          "sound_ui": "Ba đợt lửa táp ngắn. Tên tổ cứu viện mờ đi trên máy thu.",
+          "exit": "Tắt tín hiệu của tổ. Cắt tới Yuji bất tỉnh.",
+          "next": "S16B",
+          "ref": "40-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/40-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/40.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S16B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "9 s",
+          "title": "Mười lăm ngón",
+          "staging": "Cận bàn tay thả xuống. Dẫn bằng lời việc Sukuna đạt mười lăm ngón. Máy thấp bám theo bóng hắn phản chiếu trên kính đối diện Jogo.",
+          "sound_ui": "Nhịp trầm đứt quãng. Giữ HUD ẩn xuyên suốt cuộc đối đầu.",
+          "exit": "Dấu ấn hiện rõ. Cắt ra toàn khu phố.",
+          "next": "S16C",
+          "ref": "40-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/40-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/40.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S16C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "13 s",
+          "title": "Cực Phiên · Vẫn",
+          "staging": "Jogo kéo thiên thạch xuống. Khóa đường chân trời, để bóng tròn nuốt dần các mái nhà. Một mũi lửa của Sukuna kết thúc trận, tro chuyển thành bóng đêm giao lộ.",
+          "sound_ui": "Hút âm 0,4 giây trước va chạm. Giữ một lớp ù nhỏ rồi trả tiếng gió.",
+          "exit": "Ghi hậu quả ở ga. Mở cảnh Megumi.",
+          "next": "S17",
+          "ref": "40-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/40-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/40.php",
+          "cue": [
+            "A06"
+          ]
+        }
+      ],
+      "next": "S17"
+    },
+    {
+      "id": "S17",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "42–43",
+      "title": "Vòng xoay ở giao lộ",
+      "location": "Giao lộ Shibuya về đêm",
+      "status": "Cảnh kể mới",
+      "goal": "Cho thấy Ma Hư La thích nghi từng đòn và nỗi kinh hoàng khi Yuji tỉnh lại.",
+      "art": "Vạch qua đường, bánh xe, bóng thức thần, vệt chém và hố sụt",
+      "logic": "Đặt tâm cảnh tại giao lộ. Vùng phá hủy chỉ tồn tại trong cảnh kể.",
+      "retry": "Mở lại ở bóng bánh xe. Luôn trả quyền trong cảnh sau theo cùng mốc.",
+      "qa": "Không gây sát thương nền cho Yuji. Tắt rung vẫn phân biệt được hai đòn trước và sau khi bánh xe xoay.",
+      "music": "M06",
+      "shots": [
+        {
+          "id": "S17A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "7 s",
+          "title": "Đường lui bị chặn",
+          "staging": "Toàn cảnh Megumi bị Shigemo Haruta ép sát. Máy hạ theo tay kết ấn. Trên vạch kẻ đường, bóng một bánh xe lớn dần.",
+          "sound_ui": "Còi đèn đường ngắt giữa nhịp. Hiện “Nghi thức điều phục”.",
+          "exit": "Đường kính bóng phủ kín giao lộ.",
+          "next": "S17B",
+          "ref": "41-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/41-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/41.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S17B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "10 s",
+          "title": "Bánh xe thích nghi",
+          "staging": "Cùng một góc nhìn cho hai đòn của Sukuna. Đòn đầu đẩy Ma Hư La lùi. Sau khi bánh xe xoay, đòn kế tiếp bị chặn lại.",
+          "sound_ui": "Mỗi lần xoay có một tiếng nấc kim loại. Phụ đề “Đã thích nghi”.",
+          "exit": "Giữ hình bánh xe trong nhịp nghỉ rồi lùi máy.",
+          "next": "S17C",
+          "ref": "41-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/41-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/41.php",
+          "cue": [
+            "C03"
+          ]
+        },
+        {
+          "id": "S17C",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "14 s",
+          "title": "Phục Ma Ngự Trù Tử",
+          "staging": "Toàn cảnh từ cao. Vệt chém lan theo lưới phố, tiếp đến là lửa. Trở về mặt đất phía sau Yuji vừa tỉnh. Dừng ở khoảng trống nơi từng có dãy nhà.",
+          "sound_ui": "Cắt toàn bộ nhạc. Một nhịp thở sát tai rồi vang tiếng loa nhà ga từ xa.",
+          "exit": "Giữ Yuji tại lối xuống ga. Mở đoạn cuối của Nanami.",
+          "next": "S18",
+          "ref": "41-5",
+          "source": "https://jujutsukaisen.jp/images/episodes/41-5.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/41.php",
+          "cue": [
+            "A06"
+          ]
+        }
+      ],
+      "next": "S18"
+    },
+    {
+      "id": "S18",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "44–46",
+      "title": "Lời nhắn dưới đường hầm",
+      "location": "Ga Shibuya và hố sụt",
+      "status": "Đề xuất",
+      "goal": "Đưa người chơi trở lại vai Yuji, tự phá giáp Mahito sau hai mất mát.",
+      "art": "Đường hầm vỡ, kính nứt, búa đinh, giáp đen, ba đường chỉ khâu",
+      "logic": "Cửa phản công 2 giây sau mỗi cú lao. Sau khi vỡ giáp, lặp cửa Hắc Thiểm đến khi trúng và cho hồi CE.",
+      "retry": "Lặp từ đầu pha giáp. Không chiếu lại hai cảnh mất mát.",
+      "qa": "Đòn liên hoàn chỉ tính một đường khâu mỗi lượt. Không sinh Todo đánh hộ hay phát thưởng hạ Mahito.",
+      "music": "M06",
+      "shots": [
+        {
+          "id": "S18A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "10 s",
+          "title": "Bước chân Nanami",
+          "staging": "Máy theo sau Nanami vượt qua nhóm người biến đổi. Mahito chặn đường. Cắt sang mắt Yuji khi Nanami gửi gắm phần còn lại.",
+          "sound_ui": "Tiếng bước đơn độc hòa với sóng biển xa. Tắt âm ngay khi khung hình đổi.",
+          "exit": "Chuyển cờ Nanami vắng mặt, ghi mốc trước trận.",
+          "next": "S18B",
+          "ref": "42-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/42-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/42.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S18B",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "9 s",
+          "title": "Hai hình bóng",
+          "staging": "Qua cửa kính, Nobara đối diện phân thân Mahito. Đinh xuyên dấu nối hai cơ thể. Phân thân và bản gốc đổi đường ở góc khuất. Dừng ở cây búa rơi.",
+          "sound_ui": "Hai tiếng gõ, một tiếng kim loại rơi. Lời Todo kéo Yuji trở lại trận.",
+          "exit": "Khép cảnh, bật lại kỹ năng và mục tiêu giáp.",
+          "next": "S18C",
+          "ref": "43-2",
+          "source": "https://jujutsukaisen.jp/images/episodes/43-2.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/43.php",
+          "cue": [
+            "C03"
+          ]
+        },
+        {
+          "id": "S18C",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "90–150 s",
+          "title": "Biến Sát Tức Linh Thể",
+          "staging": "Giữ Yuji bên trái, Mahito giáp đen bên phải. Sau mỗi cú lao hụt, đường khâu sáng lên. Đánh đúng ba lần mở giáp rồi kết thúc bằng Hắc Thiểm.",
+          "sound_ui": "Tiếng vỗ tay gợi nhịp, kèm dấu mở giáp. Nhắc phím 3 khi đủ CE. Nhạc rút khi Mahito bỏ chạy.",
+          "exit": "Trúng đòn kết thúc. Dẫn tới cảnh Kenjaku thu phục Mahito.",
+          "next": "S19",
+          "ref": "45-4",
+          "source": "https://jujutsukaisen.jp/images/episodes/45-4.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/45.php",
+          "cue": [
+            "C06"
+          ]
+        }
+      ],
+      "next": "S19"
+    },
+    {
+      "id": "S19",
+      "arc": "Biến cố Shibuya",
+      "arc_no": 6,
+      "docx_episodes": "47",
+      "title": "Băng phủ hố sụt",
+      "location": "Hố sụt Shibuya",
+      "status": "Đề xuất",
+      "goal": "Mở lối rút trước Kenjaku và Uraume, kết mùa bằng một thành phố đã đổi khác.",
+      "art": "Vành hố, đàn rết, cọc băng, biển ga gãy và hồ sơ tổng kết",
+      "logic": "Không yêu cầu hạ Kenjaku hoặc Uraume. Cờ phong ấn tiếp tục có hiệu lực.",
+      "retry": "Thử lại ở mép nam, đặt lại hai cọc và xóa băng cũ.",
+      "qa": "Thoát khi còn một cọc bị chặn. Tải lại sau kết mùa vẫn có đầu mối báo cáo và vào được khu phụ.",
+      "music": "M07",
+      "shots": [
+        {
+          "id": "S19A",
+          "type": "Cảnh kể",
+          "mode": "K",
+          "duration": "8 s",
+          "title": "Kẻ thu dọn chiến trường",
+          "staging": "Cận khối chú lực trong tay Kenjaku. Máy lùi để lộ vành hố. Bách Túc Nguyền tràn từ mép đất, chia Yuji khỏi nhóm chú thuật sư.",
+          "sound_ui": "Âm chân rết chạy vòng. Hiện “Mở đường rút” thay thanh máu Kenjaku.",
+          "exit": "Trả quyền ở mép nam. Bật hai điểm phá băng.",
+          "next": "S19B",
+          "ref": "46-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/46-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/46.php",
+          "cue": [
+            "A06"
+          ]
+        },
+        {
+          "id": "S19B",
+          "type": "Tự chiến đấu",
+          "mode": "D",
+          "duration": "45–90 s",
+          "title": "Hai lối thoát",
+          "staging": "Uraume đóng băng từng dải. Di chuyển theo khe hở giữa các đàn rết, phá hai cọc băng rồi chạm vạch thoát. Đồng đội xuất hiện qua tin liên lạc.",
+          "sound_ui": "Tiếng nứt đi trước băng 1 giây. Vạch có sọc chéo kèm số cọc còn lại.",
+          "exit": "Đủ hai cọc và vào vùng thoát. Dọn mọi vùng sát thương.",
+          "next": "S19C",
+          "ref": "47-3",
+          "source": "https://jujutsukaisen.jp/images/episodes/47-3.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/47.php",
+          "cue": [
+            "B04"
+          ]
+        },
+        {
+          "id": "S19C",
+          "type": "Tương tác",
+          "mode": "T",
+          "duration": "12–25 s",
+          "title": "Bình minh lạnh",
+          "staging": "Giữ máy ở biển ga gãy. Bản đồ thu nhỏ thành trang báo cáo. Đọc hậu quả phong ấn, chọn xem hồ sơ hoặc trở lại trường qua bảng điều phối.",
+          "sound_ui": "Gió sáng, mô-típ trường học chậm hơn. Hiện “Khép lại Shibuya”.",
+          "exit": "Ghi kết mùa trước khi cho phép xem lại. Về khu an toàn.",
+          "next": "HE",
+          "ref": "47-1",
+          "source": "https://jujutsukaisen.jp/images/episodes/47-1.jpg",
+          "episode_url": "https://jujutsukaisen.jp/episodes/47.php",
+          "cue": [
+            "U06"
+          ]
+        }
+      ],
+      "next": "HE"
+    }
+  ],
+  "hub": {
+    "interaction": "Bấm NPC để mở danh sách chức năng. Nếu ở xa, Yuji tự đi tới gần rồi mở danh sách. Bấm × để đóng.",
+    "size": [
+      3520,
+      2136
+    ],
+    "spawn": [
+      1080,
+      720
+    ],
+    "gate": [
+      2810,
+      880
+    ],
+    "npcs": [
+      {
+        "id": "N1",
+        "face": "4",
+        "name": "Gojo Satoru",
+        "role": "Giáo viên",
+        "status": "Đã có",
+        "x": 1560,
+        "y": 527,
+        "menu": "Chọn bài tập, nhiệm vụ, nhận thưởng hoặc Học kỹ năng.",
+        "outcome": "Dạy theo tiến độ. Trao thưởng tại bước REPORT.",
+        "continuity": "Sau S13, bảng liên lạc giữ bài học đã mở và nhận báo cáo.",
+        "sound": "U06",
+        "file": "chara_face4.png",
+        "source": "https://jujutsukaisen.jp/images/chara_face4.png"
+      },
+      {
+        "id": "N2",
+        "face": "6",
+        "name": "Maki Zenin",
+        "role": "Chú cụ",
+        "status": "Đã có",
+        "x": 2110,
+        "y": 527,
+        "menu": "Chọn Mua hàng, Đổi ấn chú cụ hoặc Nhiệm vụ phụ. Bán qua Túi đồ khi đứng gần.",
+        "outcome": "8 Mảnh nguyền đổi Ấn Du Vân hoặc 5 mảnh đổi Ấn Kính chú lực.",
+        "continuity": "Sau S16, tủ tiếp tế giữ giao dịch, nhận và trả việc phụ.",
+        "sound": "U05",
+        "file": "chara_face6.jpg",
+        "source": "https://jujutsukaisen.jp/images/chara_face6.jpg"
+      },
+      {
+        "id": "N3",
+        "face": "10",
+        "name": "Ijichi Kiyotaka",
+        "role": "Điều phối",
+        "status": "Đề xuất",
+        "x": 2660,
+        "y": 603,
+        "menu": "Xem tuyến, điểm trở lại và điều kiện còn thiếu. Xác nhận trước khi đi.",
+        "outcome": "Đi theo mốc đã mở. Giữ nguyên cổng phụ.",
+        "continuity": "Trong sự cố Shibuya dùng tin nhắn lưu sẵn và bảng điều phối.",
+        "sound": "U03",
+        "file": "chara_face10.jpg",
+        "source": "https://jujutsukaisen.jp/images/chara_face10.jpg"
+      },
+      {
+        "id": "N4",
+        "face": "11",
+        "name": "Ieiri Shoko",
+        "role": "Phòng y tế",
+        "status": "Đề xuất",
+        "x": 630,
+        "y": 540,
+        "menu": "Chọn Kiểm tra HP và CE hoặc Nghỉ tại trường.",
+        "outcome": "Hồi đầy tại trường. Giữ thời hạn ấn và số thuốc.",
+        "continuity": "Khi đã đầy, hiện Khỏe mạnh. Ngăn phát âm hồi lặp.",
+        "sound": "H02",
+        "file": "chara_face11.jpg",
+        "source": "https://jujutsukaisen.jp/images/chara_face11.jpg"
+      },
+      {
+        "id": "N5",
+        "face": "12",
+        "name": "Yaga Masamichi",
+        "role": "Hồ sơ",
+        "status": "Đề xuất",
+        "x": 1080,
+        "y": 527,
+        "menu": "Đọc báo cáo, mở hồi ức S10 hoặc xem lại cảnh đã hoàn tất.",
+        "outcome": "Tạo phiên xem riêng, đóng lại về đúng vị trí.",
+        "continuity": "Sau S13, truy cập qua tủ hồ sơ. Ẩn các cảnh chưa mở.",
+        "sound": "U04",
+        "file": "chara_face12.jpg",
+        "source": "https://jujutsukaisen.jp/images/chara_face12.jpg"
+      },
+      {
+        "id": "N6",
+        "face": "8",
+        "name": "Panda",
+        "role": "Tập luyện",
+        "status": "Đề xuất",
+        "x": 620,
+        "y": 1040,
+        "menu": "Chọn người rơm và bài luyện nhịp. Mở sau H0.",
+        "outcome": "Đếm đòn trúng. Không cấp EXP hoặc đồ.",
+        "continuity": "Khi Panda vắng mặt, bảng sân tập điều khiển bài đã mở.",
+        "sound": "C02",
+        "file": "chara_face8.jpg",
+        "source": "https://jujutsukaisen.jp/images/chara_face8.jpg"
+      },
+      {
+        "id": "N7",
+        "face": "9",
+        "name": "Nanami Kento",
+        "role": "Chiến thuật",
+        "status": "Đề xuất",
+        "x": 2420,
+        "y": 1150,
+        "menu": "Sau S04, đọc điểm yếu và tập nhận biết tín hiệu.",
+        "outcome": "Hướng dẫn đọc báo đòn. Chỉ lưu dấu đã xem.",
+        "continuity": "Từ S18A chỉ còn sổ tay. Khóa hội thoại cả khi tải lại.",
+        "sound": "U04",
+        "file": "chara_face9.jpg",
+        "source": "https://jujutsukaisen.jp/images/chara_face9.jpg"
+      }
+    ],
+    "routes": [
+      {
+        "id": "H0",
+        "title": "Buổi tập đầu",
+        "start": "S01C hoặc hồ sơ cũ chưa tập",
+        "action": "Gặp Gojo rồi đánh trúng người rơm bằng chiêu 1 và chiêu 3. Quay về gặp Gojo.",
+        "done": "Nhận nhiệm vụ đầu và chọn Đến Roppongi.",
+        "next": "S02"
+      },
+      {
+        "id": "H1",
+        "title": "Báo tin cứu người",
+        "start": "S02C • cổng trái",
+        "action": "Bấm Gojo, chọn Nhận thưởng để nhận 120 EXP và 100 Yên. Bấm lại để đi Eishu.",
+        "done": "Lưu thưởng và mở Eishu trong cùng lần ghi.",
+        "next": "S03"
+      },
+      {
+        "id": "H2",
+        "title": "Khép hồ sơ Eishu",
+        "start": "S03C • cổng trái",
+        "action": "Bấm Gojo, chọn Nhận thưởng để nhận 180 EXP và 150 Yên. Có thể ôn lại Eishu.",
+        "done": "Đề xuất mở bài học lãnh địa sau khi ghi thưởng.",
+        "next": "S04"
+      },
+      {
+        "id": "HX",
+        "title": "Tuyến phụ độc lập",
+        "start": "Cổng đông • Rừng trúc",
+        "action": "Dọn rừng rồi nhận việc Đền hoang. Gojo giao hạ Bách Túc Nguyền, Maki giao hạ 3 quái thường.",
+        "done": "Trả riêng 150 EXP + 120 Yên và 60 EXP + 80 Yên. Không chặn tuyến chính.",
+        "next": "RETURN"
+      },
+      {
+        "id": "HD",
+        "title": "Khi hết HP",
+        "start": "Chiến đấu thật • dừng Auto",
+        "action": "Hiện hồn và bia mộ. Về làng miễn phí hoặc dùng 1 Bùa hồi sinh tại chỗ, giữ HP còn lại của quái.",
+        "done": "Đầy HP, bảo vệ 2 giây. Khóa tại chỗ khi hết bùa.",
+        "next": "RETRY"
+      },
+      {
+        "id": "HE",
+        "title": "Sau Shibuya",
+        "start": "S19C • đã ghi kết mùa",
+        "action": "Đọc báo cáo tại bảng liên lạc. Mở hồ sơ cũ, sân tập và các vùng phụ.",
+        "done": "Giữ thay đổi NPC. Xem lại không sinh thưởng chính tuyến.",
+        "next": "FREE"
+      }
+    ]
+  },
+  "music": [
+    {
+      "id": "M01",
+      "name": "Sân trường",
+      "bpm": "76",
+      "instruments": "Dây gảy thưa, sáo mộc, nền chim xa.",
+      "entry": "H0–HE khi ở trường. Vào sau tiếng cổng.",
+      "transition": "Lặp 16 ô nhịp. Hạ 5 dB khi đối thoại, tan dần 0,8 giây lúc rời sân."
+    },
+    {
+      "id": "M02",
+      "name": "Dấu vết",
+      "bpm": "92",
+      "instruments": "Piano trầm, nhịp gỗ rỗng, dây kéo ngắn.",
+      "entry": "S01, S02, S05. Từ khi bắt đầu tìm kiếm.",
+      "transition": "Thêm trống ở pha giao chiến. Ngắt khi con tin ra ngoài hoặc lộ dấu Mahito."
+    },
+    {
+      "id": "M03",
+      "name": "Vùng áp lực",
+      "bpm": "124",
+      "instruments": "Trống lớn, dây trầm và âm nền méo nhẹ.",
+      "entry": "S03, S04, S06. Dẫn bằng tiếng cửa hoặc nhịp tim.",
+      "transition": "Tăng lớp gõ sau 7 giây ở Eishu. Nhường tiếng tru và khoảnh khắc Junpei."
+    },
+    {
+      "id": "M04",
+      "name": "Đổi nhịp",
+      "bpm": "136",
+      "instruments": "Tiết tấu đảo, dây bật, trống tay.",
+      "entry": "S07–S09. Bắt đầu sau còi hoặc dấu kết giới.",
+      "transition": "Bỏ một nhịp ở Hắc Thiểm. Tan khi phá liên kết cuối, nối sang tiếng lật giấy."
+    },
+    {
+      "id": "M05",
+      "name": "Mùa hè cũ",
+      "bpm": "80",
+      "instruments": "Piano dịu, đàn dây kéo dài, tiếng ve tách riêng.",
+      "entry": "S10–S11. Khi ảnh cũ phủ màn hình.",
+      "transition": "Ngắt ở cú đánh đầu của Toji. Trở lại bằng dây đơn khi hai người bạn xa nhau."
+    },
+    {
+      "id": "M06",
+      "name": "Đường ga",
+      "bpm": "144",
+      "instruments": "Nhịp tàu, bass ngắt, trống dày theo lớp.",
+      "entry": "S12–S18. Mở từ radio sau tín hiệu lỗi.",
+      "transition": "Rút còn nền khi phong ấn. Tắt tại S17C và S18A, trở lại ở pha giáp."
+    },
+    {
+      "id": "M07",
+      "name": "Sau màn tuyết",
+      "bpm": "72",
+      "instruments": "Dây lạnh và giai điệu sân trường rời rạc.",
+      "entry": "S19. Gió trước, nhạc sau 1 giây.",
+      "transition": "Ngừng nhịp trống tại vạch thoát. Chuyển M01 trong 2 giây khi về sân."
+    }
+  ],
+  "sounds": [
+    {
+      "id": "C01",
+      "bus": "Combat",
+      "event": "Bước chân",
+      "timbre": "Đế giày chạm gạch, đất hoặc nước.",
+      "timing": "0,14 s theo chân trụ",
+      "rule": "3 biến thể mỗi nền, nghỉ 90 ms. Tắt khi đứng."
+    },
+    {
+      "id": "C02",
+      "bus": "Combat",
+      "event": "Đấm thường",
+      "timbre": "Gió ngắn lúc vung. Cú đập khô khi trúng.",
+      "timing": "0,12 + 0,19 s",
+      "rule": "Đánh hụt chỉ có gió. Tối đa 3 tiếng va cùng lúc."
+    },
+    {
+      "id": "C03",
+      "bus": "Combat",
+      "event": "Trúng giáp hoặc gỗ",
+      "timbre": "Tiếng nặng bị chặn, mảnh gỗ rơi.",
+      "timing": "0,28 s khi xác nhận",
+      "rule": "Một lần mỗi mục tiêu mỗi đòn. Hiện vết nứt."
+    },
+    {
+      "id": "C04",
+      "bus": "Combat",
+      "event": "1 · Ảnh Trảm",
+      "timbre": "Hai đường gió sắc giao nhau.",
+      "timing": "0,32 s khi xuất chiêu",
+      "rule": "Lệch nhau 65 ms. Không phát nếu thiếu CE."
+    },
+    {
+      "id": "C05",
+      "bus": "Combat",
+      "event": "2 · Kính Đình Quyền",
+      "timbre": "Đấm trầm rồi chú lực dội muộn.",
+      "timing": "Theo hai mốc đòn",
+      "rule": "Bám sự kiện sát thương. Không dùng âm để tạo hit."
+    },
+    {
+      "id": "C06",
+      "bus": "Combat",
+      "event": "3 · Hắc Thiểm",
+      "timbre": "Hút hơi, tiếng nổ khô, đuôi điện ngắn.",
+      "timing": "0,55 s lúc trúng",
+      "rule": "Hạ nhạc 4 dB trong 0,25 s. Hụt chỉ có tiếng vung."
+    },
+    {
+      "id": "C07",
+      "bus": "Combat",
+      "event": "4 · Chú lực",
+      "timbre": "Luồng khí ôm thân, dao động thấp.",
+      "timing": "0,3 s rồi lặp",
+      "rule": "Một lớp cho aura. Tắt trong 0,15 s khi hết hiệu lực."
+    },
+    {
+      "id": "B01",
+      "bus": "Warn",
+      "event": "Eishu · Liên xạ",
+      "timbre": "Tụ âm cao dần, tách thành loạt tia.",
+      "timing": "1,05 s trước bắn",
+      "rule": "Vẽ 3 hoặc 5 vệt đồng bộ. Một tiếng loạt, tránh cộng âm."
+    },
+    {
+      "id": "B02",
+      "bus": "Warn",
+      "event": "Eishu · Sóng",
+      "timbre": "Trầm lan từ tâm, vành sáng mở rộng.",
+      "timing": "1,22 s trước nổ",
+      "rule": "Đổi cao độ ở 0,25 s cuối. Giữ đường viền khi tắt tiếng."
+    },
+    {
+      "id": "B03",
+      "bus": "Warn",
+      "event": "Đủ 14 giây",
+      "timbre": "Tiếng tru đơn độc ở xa.",
+      "timing": "1,6 s lúc rút",
+      "rule": "Cắt báo đòn. Hiện tín hiệu rút lui cùng lúc."
+    },
+    {
+      "id": "B04",
+      "bus": "Warn",
+      "event": "Đòn có báo trước",
+      "timbre": "Một nhịp đặc trưng theo cảnh, đọc cùng vạch nền.",
+      "timing": "Theo thời gian tụ",
+      "rule": "Gai 0,9 s, băng 1 s. Hủy khi ngắt đòn hoặc đổi vùng."
+    },
+    {
+      "id": "U01",
+      "bus": "UI",
+      "event": "Rê qua ô",
+      "timbre": "Gõ gỗ nhẹ, cao và ngắn.",
+      "timing": "0,05 s khi vào ô",
+      "rule": "Cách 100 ms, không lặp trên cùng ô. Có thể tắt."
+    },
+    {
+      "id": "U02",
+      "bus": "UI",
+      "event": "Bấm chọn",
+      "timbre": "Một tiếng tách khô ở giữa.",
+      "timing": "0,08 s khi thả",
+      "rule": "Chỉ phát với thao tác hợp lệ. Bàn phím dùng chung."
+    },
+    {
+      "id": "U03",
+      "bus": "UI",
+      "event": "Xác nhận / quay lại",
+      "timbre": "Hai nốt lên khi nhận, xuống khi đóng.",
+      "timing": "0,18 s",
+      "rule": "Thay U02 khi xác nhận. X và Esc dùng cùng tiếng."
+    },
+    {
+      "id": "U04",
+      "bus": "UI",
+      "event": "Chuyển tab / hồ sơ",
+      "timbre": "Tiếng trang giấy lật mềm.",
+      "timing": "0,21 s",
+      "rule": "Chỉ phát khi đổi nội dung. Giới hạn 4 lần mỗi giây."
+    },
+    {
+      "id": "U05",
+      "bus": "UI",
+      "event": "Mua, bán, đổi ấn",
+      "timbre": "Đồng xu chạm khay, đổi ấn thêm tiếng chuông.",
+      "timing": "0,36 s sau giao dịch",
+      "rule": "Lỗi phát tiếng cộc thấp và hiện lý do. Không trừ đồ."
+    },
+    {
+      "id": "U06",
+      "bus": "UI",
+      "event": "Hoàn tất",
+      "timbre": "Ba nốt sáng, đuôi ngắn.",
+      "timing": "0,85 s sau lưu",
+      "rule": "Một lần theo mã thưởng. Xem lại không phát."
+    },
+    {
+      "id": "H01",
+      "bus": "State",
+      "event": "Hạ gục",
+      "timbre": "Nhịp tim ngừng, âm gió quanh bia.",
+      "timing": "1,2 s",
+      "rule": "Chỉ ở HP bằng 0 trong trận thật. Dừng Auto và âm đòn."
+    },
+    {
+      "id": "H02",
+      "bus": "State",
+      "event": "Hồi phục",
+      "timbre": "Chuông mềm và luồng khí lên.",
+      "timing": "0,65 s",
+      "rule": "Phát sau khi cộng HP hoặc CE. Giảm âm với thuốc."
+    },
+    {
+      "id": "A01",
+      "bus": "Amb",
+      "event": "Sân trường",
+      "timbre": "Gió lá, chim, mặt hồ.",
+      "timing": "Lặp 36 s",
+      "rule": "Nối chéo 2 s. Giảm khi mở hội thoại."
+    },
+    {
+      "id": "A02",
+      "bus": "Amb",
+      "event": "Sân và rừng",
+      "timbre": "Côn trùng, tán lá, tiếng cành khô.",
+      "timing": "Lặp 24 s",
+      "rule": "Tiết chế tần số cao khi có tiếng báo gai."
+    },
+    {
+      "id": "A03",
+      "bus": "Amb",
+      "event": "Roppongi",
+      "timbre": "Cửa sổ lỏng, kính vụn, tiếng vọng phòng.",
+      "timing": "Lặp 28 s",
+      "rule": "Tiếng trẻ là sự kiện một lần, đặt riêng khỏi nền."
+    },
+    {
+      "id": "A04",
+      "bus": "Amb",
+      "event": "Không gian kín",
+      "timbre": "Nước nhỏ, tiếng phòng hoặc sóng đã lọc.",
+      "timing": "Lặp 32 s",
+      "rule": "Chọn lớp theo địa điểm. Gỡ bộ lọc khi rời cảnh."
+    },
+    {
+      "id": "A05",
+      "bus": "Amb",
+      "event": "Lãnh địa",
+      "timbre": "Âm trầm xa, dư âm không gian đổi màu.",
+      "timing": "Lặp 16 s",
+      "rule": "Biến thể theo lãnh địa. Ngắt ngay khi thoát."
+    },
+    {
+      "id": "A06",
+      "bus": "Amb",
+      "event": "Ga Shibuya",
+      "timbre": "Loa ga, kim loại rung, gió cuối hầm.",
+      "timing": "Lặp 40 s",
+      "rule": "Chừa khoảng cho radio. Tắt tàu ở mốc phong ấn."
+    }
+  ],
+  "specs": [
+    {
+      "topic": "Quyền điều khiển",
+      "rule": "Khung D cho Yuji tự chiến đấu. Khung K khóa đòn và Auto. Khung T chỉ nhận tương tác được ghi. Chuyển cảnh phải nhả phím trước khi nhận lệnh mới.",
+      "check": "Space đi tiếp trong hội thoại không gây đấm khi vừa đóng. Không triệu hồi đồng đội chiến đấu."
+    },
+    {
+      "topic": "Dữ liệu hiện có",
+      "rule": "Giữ id và step của world/main_story.gd. Roppongi và Eishu đi từ OFFER → SEARCH → BOSS → REPORT, sau đó sang nhiệm vụ mới hoặc COMPLETE.",
+      "check": "Nạp save ở từng bước. Người đã xong Eishu mở S04, không phải chơi lại S01."
+    },
+    {
+      "topic": "Phần mở rộng",
+      "rule": "Đề xuất khối storyboard_v1 gồm scene_id, shot_id, flags, completed, grants. Thiếu khối mới thì suy từ tiến độ sân tập và hai nhiệm vụ cũ.",
+      "check": "Lưu mốc và mã thưởng cùng giao dịch. Thử thoát khi báo cáo, bấm nhanh hai lần và xem lại."
+    },
+    {
+      "topic": "Tiếp diễn",
+      "rule": "Ghi gojo_sealed sau S13C, maki_recovery sau S16C và nanami_archive sau S18A. Khi bỏ qua, áp dụng các cờ của đoạn được bỏ theo thứ tự.",
+      "check": "Tải lại đúng dịch vụ thay thế. Không khóa học, mua, bán hoặc trả nhiệm vụ phụ."
+    },
+    {
+      "topic": "Chuyển vùng",
+      "rule": "Dọn vùng đánh, tiếng lặp và lớp camera của cảnh cũ. Giữ buff theo đồng hồ thật. Trận đấu tập dùng HP tạm. Chỉ ghi mốc khi đạt điều kiện ra.",
+      "check": "Thử rời giữa hai pha, bỏ qua cảnh và quay lại. Không nhân đôi boss hoặc tiêu bùa vì thua theo truyện."
+    },
+    {
+      "topic": "Hình và âm",
+      "rule": "Tách ảnh nền, vật cản, nhân vật, lớp báo đòn và HUD. Trộn Music, Amb, Combat, Warn, UI, State riêng rồi chuyển qua Master. Giới hạn đỉnh ở −1 dBTP.",
+      "check": "Bật giảm rung, tắt âm và thu nhỏ HUD. Phải thấy vùng nguy hiểm cùng lối thoát."
+    }
+  ]
+}
