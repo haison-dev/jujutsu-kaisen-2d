@@ -1,0 +1,148 @@
+extends RefCounted
+
+const SIZE := Vector2(784, 558)
+const SYSTEM := ["effects", "music", "screen"]
+const GAMEPLAY := ["radius", "hp", "ce", "yen", "gear", "materials"]
+const LABELS := {"effects":"Âm thanh hiệu ứng", "music":"Nhạc nền", "screen":"Màn hình",
+	"radius":"Phạm vi Auto", "hp":"Tự dùng thuốc HP", "ce":"Tự dùng thuốc CE",
+	"yen":"Nhặt Yên", "gear":"Nhặt trang bị", "materials":"Nhặt nguyên liệu"}
+const INK := Color("542420")
+const GOLD := Color("ffdb85")
+var open := false
+var gameplay := false
+var draft := {}
+var dragging := -1
+var error := ""
+
+func show_panel(hud: CampusHUD, is_gameplay: bool) -> void:
+	gameplay = is_gameplay
+	open = true
+	draft = hud.g.settings.values.duplicate()
+	dragging = -1
+	error = ""
+	hud.g.settings.play_effect()
+
+func origin(hud: CampusHUD) -> Vector2:
+	return ((hud.size_ui() - SIZE) * 0.5).round()
+
+func row(at: Vector2, i: int) -> Rect2:
+	return Rect2(at + Vector2(38, 104 + i * 52), Vector2(708, 50))
+
+func track(box: Rect2) -> Rect2:
+	return Rect2(box.position + Vector2(236, 21), Vector2(312, 8))
+
+func button(at: Vector2, apply: bool) -> Rect2:
+	return Rect2(at + Vector2(402 if apply else 216, 477), Vector2(166, 46))
+
+func slide(hud: CampusHUD, at: Vector2, x: float) -> void:
+	var bar := track(row(at, dragging))
+	var fraction := clampf((x - bar.position.x) / bar.size.x, 0, 1)
+	var key: String = (GAMEPLAY if gameplay else SYSTEM)[dragging]
+	if key == "radius":
+		var limit := hud.g.settings.max_radius
+		var radius := maxi(100, roundi(fraction * limit / 100.0) * 100)
+		draft.radius = 0 if radius == limit else radius
+	else:
+		draft[key] = roundi(fraction * 100)
+		if not gameplay: hud.g.settings.set_audio(draft)
+
+func close(hud: CampusHUD, apply: bool) -> void:
+	var settings := hud.g.settings
+	if apply and not settings.save(draft):
+		error = "Không lưu được. Hãy thử lại."
+		return
+	if not apply: settings.set_audio(settings.values)
+	open = false
+	dragging = -1
+	if apply and not hud.g.auto_combat.contains(hud.g.hero.position):
+		hud.g.stop_auto(true)
+		hud.shop.notify_player("Đã dừng Auto vì bạn ở ngoài phạm vi mới.")
+	settings.play_effect()
+
+func handle(hud: CampusHUD, event: InputEvent) -> void:
+	var at := origin(hud)
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE: close(hud, false)
+		elif event.keycode == KEY_ENTER: close(hud, true)
+		return
+	if event is InputEventMouseMotion and dragging >= 0:
+		slide(hud, at, event.position.x / hud.scale.x)
+		return
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT: return
+	if not event.pressed:
+		if dragging >= 0 and not gameplay: hud.g.settings.play_effect()
+		dragging = -1
+		return
+	var point: Vector2 = event.position / hud.scale
+	if hud.shop.close_rect(at, SIZE).has_point(point):
+		close(hud, false)
+		return
+	for apply in [false, true]:
+		if button(at, apply).has_point(point):
+			close(hud, apply)
+			return
+	var keys := GAMEPLAY if gameplay else SYSTEM
+	for i in keys.size():
+		var box := row(at, i)
+		if not box.has_point(point): continue
+		var key: String = keys[i]
+		if draft[key] is bool:
+			draft[key] = not draft[key]
+		elif key == "screen":
+			var step := -1 if point.x < box.position.x + 450 else 1
+			draft.screen = posmod(draft.screen + step, hud.g.settings.SIZES.size())
+		elif track(box).grow(16).has_point(point):
+			dragging = i
+			slide(hud, at, point.x)
+			return
+		else: return
+		hud.g.settings.play_effect()
+		return
+
+func draw(hud: CampusHUD) -> void:
+	var at := origin(hud)
+	var shop := hud.shop
+	var keys := GAMEPLAY if gameplay else SYSTEM
+	shop.frame(at, SIZE, "THIẾT LẬP" if gameplay else "CÀI ĐẶT", shop.close_rect(at, SIZE))
+	hud.paper(Rect2(at + Vector2(30, 94), Vector2(724, 366)), Color("f4dcaf"), 8, shop.BORDER)
+	for i in keys.size():
+		var key: String = keys[i]
+		var box := row(at, i)
+		if i % 2 == 0: hud.draw_rect(box, Color("e4c18b"))
+		shop.label(LABELS[key], box.position + Vector2(17,32), 18, INK)
+		if key == "screen":
+			for side in [-1, 1]:
+				var arrow := Rect2(box.position + Vector2(430 + side * 192, 5), Vector2(44,40))
+				shop.button(arrow, "‹" if side < 0 else "›", true)
+			shop.centered(hud.g.settings.SCREENS[draft.screen], Rect2(box.position + Vector2(302,0), Vector2(300,50)), 19, INK)
+		elif draft[key] is bool:
+			var enabled: bool = draft[key]
+			var toggle := box.position + Vector2(640, 25)
+			hud.paper(Rect2(toggle - Vector2(30,14), Vector2(60,28)), Color("247058") if enabled else Color("76564a"), 14, INK)
+			hud.draw_circle(toggle + Vector2(15 if enabled else -15, 0), 10, GOLD)
+			shop.label("Bật" if enabled else "Tắt", toggle - Vector2(82,-6), 16, INK)
+		else:
+			draw_slider(hud, box, key)
+	var hint := "Tâm là vị trí bật Auto  ·  Ưu tiên HP  ·  Hồi thuốc 3 giây" if gameplay else "Kích thước cửa sổ tự vừa màn hình  ·  F11 để đổi nhanh"
+	if not gameplay:
+		shop.centered("Âm lượng thay đổi ngay khi kéo.", row(at, 4), 19, INK)
+	shop.centered(error if error else hint, Rect2(at + Vector2(42,417), Vector2(700,38)), 16, INK if error.is_empty() else shop.RED)
+	shop.button(button(at, false), "Hủy")
+	shop.button(button(at, true), "Áp dụng", true)
+
+func draw_slider(hud: CampusHUD, box: Rect2, key: String) -> void:
+	var value: int = draft[key]
+	var fraction := value / 100.0
+	var caption := "%d%%" % value
+	if key == "radius":
+		fraction = float(value) / hud.g.settings.max_radius if value else 1.0
+		caption = "%d ô" % value if value else "Toàn bản đồ"
+	elif gameplay:
+		caption = "≤ %d%%" % value if value else "Tắt"
+	var bar := track(box)
+	var knob := bar.position + Vector2(bar.size.x * fraction, 4)
+	hud.draw_rect(bar, Color("92654e"))
+	hud.draw_rect(Rect2(bar.position, Vector2(bar.size.x * fraction, 8)), Color("ad3320"))
+	hud.draw_circle(knob, 12, INK, true, -1, true)
+	hud.draw_circle(knob, 9, GOLD, true, -1, true)
+	hud.shop.centered(caption, Rect2(box.position + Vector2(562,0), Vector2(142,50)), 17, INK)
