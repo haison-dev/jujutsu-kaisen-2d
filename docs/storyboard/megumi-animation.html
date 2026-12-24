@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Megumi Fushiguro · Chuyển động</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:960px;padding:4vw;background:#0c1421;color:#eff5fd;font:16px/1.5 system-ui}
+h1{margin:4px 0 20px;font: bold clamp(28px,5vw,50px) Georgia}
+small{letter-spacing:2px;color:#72e5e2}main{display:grid;grid-template-columns:1fr 245px;gap:24px}
+section{background:radial-gradient(ellipse at 50% 60%,#839bb0,#213448 72%);border-radius:12px;display:grid;place-items:center;overflow:hidden}
+canvas{width:min(100%,480px);image-rendering:pixelated}
+nav,footer{display:flex;gap:6px;flex-wrap:wrap}
+button{background:#19283c;border:1px solid #33455c;color:inherit;border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer}
+nav button{width:100%;text-align:left}button:hover{border-color:#72e5e2}button[aria-pressed=true]{color:#091625;background:#72e5e2}
+footer{margin:18px 0;align-items:center}output{margin-left:auto;color:#93e4e9;font-variant-numeric:tabular-nums}
+p{color:#bcc9d7} @media(max-width:680px){main{grid-template-columns:1fr}nav button{width:calc(50% - 3px);font-size:14px;padding:7px}}
+</style>
+<small>TRIỆU HỒI SƯ　 /　 BẢN THỬ</small>
+<h1>Megumi Fushiguro</h1>
+<main>
+<section><canvas width="420" height="360" aria-label="Chuyển động Megumi"></canvas></section>
+<nav aria-label="Chọn động tác"></nav>
+</main>
+<footer>
+<button id="play">Tạm dừng</button><button id="step">Từng khung</button>
+<button id="flip">Đổi hướng</button><button id="speed">Tốc độ ×1</button>
+<output></output>
+</footer>
+<p>Chỉ xem động tác nhân vật. Phím 4 luôn bật Chú lực. Ám Ế Đình Viên là tư thế tham khảo cho cảnh S09.</p>
+<script>
+const clips = [
+  ['Đứng chờ',0,610,1,490],
+  ['Chạy',4,105,5,90,6,105,7,90],
+  ['Thủ thế',0,180,12,95,2,570,12,100],
+  ['Trúng đòn',2,280,3,130,1,180,2,260],
+  ['Space · Thể thuật',2,230,8,105,9,110,8,80,10,105,11,125,10,85,2,240],
+  ['1 · Ngọc Khuyển',0,260,12,145,13,300,12,120,1,200],
+  ['2 · Cóc',1,240,12,90,13,180,15,235,1,170],
+  ['3 · Nue',0,240,12,140,13,120,14,340,12,145,0,190],
+  ['4 · Chú lực',0,260,12,200,13,100,2,100,0,220],
+  ['S09 · Ám Ế Đình Viên',0,260,12,380,13,170,15,720,1,210]
+]
+const get = selector => document.querySelector(selector)
+const ctx = get('canvas').getContext('2d')
+const atlas = new Image()
+const feet = [292,292,292,292,602,602,602,602,916,916,916,916,1229,1229,1229,1229]
+const anchors = [156,470,780,1094,156,470,780,1094,156,470,754,1047,156,470,780,1094]
+let clip = clips[1], frame = 1, playing = true, rate = 1, facing = 1, elapsed = 0, last = 0
+function draw() {
+  const id = clip[frame]
+  const x = (id % 4) * 313, y = Math.floor(id / 4) * 313
+  ctx.clearRect(0,0,420,360)
+  ctx.save()
+  ctx.translate(210,315)
+  ctx.scale(facing,1)
+  ctx.fillStyle = '#05132377'
+  ctx.beginPath()
+  ctx.ellipse(0,0,96,10,0,0,Math.PI*2)
+  ctx.fill()
+  ctx.drawImage(atlas,x,y,313,313,x-anchors[id],y-feet[id],313,313)
+  ctx.restore()
+  get('output').textContent = 'Khung ' + (frame+1)/2 + ' / ' + (clip.length-1)/2
+}
+function next() {
+  frame = frame+2 < clip.length ? frame+2 : 1
+  draw()
+}
+function tick(now) {
+  if (playing) {
+    elapsed += Math.min(now-last,100)*rate
+    while (elapsed >= clip[frame+1]) {
+      elapsed -= clip[frame+1]
+      next()
+    }
+  }
+  last = now
+  requestAnimationFrame(tick)
+}
+function setPlaying(value) {
+  playing = value
+  get('#play').textContent = playing ? 'Tạm dừng' : 'Phát'
+}
+for (const action of clips) {
+  const button = document.createElement('button')
+  button.textContent = action[0]
+  button.setAttribute('aria-pressed',action===clip)
+  button.onclick = () => {
+    get('nav [aria-pressed=true]').setAttribute('aria-pressed',false)
+    button.setAttribute('aria-pressed',true)
+    clip = action
+    frame = 1
+    elapsed = 0
+    setPlaying(true)
+    draw()
+  }
+  get('nav').append(button)
+}
+get('#play').onclick = () => setPlaying(!playing)
+get('#step').onclick = () => {setPlaying(false); elapsed = 0; next()}
+get('#flip').onclick = () => {facing *= -1; draw()}
+get('#speed').onclick = () => {
+  rate = rate === 1 ? 0.5 : 1
+  get('#speed').textContent = 'Tốc độ ×' + rate
+}
+atlas.onload = () => {draw(); requestAnimationFrame(tick)}
+atlas.src = 'megumi-poses.png'
+</script>
+</html>

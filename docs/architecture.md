@@ -4,6 +4,17 @@
 
 ## Khởi động và tài khoản
 
+- `characters/megumi/motion.gd` khởi tạo riêng khung xương 15 xương của Yuji. Dáng thủ, chu kỳ 8 bước theo quãng đường, ba đòn thể thuật và phản ứng trúng đòn dùng chung mã chuyển động. `head.png` gắn vào các điểm neo cằm. `uniform.gdshader` chỉ áp dụng lên các lớp áo và giày của Megumi. Hai tay kết ấn dùng các khung riêng trong `hand_seals.png`.
+- `characters/megumi/summon_life.gd` quản lý HP, thanh máu, chuyển động theo chủ và thu bóng. Cóc chốt điểm tiếp đất khi bắt đầu mỗi cú nhảy 0,32 giây, dùng 8 khung của `toad_hop_atlas.tres`. Nue dùng 8 khung của `nue_cruise_atlas.tres` khi bay đuổi và tăng độ cao để tránh che Song Khuyển. `practice.gd` xử lý hồi chiêu và ngắt chiêu khi hết HP. Quái trong rừng giữ mục tiêu trong lúc lấy đà.
+- `characters/megumi/forest_farm.gd` dùng chung bộ chiêu với sân tập. F6 đổi lối đánh trong Rừng trúc. Q bật Auto theo bán kính và thiết lập nhặt đồ của nhân vật. Campus quản lý quái, di chuyển, HP, CE, EXP, hồi sinh và lưu tiến độ. Thời gian hồi của Megumi vẫn giảm khi đổi về Yuji trong phiên. Rời bản đồ hoặc bị hạ sẽ về Yuji.
+- `characters/megumi/shadow_fx.gd` dựng vệt cong, tia điện và mảnh sáng theo thời gian của từng thức thần. Ngọc Khuyển phát hiệu ứng khi cắn trúng. Nue dùng danh sách điểm trúng đòn tại mốc va chạm. Ma Hư La dùng nhịp vung kiếm và thời điểm bánh xe thích nghi. Các hiệu ứng chỉ hiển thị, không tính sát thương.
+- Trong sân tập, `characters/megumi/practice.gd` quản lý thời gian, sát thương và loại đòn đã thích nghi. `characters/megumi/mahoraga.gd` dùng cùng đồng hồ để xoay bánh xe, ghép thêm 4 tư thế từ `mahoraga_run_atlas.tres` vào chu kỳ chạy khi xuất hiện và khi bám mục tiêu nghi thức.
+- Khi không còn mục tiêu, `characters/megumi/hound.gd` đưa từng con về sau Megumi. `summon_motion.gd` chọn 8 khung từ `hound_run_atlas.tres` theo quãng đường thực đi. Trạng thái áp sát và thời điểm cắn được xét riêng.
+- `characters/megumi/summon_motion.gd` đọc 16 khung trong `dog_toad.tres`. Mỗi con có một `characters/megumi/hound.gd` điều khiển mục tiêu, thời gian và khung cắn riêng. Bạch Khuyển dùng `characters/megumi/white_hound.gdshader` trên cùng atlas. Dạng Hồn thừa hưởng bộ khung của Hắc Khuyển và chỉ được chọn khi ra chiêu vào boss sau Eishu. Cóc gom trong 0,30 giây rồi giữ mục tiêu tại điểm neo trong 2 giây. Đồng hồ trói độc lập với động tác của Megumi để có thể nối Nue. Đặt lại sân tập xóa các điểm neo.
+- `characters/megumi/nue_flight.gd` lấy thời gian thi triển từ `practice.gd`. Đường bay của Nue, đầu tia sét và các điểm trên vệt sáng đều tính từ thời gian này. Mốc `IMPACT` dùng chung cho điểm chạm, sát thương và Truy kích. Khi khóa thủ công bằng `campus_targeting.gd`, Nue giữ mục tiêu đã chọn lúc ra chiêu và cập nhật điểm chạm đến khi sét đánh. Sau khi phóng, điểm xuất phát và điểm điều khiển của đường cong giữ nguyên.
+
+- `./play.ps1 -Megumi` mở thẳng `characters/megumi/practice.tscn`. Sân thử dùng người rơm của trường và không khởi tạo tài khoản, lưu tiến độ hay thay đổi lớp của Yuji. Chạy `./play.ps1` để về game chính.
+
 - `world/entrance.tscn` là scene khởi động. `entrance.gd` hiển thị ảnh nền, tải `campus.tscn` trên luồng nền, rồi mở đăng nhập. Khi xác thực, giao diện đợi luồng xử lý xong mới đọc hồ sơ.
 - `local_accounts.gd` quản lý tài khoản trên máy. Mỗi tài khoản có một tên nhân vật, mã lớp lấy từ `campus_combat.tres` và đường dẫn save riêng. Mật khẩu được kiểm tra bằng PBKDF2-HMAC-SHA256 với salt ngẫu nhiên riêng. Dữ liệu cục bộ có thể bị người có quyền truy cập máy sửa đổi.
 - Trước khi thêm scene vào cây, màn hình vào game gán `player_name` và `save_path`. HUD và hành trang đọc cùng tên. Save cũ `user://hunt.cfg` được giữ riêng. Khi làm bản online, chuyển xác thực và quyền sở hữu tiến độ sang máy chủ.
@@ -25,7 +36,7 @@
 - Khi chạm cổng, `world/zone_transition.gd` hiện nền và tên khu đích đã nạp sẵn. `CampusGame` tạm dừng điều khiển và chiến đấu, gọi `transfer()` một lần khi màn hình đã che kín rồi căn lại camera trước khi hiện khu mới. Các lệnh chuyển khu trực tiếp từ cốt truyện và hồi sinh vẫn đồng bộ.
 
 1. Đối chiếu storyboard. Tạo cấu hình quái theo `encounter_definition.gd`, dùng ID duy nhất và giữ thứ tự spawn mong muốn.
-2. Tạo tài nguyên theo `world/zones/zone.gd` và thêm vào cuối `load_zones()`. Giữ nguyên mã khu cũ vì nhiệm vụ tham chiếu mã này. Chọn `menu_row` duy nhất, `landmark` trong khoảng 0–1 và đặt cổng trong phạm vi đi lại. `walk_y = Vector2.ZERO` dùng giới hạn chung.
+2. Tạo tài nguyên theo `world/zones/zone.gd` và thêm vào cuối `load_zones()`. Giữ nguyên mã khu cũ vì nhiệm vụ tham chiếu mã này. Chọn `menu_row` duy nhất và đặt cổng trong phạm vi đi lại. Trên nền `world/map/world.png`, đặt tâm `landmark` và kích thước `landmark_size` theo tỉ lệ 0–1. Gán `landmark_art` là ảnh PNG trong suốt hoặc vùng AtlasTexture trên `world/map/landmarks.png`. Mỗi khu ngoài Cao chuyên có đường nối từ `destination` tới khu đó. Đặt tên chặng ở `stop_name`. Trong `trail_offsets`, nhập số lẻ điểm (ít nhất 3). Điểm thứ i lệch so với vị trí i/(n−1) trên đoạn nối trung điểm cạnh dưới hai hình địa điểm, theo hệ tọa độ 1632 × 964. Điểm giữa là chặng dừng. Hai đầu nên nằm dưới hình địa điểm. Khi đổi vị trí địa điểm trong tài nguyên khu, đường và cầu được tính lại lúc khởi tạo bản đồ. Người chơi bấm điểm tròn để chọn chặng rồi bấm “Đi tiếp”. Chặng chỉ là điểm chọn trên bản đồ, không tạo khu chiến đấu hay dữ liệu lưu. Chuyển khu vẫn qua cổng hoặc theo điều kiện nhiệm vụ hiện tại. Khi rê chuột, `campus_map.gd` nâng riêng hình địa điểm và giữ cố định bóng, nhãn và đường. `walk_y = Vector2.ZERO` dùng giới hạn chung.
 3. Với khu cốt truyện, đăng ký nhiệm vụ trong `main_story.gd` và kiểm tra logic riêng trong `story_director.gd`. Kiểm tra lối đi và lối về, khóa nhiệm vụ, chơi lại, thứ tự menu và giới hạn di chuyển. Bổ sung ca kiểm thử cho hành vi mới.
 4. Chạy `godot --headless --import` rồi `godot --headless --script res://check_campus.gd`. Kiểm tra cả nhật ký vì lỗi trong callback vẽ có thể không làm Godot trả mã thoát khác 0.
 
@@ -34,8 +45,9 @@
 | Thành phần | Trách nhiệm hiện tại |
 | --- | --- |
 | `world/campus.gd` | Điều phối input, chuyển map và thứ tự cập nhật mục tiêu, di chuyển, hit, camera trong mỗi tick. Các thuộc tính và phương thức mà HUD và bản đồ sử dụng vẫn được cung cấp tại scene. |
-| `world/campus_movement.gd` | Quản lý hướng, hướng nhìn và đích di chuyển. Xử lý phím, đi tới đích, đi vòng Gojo và Maki, giới hạn sân, dịch chuyển Ảnh Trảm và pose theo quãng đường. |
-| `world/campus_shortcuts.gd` | Dùng cùng tọa độ để vẽ và nhận thao tác trên năm biểu tượng cạnh bản đồ nhỏ và hai bình thuốc cạnh kỹ năng 4. Cửa hàng có thể mở độc lập với hội thoại. Scene kiểm tra khoảng cách đến Maki khi giao dịch. |
+| `world/ground_collision.gd` | Quét đường đi giữa hai vị trí chân trong mặt phẳng đã chia cho PROJECT. Bán kính tiếp xúc của NPC, người rơm, quái thường và boss lần lượt là 97, 80, 64 và 88. Đi phím trượt theo tiếp tuyến, bấm đất và Auto chọn đường vòng. Khi bị kéo, quái dừng trước chân người chơi. |
+| `world/campus_movement.gd` | Quản lý hướng, hướng nhìn và đích di chuyển. Xử lý phím, đi tới đích, tránh NPC, người rơm và quái đang sống, giới hạn sân, dịch chuyển Ảnh Trảm và pose theo quãng đường. |
+| `world/campus_shortcuts.gd` | Dùng cùng tọa độ để vẽ và nhận thao tác trên bảy biểu tượng cạnh bản đồ nhỏ và hai bình thuốc cạnh kỹ năng 4. Cửa hàng có thể mở độc lập với hội thoại. Scene kiểm tra khoảng cách đến Maki khi giao dịch. |
 | `world/game_settings.gd` | Đọc và lưu tùy chọn trong tệp riêng theo đường dẫn save. Quản lý nhạc nền, âm hiệu ứng và kích thước cửa sổ. Auto và bộ lọc nhặt đồ đọc chung các giá trị đã áp dụng. |
 | `world/settings_panel.gd` | Giữ bản nháp Cài đặt và Thiết lập, nghe thử âm lượng, hủy hoặc áp dụng. Scene tạm dừng chiến đấu khi bảng mở. |
 | `world/campus_tutorial.gd` | Giữ trạng thái hội thoại, tiếp cận Gojo và tiến độ bài tập. Tính tiến độ từ đòn trúng trong sân tập, giữ chỉ số bước mà HUD dùng. |
@@ -47,18 +59,22 @@
 | `world/campus_training.tres`, `world/bamboo_forest.tres` | Vị trí và loại mục tiêu, điều kiện hồi sinh và thời gian chờ của hai khu vực. Dữ liệu được kiểm tra trước khi tạo mục tiêu. |
 | `world/campus_encounters.gd` | Tạo các mục tiêu bằng script hiện có, đổi nhóm khi chuyển map và quản lý bộ đếm hồi sinh. Báo cho scene khi mục tiêu đã hồi sinh để Auto Combat chọn lại mục tiêu. |
 | `characters/yuji/yuji.gd`, `world/combat_target.gd`, `world/forest_curse.gd` | Trạng thái đòn đánh, animation và VFX người chơi. Mục tiêu quản lý HP và đòn kép. Quái rừng quản lý hành vi và nhịp ra đòn. |
-| `world/enemy_motion.gd` | Mỗi quái giữ trạng thái chuyển tư thế riêng. Sau khi xử lý di chuyển và ra đòn, gọi `animate(dt)` một lần mỗi nhịp mô phỏng. Nhịp bước theo quãng đường thực đi. Độ nhún, độ nghiêng và chuyển khung chỉ áp dụng khi vẽ thân, giữ nguyên vị trí chiến đấu và thanh máu. |
-| `world/enemy_fx.gd` | Dùng chung hiệu ứng vung đòn, vụ nổ và mảnh văng. Đồng hồ đòn đánh điều khiển hình ảnh. Thời điểm trúng và vùng sát thương do từng kỹ năng quyết định. |
+| `world/enemy_motion.gd` | Game đặt trần 120 FPS và mô phỏng ở 120 Hz. Mỗi quái gọi `animate(dt)` sau khi di chuyển và ra đòn. Nhịp đi, nhảy, bò hoặc chống tay phụ thuộc quãng đường thực đi. Lưới vẽ nội suy khung trung gian từ atlas, giữ riêng tọa độ chiến đấu và thanh máu. `forest_curse.gd` lưu mốc mắt và bàn tay theo từng tư thế. |
+| `world/forest_curse.gd` | Mỗi vòng di chuyển và đòn đập của Quỷ Sừng Đỏ có 8 tư thế từ `forest_motion_atlas.tres` và `forest_steps_atlas.tres`. `forest_strikes_atlas.tres` bổ sung lúc lấy đà, duỗi tay và thu đòn. Pha 1 của `attack_phase()` là thời điểm tiếp xúc. |
+| `world/story_curse.gd`, `world/jogo/trial_target.gd` | Roppongi và Eishu dùng `story_steps_atlas.tres` và `story_stride_atlas.tres` cho bước chạy, `story_cast_atlas.tres`, `finger_cast_atlas.tres` và `boss_cast_atlas.tres` cho đòn đánh. Hai pha lấy đà và thu đòn dùng thời lượng riêng, đổi khung tại thời điểm phát chiêu. Đường núi dùng `jogo/cast_steps_atlas.tres` cho động tác niệm, vung vuốt và đập cánh. `SpriteAtlas.frame_destination()` căn từng tư thế theo neo chân. |
+| `world/enemy_fx.gd` | Lõi năng lượng, sóng xung kích và vụ nổ dùng các ảnh `ember_core.png`, `ember_wave.png` và `ember_burst.png`, mỗi ảnh có 16 khung. Chỉ lõi năng lượng lặp lại. Khi mục tiêu mất máu, lớp va chạm phát 16 khung `hit_spark.png` tại vị trí trúng đòn trong 0,26 giây. Game xóa các hiệu ứng còn lại khi đổi khu. Liên xạ chỉ hiện tụ lực và đạn bay, không vẽ đường ngắm trên nền. |
 | `characters/sprite_atlas.gd` và bốn atlas `.tres` | Lưu 39 khung hình của Yuji, quái, boss và NPC, cùng điểm neo chân, tỉ lệ, ba vùng ảnh ghép của cú đấm và pivot khuỷu tay. Tọa độ rect, neo và pivot tính theo pixel trên ảnh gốc. Khung đánh cuối của boss giữ phần tràn 3 px bên phải như baseline, có khai báo riêng để các khung khác vẫn được kiểm tra theo biên ảnh. |
 | `characters/campus_npcs.tres` | Gojo và Maki dùng chung tỉ lệ trên một ảnh. Neo chân nằm giữa chiều rộng mỗi khung để khi quay mặt, chân vẫn nằm trên bóng. Kích thước vùng tương tác độc lập với tỉ lệ vẽ. |
-| `world/forest_attack_timing.gd`, `world/forest_attack_timing.tres` | Lưu cooldown lúc spawn, giữa các đòn và sau Địa Chấn, cùng thời gian lấy đà, giữ pose đánh và hồi phục. Schema kiểm tra các giá trị trước khi tạo quái. Yuji tiếp tục dùng thời lượng hành động để giới hạn việc tung đòn. |
-| `world/campus_hud.gd`, `world/campus_map.gd` | HUD và bản đồ dùng giao diện của scene. |
+| `world/forest_attack_timing.gd`, `world/forest_attack_timing.tres` | Lưu cooldown lúc spawn, giữa các đòn và sau Địa Chấn, cùng thời gian lấy đà, giữ pose đánh và hồi phục. Khi boss đổi mục tiêu, phần lấy đà còn lại tối thiểu là 0,30 giây cho đòn thường và 0,45 giây cho Địa Chấn. Schema kiểm tra các giá trị trước khi tạo quái. Yuji tiếp tục dùng thời lượng hành động để giới hạn việc tung đòn. |
+| `world/campus_hud.gd`, `world/campus_map.gd` | HUD và bản đồ dùng giao diện của scene. HUD giữ lại lớp biểu tượng và lớp HP, CE giữa các lần thay đổi. Số lượng, hồi chiêu và hiệu ứng chiến đấu cập nhật riêng. |
+| `world/map/trail.gd` | Dựng đường đất theo địa hình, tạo cầu ở giao điểm với suối và tái sử dụng hình học khi kéo hoặc thu phóng. |
 | `world/hunt_save.gd` | Đọc save cũ, kiểm tra phiên bản và ghi checkpoint qua tệp tạm. |
 | `world/hunt_progress.gd` | Quản lý tiến độ bài tập, lần dọn rừng đầu tiên, cấp, EXP, HP tối đa và số lượng vật phẩm theo ID. |
 | `world/hunt_economy.gd` | Quy định loot, giá mua bán, lượng hồi phục và thời gian hồi chung. Ghi ví và túi đồ cùng một checkpoint, hoàn tác giao dịch nếu ghi lỗi. |
 | `world/campus_shop.gd` | Vẽ cửa hàng và thanh thuốc trên HUD, dùng chung tọa độ cho hiển thị và thao tác chuột. |
 | `world/hunt_equipment.gd` | Danh mục trang bị, độ hiếm, thứ tự rơi, quyền sở hữu, ô đang mặc và các chỉ số cộng thêm. |
-| `world/campus_bag.gd` | Vẽ lưới 5 × 4, lọc, phân trang, xem nhanh, ghim chi tiết và nhận thao tác mặc, tháo, dùng thuốc. |
+| `world/campus_forge.gd` | Chọn trang bị đã sở hữu, xem chỉ số qua `Gear.bonus_at`, dùng chung giao dịch cường hóa với hành trang. |
+| `world/campus_bag.gd` | Vẽ ví ở đầu bảng và lưới 5 cột cuộn theo hàng. Hiện chi tiết khi rê chuột và mở menu thao tác khi bấm vật phẩm. |
 | `world/campus_item_tooltip.gd` | Hiện thông tin món đang trỏ độc lập với món đã ghim. Tách chỉ số gốc khỏi phần cộng do cường hóa. |
 | `world/campus_gear_filter.gd` | Duyệt đồ đã có hoặc danh mục, lọc theo nghề và độ hiếm. Không ghi trạng thái lọc vào save. |
 | `characters/yuji/locomotion.gd`, `rig_profile.gd`, `locomotion.tres` | Bộ xương gồm 15 khớp. Đòn Space và phản ứng khi trúng đòn dùng hình gốc của từng khớp. Hồn ma lấy đầu rời từ `base_head`, không kèm khăn. Khi hạ gục, lớp nhân vật được đưa lên trước quái và đồ rơi. |
@@ -74,7 +90,7 @@
 | `world/campus_character_panel.gd` | Nhân vật dùng một bộ xương độc lập với đồng hồ riêng khi trận đấu tạm dừng. Khung 0 của atlas là ảnh dự phòng. Phần bên phải có Chỉ số và Tiềm năng. |
 | `world/campus_collection.gd` | Quản lý hiển thị ngoại trang, thú cưỡi và danh hiệu. Dùng `visible_item()` khi vẽ, giữ nguyên món đã gắn. Lưu riêng `hidden_cosmetics`, mặc định hiện cả ba với save cũ. |
 
-Ảnh Trảm giữ cơ chế chọn mục tiêu và nhịp cắt trong `yuji.gd`. Đòn cận chiến dùng khung hit theo hướng nhân vật từ Resource. Auto Combat đọc chi phí chú lực và thứ tự kỹ năng từ cùng Resource với combat.
+Ảnh Trảm chốt tâm vùng theo vị trí mục tiêu lúc Yuji dịch chuyển. Ở nhịp chém, `campus_combat.gd` đánh một lần lên mỗi mục tiêu sống trong vùng. Nhánh Chém rộng tăng bán kính 25%. Nhánh Tập trung cộng 60% sát thương lên mục tiêu chính trong vùng. Đòn cận chiến dùng khung hit theo hướng nhân vật từ Resource. Auto Combat đọc chi phí chú lực theo cấp kỹ năng và thứ tự kỹ năng từ cùng Resource với combat.
 
 ## Xác minh
 
@@ -90,33 +106,54 @@ Nghiệm thu tích hợp đã chạy `godot --headless --import` và `godot --he
 
 Yuji dùng bộ kỹ năng và rotation của class Brawler (Võ đấu sư) trong `campus_combat.tres`. Class khai báo danh sách nhân vật tương thích. Bấm biểu tượng nhiệm vụ dưới thanh HP để xem mục tiêu và số mảnh bùa trong túi.
 
-1. Nhận bài tập từ Gojo. Đánh trúng người rơm bằng Ảnh Trảm rồi Hắc Thiểm để nhận 25 EXP.
-2. Qua cổng hoặc nói chuyện với Gojo để vào rừng. Hạ quái ở đủ 12 điểm thường và điểm boss trong một lượt vào rừng để nhận 100 EXP và 2 mảnh bùa trúc. Mỗi phần thưởng nhiệm vụ chỉ cấp một lần.
-3. Mỗi lần đổi bước nhiệm vụ, game ghi cấp vào `[hunt]` và ghi class, tiến độ, EXP, túi đồ vào `[campus_progress]` phiên bản 1. Save cũ giữ giáp và các khóa khác. Mở lại game bắt đầu ở sân trường với tiến độ đã lưu. Trong một lượt vào rừng, `campus_encounters.gd` ghi nhận từng điểm đã hạ. Quái hồi sinh vẫn được tính là đã hạ tại điểm đó. Auto ưu tiên những điểm chưa hoàn thành khi chọn mục tiêu kế tiếp.
+1. Nhận bài tập từ Gojo. Đánh trúng người rơm bằng Ảnh Trảm rồi Hắc Thiểm để nhận 365.000 EXP.
+2. Qua cổng hoặc nói chuyện với Gojo để vào rừng. Hạ quái ở đủ 12 điểm thường và điểm boss trong một lượt vào rừng để nhận 1.460.000 EXP và 2 mảnh bùa trúc. Mỗi phần thưởng nhiệm vụ chỉ cấp một lần.
+3. Mỗi lần đổi bước nhiệm vụ, game ghi cấp vào `[hunt]` và ghi class, tiến độ, EXP, túi đồ vào `[campus_progress]` phiên bản 2. Save cũ giữ giáp và các khóa khác. Mở lại game bắt đầu ở sân trường với tiến độ đã lưu. Trong một lượt vào rừng, `campus_encounters.gd` ghi nhận từng điểm đã hạ. Quái hồi sinh vẫn được tính là đã hạ tại điểm đó. Auto ưu tiên những điểm chưa hoàn thành khi chọn mục tiêu kế tiếp.
 
 Nếu gặp phiên bản lạ hoặc dữ liệu lỗi, game hiển thị cảnh báo và chặn ghi đè. Khi ghi checkpoint thất bại do lỗi I/O, scene thử lại sau 5 giây chơi. Smoke test dùng thư mục save riêng để kiểm tra chuyển đổi, tiếp tục bài tập, tải lại và chống nhận thưởng trùng. Phần hình ảnh còn chờ kiểm tra với renderer.
 
-`campus_lessons.gd` kiểm tra mốc nhiệm vụ và ghi các ID kỹ năng đã học vào `lessons`. `campus_lesson_panel.gd` hiển thị điều kiện học khi đối thoại với Gojo. Bậc II cộng lần lượt 4, 3 và 8 sát thương cho ba chiêu đầu (cả hai nhịp của Kính Đình Quyền). Chú lực bậc II nâng hệ số từ 1,3 lên 1,4. Các giá trị cộng dồn với trang bị trước khi nhân hệ số.
+`campus_lesson_panel.gd` xếp kỹ năng theo thứ tự khai báo trong `campus_lessons.gd` và tính chiều cao hàng theo số kỹ năng. Bốn kỹ năng Yuji hiện dùng cột cấp, CE, hồi chiêu và nút nâng. `campus_lessons.gd` kiểm tra mốc mở nâng của Gojo, tính sát thương theo cấp và hoàn tác nâng khi lưu lỗi. Kỹ năng có cấp 1–10. `skill_upgrade_costs` trong `growth.tres` lưu riêng chín mức chi phí cho từng ID kỹ năng. Bốn kỹ năng hiện dùng mức tăng dần 1–9 điểm. `growth.tres` cấp 1 điểm mỗi lần đạt cấp 2–9, 2 điểm ở cấp 10–19, 3 điểm ở cấp 20–39, 4 điểm ở cấp 40–59 và 5 điểm từ cấp 60. Điểm này được lưu riêng với điểm chỉ số.
+
+`min_character_level` đặt cấp nhân vật tối thiểu để mở kỹ năng. Bốn kỹ năng Yuji hiện dùng giá trị 0 và mở nâng theo tiến độ bài tập. Theo thiết kế, Mở rộng lãnh địa mở khóa ở cấp nhân vật 40. Khi mở, kỹ năng bắt đầu ở cấp 1 miễn phí. Nâng từ cấp kỹ năng N lên N+1 tốn `2 × N` điểm, tổng cộng 90 điểm. Bốn kỹ năng Yuji cần 180 điểm. Tổng điểm nhận ở cấp 79 là 268 và ở cấp 80 là 273.
+
+Save ghi `lessons` dưới dạng `{earned, levels}`, với `levels` lưu theo ID kỹ năng. Khi đọc mảng ID cũ, game giữ các kỹ năng đã học ở cấp 2 và cấp bù điểm của các lần lên cấp trước. Cấp 2 cộng lần lượt 4, 3 và 8 sát thương cho ba chiêu đầu, gồm cả hai nhịp của Kính Đình Quyền, và tăng 10 điểm phần trăm cho hệ số Chú lực. Mỗi cấp từ cấp 3 cộng tiếp 2, 2, 4 sát thương và 5 điểm phần trăm. Combat cộng sát thương kỹ năng với phần thưởng trang bị trước khi nhân hệ số.
+
+Mỗi kỹ năng cấp 5 có hai nhánh trong `build_rules.tres`. Hai bộ tiềm năng cùng dùng cấp kỹ năng, lưu lựa chọn nhánh riêng trong `potential.choices`. Tẩy bộ đang dùng mở lại các lựa chọn của bộ đó. Megumi có dữ liệu nhánh sẵn cho lúc class được mở ở màn tạo nhân vật.
+
+Mỗi cấp nâng của kỹ năng Yuji cộng 1 CE tiêu hao và giảm 2% hồi chiêu gốc, lấy từ `campus_combat.tres`. Hệ số giảm hồi chiêu từ chỉ số nhân với hồi chiêu theo cấp kỹ năng. Bảng kỹ năng hiện giá trị hiện tại và sau lần nâng kế tiếp.
 
 ## Phase B1 · EXP và điểm tiềm năng
 
-- `growth.tres` dùng schema `growth_rules.gd`. Phần tử đầu của `exp_steps` là EXP cần từ cấp 1 lên 2. Sau phần tử cuối, mỗi cấp cộng thêm `extra_exp_per_level` vào ngưỡng trước. Bảng phải tăng dần. Resource cũng quy định thưởng quái, boss, nhiệm vụ, HP, CE và hệ số mỗi thuộc tính.
-- `campus_encounters.gd` gán `mob_level` và `boss_level` từ cấu hình từng khu. `combat_target.gd` phát `damaged` kèm HP thực mất và cờ chí mạng. `campus_combat.gd` dùng RNG riêng cho mỗi đòn, kể cả đòn trễ. `campus_growth_notice.gd` vẽ số sát thương tại điểm trúng và EXP trên đầu nhân vật. `growth_rules.gd` tính chênh lệch phần thưởng tích lũy trước và sau đòn đánh theo cấp tại thời điểm trúng đòn. Vượt 10 cấp theo cả hai hướng nhận 0 EXP. Mỗi cấp quái cao hơn trong giới hạn cộng 5%.
+Chỉ số chiến đấu và tiềm năng lấy từ `world/build_rules.tres`. Công tăng theo cấp. Thủ thể thuật và thủ chú thuật giảm sát thương theo tỷ lệ, với 30% ở mức chuẩn cùng cấp, trước khi áp dụng giảm sát thương chung. Tốc đánh chạy theo đồng hồ đòn thường, còn hồi chiêu và Chú lực chạy theo thời gian thực. Auto dùng cùng công thức với thao tác tay.
+
+Save phiên bản 3 giữ tổng điểm và hai bộ tiềm năng trong `potential.builds`, với `potential.active` là chỉ số bộ đang dùng. Save phiên bản 1–2 được giữ tổng điểm và hoàn điểm đã cộng khi đổi sang bảng mới. Bộ 2 mở cấp 40. Tẩy điểm miễn phí đến hết cấp 30. Các thao tác lưu thất bại hoàn lại cả điểm và tiền. Các hệ số PK đã có trong dữ liệu class, phần mô phỏng đối thủ vẫn dùng luật PvE.
+
+Save phiên bản 4 giữ từng trang bị theo ID món. Món trùng dùng hậu tố `#` và dùng chung ảnh với mẫu gốc. `gear_affixes`, `gear_locks` và `gear_bands` lưu dòng phụ, dòng đang khóa và bậc cấp của mỗi món. Món cũ giữ nguyên sở hữu, vị trí đang mặc và cấp cường hóa. Lần chuyển đầu tạo dòng phụ theo độ hiếm và các mốc cường hóa đã đạt. Thiết lập Auto có thể phân giải đồ rơi theo độ hiếm và giữ đồ mang dòng đã chọn.
+
+Save phiên bản 5 ghi `gear_sockets` theo ID món và ô khảm. Ngọc rời dùng stack `gem/<loại>/<cấp>`. `gem_rules.tres` đặt chỉ số tối đa, tỷ lệ rơi, số viên để ghép, chi phí tháo và giới hạn ngọc có hiệu lực. Mỗi loại dùng ba viên cấp cao nhất đang mặc. Hành trang hiển thị ngọc rời và số ô đã khảm, còn bảng Cường hóa có tab Ngọc khảm để ghép, khảm hoặc tháo.
+
+- `growth.tres` dùng bảng số nguyên 64 bit gồm 79 ngưỡng EXP từ cấp 1 lên 2 đến cấp 79 lên 80. Cấp 80 là cấp tối đa và dừng nhận EXP. Auto nhận đủ EXP theo quy tắc chênh cấp ở mọi giờ trong ngày. Với tốc độ quy đổi 27 quái thường cùng cấp mỗi phút, mô hình cho khoảng 152 ngày khi Auto 12 giờ mỗi ngày và 76 ngày khi Auto 24/24. Kịch bản 4 tháng giả định nguồn thưởng hoạt động tăng khoảng 25–30% so với Auto 12 giờ mỗi ngày.
+- `campus_encounters.gd` gán `mob_level` và `boss_level` từ cấu hình từng khu. Quái thường cấp L cho `3.000 + 600 × (L − 1)` EXP cho cả thanh máu. Boss cùng cấp cho gấp 5. `growth_rules.gd` tính chênh lệch phần thưởng tích lũy trước và sau đòn đánh theo cấp tại thời điểm trúng đòn. Vượt 10 cấp theo cả hai hướng nhận 0 EXP. Mỗi cấp quái cao hơn trong giới hạn cộng 5%. Thưởng nhiệm vụ được tăng theo tỷ lệ ngưỡng EXP cũ và mới ở cấp quái của khu.
 - `hunt_progress.gd` giữ phần trăm của một điểm EXP trong `exp_cents`. Save cũ mặc định bằng 0. EXP cập nhật ngay trên HUD, ghi gộp trong một giây và lưu khi rời scene. `enemy_defeated` tiếp tục xử lý nhiệm vụ và tiến độ, không cộng EXP lần hai.
 - `hunt_progress.gd` xử lý EXP dư, nhiều cấp cùng lúc và điểm khả dụng. `campus_growth_notice.gd` hiển thị lượng EXP và hiệu ứng lên cấp. `campus_potential.gd` giữ bản cộng thử riêng, chỉ áp dụng khi xác nhận. Nếu ghi lỗi, hoàn tác điểm và giữ bản thử. Tốc độ di chuyển áp dụng cho cả bàn phím, chuột và Auto.
-- `hunt_save.gd` giữ phiên bản 1, bổ sung `exp_required` và `potential` gồm tổng điểm đã nhận và số điểm đã cộng theo ID. Save cũ dùng ngưỡng 100 và được bù `(level - 1) × points_per_level`. Khi thay đổi mức thưởng, tổng điểm đã lưu được giữ nguyên. Khi hạ ngưỡng EXP, phần dư có thể tạo thêm cấp khi đọc save. Dữ liệu phân bổ vượt tổng điểm hoặc có ID sai bị từ chối trước khi ghi.
+- `hunt_save.gd` quy đổi EXP của save phiên bản 1 theo tỷ lệ thanh EXP đã lưu, dùng ngưỡng 100 với save chưa có `exp_required`. Từ phiên bản 2, game kiểm tra giá trị EXP theo mốc đã ghi trong save. Khi mốc hiện tại thấp hơn, game khôi phục tiến độ tiềm năng và kỹ năng trước rồi dùng EXP dư để lên cấp và cộng điểm thưởng. `exp_format.gd` dùng chung cho thanh EXP, bảng nhân vật và thưởng nhiệm vụ. Số EXP bay hiển thị dạng `+3000`.
 
 ## Phase B · Kinh tế tại sân trường
 
-Cửa hàng Maki chỉ liệt kê món có giá mua và có tab đổi ấn riêng. Nút Bán chỉ nằm trong phần chi tiết vật phẩm có giá bán của Túi đồ. Mua, bán và đổi ấn đều cần ở gần Maki. `curse_tools.gd` định nghĩa giá, chỉ số và thời gian hiệu lực. `hunt_economy.gd` ghi phần thưởng cùng chi phí và hoàn tác nếu ghi lỗi. Chọn Dùng trong túi để kích hoạt một ấn trong 300 giây. Save phiên bản 1 bổ sung `imprint` và `imprint_until` (giây Unix theo đồng hồ máy). Save cũ mặc định chưa học bậc II và chưa dùng ấn.
+Cửa hàng Maki chỉ liệt kê mặt hàng có giá mua. Khi bấm Maki, danh sách chức năng mở các bảng riêng để đổi ấn chú cụ, nhận hoặc trả nhiệm vụ phụ. Nút Bán nằm trong menu của vật phẩm có giá bán ở Túi đồ. Mua, bán và đổi ấn đều cần ở gần Maki. `curse_tools.gd` định nghĩa giá, chỉ số và thời gian hiệu lực. `hunt_economy.gd` ghi phần thưởng cùng chi phí và hoàn tác nếu ghi lỗi. Chọn Dùng trong túi để kích hoạt một ấn trong 300 giây. Save phiên bản 1 bổ sung `imprint` và `imprint_until` (giây Unix theo đồng hồ máy). Save cũ mặc định chưa học bậc II và chưa dùng ấn.
 
-Mỗi lần xuất hiện, quái có hai mốc xét rơi đồ. Mốc đầu xảy ra khi máu lần đầu xuống 50% hoặc thấp hơn và quái còn sống. Mốc sau xảy ra khi quái chết, kể cả do đòn kép. Hạ trong một đòn chỉ xét mốc chết. `hunt_economy.gd` dùng bảng `RATES` và xét từng loại độc lập.
+Tại Rừng trúc và Đền hoang, mỗi bản đồ đếm riêng 300–600 giây chơi tại đó. Khi đến hạn, lần hồi sinh quái thường kế tiếp chuyển một con thành tinh anh nếu chưa có tinh anh sống. Tinh anh có gấp đôi HP và thêm 2 sát thương cận chiến. Nó vẫn dùng điểm sinh của quái thường và không được tính là boss. Không cộng dồn nhiều lần xuất hiện khi chờ.
+
+Mỗi quái có một lượt xét thưởng khi HP lần đầu xuống 50% hoặc thấp hơn mà vẫn còn sống, một lượt nữa khi bị hạ. Đòn hạ gục ngay chỉ xét lượt cuối. Yên cơ sở bằng 10 + 2 × (cấp quái thường của bản đồ − 1). Ví dụ Rừng trúc là 10, Đền hoang là 18. Mỗi cột dưới đây xét độc lập. Các phẩm trong cột trang bị loại trừ nhau.
 
 | Mốc | Yên | Mảnh nguyền | Đá | Trang bị |
 | --- | --- | --- | --- | --- |
-| Còn sống, qua nửa máu | 35% × 5 | 15% × 1 | 5% × 1 | 5% |
-| Hạ quái thường | 80% × 10 | 60% × 1 | 30% × 1 | 20% |
-| Hạ boss | 100% × 50 | 100% × 4 | 100% × 3 | 75% |
+| Qua nửa máu | 30% × 0,5 | 15% × 1 | 5% × 1 | 4% từ nhóm quái thường |
+| Hạ quái thường | 75% × 1 | 60% × 1 | 30% × 1 | 18% từ nhóm quái thường |
+| Hạ tinh anh | 85% × 2 | 80% × 1 | 60% × 1 | Tím 12%, vàng 2%, đỏ 0,2% |
+| Hạ boss | 95% × 5 | 100% × 4 | 100% × 3 | Tím 60%, vàng 8%, đỏ 0,2% |
+
+Mỗi lần hạ tinh anh hoặc boss có 2 kết quả đỏ trong 1.000 kết quả đồng khả năng. Nếu không còn món hợp nghề của phẩm đã chọn, lượt đó không rơi trang bị và không chọn lại. Phần thưởng nhiệm vụ giữ nguyên.
 
 `ground_loot.gd` giữ vật phẩm trên đất tối đa 45 giây mô phỏng hoặc đến khi đổi map. Trang bị phù hợp nghề đã sở hữu hoặc đang trên đất được loại khỏi danh sách rơi. Sau 0,28 giây, nhân vật nhặt được đồ trong bán kính 68 đơn vị mặt đất. Khi đầy túi, Yên và vật phẩm có thể cộng dồn vẫn được nhận. Chỉ ghi vào save khi nhặt được, gộp các món cùng bước vật lý. Auto tạm đổi đích di chuyển, giữ mục tiêu sống và thứ tự kỹ năng, bỏ qua món chưa có chỗ chứa.
 
@@ -130,7 +167,9 @@ Maki bán Bùa hồi sinh với giá 100 Yên. `revival_charm` là một chồng
 
 `RARITIES` quy định tên, màu viền, cấp mặc và số ô khảm. `can_toggle()` kiểm tra cấp khi mặc và cho phép tháo đồ trong save cũ. Vật phẩm dùng `supplies.png`, trang bị dùng `equipment.png`. Ba ô bộ sưu tập thuộc bảng nhân vật.
 
-Ba bộ lọc của Hành trang dùng chung sức chứa. Mỗi trang có tối đa 20 ô, mỗi ID trang bị hoặc chồng vật phẩm chiếm một ô. `hunt_progress.gd` tính sức chứa từ 32 ô ban đầu và số lần nâng cấp `bag_upgrades` trong save phiên bản 1, mặc định bằng 0. Mỗi lần mua Túi mở rộng ở Maki tốn 200 Yên và tăng 8 ô ngay. `hunt_economy.gd` lưu giao dịch cùng ví và khôi phục cả hai nếu ghi lỗi. Khi đầy vẫn có thể cộng dồn vật phẩm cũ hoặc mua thêm ô. Phần thưởng nhiệm vụ một lần và đồ có sẵn trong save luôn được giữ.
+Ba bộ lọc của Hành trang dùng chung sức chứa. Lưới hiển thị tối đa năm hàng, mỗi hàng năm ô. Cuộn trong lưới hoặc bấm thanh cuộn để đến các hàng còn lại. Mỗi ID trang bị hoặc chồng vật phẩm chiếm một ô. `hunt_progress.gd` tính sức chứa từ 32 ô ban đầu và số lần nâng cấp `bag_upgrades` trong save, mặc định bằng 0. Mỗi lần mua Túi mở rộng ở Maki tốn 200 Yên và tăng 8 ô ngay. `hunt_economy.gd` lưu giao dịch cùng ví và khôi phục cả hai nếu ghi lỗi. Khi đầy vẫn có thể cộng dồn vật phẩm cũ hoặc mua thêm ô. Phần thưởng nhiệm vụ một lần và đồ có sẵn trong save luôn được giữ.
+
+Nút Tự phân giải trong Hành trang xử lý các món đang có từ độ hiếm đã chọn trở xuống. Bảng xác nhận hiện số món và số Mảnh nguyền. Game giữ đồ đang mặc, đồ còn ngọc, đồ đã cường hóa và đồ có dòng đang khóa. `hunt_economy.gd` lưu toàn bộ giao dịch một lần và trả lại tất cả món nếu ghi lỗi.
 
 Mỗi món có một ID duy nhất và chỉ nhận một lần. Save trước khi có trang bị nhận băng tay tập luyện chưa mặc, giữ nguyên giáp cũ và chỉ số ban đầu. Võ đấu sư có hai lựa chọn cho mỗi ô Đầu, Thân, Chân, Tay, Bùa và Nhẫn. Quái thường lần lượt cho áo, bùa, khăn, giày và nhẫn ngọc bích. Boss lần lượt cho quyền giáp, áo choàng, ấn chú, mặt nạ, giày hỏa vân và nhẫn huyết ngọc. Đây là quy tắc thử nghiệm.
 

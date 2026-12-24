@@ -43,10 +43,24 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/campus_encounters.gd`, `world/enemy_field.gd` |
 | Cổng khu phụ, điều phối viên và nhóm cấp phó bản | `world/campus.gd`, `characters/campus_npcs.tres`, `world/dungeon_panel.gd` |
 | Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `world/enemy_motion.gd`, `world/enemy_fx.gd` |
+| Va chạm mặt đất, trượt và vòng qua vật cản | `world/ground_collision.gd`, `world/campus_movement.gd`, `world/zones/zone.gd` |
 | Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/campus_movement.gd`, `world/campus_combat.gd`, `world/campus_auto_combat.gd` |
-| HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/campus_quest_panel.gd` |
+| HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd` |
+| Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_forge.gd` |
+| Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |
+| Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
+| Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/head.png`, `characters/megumi/uniform.gdshader` |
+| Megumi trong Rừng trúc, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
+| Vệt bóng, tia điện và va chạm dùng chung cho thức thần | `characters/megumi/shadow_fx.gd` |
+| Máu, trạng thái thu bóng và tư thế chờ của thức thần | `characters/megumi/summon_life.gd` |
+| Chuyển động Ngọc Khuyển và hiệu ứng gom, trói của Cóc | `characters/megumi/summon_motion.gd`, `characters/megumi/dog_toad.tres` |
+| Đường bay của Nue và quỹ đạo tia sét | `characters/megumi/nue_flight.gd`, `characters/megumi/nue.png` |
 | Hành trang, thông tin khi rê chuột, chỉ số và cấp mặc | `world/campus_bag.gd`, `world/campus_item_tooltip.gd`, `world/hunt_equipment.gd`, `world/hud_art.gd` |
+| Dòng phụ, khóa dòng, tẩy dòng và phân giải tự động | `world/equipment_affixes.tres`, `world/hunt_equipment.gd`, `world/hunt_economy.gd`, `world/campus_forge.gd`, `world/ground_loot.gd` |
+| Ghép, khảm, tháo ngọc và tính giới hạn theo loại | `world/gem_rules.tres`, `world/hunt_equipment.gd`, `world/hunt_economy.gd`, `world/campus_gem_panel.gd` |
 | Cốt truyện, tiến độ, giao dịch, lưu game | `world/main_story.gd`, `world/story_director.gd`, `world/hunt_progress.gd`, `world/hunt_economy.gd`, `world/hunt_save.gd` |
+| Thang EXP, phân bổ EXP và hiển thị số rút gọn | `world/growth.tres`, `world/growth_rules.gd`, `world/hunt_progress.gd`, `world/exp_format.gd` |
+| Chỉ số class, phát triển tiềm năng và hệ số kháng của quái | `world/build_rules.tres`, `world/build_rules.gd`, `world/hunt_progress.gd`, `world/campus_combat.gd` |
 
 - Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD.
 - Đặt dữ liệu cân bằng trong tài nguyên hiện có. Giữ trạng thái từng lượt chơi ngoài tài nguyên dùng chung.
@@ -126,13 +140,21 @@ function Invoke-CampusCheck([string[]] $Options) {
 Invoke-CampusCheck -Options @('--import')
 Invoke-CampusCheck -Options @('--script', 'res://check_campus.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_builds.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_entrance.gd')
 git diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```
 
 4. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
-5. Sau khi thêm tính năng game và kiểm thử đạt, Codex tự mở game cho người dùng xem theo [AGENTS.md](AGENTS.md). Với thay đổi chỉ ở tài liệu, kiểm tra mục lục, liên kết và lệnh vừa viết.
+5. Khi sửa chế độ màn hình hoặc kích thước cửa sổ, chạy [check_window.gd](tools/check_window.gd) trên desktop Windows với cửa sổ thật. Dùng Godot đã xác định ở bước 3 và bỏ `--headless`.
+
+```powershell
+& $godot --fullscreen --script res://tools/check_window.gd
+if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
+```
+
+6. Sau khi thêm tính năng game và kiểm thử đạt, Codex tự mở game cho người dùng xem theo [AGENTS.md](AGENTS.md). Với thay đổi chỉ ở tài liệu, kiểm tra mục lục, liên kết và lệnh vừa viết.
 
 <a id="finish"></a>
 ## 10 · Cập nhật tài liệu và trả lời

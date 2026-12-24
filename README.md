@@ -4,6 +4,8 @@ Game hành động pixel 2D. Hoàn thành bài tập ở Cao chuyên Tokyo rồi
 
 ## Storyboard
 
+[Thiết kế nhân vật, chỉ số 4 class và bộ kỹ năng Megumi](docs/storyboard/character-classes.md)
+
 [Mở sơ đồ tương tác](docs/storyboard/JJK-Storyboard.html) · [Đọc bản PDF](docs/storyboard/JJK-Storyboard.pdf) · [Tra dữ liệu thiết kế](docs/storyboard/JJK-Storyboard.json) · [Bảng âm thanh](docs/storyboard/JJK-Audio.csv)
 
 Trang 1–2 là sơ đồ hai mùa, trang 3–5 là khu an toàn và NPC, trang 6–24 là các phân cảnh S01–S19. Trang 25–30 dành cho bản đồ, âm thanh, kiểm thử và nguồn ảnh. Bản HTML có phần [nghe thử](docs/storyboard/JJK-Storyboard.html#music).
@@ -19,6 +21,8 @@ Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**. Màn hình tải `wor
 3. Lần sau chọn **Đăng nhập** rồi **Tiếp tục**. Mỗi tài khoản có một nhân vật và tiến độ riêng trong `user://accounts/`. Tài khoản mới bắt đầu từ cấp 1. Bản lưu cũ `user://hunt.cfg` vẫn được giữ riêng.
 
 Trên Windows, chạy `./play.ps1 -GodotPath <đường-dẫn-tới-Godot.exe>` từ PowerShell để mở toàn màn hình.
+
+Khi phát triển, `play.ps1` và **F5** vào thẳng nhân vật chơi gần nhất. Chạy `./play.ps1 -Login` để mở màn hình đăng nhập. Máy chưa có nhân vật thì màn hình đăng nhập vẫn hiện. Bản phát hành luôn yêu cầu đăng nhập.
 
 | Điều khiển | Thao tác |
 | --- | --- |
@@ -44,7 +48,7 @@ Trên Windows, chạy `./play.ps1 -GodotPath <đường-dẫn-tới-Godot.exe>` 
 
 Khi bấm NPC từ xa, nhân vật tự đi tới gần rồi mở danh sách. Bấm chức năng muốn dùng hoặc bấm × để đóng.
 
-Gojo dạy miễn phí bậc II theo tiến độ. Nhận bài tập để học Ảnh Trảm, đánh trúng người rơm với chiêu 1 để học Kính Đình Quyền, hoàn thành bài tập để học Hắc Thiểm và dọn sạch Rừng trúc để học Chú lực. Bốn kỹ năng cơ bản vẫn dùng được từ đầu.
+Bốn kỹ năng Yuji dùng được từ cấp kỹ năng 1. Nhận bài tập của Gojo để mở nâng Ảnh Trảm, đánh trúng người rơm với chiêu 1 để mở nâng Kính Đình Quyền, hoàn thành bài tập để mở nâng Hắc Thiểm và dọn sạch Rừng trúc để mở nâng Chú lực. Mỗi lần lên cấp nhân vật cấp điểm kỹ năng. Nâng từ cấp N tốn N điểm, tối đa cấp kỹ năng 10.
 
 Maki đứng bên phải Gojo tại Cao chuyên Tokyo. Đổi 8 Mảnh nguyền lấy **Ấn Du Vân** (+5 Công) hoặc 5 Mảnh nguyền lấy **Ấn Kính chú lực** (+3 Phòng thủ). Mở Túi đồ, chọn ấn và bấm Dùng. Mỗi ấn kéo dài 5 phút theo giờ thực, kể cả khi thoát game. Chỉ dùng được một ấn tại một thời điểm. Hai loại ấn và hiệu ứng là thiết kế riêng của game.
 
@@ -52,13 +56,13 @@ Mũi tên vàng và vòng tròn trên bản đồ nhỏ đánh dấu mục tiêu
 
 ## Nhiệm vụ chính
 
-Sau bài tập, gặp Gojo và chọn **Đến Roppongi**. Hạ chú linh trong ma-nơ-canh rồi đánh bật tay chú linh bắt con tin. Xem diễn biến bằng cách nhấn Enter, Space hoặc bấm nút trong khung truyện. Về trường qua cổng trái, nhận 120 EXP và 100 Yên tại Gojo, sau đó nói chuyện lần nữa để đi Eishu.
+Sau bài tập, gặp Gojo và chọn **Đến Roppongi**. Hạ chú linh trong ma-nơ-canh rồi đánh bật tay chú linh bắt con tin. Xem diễn biến bằng cách nhấn Enter, Space hoặc bấm nút trong khung truyện. Về trường qua cổng trái, nhận 1.039.518 EXP và 100 Yên tại Gojo, sau đó nói chuyện lần nữa để đi Eishu.
 
-Tại **trại cải tạo Eishu**, tìm người sống sót bằng cách hạ chú linh cấp thấp. Khi Finger Bearer xuất hiện, đánh trúng nó và ở gần tổng cộng 14 giây để cầm chân. Thanh vàng trên đầu boss hiển thị thời gian còn lại. Chạy ngang ra khỏi đường ngắm Liên xạ và ra ngoài vòng Sóng xung kích. Sau 7 giây, số tia tăng từ ba lên năm. Trở về gặp Gojo nhận 180 EXP và 150 Yên.
+Tại **trại cải tạo Eishu**, tìm người sống sót bằng cách hạ chú linh cấp thấp. Khi Finger Bearer xuất hiện, đánh trúng nó và ở gần tổng cộng 14 giây để cầm chân. Thanh vàng trên đầu boss hiển thị thời gian còn lại. Chạy ngang ra khỏi đường ngắm Liên xạ và ra ngoài vòng Sóng xung kích. Sau 7 giây, số tia tăng từ ba lên năm. Trở về gặp Gojo nhận 1.629.730 EXP và 150 Yên.
 
 Sau khi nhận thưởng Eishu, bấm Gojo và chọn **Đến đường núi** để bắt đầu **S04 · Bài học về lãnh địa**. Nếu đã nhận thưởng trong bản cũ, người chơi có thể nhận bài tập ngay. Trên đường núi, hạ chú linh tro và hỏa trùng, phá hai nguồn chú lực, sau đó đấu với Jogo trong mô phỏng. Dùng Tab để đổi mục tiêu hoặc bấm dòng nhiệm vụ để đi tới mục tiêu. Các kỹ năng, bình thuốc và Auto hoạt động như ở các khu khác.
 
-Khi Jogo còn tối đa 55% HP, hắn kết ấn sau đòn hiện tại. Tiếp tục di chuyển khi lãnh địa mở và rời khỏi các vòng báo đá lửa trước khi chúng khép lại. Nếu thua, chọn **Thử lại** để bắt đầu từ đường núi mà không tốn bùa. Rời khu khi chưa thắng cũng đặt lại bài tập. Sau khi thắng, về trường qua cổng trái và gặp Gojo nhận **240 EXP và 200 Yên** một lần. Chọn **Đấu lại Jogo** để luyện thêm. Mô phỏng không tính hạ boss thật và không rơi đồ.
+Khi Jogo còn tối đa 55% HP, hắn kết ấn sau đòn hiện tại. Tiếp tục di chuyển khi lãnh địa mở và rời khỏi các vòng báo đá lửa trước khi chúng khép lại. Nếu thua, chọn **Thử lại** để bắt đầu từ đường núi mà không tốn bùa. Rời khu khi chưa thắng cũng đặt lại bài tập. Sau khi thắng, về trường qua cổng trái và gặp Gojo nhận **2.602.817 EXP và 200 Yên** một lần. Chọn **Đấu lại Jogo** để luyện thêm. Mô phỏng không tính hạ boss thật và không rơi đồ.
 
 Các bản đồ đã mở có thể vào lại từ bản đồ thế giới ở trường, kể cả Eishu. Mỗi lần nhận thưởng chính tuyến đều lưu cả phần thưởng và mốc mới. Save cũ chưa có `main_story` giữ kết quả tập luyện, túi đồ, cấp độ và nhiệm vụ phụ. Thời gian cầm chân được tính lại khi vào lại trại.
 
@@ -72,14 +76,14 @@ Bấm **cổng đông** ở sân trường để đi Rừng trúc. Quái thườ
 
 | Người giao | Mục tiêu tại Đền hoang | Thưởng một lần | Cấu hình |
 | --- | --- | --- | --- |
-| Gojo | Hạ Bách Túc Nguyền | 150 EXP và 120 Yên | `world/shrine_guardian.tres` |
-| Maki | Hạ 3 quái thường sau khi nhận nhiệm vụ | 60 EXP và 80 Yên | `world/shrine_patrol.tres` |
+| Gojo | Hạ Bách Túc Nguyền | 1.299.398 EXP và 120 Yên | `world/shrine_guardian.tres` |
+| Maki | Hạ 3 quái thường sau khi nhận nhiệm vụ | 612.727 EXP và 80 Yên | `world/shrine_patrol.tres` |
 
 `world/abandoned_shrine.tres` chứa các điểm xuất hiện và thời gian hồi sinh. `world/shrine_quests.gd` quản lý tiến độ theo ID cố định. Save cũ thiếu `shrine_quests` sẽ giữ kết quả Rừng trúc và bắt đầu Đền hoang ở trạng thái chưa nhận nhiệm vụ.
 
 Mỗi đòn trúng, kể cả đòn trễ, có 5% cơ hội chí mạng và gây sát thương gấp đôi. Số đỏ là HP thực mất, số vàng là HP mất do chí mạng. EXP màu xanh lá hiện trên đầu nhân vật và gộp các đòn liên tiếp trong 0,6 giây.
 
-Mỗi đòn nhận EXP theo lượng HP thực sự trừ được chia cho HP tối đa của mục tiêu. Mức cơ bản cho cả thanh máu là **10 EXP** với quái thường và **50 EXP** với boss. Mỗi cấp quái cao hơn người chơi cộng 5%, tối đa 50%. Đánh quái thấp hơn tối đa 10 cấp vẫn nhận mức cơ bản. Lệch trên 10 cấp theo cả hai hướng vẫn gây sát thương nhưng nhận 0 EXP.
+Mỗi đòn nhận EXP theo lượng HP thực sự trừ được chia cho HP tối đa của mục tiêu. Mức cơ bản cho cả thanh máu quái thường cấp L là **3.000 + 600 × (L − 1) EXP**. Boss cấp tương ứng cho gấp 5. Mỗi cấp quái cao hơn người chơi cộng 5%, tối đa 50%. Đánh quái thấp hơn tối đa 10 cấp vẫn nhận mức cơ bản. Lệch trên 10 cấp theo cả hai hướng vẫn gây sát thương nhưng nhận 0 EXP.
 
 | Khu | Cấp quái | Cấp boss |
 |---|---:|---:|
@@ -89,27 +93,29 @@ Mỗi đòn nhận EXP theo lượng HP thực sự trừ được chia cho HP t
 | Eishu | 15 | 20 |
 | Đường núi | 20 | 25 |
 
-Ví dụ, nhân vật cấp 5 đánh mất nửa máu quái cấp 15 nhận **7,5 EXP**. Đòn kết liễu chỉ tính lượng HP còn lại. Người rơm và nguồn chú lực không cho EXP sát thương. Thưởng nhiệm vụ được tính riêng. EXP lẻ và EXP dư khi lên cấp đều được giữ lại.
+Ví dụ, nhân vật cấp 5 đánh mất nửa máu quái cấp 15 nhận **8.550 EXP**. Đòn kết liễu chỉ tính lượng HP còn lại. Người rơm và nguồn chú lực không cho EXP sát thương. Thưởng nhiệm vụ được tính riêng. EXP lẻ và EXP dư được giữ đến khi đạt cấp tối đa 80.
 
 Mỗi lần lên cấp nhận **3 điểm tiềm năng**. Mở **Nhân vật → Tiềm năng**, bấm **+** hoặc **−** để xem trước, rồi chọn **Xác nhận** để lưu. **Hủy** chỉ bỏ các thay đổi chưa lưu. Mỗi điểm Sức mạnh tăng 1 Công, Thể lực tăng 8 HP tối đa, Nhanh nhẹn tăng 2 đơn vị tốc độ di chuyển và Tinh thần tăng 5 CE tối đa. Tăng giới hạn HP hoặc CE bằng điểm không hồi ngay lượng đã mất.
 
 Save cũ nhận bù điểm cho các cấp đã qua, tính từ cấp 2. Các mức EXP, điểm và chỉ số được cấu hình trong [growth.tres](world/growth.tres).
 
+Ở Rừng trúc và Đền hoang, cứ sau 5–10 phút chơi tại bản đồ, một quái thường có thể hồi sinh thành **Tinh anh**. Tối đa một tinh anh còn sống. Mỗi lần hạ tinh anh hoặc boss có 0,2% cơ hội rơi trang bị đỏ nếu còn món phù hợp. Yên rơi theo cấp bản đồ. [Xem bảng tỉ lệ](docs/architecture.md).
+
 Khi máu quái xuống còn một nửa và khi hạ quái, bạn có cơ hội nhận Yên, mảnh nguyền, đá và trang bị. Đi lại gần để nhặt. Bật **Q** để nhân vật tự nhặt rồi đánh tiếp mục tiêu cũ nếu còn sống. Đồ chưa nhặt sẽ biến mất sau 45 giây chơi hoặc khi rời khu vực.
 
-Năm biểu tượng nằm bên trái bản đồ nhỏ. Số dư Yên chỉ hiện khi mở cửa hàng hoặc hành trang, gồm cả tab Nhân vật và Chỉ số. Hai bình thuốc bên trái kỹ năng 4 hiện số lượng và thời gian hồi chung. Mỗi giao dịch tự lưu vào hồ sơ nhân vật hiện tại.
+Bên trái bản đồ nhỏ, hàng đầu gồm **Kỹ năng, Cửa hàng, Túi đồ, Nhân vật**. Hàng dưới gồm **Cường hóa, Thiết lập, Cài đặt**. Bấm Kỹ năng ở bất kỳ khu nào để xem danh sách dọc, điểm còn lại, CE và hồi chiêu. Bấm Nâng khi đủ điều kiện và điểm. Hai bình thuốc bên trái kỹ năng 4 hiện số lượng và thời gian hồi chung. Mỗi giao dịch tự lưu vào hồ sơ nhân vật hiện tại.
 
 Bấm **Áp dụng** để lưu tùy chọn riêng cho tài khoản. Esc hoặc Hủy bỏ thay đổi. Auto lấy chỗ bật làm tâm. Kéo hết sang phải để chọn toàn bản đồ. Mặc định Auto nhặt mọi loại đồ và không tự dùng thuốc. Kéo ngưỡng HP hoặc CE lên để tự dùng thuốc khi chỉ số bằng hoặc thấp hơn ngưỡng. HP được ưu tiên, hai thuốc hồi chung 3 giây. Khi tắt Auto, đi qua đồ vẫn nhặt được mọi loại và thuốc chỉ dùng theo thao tác của bạn.
 
 Khi hết HP, nhân vật hóa thành hồn ma trên bia mộ. Trận đấu tạm dừng và tự đánh tắt. Chọn **Về làng** để trở về Cao chuyên Tokyo miễn phí hoặc **Hồi sinh tại chỗ** để dùng 1 **Bùa hồi sinh** và tiếp tục trận đánh với lượng HP còn lại của quái. Cả hai lựa chọn đều hồi đầy HP cho nhân vật và bảo vệ trong 2 giây. Maki bán bùa với giá 100 Yên mỗi lá. Bùa xếp chồng trong túi và chỉ dùng được khi gục.
 
-Hành trang có 32 ô và một băng tay tập luyện. Mỗi trang bị chiếm một ô kể cả khi đang mặc. Các vật phẩm cùng loại xếp chung một ô. Maki bán **Túi mở rộng** với giá 200 Yên. Mỗi lần mua mở ngay 8 ô vĩnh viễn, mỗi trang hiển thị tối đa 20 ô (5 cột × 4 hàng).
+Hành trang có 32 ô và một băng tay tập luyện. Mỗi trang bị chiếm một ô kể cả khi đang mặc. Các vật phẩm cùng loại xếp chung một ô. Maki bán **Túi mở rộng** với giá 200 Yên. Mỗi lần mua mở ngay 8 ô vĩnh viễn. Cuộn trong lưới hoặc bấm thanh cuộn để đến những hàng phía dưới. Số Yên nằm ở đầu bảng.
 
-Hành trang luôn hiển thị nhân vật ở tư thế chờ cùng sáu ô Đầu, Thân, Chân, Tay, Bùa và Nhẫn ở bên trái. Hai thẻ bên phải chuyển giữa **Vật phẩm** và **Nhân vật**, giữ nguyên bộ lọc và trang túi đang xem.
+Hành trang luôn hiển thị nhân vật ở tư thế chờ cùng sáu ô Đầu, Thân, Chân, Tay, Bùa và Nhẫn ở bên trái. Hai thẻ bên phải chuyển giữa **Vật phẩm** và **Nhân vật**, giữ nguyên bộ lọc và hàng đang xem.
 
 Biểu tượng **Túi đồ** hoặc phím **I** mở thẻ **Vật phẩm**. Bấm **Sắp xếp** để xem trang bị theo độ hiếm giảm dần, sau đó đến các vật phẩm khác theo số lượng giảm dần. Bấm **Thứ tự gốc** để trở lại thứ tự trong bản lưu.
 
-Biểu tượng **Nhân vật** mở thẳng bảng chỉ số để xem EXP, HP, CE và chỉ số cộng thêm. Bấm vào đồ đang mặc để mở chi tiết món đó trong túi.
+Biểu tượng **Nhân vật** mở thẳng bảng chỉ số để xem EXP, HP, CE và chỉ số cộng thêm. Rê chuột lên vật phẩm để xem thông tin. Bấm vào vật phẩm hoặc trang bị đang mặc để mở menu thao tác.
 
 **Ngoại trang**, **Thú cưỡi** và **Danh hiệu** chỉ xuất hiện dưới nhân vật và không chiếm chỗ trong lưới túi.
 
@@ -121,7 +127,7 @@ Viền ô và tên trong khung thông tin cho biết độ hiếm. Từ Thườn
 
 Rê chuột lên biểu tượng để xem chi tiết hoặc bấm để ghim. Chọn **Mặc** để thay món cùng ô, **Tháo** để bỏ hiệu ứng hoặc **Dùng** để uống thuốc. Bấm ô trống để bỏ ghim. Dấu tích xanh cho biết món đang mặc. Trận đấu và hồi chiêu tạm dừng khi túi mở.
 
-Chọn **Cường hóa** để xem tỉ lệ, số Yên và đá cần dùng. Chọn **Đập** để thử tăng một cấp. Quái thường ở Rừng trúc có 30% cơ hội rơi 1 đá khi bị hạ, boss rơi 3 đá. Mỗi lần thử tiêu hao đủ chi phí, kể cả khi hụt. Đồ không bị hạ cấp hoặc mất đi. Cấp tối đa là +15.
+Mở **Cường hóa** từ HUD, chọn trang bị và xem trước chỉ số, tỉ lệ, số Yên và đá cần dùng. Bấm **Cường hóa** để thử tăng một cấp. Trong túi đồ vẫn có thể dùng nút **Đập**. Quái thường ở Rừng trúc có 30% cơ hội rơi 1 đá khi bị hạ, boss rơi 3 đá. Mỗi lần thử tiêu hao đủ chi phí, kể cả khi hụt. Đồ không bị hạ cấp hoặc mất đi. Cấp tối đa là +15.
 
 Viền sáng theo cấp cường hóa. Từ +1 đến +3 là xanh lá, +4 đến +7 xanh dương, +8 đến +11 vàng, +12 đến +14 vàng cam và +15 đỏ. Độ hiếm của món đồ giữ nguyên.
 
@@ -137,5 +143,6 @@ Chạy từ thư mục dự án khi Godot đã có trong PATH.
 godot --headless --import
 godot --headless --script res://check_campus.gd
 godot --headless --script res://tools/check_travel.gd
+godot --headless --script res://tools/check_builds.gd
 godot --headless --script res://tools/check_entrance.gd
 ```
