@@ -3,6 +3,7 @@ extends RefCounted
 const Hero := preload("res://characters/yuji/yuji.gd")
 
 const Profile := preload("res://world/combat_profile.gd")
+const Lessons := preload("res://world/campus_lessons.gd")
 const Movement := preload("res://world/campus_movement.gd")
 const Targeting := preload("res://world/campus_targeting.gd")
 
@@ -58,7 +59,7 @@ func start(targets: Array, origin: Vector2, defeated := {}) -> void:
 		select_target(nearest_target(targets, origin, defeated), targets)
 
 # Divert only movement. The selected enemy and rotation survive the detour.
-func advance(hero: Hero, movement: Movement, targets: Array, energy: float, cast: Callable, point: Vector2) -> void:
+func advance(hero: Hero, movement: Movement, targets: Array, energy: float, cast: Callable, point: Vector2, lessons: Lessons = null) -> void:
 	if point.is_finite():
 		collecting = true
 		movement.destination = point
@@ -72,7 +73,7 @@ func advance(hero: Hero, movement: Movement, targets: Array, energy: float, cast
 	var gap: Vector2 = target_position-hero.position
 	var side := 1 if gap.x>=0 else -1
 	var aligned := absf(gap.y)<51 and absf(absf(gap.x)-hero.STRIKE_GAP)<60
-	if not aligned and (hero.cooldown(1) > 0 or (gap/_projection).length()>hero.BLINK_RANGE or energy<_profile.energy_cost(1)):
+	if not aligned and (hero.cooldown(1) > 0 or (gap/_projection).length()>hero.BLINK_RANGE or energy<_energy_cost(1, lessons)):
 		movement.destination = target_position-Vector2(side*hero.STRIKE_GAP,0)
 		return
 	movement.direction = Vector2(side,0)
@@ -83,6 +84,10 @@ func advance(hero: Hero, movement: Movement, targets: Array, energy: float, cast
 	for i in rotation.size():
 		var slot := rotation[_step]
 		_step = (_step+1)%rotation.size()
-		if hero.cooldown(slot) <= 0 and energy >= _profile.energy_cost(slot):
+		if hero.cooldown(slot) <= 0 and energy >= _energy_cost(slot, lessons):
 			cast.call(slot,true)
 			return
+
+func _energy_cost(slot: int, lessons: Lessons) -> int:
+	var rank := lessons.level_for(_profile.skill_slots[slot]) if lessons != null else 1
+	return _profile.energy_cost(slot, rank)

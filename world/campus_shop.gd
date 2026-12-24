@@ -49,9 +49,9 @@ func tick(dt: float) -> void:
 
 func toggle() -> void:
 	stage.shop_open = not stage.shop_open
-	select_service(Service.BUY)
+	_select_service(Service.BUY)
 
-func select_service(service: Service) -> void:
+func _select_service(service: Service) -> void:
 	quest_open = service == Service.QUEST
 	exchanging = service == Service.EXCHANGE
 	remaining = 0
@@ -60,16 +60,13 @@ func available_services() -> int:
 	return SERVICE_LABELS.size() if stage.progress.forest_complete else Service.QUEST
 
 func choose_service(point: Vector2) -> void:
-	if not stage.near_vendor(): return
+	if not stage.dialogue or stage.speaker != stage.Npc.VENDOR or not stage.near_vendor(): return
 	for i in available_services():
 		if hud.service_button(i).has_point(point):
 			stage.dialogue = false
 			stage.shop_open = true
-			select_service(i as Service)
+			_select_service(i as Service)
 			return
-
-func tab(exchange: bool) -> Rect2:
-	return Rect2(origin() + Vector2(431 if exchange else 226, 84), Vector2(198,49))
 
 func origin() -> Vector2:
 	return ((hud.size_ui() - PANEL) * 0.5).round()
@@ -104,9 +101,6 @@ func buy_button(index: int) -> Rect2:
 func quick_button(index: int) -> Rect2:
 	return hud.shortcuts.potion(hud, index)
 
-func quest_tab() -> Rect2:
-	return Rect2(origin() + Vector2(636,84),Vector2(212,49))
-
 func quest_action() -> Rect2:
 	return Rect2(origin() + Vector2(403,438),Vector2(272,54))
 
@@ -115,19 +109,11 @@ func click(point: Vector2) -> bool:
 		if close_button().has_point(point):
 			toggle()
 			return true
-		for exchange in [false,true]:
-			if tab(exchange).has_point(point):
-				select_service(Service.EXCHANGE if exchange else Service.BUY)
-				return true
-		if stage.progress.forest_complete and quest_tab().has_point(point):
-			select_service(Service.QUEST)
-			return true
+		if not stage.near_vendor(): return true
 		if quest_open:
 			var q = stage.progress.quests
-			if stage.near_vendor() and quest_action().has_point(point) and (not q.accepted(q.SIDE) or q.ready(q.SIDE)):
+			if quest_action().has_point(point) and (not q.accepted(q.SIDE) or q.ready(q.SIDE)):
 				stage.interact_quest(true)
-			return true
-		if not stage.near_vendor():
 			return true
 		var ids := Economy.Tools.CATALOG.keys() if exchanging else products
 		for index in ids.size():
@@ -177,10 +163,9 @@ func button(rect: Rect2, caption: String, primary := false, available := true) -
 	centered(caption,rect,19,ink if available else MUTED)
 
 func draw_notification() -> void:
-	if remaining > 0:
-		var note := Vector2(hud.size_ui().x * 0.5 - 220, hud.size_ui().y - 90)
-		hud.paper(Rect2(note,Vector2(440,48)), DARK, 10)
-		hud.draw_string(font,note+Vector2(0,31),message,HORIZONTAL_ALIGNMENT_CENTER,440,20,GOLD)
+	if remaining <= 0: return
+	var size := hud.size_ui()
+	hud.text(message, Vector2(size.x * 0.5, size.y - 59), 20, GOLD)
 
 func draw_quest(nearby: bool) -> void:
 	var q = stage.progress.quests
@@ -212,19 +197,17 @@ func draw_maki(center: Vector2, extent := 246.0) -> void:
 func draw_window() -> void:
 	var p := origin()
 	var nearby: bool = stage.near_vendor()
-	frame(p,PANEL,"CỬA HÀNG",close_button())
-	label("Maki Zenin",p+Vector2(58,116),23,GOLD)
-	button(tab(false),SERVICE_LABELS[Service.BUY],not exchanging and not quest_open)
-	button(tab(true),SERVICE_LABELS[Service.EXCHANGE],exchanging)
-	draw_wallet(p+Vector2(PANEL.x-218,90))
-	if stage.progress.forest_complete:
-		button(quest_tab(),SERVICE_LABELS[Service.QUEST],quest_open)
 	if quest_open:
+		frame(p, PANEL, "NHIỆM VỤ PHỤ", close_button())
 		draw_quest(nearby)
 		return
 	if exchanging:
+		frame(p, PANEL, "ĐỔI ẤN CHÚ CỤ", close_button())
 		draw_exchange(nearby)
 		return
+	frame(p, PANEL, "CỬA HÀNG", close_button())
+	label("Maki Zenin", p + Vector2(58, 116), 23, GOLD)
+	draw_wallet(p + Vector2(PANEL.x - 218, 90))
 	for index in products.size():
 		var id := products[index]
 		var item: Dictionary = Economy.CATALOG[id]
@@ -259,7 +242,7 @@ func draw_exchange(nearby: bool) -> void:
 	var p := origin()
 	var stock = stage.progress.inventory
 	var shards: int = stock.get(Economy.SHARD, 0)
-	var counter := p + (Vector2(785,377) if stage.progress.forest_complete else Vector2(688,110))
+	var counter := p + Vector2(PANEL.x - 228, 110)
 	Art.item(hud, Economy.SHARD, counter, 40)
 	label("Mảnh nguyền  × %d" % shards, counter + Vector2(30,6), 18, GOLD)
 	var i := 0

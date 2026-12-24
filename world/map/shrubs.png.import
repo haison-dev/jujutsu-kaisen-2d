@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0t1u0tymuou7"
-path="res://.godot/imported/tokyo_atlas.png-e59d470623318ee8b43379102515051a.ctex"
+uid="uid://cogyftie6r87p"
+path="res://.godot/imported/shrubs.png-b0ab824b30683629dafa8184d63354fd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://world/tokyo_atlas.png"
-dest_files=["res://.godot/imported/tokyo_atlas.png-e59d470623318ee8b43379102515051a.ctex"]
+source_file="res://world/map/shrubs.png"
+dest_files=["res://.godot/imported/shrubs.png-b0ab824b30683629dafa8184d63354fd.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -2,13 +2,21 @@ config_version=5
 [application]
 config/name="Sakura Passage"
 run/main_scene="res://world/entrance.tscn"
+run/max_fps=120
 config/features=PackedStringArray("4.5","GL Compatibility")
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/size/mode=3
+window/vsync/vsync_mode=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+[editor]
+
+run/main_run_args="-- --skip-login"
+
+[physics]
+common/physics_ticks_per_second=120
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

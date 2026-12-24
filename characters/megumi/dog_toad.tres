@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/megumi/dog_toad.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(0,0,384,256), Rect2i(384,0,384,256), Rect2i(768,0,384,256), Rect2i(1152,0,384,256), Rect2i(0,256,384,248), Rect2i(384,256,384,248), Rect2i(768,256,384,248), Rect2i(1152,256,384,248), Rect2i(0,504,384,256), Rect2i(384,504,384,256), Rect2i(768,504,384,256), Rect2i(1152,504,384,256), Rect2i(0,760,384,264), Rect2i(384,760,384,264), Rect2i(768,760,384,264), Rect2i(1152,760,384,264)])
+foot_anchors = PackedVector2Array(200,235,578,231,952,232,1340,242,194,479,575,475,955,477,1344,476,192,735,565,740,956,738,1344,735,198,996,577,1005,956,991,1344,1001)
+scale = 0.62

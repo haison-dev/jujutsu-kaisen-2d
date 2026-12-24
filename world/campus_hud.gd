@@ -4,20 +4,24 @@ extends Node2D
 signal walk_requested(point: Vector2)
 
 const Target := preload("res://world/combat_target.gd")
+const ExpFormat := preload("res://world/exp_format.gd")
 const ATLAS := preload("res://world/campus_icons.png")
 const INK := Color("4b2824")
 const COPPER := Color("835037")
 const GOLD := Color("edbf70")
 const IVORY := Color("fff3ce")
 const SCARLET := Color("ff263c")
-const SKILLS := ["Đấm","Ảnh Trảm","Kính Đình Quyền","Hắc Thiểm","Chú lực"]
-const FIST := preload("res://world/basic_fist.png")
-# Follow the heel of the palm in source pixels so the wrist stays outside the button.
-const PALM_EDGE: Array[Vector2] = [
-	Vector2(171,810), Vector2(197,864), Vector2(239,921), Vector2(310,967),
-	Vector2(391,995), Vector2(482,995), Vector2(581,1024),
+const LessonBook := preload("res://world/campus_lessons.gd")
+const SKILLS := ["Đấm", LessonBook.LESSONS.flash_cut.title, LessonBook.LESSONS.double_hit.title,
+	LessonBook.LESSONS.black_flash.title, LessonBook.LESSONS.energy_buff.title]
+const YUJI_SKILLS := preload("res://world/hud_art/yuji_skills.png")
+# Source centers in combat slot order, starting with the basic attack.
+const SKILL_CENTERS: Array[Vector2] = [
+	Vector2(269,255), Vector2(764,255), Vector2(1260,255), Vector2(488,742), Vector2(1031,742),
 ]
 const KEYS := ["Space","1","2","3","4"]
+const EXP_BAR := Vector2(520,22)
+const EXP_GREEN := Color("35b84b")
 const ATTACK_INSET := Vector2(138,138)
 const ARC_RADIUS := 162.0
 const ARC_START := -67.5
@@ -39,7 +43,11 @@ func over_skill(slot: int, p: Vector2) -> bool:
 	return p.distance_to(skill_center(slot))<=skill_radius(slot)+7 or key_rect(slot).has_point(p)
 
 var skill_art := Node2D.new()
+var _vitals := Node2D.new()
+var _last_vitals := Vector4i.ZERO
+var _has_summoner_portrait := false
 var skill_layout := Vector2.ZERO
+var _shortcut_hover := -1
 var target_hover := false
 var target_locked := false
 var target_visible := false
@@ -55,18 +63,18 @@ var expanded := false
 var quest_panel := preload("res://world/campus_quest_panel.gd").new()
 var font := FontVariation.new()
 @onready var shop := preload("res://world/campus_shop.gd").new(self)
+@onready var forge := preload("res://world/campus_forge.gd").new(self)
 @onready var lessons := preload("res://world/campus_lesson_panel.gd").new(self)
 @onready var bag := preload("res://world/campus_bag.gd").new(self)
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var palette := ShaderMaterial.new()
-	palette.shader = preload("res://world/skill_palette.gdshader")
-	material = palette
-	skill_art.use_parent_material = true
 	skill_art.show_behind_parent = true
 	skill_art.draw.connect(draw_skill_art)
 	add_child(skill_art)
+	_vitals.show_behind_parent = true
+	_vitals.draw.connect(_draw_vitals)
+	add_child(_vitals)
 	var base := SystemFont.new()
 	base.font_names = PackedStringArray(["Tahoma","Segoe UI","Arial","DejaVu Sans"])
 	base.font_weight = 700
@@ -83,12 +91,12 @@ func request_walk(point: Vector2) -> void:
 func size_ui() -> Vector2:
 	return get_viewport_rect().size/scale
 
-func text(s: String,p: Vector2,sz:=19,color:=Color("fff9e9"),outline:=4) -> void:
+func text(s: String,p: Vector2,sz:=19,color:=Color("fff9e9"),outline:=4,layer: CanvasItem = self) -> void:
 	p.x -= font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x*0.5
-	if outline: draw_string_outline(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,outline,Color(INK, color.a))
-	draw_string(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,color)
+	if outline: layer.draw_string_outline(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,outline,Color(INK, color.a))
+	layer.draw_string(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,color)
 
-func paper(rect: Rect2,fill: Color,radius:=8,edge:=GOLD) -> void:
+func paper(rect: Rect2,fill: Color,radius:=8,edge:=GOLD,layer: CanvasItem = self) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = edge
@@ -96,25 +104,13 @@ func paper(rect: Rect2,fill: Color,radius:=8,edge:=GOLD) -> void:
 	style.set_corner_radius_all(radius)
 	style.shadow_size = 3
 	style.shadow_color = Color("180e18aa")
-	draw_style_box(style,rect)
-
-func draw_fist(layer: CanvasItem, center: Vector2, radius: float) -> void:
-	var source := PackedVector2Array(PALM_EDGE)
-	source.append_array(PackedVector2Array([Vector2(625,1050), Vector2(1200,1050),
-		Vector2(1200,0), Vector2(90,0), Vector2(90,810)]))
-	var points := PackedVector2Array()
-	var uv := PackedVector2Array()
-	for point in source:
-		points.append(center + (point - Vector2(645,537)) * (radius / 750.0))
-		uv.append(point / FIST.get_size())
-	layer.draw_polygon(points, PackedColorArray([Color.WHITE]), uv, FIST)
-	layer.draw_polyline(points.slice(0,PALM_EDGE.size()),Color("100b11"),2.0,true)
+	layer.draw_style_box(style,rect)
 
 func icon(id: int,center: Vector2,r: float, round_portrait := false, layer: CanvasItem = self) -> void:
 	if id!=0:
 		layer.draw_circle(center,r+7,INK)
-		layer.draw_circle(center,r+5,GOLD)
-		layer.draw_circle(center,r+2,COPPER)
+		layer.draw_circle(center,r+5,Color("b5c3d6") if id >= 2 else GOLD)
+		layer.draw_circle(center,r+2,Color("34435b") if id >= 2 else COPPER)
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var diamond := id == 0 and not round_portrait
@@ -123,26 +119,19 @@ func icon(id: int,center: Vector2,r: float, round_portrait := false, layer: Canv
 		for i in 3:
 			var d := r+12-i*4
 			layer.draw_colored_polygon([center+Vector2.LEFT*d,center+Vector2.UP*d,center+Vector2.RIGHT*d,center+Vector2.DOWN*d],[INK,GOLD,COPPER][i])
+	var texture := YUJI_SKILLS if id >= 2 else ATLAS
+	var origin := SKILL_CENTERS[id - 2] / texture.get_size() if id >= 2 else (Vector2(id, 0) + Vector2(0.5, 0.5)) / Vector2(4, 2)
+	var extent := Vector2.ONE * 226.0 / texture.get_size() if id >= 2 else Vector2(0.12, 0.24)
+	if id == 0 and g.megumi:
+		texture = g.megumi.Motion.HEAD
+		origin = Vector2(0.50,0.50)
+		extent = Vector2.ONE*0.50
+		layer.draw_colored_polygon([center+Vector2.LEFT*r,center+Vector2.UP*r,center+Vector2.RIGHT*r,center+Vector2.DOWN*r],INK)
 	for i in sides:
 		var v := Vector2.from_angle(i*TAU/sides)
 		pts.append(center+v*r)
-		uv.append((Vector2(id%4,floori(id/4.0))+Vector2(0.5,0.5)+v*0.48)/Vector2(4,2))
-	if id in [4,5,6]:
-		for j in uv.size(): uv[j].x += 2.0
-	if id==2:
-		layer.draw_circle(center,r,Color("331e23"))
-		draw_fist(layer,center,r)
-	elif id==3:
-		layer.draw_circle(center,r,Color("12030b"))
-		for angle in [-0.72,0.72]:
-			var axis := Vector2.from_angle(angle)*34
-			var side := axis.orthogonal()
-			layer.draw_colored_polygon([center-axis,center-side*0.25,center+axis,center+side*0.11],SCARLET)
-			layer.draw_line(center-axis*0.78,center+axis*0.88,Color("ffb298"),2,true)
-			layer.draw_line(center-axis*0.65-side*0.25,center+axis*0.36-side*0.35,SCARLET,2,true)
-		layer.draw_circle(center,4,IVORY)
-	else:
-		layer.draw_polygon(pts,PackedColorArray([Color.WHITE]),uv,ATLAS)
+		uv.append(origin + v * extent)
+	layer.draw_polygon(pts, PackedColorArray([Color.WHITE]), uv, texture)
 	if diamond:
 		for side in [-1,1]:
 			var tip := center+Vector2(42*side,-21)
@@ -154,18 +143,41 @@ func icon(id: int,center: Vector2,r: float, round_portrait := false, layer: Canv
 	layer.draw_arc(center,r,0,TAU,48,INK,2,true)
 	layer.draw_arc(center,r+4,PI,1.72*PI,32,IVORY,2,true)
 
-func gauge(p: Vector2,w: float,c: Color,amount: float,caption: String) -> void:
+func _draw_vitals() -> void:
+	_gauge(_vitals,Vector2(69,41),255,Color("c0e335"),float(g.life)/g.max_life,"%d / %d" % [g.life,g.max_life])
+	_gauge(_vitals,Vector2(69,71),239,Color("28dbdc"),g.energy/g.progress.max_energy,"%d / %d" % [g.energy,g.progress.max_energy])
+	icon(0,Vector2(68,67),48,false,_vitals)
+
+func _gauge(layer: CanvasItem,p: Vector2,w: float,c: Color,amount: float,caption: String) -> void:
 	for i in 4:
 		var a := p+Vector2(0,2*i)
 		var end := w-2*i if i<3 else (w-6)*amount
 		var h := 32-i*4
 		var col: Color = [INK,GOLD,Color("422b2b"),c][i]
 		if end>0:
-			draw_colored_polygon([a,a+Vector2(end,0),a+Vector2(maxf(0,end-13),h),a+Vector2(0,h)],col)
+			layer.draw_colored_polygon([a,a+Vector2(end,0),a+Vector2(maxf(0,end-13),h),a+Vector2(0,h)],col)
 	for j in range(52,int((w-6)*amount)-16,10):
-		draw_arc(p+Vector2(j,16),12,-0.93,0.93,8,Color("ffffff40"),1.5,true)
-	draw_line(p+Vector2(0,8),p+Vector2((w-10)*amount,8),Color("ffffff65"),3)
-	text(caption,p+Vector2(w*0.53,22),17)
+		layer.draw_arc(p+Vector2(j,16),12,-0.93,0.93,8,Color("ffffff40"),1.5,true)
+	layer.draw_line(p+Vector2(0,8),p+Vector2((w-10)*amount,8),Color("ffffff65"),3)
+	text(caption,p+Vector2(w*0.53,22),17,Color("fff9e9"),4,layer)
+
+func exp_bar() -> Rect2:
+	var sz := size_ui()
+	return Rect2(sz.x/2-EXP_BAR.x/2,sz.y-EXP_BAR.y-10,EXP_BAR.x,EXP_BAR.y)
+
+func draw_exp_bar() -> void:
+	var rect := exp_bar()
+	var ratio := 1.0
+	var caption := "Đã đạt cấp tối đa"
+	if not g.progress.at_level_cap:
+		ratio = clampf(g.progress.current_exp/g.progress.exp_required,0,1)
+		caption = "EXP  %s / %s  ·  %s%%" % [ExpFormat.compact(g.progress.current_exp),ExpFormat.compact(g.progress.exp_required),("%.1f" % (floorf(ratio*1000)/10)).replace(".",",")]
+	paper(rect,Color("10240fe6"),6)
+	var fill := Rect2(rect.position+Vector2(3,3),Vector2((rect.size.x-6)*ratio,rect.size.y-6))
+	if fill.size.x > 0:
+		draw_rect(fill,EXP_GREEN)
+		draw_rect(Rect2(fill.position,Vector2(fill.size.x,4)),Color("ffffff50"))
+	text(caption,Vector2(rect.get_center().x,rect.position.y+16),15)
 
 func bubble_position() -> Vector2:
 	return g.GOJO-Vector2(0,g.GOJO_SIZE.y+116)
@@ -190,7 +202,7 @@ func draw_names(layer: Node2D) -> void:
 		teacher.x -= shift
 	var entities := []
 	if not g.hero.vanished() and not g.revival.waiting:
-		entities.append([player,g.player_name])
+		entities.append([player,"Megumi Fushiguro" if g.megumi else g.player_name])
 		var collection := g.progress.collection
 		var title := collection.visible_item("collection_title")
 		if title:
@@ -284,6 +296,7 @@ func draw_minimap() -> void:
 	if collapsed:
 		return
 	g.draw_ground(self, m)
+	draw_rect(m, Color("12172b38"))
 	draw_rect(m.grow(0.5), Color("bb8750"), false, 1)
 	atlas.local_marks(self, m, true)
 	var badge := area_badge()
@@ -397,11 +410,16 @@ func draw_buff(mouse: Vector2) -> void:
 	text(tools.effect(tools.active), tip.get_center() + Vector2(0,19), 17, IVORY, 0)
 
 func click(p: Vector2) -> bool:
+	if forge.open:
+		forge.click(p)
+		return true
+	if lessons.open:
+		lessons.click(p)
+		return true
 	if not g.dialogue and not g.shop_open and shortcuts.click(self, p):
 		return true
 	if g.dialogue:
-		if lessons.open: lessons.click(p)
-		elif p.distance_to(close_at())<34: g.dialogue = false
+		if p.distance_to(close_at())<34: g.dialogue = false
 		elif g.speaker == g.Npc.VENDOR: shop.choose_service(p)
 		elif lessons.entry().has_point(p): lessons.toggle()
 		elif g.progress.forest_complete and shrine_button().has_point(p): g.choose_shrine()
@@ -481,7 +499,7 @@ func draw_nearby_npc(mid: float) -> void:
 		paper(Rect2(mid-161,32,322,46), Color("392027"))
 		text("Ijichi Kiyotaka   ·   Phó bản",Vector2(mid,62),18,GOLD)
 	elif (g.approaching and g.npc_target == g.Npc.TEACHER) or g.near_teacher():
-		gauge(Vector2(mid-82,44),224,Color("98c64a"),1,"100 / 100")
+		_gauge(self,Vector2(mid-82,44),224,Color("98c64a"),1,"100 / 100")
 		icon(1,Vector2(mid-94,61),35)
 		text("Lv.100",Vector2(mid-94,110),16,GOLD)
 		text("Gojo Satoru",Vector2(mid+31,96),19,IVORY)
@@ -500,20 +518,34 @@ func draw_skill_art() -> void:
 		skill_art.draw_circle(joint,6,INK)
 		skill_art.draw_circle(joint,3.5,GOLD)
 	for i in 5:
-		icon(i + 2, skill_center(i), skill_radius(i), false, skill_art)
+		if g.megumi:
+			var r := skill_radius(i)
+			var at := skill_center(i)
+			skill_art.draw_circle(at,r+3,GOLD)
+			skill_art.draw_texture_rect_region(g.megumi.ICONS,Rect2(at-Vector2(r,r),Vector2.ONE*r*2),Rect2(g.megumi.CENTERS[i]-Vector2(245,245),Vector2(490,490)))
+		else:
+			icon(i + 2, skill_center(i), skill_radius(i), false, skill_art)
 
-	if target_visible: draw_target_button()
+		var rect := key_rect(i)
+		paper(rect,Color("321820"),10,GOLD,skill_art)
+		text(KEYS[i],rect.get_center()+Vector2(0,6),16,GOLD,0,skill_art)
+	if target_visible:
+		draw_target_button()
+		shortcuts.draw_icons(self, _shortcut_hover)
 
 func _draw() -> void:
 	var sz := size_ui()
-	skill_art.visible = not (options.open or dungeons.visible or g.revival.waiting or bag.open or g.shop_open or (g.dialogue and lessons.open))
+	skill_art.visible = not (options.open or dungeons.visible or g.revival.waiting or bag.open or g.shop_open or lessons.open or forge.open)
+	_vitals.visible = skill_art.visible
 	if options.open:
 		options.draw(self)
 		return
 	var show_target := not g.dialogue
 	var over := show_target and over_target(get_local_mouse_position())
 	var locked := g.selected_target >= 0
-	if skill_layout != sz or target_hover != over or target_locked != locked or target_visible != show_target:
+	var shortcut := shortcuts.hovered(self, get_local_mouse_position()) if show_target else -1
+	if skill_layout != sz or target_hover != over or target_locked != locked or target_visible != show_target or shortcut != _shortcut_hover:
+		_shortcut_hover = shortcut
 		target_hover = over
 		target_locked = locked
 		target_visible = show_target
@@ -531,18 +563,29 @@ func _draw() -> void:
 	if g.shop_open:
 		shop.draw_window()
 		return
-	if g.dialogue and lessons.open:
+	if forge.open:
+		forge.draw()
+		return
+	if lessons.open:
 		lessons.draw()
 		return
 	var mid := sz.x/2
-	gauge(Vector2(69,41),255,Color("c0e335"),float(g.life)/g.max_life,"%d / %d" % [g.life,g.max_life])
-	gauge(Vector2(69,71),239,Color("28dbdc"),g.energy/g.progress.max_energy,"%d / %d" % [g.energy,g.progress.max_energy])
-	icon(0,Vector2(68,67),48)
+	var vitals := Vector4i(g.life, g.max_life, int(g.energy * 4), g.progress.max_energy)
+	if vitals != _last_vitals or _has_summoner_portrait != (g.megumi != null):
+		_last_vitals = vitals
+		_has_summoner_portrait = g.megumi != null
+		_vitals.queue_redraw()
 	text("Lv.%d" % g.level,Vector2(68,133),19,GOLD)
 	var identity := g.player_name + "  ·  " + g.COMBAT_PROFILE.class_name_vi
+	if g.map_index == 1:
+		var mode := "F6  ·  Megumi"
+		if g.megumi:
+			identity = "Megumi  ·  Triệu hồi sư"
+			mode = "F6  ·  Yuji       5  ·  Ma Hư La  " + ("%d s" % ceili(g.megumi.cooldowns[5]) if g.megumi.cooldowns[5] > 0 else "80 CE")
+		text(mode,Vector2(mid,sz.y-102),18,GOLD)
 	var name_size := mini(19, floori(19 * 235.0 / font.get_string_size(identity, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x))
 	text(identity,Vector2(218,32),name_size,IVORY)
-	text("EXP  %s / %d" % [String.num(g.progress.current_exp, 2), g.progress.exp_required],Vector2(195,119),17,GOLD)
+	draw_exp_bar()
 	growth.draw(self)
 	if g.save_failed:
 		text("Chưa lưu được tiến độ",Vector2(mid,145),19,SCARLET)
@@ -563,28 +606,31 @@ func _draw() -> void:
 		var p := skill_center(i)
 		var r := skill_radius(i)
 		if over_skill(i,mouse): hover = i
-		var delay: float = g.hero.cooldown(i)
+		var delay: float = g.megumi.cooldowns[i] if g.megumi else g.hero.cooldown(i)
 		if delay > 0:
 			var color: Color = g.hero.SkillFX.BLUE if i == 4 else IVORY
-			draw_arc(p,r+9,-PI/2,TAU*delay/g.COMBAT_PROFILE.cooldowns[i]-PI/2,48,color,4,true)
+			var fraction: float = g.megumi.cooldown_fraction(i) if g.megumi else minf(1.0, delay / g.combat.cooldown_duration(i, g.progress))
+			draw_arc(p,r+9,-PI/2,TAU*fraction-PI/2,48,color,4,true)
 			draw_circle(p,r-2,Color("10091ab0"))
 			text(str(ceili(delay)),p+Vector2(0,7),22)
 		elif i>0 and g.hero.action==i+2:
 			var remaining: float = 1.0-g.hero.elapsed/g.hero.TIMES[i+2]
 			draw_arc(p,r+9,-PI/2,TAU*remaining-PI/2,48,IVORY,4,true)
-		var rect := key_rect(i)
-		paper(rect,Color("321820"),10)
-		text(KEYS[i],rect.get_center()+Vector2(0,6),16,GOLD,0)
 	if hover>=0 and not g.dialogue:
 		var tip := hub-Vector2(135,ARC_RADIUS+72)
 		tip.x = minf(tip.x,sz.x-96)
-		var learned: bool = String(g.COMBAT_PROFILE.skill_slots[hover]) in g.progress.lessons.learned
-		text(SKILLS[hover] + (" II" if learned else ""),tip,18)
+		var skill_name: String = SKILLS[hover]
+		if g.megumi:
+			skill_name = g.megumi.NAMES[hover]
+		elif hover > 0:
+			var rank := g.progress.lessons.level_for(g.COMBAT_PROFILE.skill_slots[hover])
+			skill_name += " · Cấp %d" % rank
+		text(skill_name,tip,18)
 	if not g.dialogue:
 		text("Tab", target_center() + Vector2(24, 34), 16, IVORY, 3)
 		if target_hover:
 			text("Đổi mục tiêu", skill_center(0) - Vector2(0, 87), 17)
-		shortcuts.draw(self)
+		shortcuts.draw_counts(self, _shortcut_hover)
 		if g.director.scene != g.director.Scene.NONE:
 			g.director.draw(self)
 		else:

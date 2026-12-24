@@ -1,30 +1,90 @@
-extends RefCounted
+extends Node2D
 
+const Target := preload("res://world/combat_target.gd")
+const SPARK := preload("res://world/hit_spark.png")
+const HIT_SECONDS := 0.26
+const MAX_HITS := 16
 const CORE := Color("fff4bc")
-const HEAT := Color("ff832a")
-const BLAST := preload("res://world/jogo/effects.png")
-const BURST := Rect2(628,22,624,590)
+const ORB := preload("res://world/ember_core.png")
+const WAVE := preload("res://world/ember_wave.png")
+const BURST := preload("res://world/ember_burst.png")
+const FRAMES := 16
+const COLUMNS := 4
+const LOOP_SECONDS := 0.48
+const BURST_X := [173, 476, 778, 1088]
+const BURST_Y := [161, 467, 780, 1090]
 
-static func impact(node: Node2D, at: Vector2, progress: float, radius: float) -> void:
-	var fade := 1.0 - smoothstep(0.24, 1.0, progress)
-	var size := radius * (0.45 + 0.75 * (1.0 - pow(1.0 - progress, 4)))
-	var center := at - Vector2(0, size * (0.38 + progress * 0.38))
-	node.draw_texture_rect_region(BLAST, Rect2(center - Vector2.ONE * size, Vector2.ONE * size * 2), BURST, Color(Color.WHITE, fade))
-	for i in 9:
-		var direction := Vector2.from_angle(TAU * i / 9.0)
-		var point := at + direction * radius * (0.45 + progress) * (1.0 + 0.2 * sin(i * 7.0))
-		point.y -= radius * sin(PI * progress) * 0.65
-		node.draw_circle(point, (2.0 + i % 3) * fade, Color(CORE, fade))
+class Hit:
+	var point: Vector2
+	var radius: float
+	var age := 0.0
 
-static func swipe(node: Node2D, progress: float, reach: float) -> void:
-	var arc := PackedVector2Array()
-	var center := Vector2(-0.2, -0.52) * reach
-	var head := 0.45 + smoothstep(0.0, 0.72, progress) * 1.94
-	for i in 13:
-		var angle := head - (1.0 - i / 12.0) * minf(1.55, progress * 5.0)
-		arc.append(center - Vector2(sin(angle), cos(angle)) * reach * 0.81)
-	var fade := sin(PI * progress)
-	if fade < 0.01: return
-	node.draw_polyline(arc, Color(HEAT, fade * 0.38), 21 * fade, true)
-	node.draw_polyline(arc, Color(CORE, fade), 6 * fade, true)
-	impact(node, arc[-1], progress, reach * 0.31)
+var hits: Array[Hit] = []
+
+func _init() -> void:
+	z_index = 5
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+func on_damage(amount: int, critical: bool, target: Target) -> void:
+	if amount <= 0: return
+	var point := target.position - Vector2(0, 142 if target.boss else 83)
+	spark(point, critical)
+
+func spark(point: Vector2, heavy := false) -> void:
+	var hit := Hit.new()
+	hit.point = point
+	hit.radius = 96.0 if heavy else 64.0
+	if hits.size() >= MAX_HITS: hits.pop_front()
+	hits.append(hit)
+	queue_redraw()
+
+func clear_hits() -> void:
+	hits.clear()
+	queue_redraw()
+
+func tick(dt: float) -> void:
+	if hits.is_empty(): return
+	for hit in hits:
+		hit.age += dt
+	while not hits.is_empty() and hits[0].age >= HIT_SECONDS:
+		hits.pop_front()
+	queue_redraw()
+
+func _draw() -> void:
+	for hit in hits:
+		var t := hit.age / HIT_SECONDS
+		_draw_frames(self, SPARK, hit.point, hit.radius, cursor(t, false), 1.0 - smoothstep(0.6, 1.0, t))
+
+# The cores sit slightly off the grid. Keep their centers fixed through the loop.
+static func region(sheet: Texture2D, frame: int) -> Rect2:
+	var column := frame % COLUMNS
+	var row := frame / COLUMNS
+	if sheet == ORB:
+		return Rect2(24 + 307 * column, 14 + 306 * row, 290, 290)
+	if sheet == BURST:
+		return Rect2(BURST_X[column] - 150, BURST_Y[row] - 150, 300, 300)
+	var cell := sheet.get_size() / COLUMNS
+	return Rect2(Vector2(column, row) * cell, cell).grow(-3.0)
+
+static func cursor(progress: float, loop: bool) -> float:
+	return fposmod(progress, 1.0) * FRAMES if loop else clampf(progress, 0.0, 1.0) * (FRAMES - 1)
+
+static func _draw_frames(node: Node2D, sheet: Texture2D, at: Vector2, radius: float, phase: float, opacity: float) -> void:
+	if radius <= 0.0 or opacity <= 0.0: return
+	var index := int(phase)
+	var blend := phase - index
+	var dest := Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
+	node.draw_texture_rect_region(sheet, dest, region(sheet, index), Color(Color.WHITE, opacity * sqrt(1.0 - blend)))
+	if blend > 0.0:
+		node.draw_texture_rect_region(sheet, dest, region(sheet, (index + 1) % FRAMES), Color(Color.WHITE, opacity * sqrt(blend)))
+
+static func orb(node: Node2D, at: Vector2, seconds: float, radius: float, opacity := 1.0) -> void:
+	_draw_frames(node, ORB, at, radius * 1.22, cursor(seconds / LOOP_SECONDS, true), opacity)
+
+static func wave(node: Node2D, radius: float, progress: float) -> void:
+	var fade := 1.0 - smoothstep(0.82, 1.0, progress)
+	_draw_frames(node, WAVE, Vector2.ZERO, radius * 1.36, cursor(progress, false), fade)
+
+static func impact(node: Node2D, at: Vector2, progress: float, radius: float, opacity := 1.0) -> void:
+	var fade := 1.0 - smoothstep(0.68, 1.0, progress)
+	_draw_frames(node, BURST, at, radius * 1.1, cursor(progress, false), fade * opacity)

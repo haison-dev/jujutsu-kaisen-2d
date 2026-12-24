@@ -16,8 +16,9 @@ static func tunnel(h, at: Vector2, phase: float) -> void:
 		var tip := at+axis*(62+295*(1-u)*(1-u))
 		var tail := tip+axis*(24+118*(1-u))
 		var alpha := fade*sin(PI*u)
-		h.streak(tail,tip,5*alpha,Color(INK,alpha))
-		h.streak(tail.lerp(tip,.19),tip,2*alpha,Color("ff99ad",alpha))
+		h.queue_streak(tail,tip,5*alpha,Color(INK,alpha))
+		h.queue_streak(tail.lerp(tip,.19),tip,2*alpha,Color("ff99ad",alpha))
+	h.draw_streaks()
 
 # The delayed pulse winds around the forearm, then releases as a blue pressure wave.
 static func echo(h, p: Vector2, u: float) -> void:

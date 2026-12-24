@@ -2,6 +2,8 @@ extends RefCounted
 
 const Hero := preload("res://characters/yuji/yuji.gd")
 const Gear := preload("res://world/hunt_equipment.gd")
+const ExpFormat := preload("res://world/exp_format.gd")
+const Progress := preload("res://world/hunt_progress.gd")
 const Collection := preload("res://world/campus_collection.gd")
 const Art := preload("res://world/hud_art.gd")
 const Shop := preload("res://world/campus_shop.gd")
@@ -131,19 +133,55 @@ var first_row := 0
 
 func stats(stage: CampusGame) -> Dictionary[String, String]:
 	var prog := stage.progress
+	var experience := "Đã đạt cấp tối đa"
+	if not prog.at_level_cap:
+		var xp := ExpFormat.compact(prog.current_exp)
+		var goal := ExpFormat.compact(prog.exp_required)
+		var percent := String.num(100.0 * prog.current_exp / prog.exp_required, 1).replace(".", ",")
+		experience = "%s / %s (%s%%)" % [xp, goal, percent]
 	var values: Dictionary[String, String] = {
 		"Sinh lực": "%d / %d" % [stage.life, stage.max_life],
 		"Chú lực": "%d / %d" % [stage.energy, prog.max_energy],
-		"Kinh nghiệm": "%s / %d    (%.1f%%)" % [String.num(prog.current_exp, 2), prog.exp_required, 100.0 * prog.current_exp / prog.exp_required],
-		"Công cộng thêm": "+%d" % prog.combat_bonus("attack"),
-		"Phòng thủ": "+%d" % prog.combat_bonus("defense"),
-		"Tốc độ di chuyển": str(int(stage.Movement.SPEED) + prog.speed_bonus),
-		"HP từ trang bị": "+%d" % prog.gear.bonus("hp"),
-		"CE từ trang bị": "+%d" % prog.gear.bonus("ce"),
+		"Kinh nghiệm": experience,
+		"Công thể thuật": _number(prog.stat("physical_attack")),
+		"Công chú thuật": _number(prog.stat("curse_attack")),
+		"Thủ thể thuật": _percent(Progress.BUILDS.guard_fraction(prog.stat("physical_guard"), prog.level)),
+		"Thủ chú thuật": _percent(Progress.BUILDS.guard_fraction(prog.stat("curse_guard"), prog.level)),
+		"Tốc đánh": _percent(prog.stat("attack_speed")),
+		"Chí mạng": _percent(prog.stat("crit")),
+		"Sát thương chí mạng": _percent(prog.stat("crit_damage")),
+		"Xuyên thủ": _percent(prog.stat("penetration")),
+		"Chính xác": _percent(prog.stat("accuracy")),
+		"Sát thương lên quái": _percent(prog.stat("mob_damage")),
+		"Sát thương lên boss": _percent(prog.stat("boss_damage")),
+		"Sát thương lên người chơi": _percent(prog.stat("pvp_damage")),
+		"Lợi thế PK": _matchups(prog, "advantages"),
+		"Bất lợi PK": _matchups(prog, "disadvantages"),
+		"Giảm sát thương": _percent(prog.stat("reduction")),
+		"Né tránh": _percent(prog.stat("dodge")),
+		"Hút máu": _percent(prog.stat("leech")),
+		"Hồi HP mỗi %s giây" % _number(Progress.BUILDS.base["regen_interval"]): _percent(prog.stat("regen")),
+		"Hồi CE mỗi giây": _number(prog.stat("energy_regen")),
+		"Hiệu lực khống chế": _percent(prog.stat("control")),
+		"Kháng khống chế": _percent(prog.stat("control_resist")),
+		"Giảm hồi chiêu": _percent(prog.stat("cooldown")),
+		"Tốc chạy cộng thêm": _percent(prog.stat("move_speed")),
 	}
 	for id in prog.ATTRIBUTES:
 		values[potential.NAMES[id]] = str(prog.allocated.get(id, 0))
 	return values
+
+static func _number(value: float) -> String:
+	return String.num(value, 2).replace(".", ",")
+
+static func _percent(value: float) -> String:
+	return _number(value * 100.0) + "%"
+
+static func _matchups(progress: Progress, key: String) -> String:
+	var data: Dictionary = Progress.BUILDS.classes.get(String(progress.gear.class_id), {})
+	var names := PackedStringArray()
+	for profession: String in data.get(key, []): names.append(Gear.CLASSES[StringName(profession)])
+	return " · ".join(names)
 
 func scroll(stage: CampusGame, p: Vector2, point: Vector2, step: int) -> void:
 	if potential.editing or not PANEL.has_point(point - p): return
@@ -176,7 +214,12 @@ func draw_profile(hud: CampusHUD, p: Vector2) -> void:
 		var name: String = names[index]
 		var baseline := row.position + Vector2(18, 27)
 		hud.shop.label(name, baseline, 18, Shop.RED)
-		hud.shop.label(values[name], baseline + Vector2(258, 0), 19, Shop.DARK)
+		var value: String = values[name]
+		var value_at := baseline + Vector2(210, 0)
+		var text_width: float = hud.shop.font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var available := row.end.x - value_at.x - 12
+		var value_size := floori(19 * available / text_width) if text_width > available else 19
+		hud.shop.label(value, value_at, value_size, Shop.DARK)
 	if names.size() <= VISIBLE_ROWS: return
 	var track := Rect2(origin + Vector2(LIST.size.x + 10, 0), Vector2(8, LIST.size.y))
 	hud.draw_rect(track, Color("9c673e"))

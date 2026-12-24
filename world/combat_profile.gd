@@ -1,5 +1,7 @@
 extends Resource
 
+const Growth := preload("res://world/growth_rules.gd")
+
 @export var class_id: StringName
 @export var class_name_vi: String
 @export var compatible_characters: Array[StringName] = []
@@ -16,6 +18,9 @@ extends Resource
 @export var melee_center: Vector2
 @export var melee_half_extent: Vector2
 @export var melee_hit_window: float
+@export var rank_energy_step: int
+@export var rank_cooldown_step: float
+@export var slash_radius: float = 255.0
 
 
 func validation_error() -> String:
@@ -48,11 +53,20 @@ func validation_error() -> String:
 		return "Melee hit geometry must have positive half extents."
 	if not is_finite(melee_hit_window) or melee_hit_window <= 0:
 		return "Melee hit window must be finite and positive."
+	if rank_energy_step < 0 or not is_finite(rank_cooldown_step) or rank_cooldown_step < 0.0 \
+		or rank_cooldown_step * (Growth.MAX_SKILL_LEVEL - 1) >= 1.0:
+		return "Invalid skill rank effects on energy and cooldown."
+	if not is_finite(slash_radius) or slash_radius <= 0.0:
+		return "Invalid Flash Cut area radius."
 	return ""
 
 
-func energy_cost(slot: int) -> int:
-	return energy_costs[skill_slots[slot]]
+func energy_cost(slot: int, rank := 1) -> int:
+	var base := energy_costs[skill_slots[slot]]
+	return base + rank_energy_step * (clampi(rank, 1, Growth.MAX_SKILL_LEVEL) - 1) if slot > 0 else base
+
+func cooldown_for(slot: int, rank := 1) -> float:
+	return cooldowns[slot] * (1.0 - rank_cooldown_step * (clampi(rank, 1, Growth.MAX_SKILL_LEVEL) - 1))
 
 
 func rotation_slots() -> Array[int]:

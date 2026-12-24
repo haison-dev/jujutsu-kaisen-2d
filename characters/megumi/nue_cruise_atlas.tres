@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/megumi/nue_cruise.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(6, 8, 435, 431), Rect2i(445, 8, 446, 431), Rect2i(892, 8, 442, 431), Rect2i(1336, 8, 433, 431), Rect2i(4, 513, 412, 368), Rect2i(441, 513, 411, 368), Rect2i(881, 513, 420, 368), Rect2i(1321, 513, 450, 368)])
+foot_anchors = PackedVector2Array(362, 269, 806, 269, 1251, 269, 1694, 269, 362, 675, 806, 675, 1250, 675, 1694, 675)
+frame_scales = PackedFloat64Array(0.412, 0.412, 0.412, 0.412, 0.412, 0.412, 0.412, 0.412)

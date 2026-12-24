@@ -1,7 +1,12 @@
 extends RefCounted
 
 const Progress := preload("res://world/hunt_progress.gd")
-const VERSION := 1
+const Gear := preload("res://world/hunt_equipment.gd")
+const VERSION := 5
+const AFFIX_VERSION := 4
+const BUILD_VERSION := 3
+const LARGE_EXP_VERSION := 2
+const LEGACY_EXP_VERSION := 1
 const SECTION := "campus_progress"
 
 var progress := Progress.new()
@@ -12,7 +17,9 @@ var load_error := OK
 
 func _init(path: String) -> void:
 	_path = ProjectSettings.globalize_path(path)
-	if not progress.story.valid() or not progress.quests.valid() or not Progress.GROWTH.validation_error().is_empty():
+	if not progress.story.valid() or not progress.quests.valid() or not Progress.BUILDS.validation_error().is_empty() \
+		or not Progress.GROWTH.validation_error(Progress.Lessons.LESSONS.keys()).is_empty() \
+		or not Gear.AFFIXES.valid(Gear.SLOTS.keys(), Gear.RARITIES.size()) or not Gear.GEMS.valid():
 		load_error = ERR_INVALID_DATA
 		return
 	if not FileAccess.file_exists(_path):
@@ -41,8 +48,9 @@ func _decode(loaded: Progress) -> bool:
 	# tuning the reward later only affects future level-ups.
 	loaded.earned_points = (loaded.level - 1) * Progress.GROWTH.points_per_level
 	if not _config.has_section(SECTION):
-		return true
-	if _config.get_value(SECTION, "version", -1) != VERSION:
+		return loaded.lessons.restore([], loaded.level)
+	var version = _config.get_value(SECTION, "version", -1)
+	if not version is int or version < LEGACY_EXP_VERSION or version > VERSION:
 		return false
 	if _config.get_value(SECTION, "class_id", "") != String(Progress.CLASS_PROFILE.class_id):
 		return false
@@ -51,7 +59,6 @@ func _decode(loaded: Progress) -> bool:
 	var exp = _config.get_value(SECTION, "exp", -1)
 	var cents = _config.get_value(SECTION, "exp_cents", 0)
 	if not cents is int or cents < 0 or cents >= 100: return false
-	loaded.exp_cents = cents
 	var yen = _config.get_value(SECTION, "yen", 0)
 	if not yen is int or yen < 0:
 		return false
@@ -65,26 +72,12 @@ func _decode(loaded: Progress) -> bool:
 		return false
 	if not done is bool or (done and step != Progress.Tutorial.Progress.COMPLETE):
 		return false
-	# The previous format used a flat 100 EXP. Validate against the original
-	# threshold before applying any new tuning to carried-over EXP.
-	var old_goal = _config.get_value(SECTION, "exp_required", 100)
-	if not old_goal is int or old_goal <= 0 or old_goal > maxi(0x7fffffff, loaded.exp_required):
+	if not exp is int or exp < 0 or not items is Dictionary or not _restore_experience(loaded, exp, cents, version):
 		return false
-	if not exp is int or exp < 0 or exp >= old_goal or not items is Dictionary:
-		return false
-	if _config.has_section_key(SECTION, "potential"):
-		var data = _config.get_value(SECTION, "potential")
-		if not data is Dictionary or not data.get("earned") is int or not data.get("allocated") is Dictionary:
-			return false
-		if data.earned < loaded.level - 1 or data.earned > (loaded.level - 1) * Progress.GROWTH.MAX_POINTS_PER_LEVEL:
-			return false
-		if not Progress.valid_points(data.allocated, data.earned):
-			return false
-		loaded.earned_points = data.earned
-		loaded.allocated.assign(data.allocated)
 	for id in items:
 		if not id is String or id.is_empty() or not items[id] is int or items[id] <= 0:
 			return false
+		if id.begins_with(loaded.gear.GEMS.PREFIX) and not loaded.gear.GEMS.is_gem(id): return false
 		loaded.inventory[id] = items[id]
 	loaded.tutorial.progress = step
 	loaded.forest_complete = done
@@ -94,8 +87,10 @@ func _decode(loaded: Progress) -> bool:
 			return false
 	if not loaded.quests.restore(_config.get_value(SECTION, "shrine_quests", {}), done):
 		return false
-	loaded.restore_exp(exp)
-	if not loaded.lessons.restore(_config.get_value(SECTION, "lessons", [])):
+	if not loaded.lessons.restore(_config.get_value(SECTION, "lessons", []), loaded.level):
+		return false
+	if _config.has_section_key(SECTION, "potential") \
+		and not loaded.restore_potential(_config.get_value(SECTION, "potential"), version < BUILD_VERSION):
 		return false
 	if not loaded.tools.restore(_config.get_value(SECTION, "imprint", ""), _config.get_value(SECTION, "imprint_until", 0)):
 		return false
@@ -104,8 +99,43 @@ func _decode(loaded: Progress) -> bool:
 		for slot in loaded.collection.ENTRIES:
 			if slot in hidden: loaded.collection.hidden.append(slot)
 	if _config.has_section_key(SECTION, "gear") or _config.has_section_key(SECTION, "equipped") or _config.has_section_key(SECTION, "gear_levels"):
-		return loaded.gear.restore(_config.get_value(SECTION, "gear", -1),
-			_config.get_value(SECTION, "equipped", -1), _config.get_value(SECTION, "gear_levels", {}))
+		if not loaded.gear.restore(_config.get_value(SECTION, "gear", -1),
+			_config.get_value(SECTION, "equipped", -1), _config.get_value(SECTION, "gear_levels", {})): return false
+		if version < AFFIX_VERSION:
+			loaded.gear.migrate_affixes(hash(_path))
+		else:
+			if not loaded.gear.restore_affixes(_config.get_value(SECTION, "gear_affixes"),
+				_config.get_value(SECTION, "gear_locks"), _config.get_value(SECTION, "gear_bands")): return false
+	if version >= VERSION and not loaded.gear.restore_sockets(_config.get_value(SECTION, "gear_sockets", {})):
+		return false
+	# Award level-ups only after restoring the points and skill levels from disk.
+	if not loaded.at_level_cap and loaded.exp >= loaded.exp_required:
+		loaded.restore_exp(loaded.exp)
+	return true
+
+func _restore_experience(loaded: Progress, exp: int, cents: int, version: int) -> bool:
+	var goal := loaded.exp_required
+	if version >= LARGE_EXP_VERSION:
+		var saved_goal = _config.get_value(SECTION, "exp_required", goal)
+		if not saved_goal is int or saved_goal < 0: return false
+		if goal == 0: return exp == 0 and cents == 0 and saved_goal == 0
+		if exp >= saved_goal: return false
+		loaded.exp = exp
+		loaded.exp_cents = cents
+		return true
+	# Saves written before growth tiers used a flat 100 EXP per level.
+	var old_goal = _config.get_value(SECTION, "exp_required", 100)
+	if not old_goal is int or old_goal <= 0 or exp >= old_goal: return false
+	if goal == 0: return true
+	var scaled: float = (exp + cents / 100.0) / old_goal * goal
+	var whole := int(scaled)
+	var fraction := roundi((scaled - whole) * 100.0)
+	if fraction == 100:
+		whole += 1
+		fraction = 0
+	# A nearly full legacy bar must keep its level when rounded to hundredths.
+	loaded.exp = mini(whole, goal - 1)
+	loaded.exp_cents = 99 if whole >= goal else fraction
 	return true
 
 func checkpoint() -> Error:
@@ -121,16 +151,20 @@ func checkpoint() -> Error:
 	_config.set_value(SECTION, "exp", progress.exp)
 	_config.set_value(SECTION, "exp_cents", progress.exp_cents)
 	_config.set_value(SECTION, "exp_required", progress.exp_required)
-	_config.set_value(SECTION, "potential", {"earned": progress.earned_points, "allocated": progress.allocated})
+	_config.set_value(SECTION, "potential", progress.potential_snapshot())
 	_config.set_value(SECTION, "yen", progress.yen)
 	_config.set_value(SECTION, "bag_upgrades", progress.bag_upgrades)
 	_config.set_value(SECTION, "inventory", progress.inventory)
-	_config.set_value(SECTION, "lessons", progress.lessons.learned)
+	_config.set_value(SECTION, "lessons", progress.lessons.snapshot())
 	_config.set_value(SECTION, "imprint", progress.tools.active)
 	_config.set_value(SECTION, "imprint_until", progress.tools.expires)
 	_config.set_value(SECTION, "gear", progress.gear.owned)
 	_config.set_value(SECTION, "equipped", progress.gear.equipped)
 	_config.set_value(SECTION, "gear_levels", progress.gear.levels)
+	_config.set_value(SECTION, "gear_affixes", progress.gear.affixes)
+	_config.set_value(SECTION, "gear_locks", progress.gear.locks)
+	_config.set_value(SECTION, "gear_bands", progress.gear.bands)
+	_config.set_value(SECTION, "gear_sockets", progress.gear.sockets)
 	_config.set_value(SECTION, "hidden_cosmetics", progress.collection.hidden)
 	var temporary := _path + ".tmp"
 	var result := _config.save(temporary)

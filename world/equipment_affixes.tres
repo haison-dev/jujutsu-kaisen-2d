@@ -1,0 +1,34 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/equipment_affixes.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pools = Dictionary[String, PackedStringArray]({
+"head": PackedStringArray("physical_guard", "curse_guard", "hp", "control_resist", "curse_attack", "crit_damage", "accuracy"),
+"body": PackedStringArray("hp", "physical_guard", "curse_guard", "control_resist", "regen", "physical_attack", "curse_attack"),
+"hands": PackedStringArray("physical_attack", "curse_attack", "attack_speed", "crit", "penetration", "leech"),
+"feet": PackedStringArray("dodge", "physical_guard", "curse_guard", "hp", "control_resist", "attack_speed", "cooldown", "move_speed"),
+"charm": PackedStringArray("curse_attack", "cooldown", "crit_damage", "penetration", "physical_guard", "curse_guard", "control", "energy_regen"),
+"ring": PackedStringArray("crit", "crit_damage", "leech", "cooldown", "hp", "physical_attack", "curse_attack")
+})
+maximums = Dictionary[String, float]({
+"physical_attack": 0.10, "curse_attack": 0.10, "hp": 0.09, "attack_speed": 0.09,
+"physical_guard": 0.12, "curse_guard": 0.12, "crit": 0.03, "dodge": 0.03, "crit_damage": 0.15,
+"leech": 0.008, "penetration": 0.07, "cooldown": 0.05, "control_resist": 0.12, "control": 0.12,
+"accuracy": 0.05, "energy_regen": 0.12, "regen": 0.003, "move_speed": 0.04
+})
+lines_per_rarity = PackedInt32Array(0, 1, 2, 3, 4, 4)
+minimum_quality = PackedFloat32Array(0.60, 0.60, 0.60, 0.60, 0.60, 0.85)
+boost_levels = PackedInt32Array(5, 10, 15)
+boost_factor = 1.10
+primary_by_slot = Dictionary[String, String]({"head": "curse_guard", "body": "hp", "hands": "physical_attack", "feet": "physical_guard", "charm": "ce", "ring": "physical_attack"})
+primary_base = Dictionary[String, float]({"physical_attack": 2.0, "curse_attack": 2.0, "physical_guard": 2.0, "curse_guard": 2.0, "hp": 12.0, "ce": 12.0})
+primary_per_rarity = Dictionary[String, float]({"physical_attack": 1.0, "curse_attack": 1.0, "physical_guard": 1.2, "curse_guard": 1.2, "hp": 6.0, "ce": 6.0})
+primary_per_upgrade = Dictionary[String, float]({"physical_attack": 0.33, "curse_attack": 0.33, "physical_guard": 0.28, "curse_guard": 0.28, "hp": 1.0, "ce": 1.0})
+level_band_size = 10
+primary_per_band = 0.18
+reroll_yen = Vector2i(75, 45)
+reroll_shards = Vector2i(2, 1)
+locked_cost_factor = 1.5
+salvage_shards = Vector2i(1, 1)

@@ -1,5 +1,7 @@
 extends Resource
 
+const ExpFormat := preload("res://world/exp_format.gd")
+
 @export var id: String
 @export var title: String
 @export var boss: bool
@@ -11,4 +13,4 @@ func valid() -> bool:
 	return not id.is_empty() and not title.is_empty() and goal > 0 and exp >= 0 and yen >= 0
 
 func reward() -> String:
-	return "%d EXP  ·  %d Yên" % [exp, yen]
+	return "%s EXP  ·  %d Yên" % [ExpFormat.compact(exp), yen]

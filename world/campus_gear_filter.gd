@@ -14,17 +14,17 @@ func results(gear: Gear) -> Array[String]:
 	for id in (Gear.ITEMS.keys() if catalog else gear.owned):
 		if profession != &"" and not Gear.supports(id, profession):
 			continue
-		if tier >= 0 and Gear.ITEMS[id].tier != tier:
+		if tier >= 0 and Gear.item(id).tier != tier:
 			continue
 		ids.append(id)
 	return ids
 
 func source_button(p: Vector2, all_items: bool) -> Rect2:
-	return Rect2(p + Vector2(699 if all_items else 621, 146), Vector2(101 if all_items else 74, 39))
+	return Rect2(p + Vector2(699 if all_items else 621, 191), Vector2(101 if all_items else 74, 39))
 
 func selector(p: Vector2, kind: Menu) -> Rect2:
 	var x := 806 if kind == Menu.PROFESSION else 989
-	return Rect2(p + Vector2(x, 146), Vector2(177 if kind == Menu.PROFESSION else 168, 39))
+	return Rect2(p + Vector2(x, 191), Vector2(177 if kind == Menu.PROFESSION else 168, 39))
 
 func option(p: Vector2, index: int) -> Rect2:
 	var box := selector(p, menu)

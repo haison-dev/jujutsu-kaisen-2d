@@ -1,8 +1,14 @@
-[gd_resource type="Resource" load_steps=4 format=3]
+[gd_resource type="Resource" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
 [ext_resource type="Texture2D" path="res://world/abandoned_shrine.png" id="2"]
 [ext_resource type="Resource" path="res://world/abandoned_shrine.tres" id="3"]
+[ext_resource type="Texture2D" path="res://world/map/landmarks.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="Landmark"]
+atlas = ExtResource("4")
+region = Rect2(1236, 110, 521, 332)
+filter_clip = true
 
 [resource]
 script = ExtResource("1")
@@ -12,5 +18,10 @@ background = ExtResource("2")
 encounter = ExtResource("3")
 gate = Vector2(320, 1002)
 destination = 0
-landmark = Vector2(0.43, 0.24)
+landmark = Vector2(0.63357843, 0.31042123)
+landmark_size = Vector2(0.06299020, 0.06795422)
+landmark_art = SubResource("Landmark")
+stop_name = "Bậc đá"
+trail_offsets = PackedVector2Array(-3, -14, 33.875, -2.375, 54.75, 7.25, 50.625, 5.875, 53.5, 11.5, 54.375, 13.125, 36.25, 5.75, 23.125, 5.375, 1, -12)
 menu_row = 5
+walk_y = Vector2(545, 1625)

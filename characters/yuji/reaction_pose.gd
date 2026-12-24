@@ -7,25 +7,27 @@ const DURATIONS: Array[float] = [0.0, 0.30, 0.46]
 var kind := Kind.NONE
 var age := 0.0
 var _source_side := 0.0
+var _duration := 0.0
 
 func clear() -> void:
 	kind = Kind.NONE
 	age = 0.0
 
-func hit(source_x: float, heavy: bool) -> void:
+func hit(source_x: float, heavy: bool, duration_scale := 1.0) -> void:
 	kind = Kind.HEAVY if heavy else Kind.HIT
 	_source_side = signf(source_x)
 	age = 0.0
+	_duration = DURATIONS[kind] * duration_scale
 
 # Apply after locomotion. Never change movement, combat clocks or hit immunity.
 func apply(rig: Rig, dt: float, facing: float) -> void:
 	if kind == Kind.NONE:
 		return
 	age += dt
-	if age >= DURATIONS[kind]:
+	if age >= _duration:
 		clear()
 		return
-	var t := age / DURATIONS[kind]
+	var t := age / _duration
 	var recoil := smoothstep(0.0, 0.17, t) * (1.0 - smoothstep(0.21, 0.75, t))
 	var brace := smoothstep(0.10, 0.42, t) * (1.0 - smoothstep(0.46, 1.0, t))
 	var side := -1.0 if _source_side * facing < 0 else 1.0

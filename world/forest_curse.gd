@@ -2,16 +2,44 @@ extends "res://world/combat_target.gd"
 
 signal loot_roll(at: Vector2, is_boss: bool, lethal: bool)
 
+const Ground := preload("res://world/ground_collision.gd")
 const Motion := preload("res://world/enemy_motion.gd")
 const Effects := preload("res://world/enemy_fx.gd")
 const Atlas := preload("res://characters/sprite_atlas.gd")
 const MOTION_START := 9
+const STRIDE_FRAMES := 8
+const SLAM_START := MOTION_START + 3 * STRIDE_FRAMES
+const STRIKE_START := SLAM_START + 8
+const STEP_ATLAS := preload("res://characters/forest_steps_atlas.tres")
+const STRIKE_ATLAS := preload("res://characters/forest_strikes_atlas.tres")
 const STEP_RATE := [1.85, 1.6, 1.32]
+const GAITS := [Motion.Gait.HOP, Motion.Gait.CRAWL, Motion.Gait.KNUCKLE]
+# Even slots use the original sheet, odd slots the added poses.
+const STEP_ORDER := [
+	[0, 1, 2, 3, 4, 5, 6, 7],
+	[0, 1, 2, 3, 5, 4, 6, 7],
+	[0, 1, 2, 3, 4, 7, 6, 5]
+]
+const SLAM_ORDER := [0, 1, 3, 2, 5, 7, 4, 6]
+# Eye and front knuckle positions in atlas pixels relative to the foot anchors.
+const EYES := [
+	[Vector2(-86,-98), Vector2(-71,-120), Vector2(-90,-140), Vector2(-72,-146),
+		Vector2(-89,-167), Vector2(-66,-144), Vector2(-69,-105), Vector2(-78,-96)],
+	[Vector2(-80,-175), Vector2(-80,-182), Vector2(-92,-136), Vector2(-99,-125),
+		Vector2(-113,-74), Vector2(-108,-88), Vector2(-95,-148), Vector2(-92,-152)],
+	[Vector2(-70,-140), Vector2(-75,-143), Vector2(-70,-138), Vector2(-73,-138),
+		Vector2(-75,-139), Vector2(-84,-141), Vector2(-81,-152), Vector2(-90,-139)]
+]
+const KNUCKLES := [Vector2(-107,-35), Vector2(-100,-32), Vector2(-100,-48), Vector2(-115,-65),
+	Vector2(-111,-60), Vector2(-99,-68), Vector2(-83,-68), Vector2(-103,-23)]
 var motion := Motion.new()
 const POSE_ATLAS := preload("res://characters/forest_pose_atlas.tres")
 const MOTION_ATLAS := preload("res://characters/forest_motion_atlas.tres")
 const TIMING := preload("res://world/forest_attack_timing.tres")
 const SLAM_RADIUS := 155.0
+const SLAM_DAMAGE := 22
+const BOSS_REACH := 190.0
+const SLAM_REACH := 285.0
 const Field := preload("res://world/enemy_field.gd")
 var field: Field
 var stride := 0.0
@@ -23,6 +51,7 @@ var ground_fx: Node2D
 const Spawn := preload("res://world/encounter_spawn.gd")
 var kind := 0
 var shrine_boss := false
+var elite := false
 var boss_name := "Quỷ Sừng Đỏ"
 var home := Vector2.ZERO
 var clock := 0.0
@@ -34,6 +63,9 @@ var moving := false
 var patrol_side := 1
 var patrol_wait := 0.0
 var returning := false
+const Summon := preload("res://characters/megumi/summon_life.gd")
+var summon_target: Summon
+var _targets_summon := false
 
 static func resource_validation_error() -> String:
 	var error := POSE_ATLAS.validation_error(9)
@@ -42,6 +74,10 @@ static func resource_validation_error() -> String:
 	error = MOTION_ATLAS.validation_error(16)
 	if not error.is_empty():
 		return "Forest motion: " + error
+	error = STEP_ATLAS.validation_error(16)
+	if not error.is_empty(): return "Forest steps: " + error
+	error = STRIKE_ATLAS.validation_error(12)
+	if not error.is_empty(): return "Forest strikes: " + error
 	error = TIMING.validation_error()
 	return "" if error.is_empty() else "Forest attack timing: " + error
 
@@ -60,13 +96,26 @@ func setup(point: Vector2, species: int) -> void:
 		ground_fx.draw.connect(draw_slam)
 		add_child(ground_fx)
 	max_hp = 460 if shrine_boss else [48,62,325][kind]
-	texture_filter = TEXTURE_FILTER_LINEAR
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	reset()
 
+func promote() -> void:
+	if elite or boss:
+		return
+	elite = true
+	max_hp *= 2
+	hp = max_hp
+	queue_redraw()
+
 func reset() -> void:
+	if elite:
+		elite = false
+		max_hp = maxi(1,max_hp >> 1)
 	super()
+	summon_target = null
+	_targets_summon = false
 	position = home
-	motion = Motion.new()
+	motion = Motion.new(GAITS[kind])
 	stride = 0
 	slam_cd = 0
 	charging = 0
@@ -90,14 +139,51 @@ func take_hit(damage: int, critical := false) -> void:
 		loot_roll.emit(position, boss, hp == 0)
 	if boss and hp<=0: ground_fx.queue_redraw()
 
+func get_target_position() -> Vector2:
+	if _targets_summon:
+		return summon_target.position if is_instance_valid(summon_target) and summon_target.hp > 0 else Vector2.INF
+	return field.hero.position if not field.hero.vanished() else Vector2.INF
+
+func needs_boss_target() -> bool:
+	if not boss or (charging <= 0 and windup <= 0): return false
+	var reach := SLAM_REACH if charging > 0 else BOSS_REACH + 36.0
+	return ((get_target_position() - position) / field.projection).length() > reach
+
+func lock_target(spirit: Summon) -> void:
+	var targets_summon := spirit != null
+	var changed := _targets_summon != targets_summon or (targets_summon and not is_same(summon_target, spirit))
+	if charging > 0:
+		if not spirit and field.hero.vanished(): return
+		var target := spirit.position if spirit else field.hero.position
+		if ((target - position) / field.projection).length() > SLAM_REACH: return
+		mark = target
+		if absf(target.x - position.x) > 1: facing = 1 if target.x < position.x else -1
+		if changed: charging = maxf(charging, TIMING.slam_retarget_charge)
+	elif boss and windup > 0 and changed:
+		windup = maxf(windup, TIMING.boss_retarget_windup)
+	summon_target = spirit
+	_targets_summon = targets_summon
+
 func pursue(dt: float) -> int:
 	if hp<=0: return 0
+	if stun_left > 0.0:
+		moving = false
+		return 0
+	hit_curse_weight = 0.0
 	cooldown = maxf(0,cooldown-dt)
 	attack_time = maxf(0,attack_time-dt)
-	var gap: Vector2 = (field.hero.position-position)/field.projection
+	var attacking_spirit := is_instance_valid(summon_target) and summon_target.hp > 0
+	var can_target_hero := not field.hero.vanished()
+	var victim: Vector2 = summon_target.position if attacking_spirit else field.hero.position
+	var gap: Vector2 = (victim-position)/field.projection
 	var distance := gap.length()
-	var reach := 190.0 if boss else 145.0
+	var reach := BOSS_REACH if boss else 145.0
 	moving = false
+	if windup > 0 and needs_boss_target():
+		windup = 0.0
+		lock_target(null)
+		cooldown = TIMING.post_slam_attack_cooldown
+		return 0
 	if boss:
 		slam_cd = maxf(0,slam_cd-dt)
 		if charging>0:
@@ -108,36 +194,50 @@ func pursue(dt: float) -> int:
 				cooldown = TIMING.post_slam_attack_cooldown
 				slam_cd = TIMING.slam_cooldown
 				if ((field.hero.position-mark)/field.projection).length()<=SLAM_RADIUS:
-					return 22
+					hit_curse_weight = 1.0
+					return SLAM_DAMAGE
 			return 0
 		if recovery>0:
 			recovery = maxf(0,recovery-dt)
 			ground_fx.queue_redraw()
 			return 0
 	if windup>0:
-		windup -= dt
-		if windup<=0:
-			attack_time = TIMING.attack_pose_duration
-			cooldown = TIMING.boss_attack_cooldown if boss else TIMING.curse_attack_cooldown
-			if distance<reach+36 and (boss or absf(gap.y)<95):
-				return 14 if boss else 4+kind
-		return 0
+		if _targets_summon and not attacking_spirit:
+			windup = 0
+			_targets_summon = false
+			return 0
+		if absf(gap.x)>1: facing = 1 if gap.x<0 else -1
+		windup = maxf(0, windup - dt)
+		if windup>0: return 0
+		attack_time = TIMING.attack_pose_duration
+		cooldown = TIMING.boss_attack_cooldown if boss else TIMING.curse_attack_cooldown
+		var spirit := summon_target if _targets_summon else null
+		_targets_summon = false
+		if distance>=reach+36 or (not boss and absf(gap.y)>=95): return 0
+		var amount := 14 if boss else 4+kind+int(elite)*2
+		if spirit:
+			spirit.take_hit(amount)
+			return 0
+		return amount if can_target_hero else 0
 	if attack_time>0 or (flash>0 and not boss): return 0
-	var engaged: bool = distance<(495 if boss else 362) and (field.hero.position-home).length()<615
-	if boss and engaged and distance<=285 and slam_cd<=0 and cooldown<=0 and not field.hero.vanished():
-		mark = field.hero.position
+	var engaged: bool = distance<(495 if boss else 362) and (victim-home).length()<615
+	if boss and engaged and distance<=SLAM_REACH and slam_cd<=0 and cooldown<=0 and (attacking_spirit or can_target_hero):
+		_targets_summon = attacking_spirit
+		mark = victim
 		facing = 1 if gap.x<0 else -1
 		charging = TIMING.slam_charge_duration
 		ground_fx.queue_redraw()
 		return 0
 	if engaged and distance<reach and absf(gap.y)<60:
 		if absf(gap.x)>1: facing = 1 if gap.x<0 else -1
-		if cooldown<=0: windup = TIMING.boss_windup if boss else TIMING.curse_windup
+		if cooldown<=0 and (attacking_spirit or can_target_hero):
+			_targets_summon = attacking_spirit
+			windup = TIMING.boss_windup if boss else TIMING.curse_windup
 		return 0
 	if engaged:
 		returning = true
 		patrol_wait = 0.0
-		var goal: Vector2 = field.hero.position+Vector2(125 if gap.x<0 else -125,0)
+		var goal: Vector2 = victim+Vector2(125 if gap.x<0 else -125,0)
 		_walk_to(dt, goal, 115.0 if boss else 103.0)
 	else:
 		patrol(dt)
@@ -166,9 +266,12 @@ func patrol(dt: float) -> void:
 	_walk_to(dt, goal, speed)
 
 func _walk_to(dt: float, goal: Vector2, speed: float) -> void:
+	speed *= move_factor()
+	if speed == 0.0: return
 	var step: Vector2 = (goal-position)/field.projection
 	if step.length_squared() <= 4: return
 	var next := field.constrain(position + step.limit_length(dt * speed) * field.projection)
+	next = Ground.stop_before(position,next,field.hero.position,field.projection,Ground.BOSS if boss else Ground.MOB)
 	var travel := (next - position) / field.projection
 	if travel.is_zero_approx(): return
 	moving = true
@@ -177,36 +280,15 @@ func _walk_to(dt: float, goal: Vector2, speed: float) -> void:
 	position = next
 
 func draw_slam() -> void:
-	if hp<=0 or (charging<=0 and recovery<=0): return
+	if hp<=0 or recovery<=0: return
 	var fx := ground_fx
 	var center := mark-position
 	fx.draw_set_transform(center,0,field.projection)
-	if charging>0:
-		var t := 1.0-charging/TIMING.slam_charge_duration
-		fx.draw_circle(Vector2.ZERO,SLAM_RADIUS,Color(0.8,0.01,0.06,0.22+t*0.3))
-		fx.draw_arc(Vector2.ZERO,SLAM_RADIUS,0,TAU,48,Color("520921"),10)
-		fx.draw_arc(Vector2.ZERO,SLAM_RADIUS,0,TAU,48,Color("ff5736"),5)
-		fx.draw_arc(Vector2.ZERO,SLAM_RADIUS*t,-PI/2,TAU-PI/2,48,Color("ffcf78"),4)
-		for i in 8:
-			var v := Vector2.from_angle(i*TAU/8)
-			var mote := v.rotated(t * 2.2) * SLAM_RADIUS * (1.0 - t)
-			fx.draw_circle(mote, 3.0 + t * 6.0, Effects.CORE)
-			fx.draw_colored_polygon([v*127,v*162+v.orthogonal()*10,v*162-v.orthogonal()*10],Color("ffe3a3"))
-		return
 	var t := 1.0-recovery/TIMING.slam_recovery_duration
-	var glow := Color(1,0.24,0.08,1-t)
-	fx.draw_circle(Vector2.ZERO,SLAM_RADIUS,Color(0.22,0.01,0.09,0.84*(1-t)))
-	fx.draw_arc(Vector2.ZERO,SLAM_RADIUS*sqrt(t),0,TAU,32,glow,16*(1-t)+2)
-	for i in 15:
-		var v := Vector2.from_angle(i*TAU/15)
-		var d := v.orthogonal()
-		var tip := v*(105+48*sin(i*7.2))*minf(1,t*6)
-		var crack := PackedVector2Array([v*14,tip*0.56+d*13,tip*0.65-d*4,tip])
-		fx.draw_polyline(crack,Color(0.12,0.02,0.09,1-t),12)
-		fx.draw_polyline(crack,glow,5)
-		var p := tip-d*4-Vector2(0,sin(t*PI)*(60+60*cos(i*3.3)))
-		fx.draw_colored_polygon([p-v*12,p+d*8,p+v*19,p-d*8],Color(1,0.76,0.29,1-t))
-	Effects.impact(fx, Vector2.ZERO, t, SLAM_RADIUS * 0.94)
+	fx.draw_circle(Vector2.ZERO, SLAM_RADIUS, Color(0.22, 0.01, 0.09, 0.58 * (1.0 - t)))
+	Effects.wave(fx, SLAM_RADIUS * sqrt(t), t)
+	fx.draw_set_transform(center)
+	Effects.impact(fx, Vector2(0, -36), t, SLAM_RADIUS * 0.68)
 
 func animate(dt: float, on_screen := true) -> void:
 	if hp <= 0: return
@@ -225,49 +307,84 @@ func attack_drive() -> float:
 		return smoothstep(0.0, TIMING.slam_recovery_duration, recovery)
 	return 0.0
 
-func attack_pose() -> int:
-	if attack_time > 0 or recovery > 0: return 2
-	return 1 if windup > 0 or charging > 0 else 0
+# 0..1 prepares the strike, 1 is contact and 2 ends the follow-through.
+func attack_phase() -> float:
+	if charging > 0: return 1.0 - charging / TIMING.slam_charge_duration
+	if recovery > 0: return 2.0 - recovery / TIMING.slam_recovery_duration
+	if windup > 0: return 1.0 - windup / (TIMING.boss_windup if boss else TIMING.curse_windup)
+	if attack_time > 0: return 2.0 - attack_time / TIMING.attack_pose_duration
+	return -1.0
 
 func animation_frame() -> int:
-	if charging > 0 and not shrine_boss: return MOTION_START + 12 + int(charging <= 0.62)
-	if recovery > 0 and not shrine_boss: return MOTION_START + 14 + int(recovery <= 0.26)
-	if moving: return MOTION_START + kind * 4 + int(stride * 4)
-	return kind * 3 + attack_pose()
+	var phase := attack_phase()
+	if charging > 0 and not shrine_boss:
+		if phase < 0.20: return SLAM_START
+		if phase < 0.34: return SLAM_START + 1
+		if phase < 0.48: return SLAM_START + 2
+		if phase < 0.80: return SLAM_START + 3
+		return SLAM_START + (4 if phase < 0.91 else 5)
+	if recovery > 0 and not shrine_boss:
+		return SLAM_START + (6 if phase < 1.5 else 7)
+	if phase >= 0:
+		var start := STRIKE_START + kind * 4
+		if phase < 0.22: return start
+		if phase < 0.71: return kind * 3 + 1
+		if phase < 0.88: return start + 1
+		if phase < 1.0: return start + 2
+		if phase < 1.49: return kind * 3 + 2
+		return start + 3
+	if moving: return MOTION_START + kind * STRIDE_FRAMES + int(stride * STRIDE_FRAMES)
+	return kind * 3
 
 func draw_frame(id: int, tint: Color) -> void:
-	var atlas := MOTION_ATLAS if id >= MOTION_START else POSE_ATLAS
-	draw_atlas(atlas, id - MOTION_START if id >= MOTION_START else id, tint, 1.85 if shrine_boss else 1.0)
+	var factor := 1.85 if shrine_boss else 1.0
+	if id < MOTION_START:
+		draw_atlas(POSE_ATLAS, id, tint, factor)
+	elif id >= STRIKE_START:
+		draw_atlas(STRIKE_ATLAS, id - STRIKE_START, tint, factor)
+	elif id >= SLAM_START:
+		var source: int = SLAM_ORDER[id - SLAM_START]
+		draw_atlas(MOTION_ATLAS if source % 2 == 0 else STEP_ATLAS, 12 + (source >> 1), tint)
+	else:
+		var step := (id - MOTION_START) % STRIDE_FRAMES
+		var source: int = STEP_ORDER[kind][step]
+		draw_atlas(MOTION_ATLAS if source % 2 == 0 else STEP_ATLAS, kind * 4 + (source >> 1), tint, factor, step)
 
-func draw_atlas(atlas: Atlas, id: int, tint: Color, factor := 1.0) -> void:
+func _sample_stride(track: Array) -> Vector2:
+	var phase := fposmod(stride * STRIDE_FRAMES - 0.5, STRIDE_FRAMES)
+	var i := int(phase)
+	var point: Vector2 = track[i]
+	return point.cubic_interpolate(track[(i + 1) % STRIDE_FRAMES], track[i - 1], track[(i + 2) % STRIDE_FRAMES], phase - i)
+
+func draw_atlas(atlas: Atlas, id: int, tint: Color, factor := 1.0, step := -1) -> void:
 	var src := Rect2(atlas.frame_rects[id])
-	var size := atlas.frame_scale(id) * factor
-	var origin := (src.position - atlas.foot_anchors[id]) * size
-	draw_texture_rect_region(atlas.texture, Rect2(origin, src.size * size), src, tint)
+	var dest := atlas.frame_destination(id, Vector2.ZERO, factor)
+	var head := Vector2.ZERO
+	var paw := Vector2.ZERO
+	if step >= 0:
+		var size := atlas.frame_scale(id) * factor
+		head = (_sample_stride(EYES[kind]) - EYES[kind][step]) * size
+		if kind == Spawn.Kind.FOREST_BOSS:
+			paw = (_sample_stride(KNUCKLES) - KNUCKLES[step]) * size
+	motion.draw_pose(self, atlas.texture, src, dest, tint, head, paw)
 
 func draw_body(tint: Color) -> void:
 	motion.apply(self, facing)
 	if motion.blend < 1.0:
 		draw_frame(motion.previous, motion.tint(tint, true))
 	draw_frame(motion.frame if motion.frame >= 0 else animation_frame(), motion.tint(tint, false))
-	if attack_time > 0:
-		Effects.swipe(self, 1.0 - attack_time / TIMING.attack_pose_duration, 190.0 if boss else 145.0)
 
 func _draw() -> void:
 	if hp<=0: return
 	var radius := 138.0 if boss else 68.0
-	draw_set_transform(Vector2.ZERO,0,Vector2(1,0.22))
-	draw_circle(Vector2.ZERO,radius,Color("150c2599"))
-	if selected or windup>0:
-		draw_arc(Vector2.ZERO,radius+12,0,TAU,36,Color("ff3428") if windup>0 else Color("ffdb77"),6)
-	if windup>0:
-		draw_circle(Vector2.ZERO,radius+50,Color("ec133945"))
+	draw_contact(radius)
 	var tint := Color(1.7,0.6,0.6) if flash>0 else Color.WHITE
 	if shrine_boss and flash <= 0: tint = Color(1.3,0.85,0.78)
 	draw_body(tint)
 	draw_set_transform(Vector2.ZERO)
-	var y: float = -355 if shrine_boss else [-160,-191,-318][kind]
-	draw_rect(Rect2(-radius,y,radius*2,13),Color("250d21"))
-	draw_rect(Rect2(-radius+3,y+3,(radius*2-6)*hp/max_hp,7),Color("ff4686") if boss else Color("ff583b"))
-	draw_name(field.font, y, "BOSS • " + boss_name if boss else "", 27 if boss else 21)
+	var y: float = -355 if shrine_boss else [-184,-191,-318][kind]
+	var accent := Color("f64781") if boss else Color("ee5444")
+	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
+	var label := "TINH ANH" if elite else ""
+	draw_name(field.font, y, "BOSS • " + boss_name if boss else label, 27 if boss else 21)
 	if selected: draw_target_arrow(y - (48 if boss else 38))

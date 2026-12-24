@@ -1,8 +1,14 @@
-[gd_resource type="Resource" load_steps=4 format=3]
+[gd_resource type="Resource" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
 [ext_resource type="Texture2D" path="res://world/bamboo_stream.png" id="2"]
 [ext_resource type="Resource" path="res://world/bamboo_forest.tres" id="3"]
+[ext_resource type="Texture2D" path="res://world/map/landmarks.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="Landmark"]
+atlas = ExtResource("4")
+region = Rect2(62, 485, 450, 381)
+filter_clip = true
 
 [resource]
 script = ExtResource("1")
@@ -12,5 +18,9 @@ background = ExtResource("2")
 encounter = ExtResource("3")
 gate = Vector2(370, 1002)
 destination = 0
-landmark = Vector2(0.82, 0.38)
+landmark = Vector2(0.48039216, 0.55786169)
+landmark_size = Vector2(0.05098039, 0.07307331)
+landmark_art = SubResource("Landmark")
+stop_name = "Bìa rừng"
+trail_offsets = PackedVector2Array(-1, -13, 14.125, -7.5, 43.25, -5, 55.375, -3.5, 50.5, -2, 50.625, -0.5, 45.75, -4, 20.875, -14.5, 6, -14)
 menu_row = 4

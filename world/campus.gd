@@ -27,6 +27,7 @@ const Trial := preload("res://world/jogo/trial.gd")
 const TrialFX := preload("res://world/jogo/trial_fx.gd")
 var trial := Trial.new()
 var trial_layers := [TrialFX.new(-2), TrialFX.new(2)]
+var hit_fx := preload("res://world/enemy_fx.gd").new()
 @onready var ground_grade: ShaderMaterial = $Ground.material
 var director := preload("res://world/story_director.gd").new()
 const Combat := preload("res://world/campus_combat.gd")
@@ -63,6 +64,12 @@ var tutorial: Progress.Tutorial:
 var save_failed := false
 var save_retry := 0.0
 var exp_save_in := 0.0
+var _batch_hit := false
+var _checkpoint_after_hit := false
+const ForestFarm := preload("res://characters/megumi/forest_farm.gd")
+var megumi: ForestFarm
+var forest_delays: Array[float] = []
+var hound_rest: Array[float] = [0.0,0.0]
 var auto_combat := AutoCombat.new(COMBAT_PROFILE, PROJECT)
 var training_post_position: Vector2
 var targets: Array = []
@@ -162,7 +169,7 @@ func request_shrine() -> void:
 		hud.shop.notify_player("Gặp Gojo nhận nhiệm vụ Đền hoang." if progress.forest_complete else "Hoàn thành Rừng trúc rồi gặp Gojo.")
 
 func interact_quest(vendor: bool) -> void:
-	if not near_npc(vendor) or not (shop_open if vendor else dialogue): return
+	if not near_npc(vendor) or not (shop_open and hud.shop.quest_open if vendor else dialogue): return
 	var quests := progress.quests
 	var quest := quests.SIDE if vendor else quests.MAIN
 	if progress.interact_quest(quest, save.checkpoint) != OK:
@@ -196,19 +203,28 @@ func choose_training() -> void:
 var clock := 0.0
 
 func checkpoint() -> void:
+	if _batch_hit:
+		_checkpoint_after_hit = true
+		return
 	exp_save_in = 0.0
 	life += progress.max_life - max_life
 	max_life = progress.max_life
 	save_failed = save.checkpoint() != OK
 	save_retry = 5.0
 
-func drop_loot(at: Vector2, boss: bool, lethal: bool) -> void:
+func drop_loot(at: Vector2, boss: bool, lethal: bool, elite: bool) -> void:
 	if map_index in [0, Story.JOGO]: return
-	loot.drop(constrain(at), economy.roll_loot(progress.gear, loot.reserved, boss, lethal))
+	loot.drop(constrain(at), economy.roll_loot(progress.gear,loot.reserved,boss,lethal,elite,zone.encounter.mob_level))
 
 func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> void:
-	settings.play_impact(target is Encounters.TrainingPost, critical or hero.action in [2, 4, 5])
+	hit_fx.on_damage(damage, critical, target)
+	if not _batch_hit or not hero.connected:
+		settings.play_impact(target is Encounters.TrainingPost, critical or hero.action in [2, 4, 5])
 	hud.growth.on_hit(target.position, target.boss, damage, critical)
+	if target.level > 0:
+		if critical and not megumi: combat.reduce_cooldowns(hero, progress)
+		if life > 0 and life < max_life:
+			life = mini(max_life, life + combat.leech(damage, progress, hero.action == 3))
 	if target.level == 0 or not progress.record_damage(target, damage): return
 	if progress.max_life != max_life:
 		checkpoint()
@@ -236,19 +252,39 @@ func allocate_potential(points: Dictionary) -> Error:
 		max_life = progress.max_life
 	return result
 
+func can_change_build() -> bool:
+	return hud.bag.open and hud.bag.view == hud.bag.View.CHARACTER and not auto_enabled \
+		and hero.action < 0 and hurt <= 0.0 and combat.engaged <= 0.0 and not revival.waiting \
+		and (not megumi or megumi.action < 0)
+
+func change_potential(index: int) -> Error:
+	if not can_change_build(): return ERR_BUSY
+	var result := progress.reset_potential(save.checkpoint) if index == -1 else progress.switch_potential(index, save.checkpoint)
+	if result == OK:
+		max_life = progress.max_life
+		life = mini(life, max_life)
+		energy = minf(energy, progress.max_energy)
+		combat.shield = 0
+		combat.rush = 0.0
+		combat.reset_chain()
+	return result
+
 func remaining_spawns() -> int:
 	return targets.size() - encounters.defeated.size()
 
 func toggle_gear(id: String) -> bool:
 	if not hud.bag.open or not progress.gear.toggle(id, level, save.checkpoint):
 		return false
+	sync_equipment_stats()
+	return true
+
+func sync_equipment_stats() -> void:
 	max_life = progress.max_life
 	life = mini(life, max_life)
 	energy = minf(energy, progress.max_energy)
-	return true
 
 func buy(id: String) -> void:
-	if shop_open and not hud.shop.exchanging and near_vendor():
+	if shop_open and not hud.shop.exchanging and not hud.shop.quest_open and near_vendor():
 		hud.shop.notify_player(economy.trade(save, id, true))
 
 func sell_from_bag(id: String) -> String:
@@ -259,14 +295,14 @@ func sell_from_bag(id: String) -> String:
 	return economy.trade(save, id, false)
 
 func exchange(id: String) -> void:
-	if shop_open and near_vendor():
+	if shop_open and hud.shop.exchanging and near_vendor():
 		hud.shop.notify_player(economy.exchange(save, id))
 
 func enhance_gear(id: String) -> String:
-	if not hud.bag.open:
+	if not hud.bag.open and not hud.forge.open:
 		return ""
 	var result := economy.enhance(save, id, randi_range(1, 100))
-	max_life = progress.max_life
+	sync_equipment_stats()
 	return result
 
 func use_potion(id: String) -> void:
@@ -301,7 +337,7 @@ func _enter_tree() -> void:
 	interface.g = self
 
 func _ready() -> void:
-	var growth_error := Progress.GROWTH.validation_error()
+	var growth_error := Progress.GROWTH.validation_error(Progress.Lessons.LESSONS.keys())
 	if not growth_error.is_empty():
 		push_error(growth_error)
 		get_tree().quit(1)
@@ -344,6 +380,7 @@ func _ready() -> void:
 	hero.buff_seconds = combat.profile.cooldowns[4]
 	$Interface.add_child(transition)
 	add_child(settings)
+	add_child(hit_fx)
 	settings.setup(save_path, MAP_SIZE / PROJECT)
 	auto_combat.options = settings.values
 	auto_combat.rotation = combat.profile.rotation_slots()
@@ -402,8 +439,7 @@ func update_impact() -> void:
 	match hero.action:
 		3:
 			age = (hero.elapsed-hero.VANISH-0.17)/0.34
-			at = hero.position-Vector2(0,88)
-			if not hero.cut_ids.is_empty(): at += hero.cut_offsets[0]
+			at = hero.cut_center - Vector2(0, 88)
 			extent = Vector2(790,455)
 			power = 9
 		4:
@@ -473,12 +509,40 @@ func draw_ground(layer: CanvasItem, rect: Rect2) -> void:
 	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(0,top),Vector2(rect.size.x,shore-top)),Rect2(0,deck,size.x,bank-deck))
 	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(0,shore),Vector2(rect.size.x,rect.size.y-shore)),Rect2(0,bank,size.x,size.y-bank))
 
+func switch_forest_style() -> void:
+	if map_index != 1 or revival.waiting or hero.action >= 0 or (megumi and megumi.action >= 0):
+		return
+	stop_auto(true)
+	queued_skill = 0
+	destination = Vector2.INF
+	if megumi:
+		leave_forest_style()
+		return
+	megumi = ForestFarm.new()
+	add_child(megumi)
+	$Sprite.hide()
+	hud.skill_art.queue_redraw()
+	hud.shop.notify_player("Megumi  ·  Q tự đánh  ·  5 Ma Hư La  ·  F6 về Yuji")
+
+func leave_forest_style() -> void:
+	if megumi:
+		for i in 2:
+			hound_rest[i] = megumi.spirits[i].rest
+		megumi.free()
+		megumi = null
+		$Sprite.show()
+		hud.skill_art.queue_redraw()
+
 func load_ground() -> void:
+	leave_forest_style()
 	hud.growth.clear_hits()
+	hit_fx.clear_hits()
 	loot.clear()
 	$Ground.queue_redraw()
 	$Ground.material = null if map_index == Story.JOGO else ground_grade
-	ground_grade.set_shader_parameter("school",map_index==0)
+	ground_grade.set_shader_parameter("map_size", MAP_SIZE)
+	ground_grade.set_shader_parameter("school", map_index == 0)
+	ground_grade.set_shader_parameter("bamboo", map_index == 1)
 	for layer in trial_layers: layer.visible = map_index == Story.JOGO
 	if map_index != Story.JOGO: trial.reset()
 	$Portal.position = zone.gate
@@ -490,6 +554,7 @@ func load_ground() -> void:
 	$VendorShadow.visible = $Maki.visible
 	stop_auto(true)
 	targets = encounters.activate(map_index)
+	movement.ground.bodies = targets if map_index != Story.JOGO else []
 	director.enter(self)
 	if map_index == Story.JOGO:
 		for layer in trial_layers:
@@ -502,6 +567,10 @@ func load_ground() -> void:
 	life = max_life
 	reset_hero_tint()
 	hit_pause = 0
+	combat.reset_chain()
+	combat.shield = 0
+	combat.rush = 0.0
+	combat.engaged = 0.0
 	$TeacherShadow.visible = $Gojo.visible
 
 func zone_locked(area: int) -> bool:
@@ -575,12 +644,20 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventMouseMotion:
 			hud.bag.hover(e.position / hud.scale)
 		elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			if hud.bag.view == hud.bag.View.CHARACTER:
-				hud.bag.character.scroll(self, hud.bag.origin(), e.position / hud.scale, 1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			hud.bag.scroll(e.position / hud.scale, 1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 		elif e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_I, KEY_ESCAPE]:
-			hud.bag.toggle()
+			if e.keycode != KEY_ESCAPE or not hud.bag.close_batch_salvage(): hud.bag.toggle()
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			hud.bag.click(e.position / hud.scale)
+		return
+	if hud.forge.open or hud.lessons.open:
+		if hud.forge.open and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			hud.forge.scroll(e.position / hud.scale, -1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+			if hud.forge.open: hud.forge.toggle()
+			else: hud.lessons.toggle()
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			hud.click(e.position / hud.scale)
 		return
 	if hud.atlas.handle(e): return
 	if e is InputEventMouseButton and e.pressed and not dialogue and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -590,8 +667,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if hud.click(e.position/hud.scale): return
 	if dialogue:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
-			if hud.lessons.open: hud.lessons.toggle()
-			else: dialogue = false
+			dialogue = false
 			$Overlay.queue_redraw()
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -599,6 +675,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if k==KEY_I: hud.bag.toggle()
 		elif k==KEY_H: use_potion(Economy.HP)
 		elif k==KEY_C: use_potion(Economy.CE)
+		elif k==KEY_F6: switch_forest_style()
+		elif k==KEY_5 and megumi: cast(5)
 		elif k==KEY_Q: toggle_auto()
 		elif k==KEY_TAB: cycle_target()
 		elif k==KEY_ESCAPE and (auto_enabled or selected_target >= 0): stop_auto(true)
@@ -632,6 +710,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			destination = constrain(target)
 
 func cast(slot: int, automatic:=false) -> void:
+	if megumi and not revival.waiting:
+		if not automatic: stop_auto()
+		megumi.request(slot)
+		return
 	if revival.waiting or hero.cooldown(slot) > 0 or (slot == 4 and hero.action == 6): return
 	if not automatic: stop_auto()
 	approaching = false
@@ -645,12 +727,16 @@ func cast(slot: int, automatic:=false) -> void:
 		var dx: float = targets[selected_target].position.x - hero.position.x
 		if not is_zero_approx(dx): direction = Vector2(signf(dx), 0)
 	elif axis!=Vector2.ZERO: direction = axis
-	var cost := combat.profile.energy_cost(slot)
+	var cost := combat.energy_cost(slot, progress)
 	if energy<cost:
 		return
 	energy -= cost
-	if slot in [1, 2, 3]:
-		hero.cooldowns[slot] = combat.profile.cooldowns[slot]
+	if slot > 0:
+		hero.cooldowns[slot] = combat.begin_cooldown(slot, progress)
+	if slot == 1:
+		var branch := progress.branch("flash_cut")
+		hero.cut_radius = combat.profile.slash_radius * (1.0 + float(branch.get("radius_bonus", 0.0)))
+		hero.cut_primary_bonus = branch.get("primary_bonus", 0.0)
 	hero.cast(slot)
 	if slot != 4: settings.play_effect(preload("res://world/audio/swing.wav"))
 
@@ -660,8 +746,22 @@ func live_targets() -> Dictionary:
 		if targets[i].hp>0: result[i] = targets[i].position
 	return result
 
+func auto_skip() -> Dictionary:
+	# Do not loop on early respawns during the first forest quest.
+	if map_index == 1 and progress.forest_complete:
+		return {}
+	return encounters.defeated
+
 func nearest_target() -> int:
-	return auto_combat.nearest_target(targets, hero.position, encounters.defeated if auto_enabled else {})
+	return auto_combat.nearest_target(targets, hero.position, auto_skip() if auto_enabled else {})
+
+func auto_pickup() -> Vector2:
+	var point := loot.nearest(hero.position,progress,auto_combat,movement.ground.bodies)
+	if map_index == 1 and point.is_finite() and auto_target >= 0:
+		var gap: Vector2 = (targets[auto_target].position-hero.position)/PROJECT
+		if ((point-hero.position)/PROJECT).length_squared() > gap.length_squared():
+			return Vector2.INF
+	return point
 
 func cycle_target() -> void:
 	var view := get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()
@@ -675,6 +775,9 @@ func cycle_target() -> void:
 	hud.queue_redraw()
 
 func stop_auto(clear_lock := false) -> void:
+	if megumi:
+		megumi.approaching = false
+		megumi.queued_slots.clear()
 	if auto_combat.stop(targets, clear_lock):
 		destination = Vector2.INF
 
@@ -685,11 +788,16 @@ func toggle_auto() -> void:
 	queued_skill = 0
 	approaching = false
 	destination = Vector2.INF
-	auto_combat.start(targets, hero.position, encounters.defeated)
+	auto_combat.start(targets, hero.position, auto_skip())
 
 func check_hit() -> void:
-	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, progress.combat_bonus("attack"), progress.lessons)
+	_batch_hit = hero.action == 3
+	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress)
 	if progress.record_hit(map_index==0, action):
+		checkpoint()
+	_batch_hit = false
+	if _checkpoint_after_hit:
+		_checkpoint_after_hit = false
 		checkpoint()
 	if action==5:
 		hit_pause = 0.09
@@ -703,25 +811,25 @@ func update_targets(dt: float) -> void:
 		if map_index in [0, Story.JOGO]: continue
 		var curse: Encounters.Curse = actor
 		var inflicted := 0
-		if safe_time > 0:
+		if megumi and megumi.summons.is_bound(curse):
+			curse.moving = false
+		elif safe_time > 0:
 			# Distant patrols continue while the player enters or revives.
 			if ((actor.position - hero.position) / PROJECT).length() > 495.0:
 				curse.patrol(dt)
 			else:
 				curse.moving = false
 		else:
-			inflicted = curse.pursue(dt)
+			inflicted = megumi.pursue_target(curse,dt) if megumi else curse.pursue(dt)
 		curse.animate(dt, curse.boss or view.has_point(curse.position))
-		if receive_damage(inflicted, curse.position, curse.boss): return
+		if receive_damage(inflicted, curse.position, curse.boss, curse.level, curse.hit_curse_weight): return
 	if map_index == Story.JOGO:
 		var previous := trial.domain
 		var damage := trial.advance(dt,self)
 		if trial.domain != previous: $Ground.queue_redraw()
 		for layer in trial_layers: layer.queue_redraw()
-		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS): return
+		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS, zone.encounter.boss_level, 1.0): return
 	$Sprite.modulate = Color(1.5,0.55,0.55) if hurt>0.40 else Color.WHITE
-	if map_index!=0 and hurt<=0 and hero.action<0 and int(clock*2)!=int((clock+dt)*2):
-		life = mini(max_life,life+1)
 	if selected_target >= 0 and (targets[selected_target].hp <= 0 or not auto_combat.contains(targets[selected_target].position)):
 		if auto_enabled: destination = Vector2.INF
 		auto_combat.select_target(nearest_target() if auto_enabled else -1, targets)
@@ -729,14 +837,30 @@ func update_targets(dt: float) -> void:
 	if (respawned and map_index == 0) or (auto_enabled and auto_target < 0 and (respawned or settings.values.radius > 0)):
 		auto_combat.select_target(nearest_target() if auto_enabled else -1, targets)
 
-func receive_damage(damage: int, at: Vector2, boss: bool) -> bool:
+	if map_index == 1 and auto_enabled and not auto_combat.focus.manual and hero.action < 0 and (not megumi or megumi.action < 0):
+		var nearest := nearest_target()
+		if nearest != auto_target:
+			destination = Vector2.INF
+			auto_combat.select_target(nearest,targets)
+
+func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0) -> bool:
 	if damage<=0 or hurt>0 or hero.vanished(): return false
-	life = maxi(0,life-maxi(1, damage-progress.combat_bonus("defense")))
+	combat.engaged = progress.class_stat("chain_window", 2.0)
+	if combat.rng.randf() < progress.stat("dodge"): return false
+	combat.reset_chain()
+	var received := combat.incoming(damage, attacker_level if attacker_level > 0 else level, curse_weight, progress, hero.buff > 0.0)
+	life = maxi(0, life - combat.absorb(received))
+	combat.try_shield(life, progress)
+	hit_fx.spark(hero.position - Vector2(0, 98), boss)
 	hurt = 0.55
 	if life==0:
+		leave_forest_style()
 		revival.begin(self)
 		return true
-	hero.reaction.hit(at.x - hero.position.x, boss)
+	if megumi:
+		megumi.pose.reaction.hit(at.x-hero.position.x,boss)
+	else:
+		hero.reaction.hit(at.x - hero.position.x, boss, 1.0 - progress.stat("control_resist"))
 	return false
 
 func _physics_process(dt: float) -> void:
@@ -752,8 +876,9 @@ func _physics_process(dt: float) -> void:
 			$ShrinePortal.queue_redraw()
 		return
 	hud.queue_redraw()
-	if hud.options.open: return
+	if hud.options.open or hud.forge.open or hud.lessons.open: return
 	hud.growth.tick(dt)
+	hit_fx.tick(dt)
 	if revival.waiting:
 		if hero.respawn:
 			hero.respawn.advance(hero.rig, dt)
@@ -774,14 +899,20 @@ func _physics_process(dt: float) -> void:
 		hit_pause = maxf(0,hit_pause-dt)
 		layout()
 		return
+	if not megumi:
+		for i in 2:
+			hound_rest[i] = maxf(0,hound_rest[i]-dt)
+		for i in forest_delays.size():
+			forest_delays[i] = maxf(0,forest_delays[i]-dt)
 	loot.tick(dt)
+	life = mini(max_life, life + combat.tick(dt, progress, hero.buff > 0.0))
 	update_targets(dt)
 	if revival.waiting:
 		layout()
 		$Overlay.queue_redraw()
 		return
 	auto_potion()
-	energy = minf(progress.max_energy,energy+dt*10)
+	energy = minf(progress.max_energy, energy + dt * progress.stat("energy_regen"))
 	clock += dt
 	flash = maxf(0,flash-dt)
 	move_player(dt)
@@ -821,6 +952,9 @@ func move_player(dt: float) -> void:
 	var old: Vector2 = hero.position
 	var axis := input_axis()
 	if axis!=Vector2.ZERO or Input.is_key_pressed(KEY_SPACE): stop_auto()
+	if megumi:
+		megumi.advance(dt,axis)
+		return
 	if hero.action<0:
 		if axis!=Vector2.ZERO:
 			approaching = false
@@ -831,9 +965,14 @@ func move_player(dt: float) -> void:
 			queued_skill = 0
 		elif Input.is_key_pressed(KEY_SPACE): cast(0)
 		elif auto_enabled:
-			var pickup := loot.nearest(hero.position, progress, auto_combat)
-			auto_combat.advance(hero, movement, targets, energy, cast, pickup)
-	movement.advance(dt, hero, old, axis, map_index==0, live_targets, selected_target, progress.speed_bonus)
+			var pickup := auto_pickup()
+			auto_combat.advance(hero, movement, targets, energy, cast, pickup, progress.lessons)
+	var was_attacking := hero.action >= 0 and hero.action < 6
+	hero.attack_speed = progress.stat("attack_speed")
+	var move_bonus := progress.stat("move_speed")
+	if combat.rush > 0.0: move_bonus = minf(move_bonus + progress.stat("rush_speed"), Progress.BUILDS.limits["move_speed"])
+	movement.advance(dt, hero, old, axis, map_index==0, live_targets, selected_target, roundi(Movement.SPEED * move_bonus))
+	if was_attacking and hero.action < 0 and not hero.connected: combat.reset_chain()
 	if auto_enabled: hero.position = auto_combat.limit_position(hero.position)
 	if zone.walk_y != Vector2.ZERO: hero.position = constrain(hero.position)
 

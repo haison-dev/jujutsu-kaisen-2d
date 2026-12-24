@@ -4,6 +4,7 @@ const FRAME := preload("res://world/hud_art/frame.png")
 const Gear := preload("res://world/hunt_equipment.gd")
 const Effect := preload("res://world/gear_effect.gd")
 const CONTROLS := preload("res://world/hud_art/controls.png")
+const SOCKET_GEM := preload("res://world/hud_art/socket_gem.png")
 
 const PAPER := Rect2(20, 58, 1216, 278)
 const GOLD := Rect2(14, 350, 1226, 268)
@@ -43,7 +44,11 @@ static func card(hud: CanvasItem, box: Rect2) -> void:
 	control(hud, Rect2(box.end - edge_size, edge_size), Rect2(PAPER.end - source_size, source_size))
 
 static func item(hud: CanvasItem, id: String, center: Vector2, side: float, tint := Color.WHITE) -> void:
+	if Gear.is_gear(id): id = Gear.template(id)
 	var size := Vector2.ONE * side
+	if Gear.GEMS.is_gem(id):
+		hud.draw_texture_rect(SOCKET_GEM, Rect2(center - size * 0.5, size), false, Gear.GEMS.color_of(id) * tint)
+		return
 	for sheet in SHEETS:
 		if sheet.cells.has(id):
 			var cell: Vector2 = sheet.texture.get_size() / sheet.grid
@@ -53,7 +58,7 @@ static func item(hud: CanvasItem, id: String, center: Vector2, side: float, tint
 
 static func tile(hud: CampusHUD, id: String, center: Vector2, tint: Color, side: float, seconds := 0.0) -> void:
 	var box := Rect2(center - Vector2.ONE * side * 0.5, Vector2.ONE * side)
-	var gear := Gear.ITEMS.has(id)
+	var gear := Gear.is_gear(id)
 	if gear:
 		tint = Gear.rarity(id).color
 	hud.paper(box, Color("24191c"), 7, Color("956031"))

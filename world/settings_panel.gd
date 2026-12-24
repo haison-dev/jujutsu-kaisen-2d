@@ -2,10 +2,12 @@ extends RefCounted
 
 const SIZE := Vector2(784, 558)
 const SYSTEM := ["effects", "music", "screen"]
-const GAMEPLAY := ["radius", "hp", "ce", "yen", "gear", "materials"]
+const Gear := preload("res://world/hunt_equipment.gd")
+const GAMEPLAY := ["radius", "hp", "ce", "yen", "gear", "materials", "salvage_tier", "salvage_keep"]
 const LABELS := {"effects":"Âm thanh hiệu ứng", "music":"Nhạc nền", "screen":"Màn hình",
 	"radius":"Phạm vi Auto", "hp":"Tự dùng thuốc HP", "ce":"Tự dùng thuốc CE",
-	"yen":"Nhặt Yên", "gear":"Nhặt trang bị", "materials":"Nhặt nguyên liệu"}
+	"yen":"Nhặt Yên", "gear":"Nhặt trang bị", "materials":"Nhặt nguyên liệu",
+	"salvage_tier":"Phân giải đến độ hiếm", "salvage_keep":"Giữ đồ có dòng"}
 const INK := Color("542420")
 const GOLD := Color("ffdb85")
 var open := false
@@ -26,7 +28,7 @@ func origin(hud: CampusHUD) -> Vector2:
 	return ((hud.size_ui() - SIZE) * 0.5).round()
 
 func row(at: Vector2, i: int) -> Rect2:
-	return Rect2(at + Vector2(38, 104 + i * 52), Vector2(708, 50))
+	return Rect2(at + Vector2(38, 104 + i * (40 if gameplay else 52)), Vector2(708, 38 if gameplay else 50))
 
 func track(box: Rect2) -> Rect2:
 	return Rect2(box.position + Vector2(236, 21), Vector2(312, 8))
@@ -91,6 +93,10 @@ func handle(hud: CampusHUD, event: InputEvent) -> void:
 		elif key == "screen":
 			var step := -1 if point.x < box.position.x + 450 else 1
 			draft.screen = posmod(draft.screen + step, hud.g.settings.SIZES.size())
+		elif key in ["salvage_tier", "salvage_keep"]:
+			var step := -1 if point.x < box.get_center().x + 110 else 1
+			if key == "salvage_tier": draft[key] = posmod(draft[key] + step + 1, Gear.RARITIES.size() + 1) - 1
+			else: draft[key] = posmod(draft[key] + step, Gear.AFFIXES.maximums.size() + 1)
 		elif track(box).grow(16).has_point(point):
 			dragging = i
 			slide(hud, at, point.x)
@@ -109,12 +115,21 @@ func draw(hud: CampusHUD) -> void:
 		var key: String = keys[i]
 		var box := row(at, i)
 		if i % 2 == 0: hud.draw_rect(box, Color("e4c18b"))
-		shop.label(LABELS[key], box.position + Vector2(17,32), 18, INK)
+		shop.label(LABELS[key], box.position + Vector2(17,26 if gameplay else 32), 18, INK)
 		if key == "screen":
 			for side in [-1, 1]:
 				var arrow := Rect2(box.position + Vector2(430 + side * 192, 5), Vector2(44,40))
 				shop.button(arrow, "‹" if side < 0 else "›", true)
 			shop.centered(hud.g.settings.SCREENS[draft.screen], Rect2(box.position + Vector2(302,0), Vector2(300,50)), 19, INK)
+		elif key in ["salvage_tier", "salvage_keep"]:
+			var option: int = draft[key]
+			var name := "Tắt"
+			if key == "salvage_tier" and option >= 0: name = Gear.RARITIES[option].name
+			elif key == "salvage_keep": name = "Không lọc dòng" if option == 0 else Gear.STAT_NAMES[Gear.AFFIXES.maximums.keys()[option - 1]]
+			for side in [-1, 1]:
+				var arrow := Rect2(box.position + Vector2(450 + side * 176, 2), Vector2(46, 34))
+				shop.button(arrow, "‹" if side < 0 else "›", true)
+			shop.centered(name, Rect2(box.position + Vector2(327, 0), Vector2(291, box.size.y)), 17, INK)
 		elif draft[key] is bool:
 			var enabled: bool = draft[key]
 			var toggle := box.position + Vector2(640, 25)

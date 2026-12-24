@@ -1,6 +1,8 @@
 extends Node
 
-const DEFAULTS := {"effects": 60, "music": 25, "screen": 0, "radius": 0, "hp": 0, "ce": 0, "yen": true, "gear": true, "materials": true}
+const Gear := preload("res://world/hunt_equipment.gd")
+const DEFAULTS := {"effects": 60, "music": 25, "screen": 0, "radius": 0, "hp": 0, "ce": 0, "yen": true, "gear": true, "materials": true,
+	"salvage_tier": -1, "salvage_keep": 0}
 const SIZES := [Vector2i.ZERO, Vector2i(960,540), Vector2i(1280,720), Vector2i(1600,900), Vector2i(1920,1080)]
 const SCREENS := ["Toàn màn hình", "960 × 540", "1280 × 720", "1600 × 900", "1920 × 1080"]
 var values := DEFAULTS.duplicate()
@@ -24,7 +26,12 @@ func setup(save_path: String, dimensions: Vector2) -> void:
 			if typeof(value) != typeof(DEFAULTS[key]): continue
 			if value is int:
 				var limit := max_radius if key == "radius" else (SIZES.size()-1 if key == "screen" else 100)
-				if value < 0 or value > limit: continue
+				var minimum := 0
+				if key == "salvage_tier":
+					minimum = -1
+					limit = Gear.RARITIES.size() - 1
+				elif key == "salvage_keep": limit = Gear.AFFIXES.maximums.size()
+				if value < minimum or value > limit: continue
 			values[key] = value
 	add_child(music)
 	add_child(effects)
@@ -74,9 +81,14 @@ func apply_screen() -> void:
 	if values.screen == 0:
 		window.mode = Window.MODE_FULLSCREEN
 		return
-	window.mode = Window.MODE_WINDOWED
 	var area := DisplayServer.screen_get_usable_rect(window.current_screen)
 	var size: Vector2i = SIZES[values.screen]
 	var fit := minf(1.0, minf(float(area.size.x-16)/size.x, float(area.size.y-48)/size.y))
-	window.size = Vector2i(Vector2(size)*fit)
+	size = Vector2i(Vector2(size)*fit)
+	# Leaving fullscreen first restores the project size. If that fills the screen,
+	# Windows goes to exclusive fullscreen and ignores the new size, so cap it.
+	window.max_size = size
+	window.mode = Window.MODE_WINDOWED
+	window.max_size = Vector2i.ZERO
+	window.size = size
 	window.position = area.get_center() - window.size / 2

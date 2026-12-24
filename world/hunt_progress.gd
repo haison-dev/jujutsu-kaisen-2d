@@ -5,10 +5,12 @@ signal experience_gained(amount: float, levels: int)
 const Quest := preload("res://world/hunt_quest.gd")
 const Target := preload("res://world/combat_target.gd")
 const Tutorial := preload("res://world/campus_tutorial.gd")
+const Lessons := preload("res://world/campus_lessons.gd")
 const CLASS_PROFILE := preload("res://world/campus_combat.tres")
 const CHARACTER_ID := &"yuji"
 const GROWTH := preload("res://world/growth.tres")
-const ATTRIBUTES := ["strength", "vitality", "agility", "spirit"]
+const BUILDS := preload("res://world/build_rules.tres")
+const ATTRIBUTES := BUILDS.ATTRIBUTES
 const CHARM := "bamboo_charm_fragment"
 const CHARM_COUNT := 2
 const BASE_SLOTS := 32
@@ -18,7 +20,7 @@ const MAX_UPGRADES := 0x7fffffff
 var tutorial := Tutorial.new()
 var lesson_step: int:
 	get: return 4 if forest_complete else tutorial.progress
-var lessons := preload("res://world/campus_lessons.gd").new()
+var lessons := Lessons.new()
 var tools := preload("res://world/curse_tools.gd").new()
 var gear := preload("res://world/hunt_equipment.gd").new(CLASS_PROFILE.class_id)
 var collection := preload("res://world/campus_collection.gd").new()
@@ -28,6 +30,10 @@ var exp := 0
 var exp_cents := 0
 var earned_points := 0
 var allocated: Dictionary[String, int] = {}
+var active_build := 0
+var reserve_points: Dictionary[String, int] = {}
+var skill_branches: Dictionary[String, String] = {}
+var reserve_branches: Dictionary[String, String] = {}
 var yen := 0
 var bag_upgrades := 0
 var inventory: Dictionary[String, int] = {}
@@ -41,11 +47,14 @@ var current_exp: float:
 var exp_required: int:
 	get: return GROWTH.required_exp(level)
 
+var at_level_cap: bool:
+	get: return level >= GROWTH.MAX_LEVEL
+
 var free_points: int:
 	get: return earned_points - spent(allocated)
 
 var speed_bonus: int:
-	get: return allocated.get("agility", 0) * GROWTH.speed_per_agility
+	get: return roundi(stat("move_speed") * 450.0)
 
 var bag_capacity: int:
 	get: return BASE_SLOTS + EXTRA_SLOTS * bag_upgrades
@@ -56,18 +65,47 @@ var used_slots: int:
 
 var max_life: int:
 	get:
-		return GROWTH.starting_hp + GROWTH.hp_per_level * (level - 1) + GROWTH.hp_per_armor * armor \
-			+ gear.bonus("hp") + allocated.get("vitality", 0) * GROWTH.hp_per_vitality
+		var base_hp := GROWTH.starting_hp + GROWTH.hp_per_level * (level - 1)
+		return roundi((base_hp * class_stat("hp") + GROWTH.hp_per_armor * armor + gear.main_bonus("hp")) * (1.0 + modifier("hp")))
 
 var max_energy: int:
-	get: return GROWTH.starting_ce + gear.bonus("ce") + allocated.get("spirit", 0) * GROWTH.ce_per_spirit
+	get: return roundi(GROWTH.starting_ce + gear.main_bonus("ce") + modifier("ce"))
+
+func class_stat(id: String, fallback := 1.0) -> float:
+	return BUILDS.classes[String(gear.class_id)].get(id, fallback)
+
+func modifier(id: String) -> float:
+	var total := gear.affix_bonus(id) + gear.GEMS.bonus(id, gear.equipped, gear.sockets)
+	for key: String in allocated:
+		var count := allocated[key]
+		var per_point: float = BUILDS.potential[key].get(id, 0.0)
+		if id == "physical_attack" and key == "vitality": per_point += class_stat("vitality_attack", 0.0)
+		if not is_zero_approx(per_point): total += per_point * BUILDS.effective_points(count)
+		var milestones: Dictionary = BUILDS.milestones[key]
+		for threshold: int in milestones:
+			if count >= threshold: total += float(milestones[threshold].get(id, 0.0))
+	return total
+
+func stat(id: String) -> float:
+	var value := modifier(id)
+	match id:
+		"physical_attack", "curse_attack":
+			return (BUILDS.rating(level) * class_stat("attack") + tools.bonus("attack") + gear.main_bonus(id)) * (1.0 + value)
+		"physical_guard", "curse_guard":
+			return (BUILDS.rating(level) * class_stat("guard") + tools.bonus("defense") + gear.main_bonus(id)) * (1.0 + value)
+		"energy_regen":
+			return BUILDS.base[id] * (1.0 + value)
+		"attack_speed", "dodge":
+			value += BUILDS.base[id] * class_stat(id)
+		"crit", "crit_damage":
+			value += BUILDS.base[id] + class_stat(id, 0.0)
+	return minf(value, BUILDS.limits.get(id, INF))
 
 func can_add_stack(id: String) -> bool:
 	return inventory.has(id) or used_slots < bag_capacity
 
 func combat_bonus(stat: String) -> int:
-	var extra: int = allocated.get("strength", 0) * GROWTH.attack_per_strength if stat == "attack" else 0
-	return gear.bonus(stat) + tools.bonus(stat) + extra
+	return gear.bonus(stat) + tools.bonus(stat)
 
 static func spent(points: Dictionary) -> int:
 	var count := 0
@@ -94,6 +132,95 @@ func allocate(points: Dictionary, persist: Callable) -> Error:
 	var result: Error = persist.call()
 	if result != OK:
 		allocated = previous
+	return result
+
+func reset_potential(persist: Callable) -> Error:
+	if allocated.is_empty() and skill_branches.is_empty(): return ERR_UNAVAILABLE
+	var cost := BUILDS.recovery_cost(level)
+	if yen < cost: return ERR_UNAVAILABLE
+	var previous := allocated
+	var previous_branches := skill_branches
+	allocated = {}
+	skill_branches = {}
+	yen -= cost
+	var result: Error = persist.call()
+	if result != OK:
+		allocated = previous
+		skill_branches = previous_branches
+		yen += cost
+	return result
+
+func switch_potential(index: int, persist: Callable) -> Error:
+	if index not in [0, 1] or index == active_build or level < BUILDS.second_build_level:
+		return ERR_UNAVAILABLE
+	var previous := allocated
+	var previous_branches := skill_branches
+	var previous_index := active_build
+	allocated = reserve_points
+	reserve_points = previous
+	skill_branches = reserve_branches
+	reserve_branches = previous_branches
+	active_build = index
+	var result: Error = persist.call()
+	if result != OK:
+		reserve_points = allocated
+		allocated = previous
+		reserve_branches = skill_branches
+		skill_branches = previous_branches
+		active_build = previous_index
+	return result
+
+func potential_snapshot() -> Dictionary:
+	var builds := [allocated, reserve_points] if active_build == 0 else [reserve_points, allocated]
+	var choices := [skill_branches, reserve_branches] if active_build == 0 else [reserve_branches, skill_branches]
+	return {"earned": earned_points, "active": active_build, "builds": builds, "choices": choices}
+
+func restore_potential(data: Variant, legacy: bool) -> bool:
+	if not data is Dictionary or not data.get("earned") is int:
+		return false
+	var count: int = data.earned
+	if count < level - 1 or count > (level - 1) * GROWTH.MAX_POINTS_PER_LEVEL:
+		return false
+	if legacy:
+		if not data.get("allocated") is Dictionary or not valid_points(data.allocated, count): return false
+	else:
+		var index = data.get("active")
+		var sets = data.get("builds")
+		if not index is int or index not in [0, 1] or not sets is Array or sets.size() != 2:
+			return false
+		for points in sets:
+			if not points is Dictionary or not valid_points(points, count): return false
+		var choices = data.get("choices", [{}, {}])
+		if not choices is Array or choices.size() != 2: return false
+		for selection in choices:
+			if not _valid_branches(selection): return false
+		if level < BUILDS.second_build_level and (index != 0 or not sets[1].is_empty() or not choices[1].is_empty()): return false
+		active_build = index
+		allocated.assign(sets[index])
+		reserve_points.assign(sets[1 - index])
+		skill_branches.assign(choices[index])
+		reserve_branches.assign(choices[1 - index])
+	earned_points = count
+	return true
+
+func branch_options(id: String) -> Dictionary:
+	return BUILDS.branches.get(String(gear.class_id), {}).get(id, {})
+
+func branch(id: String) -> Dictionary:
+	return branch_options(id).get(skill_branches.get(id, ""), {})
+
+func _valid_branches(data: Variant) -> bool:
+	if not data is Dictionary: return false
+	for id in data:
+		if not id is String or not data[id] is String or not branch_options(id).has(data[id]) \
+			or lessons.level_for(id) < BUILDS.branch_level or not lessons.is_unlocked(lesson_step, id, level): return false
+	return true
+
+func choose_branch(id: String, choice: String, persist: Callable) -> Error:
+	if skill_branches.has(id) or not _valid_branches({id: choice}): return ERR_UNAVAILABLE
+	skill_branches[id] = choice
+	var result: Error = persist.call()
+	if result != OK: skill_branches.erase(id)
 	return result
 
 func record_hit(in_campus: bool, action: int) -> bool:
@@ -149,36 +276,56 @@ func interact_story(persist: Callable) -> Error:
 func _reward(amount: int, money: int, persist: Callable) -> Error:
 	var before := level
 	var previous_exp := exp
+	var previous_exp_cents := exp_cents
 	var previous_points := earned_points
+	var previous_skill_points := lessons.earned_points
 	yen += money
-	restore_exp(exp + amount)
+	var gained := _apply_experience(amount, 0)
 	var result: Error = persist.call()
 	if result != OK:
 		level = before
 		exp = previous_exp
+		exp_cents = previous_exp_cents
 		earned_points = previous_points
+		lessons.earned_points = previous_skill_points
 		yen -= money
-	else:
-		experience_gained.emit(amount, level - before)
+	elif gained > 0:
+		experience_gained.emit(gained, level - before)
 	return result
 
 func record_damage(target: Target, damage: int) -> bool:
-	var gain := GROWTH.damage_exp_cents(target.level - level, target.boss, target.max_hp, target.hp, damage)
+	if at_level_cap: return false
+	var gain := GROWTH.damage_exp_cents(level, target.level, target.boss, target.max_hp, target.hp, damage)
 	if gain <= 0: return false
 	_gain_exp(0, gain)
 	return true
 
 func _gain_exp(amount: int, cents := 0) -> void:
 	var before := level
-	exp_cents += cents
-	@warning_ignore("integer_division")
-	restore_exp(exp + amount + exp_cents / 100)
-	exp_cents %= 100
-	experience_gained.emit(amount + cents / 100.0, level - before)
+	var gained := _apply_experience(amount, cents)
+	if gained > 0:
+		experience_gained.emit(gained, level - before)
 
-func restore_exp(amount: int) -> void:
+func _apply_experience(amount: int, cents: int) -> float:
+	if at_level_cap: return 0.0
+	var total_cents := exp_cents + cents
+	var remainder := total_cents % 100
+	exp_cents = remainder
+	@warning_ignore("integer_division")
+	var excess := restore_exp(exp + amount + total_cents / 100)
+	var gained := amount - excess + cents / 100.0
+	return gained - remainder / 100.0 if at_level_cap else gained
+
+func restore_exp(amount: int) -> int:
 	exp = amount
-	while exp >= exp_required:
-		exp -= exp_required
+	while not at_level_cap:
+		var goal := exp_required
+		if exp < goal: return 0
+		exp -= goal
 		level += 1
 		earned_points += GROWTH.points_per_level
+		lessons.earned_points += GROWTH.skill_points_for_level(level)
+	var excess := exp
+	exp = 0
+	exp_cents = 0
+	return excess

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/megumi/toad_hop.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(47, 16, 367, 392), Rect2i(484, 16, 354, 392), Rect2i(915, 16, 379, 392), Rect2i(1344, 16, 380, 392), Rect2i(24, 506, 375, 341), Rect2i(449, 506, 442, 341), Rect2i(939, 506, 374, 341), Rect2i(1364, 506, 372, 341)])
+foot_anchors = PackedVector2Array(239, 379, 678, 379, 1127, 377, 1551, 360, 229, 771, 674, 797, 1128, 818, 1557, 819)
+frame_scales = PackedFloat64Array(0.316, 0.32, 0.32, 0.32, 0.32, 0.318, 0.32, 0.316)

@@ -18,6 +18,7 @@ class Pile:
 var piles: Array[Pile] = []
 var reserved: Array[String] = []
 var projection: Vector2
+var _gear_rng := RandomNumberGenerator.new()
 
 func _init(project: Vector2) -> void:
 	projection = project
@@ -38,6 +39,9 @@ func drop(point: Vector2, items: Dictionary) -> void:
 	for id in items:
 		if Gear.ITEMS.has(id):
 			reserved.append(id)
+			if not items[id] is Dictionary:
+				var row := Gear.item(id)
+				pile.items[id] = {"level": 1, "lines": Gear.AFFIXES.roll(row.slot, row.tier, _gear_rng)}
 	piles.append(pile)
 	queue_redraw()
 
@@ -54,11 +58,12 @@ func tick(dt: float) -> void:
 			piles.remove_at(i)
 	queue_redraw()
 
-func _can_take(id: String, progress: Progress) -> bool:
+func _can_take(id: String, progress: Progress, salvage := false) -> bool:
 	if id == Economy.YEN:
 		return true
 	if Gear.ITEMS.has(id):
-		return id not in progress.gear.owned and progress.used_slots < progress.bag_capacity
+		if salvage: return progress.can_add_stack(Economy.SHARD)
+		return Gear.supports(id, progress.gear.class_id) and progress.used_slots < progress.bag_capacity
 	return progress.can_add_stack(id)
 
 func allowed(id: String, controller: Auto) -> bool:
@@ -66,16 +71,31 @@ func allowed(id: String, controller: Auto) -> bool:
 	if id == Economy.YEN: return controller.options.yen
 	return controller.options.gear if Gear.ITEMS.has(id) else controller.options.materials
 
-func nearest(origin: Vector2, progress: Progress, controller: Auto = null) -> Vector2:
+func should_salvage(id: String, piece: Variant, controller: Auto) -> bool:
+	if not controller or not controller.enabled or not Gear.ITEMS.has(id) or not piece is Dictionary: return false
+	var limit: int = controller.options.get("salvage_tier", -1)
+	if Gear.item(id).tier > limit: return false
+	var keep: int = controller.options.get("salvage_keep", 0)
+	var types := Gear.AFFIXES.maximums.keys()
+	return keep <= 0 or keep > types.size() or not piece.lines.has(types[keep - 1])
+
+func covered(point: Vector2, bodies: Array) -> bool:
+	const Ground := preload("res://world/ground_collision.gd")
+	for body in bodies:
+		if body.boss and body.hp > 0 and ((point-body.position)/projection).length() < Ground.BOSS:
+			return true
+	return false
+
+func nearest(origin: Vector2, progress: Progress, controller: Auto = null, bodies: Array = []) -> Vector2:
 	var best := Vector2.INF
 	var distance := INF
 	for pile in piles:
 		if controller and not controller.contains(pile.point): continue
 		var d := ((pile.point - origin) / projection).length_squared()
-		if d >= distance:
+		if d >= distance or covered(pile.point,bodies):
 			continue
 		for id in pile.items:
-			if allowed(id, controller) and _can_take(id, progress):
+			if allowed(id, controller) and _can_take(id, progress, should_salvage(id, pile.items[id], controller)):
 				distance = d
 				best = pile.point
 				break
@@ -91,22 +111,31 @@ func collect(origin: Vector2, progress: Progress, notify: Callable, controller: 
 			continue
 		for id in pile.items.keys():
 			if not allowed(id, controller) or (controller and not controller.contains(pile.point)): continue
-			if not _can_take(id, progress):
+			var salvage := should_salvage(id, pile.items[id], controller)
+			if not _can_take(id, progress, salvage):
 				if not pile.warned:
 					full = true
 					pile.warned = true
 				continue
-			var quantity: int = pile.items[id]
 			if id == Economy.YEN:
+				var quantity: int = pile.items[id]
 				progress.yen += quantity
 				notes.append("+%d Yên" % quantity)
 			elif Gear.ITEMS.has(id):
-				progress.gear.owned.append(id)
+				var piece: Dictionary = pile.items[id]
+				if salvage:
+					var amount := Gear.AFFIXES.salvage_amount(Gear.item(id).tier)
+					progress.inventory[Economy.SHARD] = progress.inventory.get(Economy.SHARD, 0) + amount
+					notes.append("Phân giải  ·  +%d mảnh" % amount)
+				else:
+					if progress.gear.grant(id, piece.level, piece.lines).is_empty(): continue
+					notes.insert(0, Gear.item(id).name)
 				reserved.erase(id)
-				notes.insert(0, Gear.ITEMS[id].name)
 			else:
+				var quantity: int = pile.items[id]
 				progress.inventory[id] = progress.inventory.get(id, 0) + quantity
-				notes.append("+%d %s" % [quantity, "đá" if id == Economy.STONE else "mảnh"])
+				var label := Gear.GEMS.name_of(id) if Gear.GEMS.is_gem(id) else ("đá" if id == Economy.STONE else "mảnh")
+				notes.append("+%d %s" % [quantity, label])
 			pile.items.erase(id)
 		if pile.items.is_empty():
 			piles.remove_at(i)
@@ -135,11 +164,15 @@ func _draw() -> void:
 				color = Color("4ce4d4")
 			elif id == Economy.SHARD:
 				color = Color("caa1ff")
+			elif Gear.GEMS.is_gem(id):
+				color = Gear.GEMS.color_of(id)
 			draw_set_transform(ground, 0, Vector2(1, 0.28))
 			draw_circle(Vector2.ZERO, 23, Color("21162b90"), true, -1, true)
-			draw_arc(Vector2.ZERO, 20, 0, TAU, 32, color, 2.5, true)
 			draw_set_transform(Vector2.ZERO)
-			draw_circle(center, 22, Color(color, 0.20), true, -1, true)
+			if Gear.ITEMS.has(id) and Gear.ITEMS[id].tier >= 3:
+				var shine := 0.5 + 0.5 * sin(pile.age * 3.0)
+				draw_circle(center, 25 + 3 * shine, Color(color, 0.14), true, -1, true)
+				draw_circle(center, 22, Color(color, 0.28), true, -1, true)
 			draw_circle(center, 19, Color("281c29df"), true, -1, true)
 			draw_arc(center, 19, 0, TAU, 36, color, 1.5, true)
 			Art.item(self, id, center, 36)

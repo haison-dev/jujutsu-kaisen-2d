@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/boss_cast.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(66, 8, 312, 345), Rect2i(379, 8, 358, 345), Rect2i(738, 8, 344, 345), Rect2i(1083, 8, 345, 345), Rect2i(37, 359, 333, 360), Rect2i(371, 359, 357, 360), Rect2i(729, 359, 350, 360), Rect2i(1080, 359, 348, 360), Rect2i(54, 760, 312, 304), Rect2i(367, 760, 340, 304), Rect2i(708, 760, 364, 304), Rect2i(1073, 760, 355, 304)])
+foot_anchors = PackedVector2Array(207, 337, 558, 337, 908, 337, 1282, 337, 193, 697, 549, 697, 908, 697, 1268, 697, 193, 1042, 546, 1042, 910, 1042, 1270, 1042)
+frame_scales = PackedFloat64Array(0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 0.94, 1.06, 1.06, 1.06, 1.06)

@@ -39,6 +39,9 @@ func on_gain(amount: float, gained: int) -> void:
 		levels = gained + (levels if level_time > 0 else 0)
 		level_time = DURATION
 
+func gain_label() -> String:
+	return "+%d" % roundi(exp_gain)
+
 func tick(dt: float) -> void:
 	for hit in hits:
 		hit.time -= dt
@@ -59,7 +62,7 @@ func draw(hud: CampusHUD) -> void:
 	if exp_time > 0:
 		var above: Vector2 = view * (stage.hero.position - Vector2(0, 255))
 		above.y = maxf(28, above.y - (1.4 - exp_time) * 24)
-		hud.text("+%s EXP" % String.num(exp_gain, 2), above, 21, Color("65ff88", smoothstep(0, 0.35, exp_time)), 5)
+		hud.text(gain_label(), above, 21, Color("65ff88", smoothstep(0, 0.35, exp_time)), 5)
 	if level_time <= 0: return
 	var t := 1.0 - level_time / DURATION
 	var gold := Color("ffd268", smoothstep(0,0.2,level_time))

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/megumi/mahoraga.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(46, 91, 323, 317), Rect2i(460, 0, 292, 405), Rect2i(890, 47, 304, 360), Rect2i(10, 451, 433, 360), Rect2i(455, 433, 343, 388), Rect2i(860, 437, 384, 371), Rect2i(12, 835, 387, 409), Rect2i(399, 885, 454, 347)])
+foot_anchors = PackedVector2Array(217,403,620,402,1024,402,221,800,632,805,1041,797,196,1226,581,1219)
+scale = 0.84
+part_rects = Dictionary[StringName, Rect2i]({&"wheel":Rect2i(853,840,382,382)})

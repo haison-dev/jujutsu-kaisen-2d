@@ -12,6 +12,8 @@ const WIDTH := 520
 enum Page { LOADING, LOGIN, REGISTER, CHARACTER }
 
 var account := Accounts.new()
+# Exported release builds always ask for a password.
+var skip_login := OS.is_debug_build() and "--skip-login" in OS.get_cmdline_user_args()
 var page := Page.LOADING
 var campus: PackedScene
 var elapsed := 0.0
@@ -52,6 +54,11 @@ func _process(dt: float) -> void:
 	if page == Page.LOADING:
 		elapsed += dt
 		if campus:
+			if skip_login:
+				skip_login = false
+				if account.open_recent():
+					start_game()
+					return
 			if elapsed >= 1.6: show_page(Page.LOGIN)
 			return
 		var status := []
@@ -255,6 +262,10 @@ func enter_game() -> void:
 		message.text = account.create_character(nickname.text)
 		if not message.text.is_empty(): return
 	submit.disabled = true
+	start_game()
+
+func start_game() -> void:
+	set_process(false)
 	var stage = campus.instantiate()
 	stage.player_name = account.nickname
 	stage.save_path = account.save_path

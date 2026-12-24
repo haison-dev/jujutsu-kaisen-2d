@@ -2,10 +2,13 @@
 [CmdletBinding()]
 param(
     [switch] $CloseOnly,
-    [string] $GodotPath = (Join-Path $PSScriptRoot '..\Tools\Godot-4.5.1\Godot_v4.5.1-stable_win64.exe')
+    [switch] $Megumi,
+    [switch] $Login,
+    [string] $GodotPath
 )
 
 $ErrorActionPreference = 'Stop'
+if (!$GodotPath) { $GodotPath = Join-Path $PSScriptRoot '..\Tools\Godot-4.5.1\Godot_v4.5.1-stable_win64.exe' }
 $engine = (Resolve-Path -LiteralPath $GodotPath).Path
 $project = (Resolve-Path -LiteralPath $PSScriptRoot).Path
 $projectPattern = '(?:^|\s)--path\s+"?' + [regex]::Escape($project.Replace('\','/')) + '/?"?(?=\s|$)'
@@ -21,7 +24,11 @@ foreach ($instance in $running) {
     }
 }
 if ($CloseOnly) { return }
-$game = Start-Process -FilePath $engine -WorkingDirectory $project -WindowStyle Normal -ArgumentList @('--path', ('"'+$project+'"'), '--fullscreen','--log-file','user://logs/sakura-debug.log') -PassThru
+$options = @('--path', ('"'+$project+'"'), '--fullscreen','--log-file','user://logs/sakura-debug.log')
+# Development runs open the last played character. Use -Login to see the login screen.
+if ($Megumi) { $options += 'res://characters/megumi/practice.tscn' }
+elseif (!$Login) { $options += @('--', '--skip-login') }
+$game = Start-Process -FilePath $engine -WorkingDirectory $project -WindowStyle Normal -ArgumentList $options -PassThru
 if (!$game.WaitForInputIdle(10000)) { throw 'Game is still starting.' }
 for ($attempt = 0; $attempt -lt 80; $attempt++) {
     $game.Refresh()

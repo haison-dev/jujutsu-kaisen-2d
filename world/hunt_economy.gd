@@ -2,6 +2,7 @@ extends RefCounted
 
 const Save := preload("res://world/hunt_save.gd")
 const Tools := preload("res://world/curse_tools.gd")
+const Gear := preload("res://world/hunt_equipment.gd")
 const HP := "hp_potion"
 const CE := "ce_potion"
 const SHARD := "curse_shard"
@@ -24,26 +25,54 @@ var cooldown := 0.0
 # Independent percentages. Rolls never edit the wallet or reserve bag space.
 const YEN := "yen"
 const RATES := {
-	"wound": {YEN: 35, SHARD: 15, STONE: 5, "gear": 5},
-	"normal": {YEN: 80, SHARD: 60, STONE: 30, "gear": 20},
-	"boss": {YEN: 100, SHARD: 100, STONE: 100, "gear": 75},
+	"wound": {YEN: 30, SHARD: 15, STONE: 5},
+	"normal": {YEN: 75, SHARD: 60, STONE: 30},
+	"elite": {YEN: 85, SHARD: 80, STONE: 60},
+	"boss": {YEN: 95, SHARD: 100, STONE: 100},
+}
+# Mutually exclusive outcomes per 1,000 defeats. Never reroll a missing tier.
+const GEAR_RATES := {
+	"wound": {-1: 40},
+	"normal": {-1: 180},
+	"elite": {5: 2, 4: 20, 3: 120},
+	"boss": {5: 2, 4: 80, 3: 600},
 }
 var rng := RandomNumberGenerator.new()
 
-func roll_loot(gear, reserved: Array[String], boss: bool, lethal: bool) -> Dictionary:
-	var rates: Dictionary = RATES[("boss" if boss else "normal") if lethal else "wound"]
+func gear_drop(gear, reserved: Array[String], rank: String, roll: int) -> String:
+	for tier: int in GEAR_RATES[rank]:
+		roll -= GEAR_RATES[rank][tier]
+		if roll <= 0:
+			return gear.next_drop(tier >= 0,reserved,tier)
+	return ""
+
+func roll_loot(gear, reserved: Array[String], boss: bool, lethal: bool, elite: bool, map_level: int) -> Dictionary:
+	var rank := "normal"
+	if not lethal:
+		rank = "wound"
+	elif boss:
+		rank = "boss"
+	elif elite:
+		rank = "elite"
+	var rates: Dictionary = RATES[rank]
+	var base_yen := 10 + 2 * (map_level - 1)
 	var items := {}
 	for id in rates:
 		if rng.randi_range(1, 100) > rates[id]:
 			continue
 		match id:
-			YEN: items[id] = (50 if boss else 10) if lethal else 5
+			YEN:
+				var factor := 5 if boss else (2 if elite else 1)
+				items[id] = base_yen * factor if lethal else base_yen >> 1
 			SHARD: items[id] = 4 if boss and lethal else 1
 			STONE: items[id] = 3 if boss and lethal else 1
-			"gear":
-				var piece: String = gear.next_drop(boss, reserved)
-				if not piece.is_empty():
-					items[piece] = 1
+	var piece := gear_drop(gear,reserved,rank,rng.randi_range(1,1000))
+	if not piece.is_empty():
+		var row := Gear.item(piece)
+		items[piece] = {"level": map_level, "lines": Gear.AFFIXES.roll(row.slot, row.tier, rng)}
+	if lethal:
+		var gem := Gear.GEMS.drop(rng)
+		if not gem.is_empty(): items[gem] = 1
 	return items
 
 # The UI and the transaction read the same row, indexed by the current level.
@@ -60,15 +89,119 @@ func enhance(save: Save, id: String, roll: int) -> String:
 		return "Chưa đủ Yên hoặc đá."
 	var success: bool = roll <= rules.chance[level]
 	var had_level := gear.levels.has(id)
+	var previous: Dictionary = gear.affixes.get(id, {}).duplicate()
 	if success:
 		gear.levels[id] = level + 1
+		Gear.AFFIXES.boost(gear.affixes.get(id, {}), level + 1, rng)
 	if not _commit(save, STONE, -rules.stones[level], -rules.yen[level]):
 		if had_level:
 			gear.levels[id] = level
 		else:
 			gear.levels.erase(id)
+		gear.affixes[id] = previous
 		return SAVE_ERROR
 	return "Thành công  ·  +%d" % (level + 1) if success else "Thất bại  ·  Giữ cấp +%d" % level
+
+func toggle_affix_lock(save: Save, id: String, line: String) -> Error:
+	var gear := save.progress.gear
+	if not gear.can_use(id) or not gear.affixes.get(id, {}).has(line): return ERR_UNAVAILABLE
+	var previous: String = gear.locks.get(id, "")
+	if previous == line: gear.locks.erase(id)
+	else: gear.locks[id] = line
+	var result := save.checkpoint()
+	if result != OK:
+		if previous.is_empty(): gear.locks.erase(id)
+		else: gear.locks[id] = previous
+	return result
+
+func reroll_affixes(save: Save, id: String) -> String:
+	var progress := save.progress
+	var gear := progress.gear
+	var current: Dictionary = gear.affixes.get(id, {})
+	var locked: String = gear.locks.get(id, "")
+	if not gear.can_use(id) or current.size() <= int(not locked.is_empty()): return "Không có dòng để tẩy."
+	var row := Gear.item(id)
+	var price := Gear.AFFIXES.reroll_price(row.tier, not locked.is_empty())
+	if progress.yen < price.x or progress.inventory.get(SHARD, 0) < price.y:
+		return "Chưa đủ Yên hoặc Mảnh nguyền."
+	gear.affixes[id] = Gear.AFFIXES.roll(row.slot, row.tier, rng, locked, current.get(locked, 0.0))
+	if not _commit(save, SHARD, -price.y, -price.x):
+		gear.affixes[id] = current
+		return SAVE_ERROR
+	return "Đã tẩy dòng phụ."
+
+# Destroys one piece for shards. Worn or gemmed pieces must be cleared first.
+func salvage(save: Save, id: String) -> String:
+	var blocker := save.progress.gear.salvage_blocker(id)
+	if not blocker.is_empty(): return blocker
+	return _salvage_items(save, [id])
+
+func salvage_up_to(save: Save, max_tier: int, confirmed: Array[String]) -> String:
+	var items := save.progress.gear.salvage_candidates(max_tier)
+	if items != confirmed: return "Trang bị đã thay đổi. Hãy chọn lại."
+	if items.is_empty(): return "Không có trang bị phù hợp."
+	return _salvage_items(save, items)
+
+func _salvage_items(save: Save, items: Array[String]) -> String:
+	var gear := save.progress.gear
+	var amount := Gear.salvage_shards(items)
+	var owned := gear.owned.duplicate()
+	var tables: Array[Dictionary] = [gear.levels, gear.affixes, gear.locks, gear.bands, gear.sockets]
+	var previous := tables.map(func(table): return table.duplicate())
+	var removed: Dictionary[String, bool] = {}
+	for id in items:
+		removed[id] = true
+		for table in tables: table.erase(id)
+	gear.owned.assign(owned.filter(func(id: String) -> bool: return not removed.has(id)))
+	if _commit(save, SHARD, amount, 0): return "Đã phân giải %d món  ·  +%d Mảnh nguyền" % [items.size(), amount]
+	gear.owned.assign(owned)
+	for i in tables.size(): tables[i].assign(previous[i])
+	return SAVE_ERROR
+
+func combine_gem(save: Save, gem: String) -> Error:
+	var progress := save.progress
+	var rules := Gear.GEMS
+	var count: int = progress.inventory.get(gem, 0)
+	if not rules.is_gem(gem) or rules.level_of(gem) >= rules.maximum_level or count < rules.merge_quantity:
+		return ERR_UNAVAILABLE
+	var merged := rules.make_id(rules.type_of(gem), rules.level_of(gem) + 1)
+	if count > rules.merge_quantity and not progress.can_add_stack(merged): return ERR_OUT_OF_MEMORY
+	var previous: int = progress.inventory.get(merged, 0)
+	progress.inventory[merged] = previous + 1
+	if _commit(save, gem, -rules.merge_quantity, 0): return OK
+	if previous > 0: progress.inventory[merged] = previous
+	else: progress.inventory.erase(merged)
+	return ERR_CANT_CREATE
+
+func socket_gem(save: Save, id: String, slot: int, gem: String) -> Error:
+	var progress := save.progress
+	var gear := progress.gear
+	if progress.inventory.get(gem, 0) <= 0 or not gear.can_socket(id, slot, gem): return ERR_UNAVAILABLE
+	var current: Dictionary = gear.sockets.get(id, {})
+	var updated := current.duplicate()
+	updated[slot] = gem
+	gear.sockets[id] = updated
+	if _commit(save, gem, -1, 0): return OK
+	if current.is_empty(): gear.sockets.erase(id)
+	else: gear.sockets[id] = current
+	return ERR_CANT_CREATE
+
+func remove_gem(save: Save, id: String, slot: int) -> Error:
+	var progress := save.progress
+	var gear := progress.gear
+	var current: Dictionary = gear.sockets.get(id, {})
+	if not gear.can_use(id) or not current.has(slot): return ERR_UNAVAILABLE
+	var gem: String = current[slot]
+	var price := Gear.GEMS.cost(gem)
+	if progress.yen < price: return ERR_UNAVAILABLE
+	if not progress.can_add_stack(gem): return ERR_OUT_OF_MEMORY
+	var updated := current.duplicate()
+	updated.erase(slot)
+	if updated.is_empty(): gear.sockets.erase(id)
+	else: gear.sockets[id] = updated
+	if _commit(save, gem, 1, -price): return OK
+	gear.sockets[id] = current
+	return ERR_CANT_CREATE
 
 func trade(save: Save, id: String, buying: bool) -> String:
 	if not CATALOG.has(id):

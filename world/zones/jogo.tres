@@ -1,8 +1,14 @@
-[gd_resource type="Resource" load_steps=4 format=3]
+[gd_resource type="Resource" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
 [ext_resource type="Texture2D" path="res://world/jogo/road.png" id="2"]
 [ext_resource type="Resource" path="res://world/jogo/encounter.tres" id="3"]
+[ext_resource type="Texture2D" path="res://world/map/landmarks.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="Landmark"]
+atlas = ExtResource("4")
+region = Rect2(555, 463, 590, 403)
+filter_clip = true
 
 [resource]
 script = ExtResource("1")
@@ -12,5 +18,9 @@ background = ExtResource("2")
 encounter = ExtResource("3")
 gate = Vector2(330, 1050)
 destination = 0
-landmark = Vector2(0.16, 0.22)
+landmark = Vector2(0.35906863, 0.31759793)
+landmark_size = Vector2(0.06250000, 0.07227301)
+landmark_art = SubResource("Landmark")
+stop_name = "Chân núi"
+trail_offsets = PackedVector2Array(-11, -22, -36.125, -20.5, -35.25, -20, -8.375, -28.5, 24.5, -38, 56.375, -37.5, 56.25, -27, 30.125, -19.5, 5, -10)
 menu_row = 3

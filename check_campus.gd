@@ -3,12 +3,17 @@ extends SceneTree
 const COMBAT_PROFILE := preload("res://world/campus_combat.tres")
 const Hero := preload("res://characters/yuji/yuji.gd")
 const ForestCurse := preload("res://world/forest_curse.gd")
+const StoryCurse := preload("res://world/story_curse.gd")
 const HuntSave := preload("res://world/hunt_save.gd")
 const Economy := preload("res://world/hunt_economy.gd")
 const LocalAccounts := preload("res://world/local_accounts.gd")
 var test_dir := "user://campus_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 
 func _initialize():
+	# Random crits and dodges would make exact HP checks unreliable.
+	var rules := HuntSave.Progress.BUILDS
+	rules.base["crit"] = 0.0
+	rules.base["dodge"] = 0.0
 	run.call_deferred()
 
 func create_test_stage(save_path: String) -> CampusGame:
@@ -19,6 +24,15 @@ func create_test_stage(save_path: String) -> CampusGame:
 	root.add_child(stage)
 	stage.set_physics_process(false)
 	return stage
+
+# Grants a piece with fixed lines. HP, crit and dodge lines would change exact values.
+func give_gear(gear, id: String) -> String:
+	var row: Dictionary = gear.item(id)
+	var lines := {}
+	for stat in gear.AFFIXES.pools[row.slot]:
+		if lines.size() == gear.AFFIXES.lines_per_rarity[row.tier]: break
+		if stat not in ["hp", "crit", "dodge"]: lines[stat] = gear.AFFIXES.maximums[stat]
+	return gear.grant(id, 1, lines)
 
 func check_zones() -> void:
 	const Catalog := preload("res://world/zones/catalog.gd")
@@ -41,7 +55,14 @@ func check_zones() -> void:
 	invalid[1].gate = Vector2.ZERO
 	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
 	assert(Catalog.validation_error(CampusGame.YARD, zones).is_empty())
-	print("OK: zone routes, menu rows, gate positions and movement limits")
+	invalid[1] = zones[1].duplicate()
+	invalid[1].trail_offsets = PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.UP])
+	assert(Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
+	invalid[1].trail_offsets.append(Vector2.DOWN)
+	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
+	invalid[1].trail_offsets = PackedVector2Array([Vector2.ZERO, Vector2.INF, Vector2.UP])
+	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
+	print("OK: zone routes, trail offsets, menu rows, gate positions and movement limits")
 
 func check_combat_profile() -> void:
 	assert(COMBAT_PROFILE.validation_error().is_empty())
@@ -535,6 +556,37 @@ func hover_at(stage, point: Vector2) -> void:
 	motion.position = point * stage.hud.scale
 	stage._unhandled_input(motion)
 
+func check_route_stops(stage: CampusGame) -> void:
+	var atlas = stage.hud.atlas
+	var prior := stage.destination
+	var origin: Vector2 = atlas.position + atlas.AREA.position
+	for i in range(1, stage.zones.size()):
+		var point: Vector2 = atlas.stop_center(i)
+		var path: PackedVector2Array = atlas.trails[i].knots
+		var middle: Vector2 = path[path.size() >> 1] / atlas.Trail.SIZE
+		assert((atlas.pan + middle * atlas.AREA.size * atlas.zoom).is_equal_approx(point))
+		for j in stage.zones.size():
+			assert(not atlas.landmark_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
+			assert(not atlas.caption_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
+		hover_at(stage, origin + point)
+		assert(atlas.hovered_stop == i and atlas.hovered == i)
+		click_at(stage, origin + point)
+		assert(atlas.selected_stop == i and atlas.visible and stage.destination == prior)
+		atlas.magnify(1.5, point)
+		assert(atlas.stop_at(point) == i and atlas.selected_stop == i)
+		atlas.magnify(-1.5, point)
+		if stage.zone_locked(i):
+			assert(not atlas.route_requirement(i).is_empty())
+			click_at(stage, atlas.position + atlas.CONTINUE_BUTTON.get_center())
+			assert(atlas.visible and stage.map_index == 0 and stage.destination == prior)
+	click_at(stage, origin + Vector2(50, 400))
+	assert(atlas.selected_stop == -1)
+	click_at(stage, origin + atlas.stop_center(1))
+	assert(atlas.selected_stop == 1 and stage.destination == prior)
+	click_at(stage, atlas.position + atlas.CONTINUE_BUTTON.get_center())
+	assert(not atlas.visible and stage.destination == stage.zones[0].gate)
+	print("OK: route markers, selection, zoom, locked stops, cancellation and continue to forest")
+
 func check_legacy_save() -> void:
 	var path := test_dir + "/legacy.cfg"
 	var legacy := ConfigFile.new()
@@ -543,7 +595,7 @@ func check_legacy_save() -> void:
 	legacy.set_value("other", "keep", "original")
 	assert(legacy.save(path) == OK)
 	var save := HuntSave.new(path)
-	assert(save.progress.max_life == 216 and save.progress.level == 7)
+	assert(save.progress.max_life == 233 and save.progress.level == 7)
 	assert(save.progress.free_points == 18 and save.progress.allocated.is_empty())
 	assert(not save.progress.tutorial.accept_training())
 	assert(save.progress.record_hit(true, 3))
@@ -552,7 +604,7 @@ func check_legacy_save() -> void:
 	assert(restored.load_error == OK and restored.progress.tutorial.progress == 2)
 	assert(not restored.progress.tutorial.accept_training() and restored.progress.tutorial.progress == 2)
 	assert(restored.progress.record_hit(true, 5))
-	assert(restored.progress.exp == 25 and restored.checkpoint() == OK)
+	assert(restored.progress.exp == 365000 and restored.checkpoint() == OK)
 	assert(legacy.load(path) == OK)
 	assert(legacy.get_value("other", "keep") == "original" and legacy.get_value("hunt", "armor") == 2)
 	assert(legacy.get_value("campus_progress", "class_id") == "brawler")
@@ -565,13 +617,13 @@ func check_legacy_save() -> void:
 		legacy.erase_section_key("campus_progress",key)
 	assert(legacy.save(path) == OK)
 	var pre_economy := HuntSave.new(path)
-	assert(pre_economy.progress.lessons.learned.is_empty() and pre_economy.progress.tools.remaining() == 0)
+	assert(pre_economy.progress.lessons.levels.is_empty() and pre_economy.progress.lessons.free_points == 6 and pre_economy.progress.tools.remaining() == 0)
 	assert(pre_economy.load_error == OK and pre_economy.progress.yen == 0)
 	assert(pre_economy.progress.bag_capacity == 32)
 	assert(pre_economy.progress.gear.owned == ["wraps"] and pre_economy.progress.gear.equipped.is_empty())
-	assert(pre_economy.progress.max_life == 216)
+	assert(pre_economy.progress.max_life == 233)
 	assert(pre_economy.progress.free_points == 18 and pre_economy.progress.allocated.is_empty())
-	assert(pre_economy.progress.exp == 25 and pre_economy.progress.tutorial.progress == 3)
+	assert(pre_economy.progress.exp == 365000 and pre_economy.progress.tutorial.progress == 3)
 	legacy.set_value("campus_progress", "bag_upgrades", -1)
 	assert(legacy.save(path) == OK)
 	assert(HuntSave.new(path).load_error == ERR_INVALID_DATA)
@@ -645,17 +697,18 @@ func check_area_levels(stage) -> void:
 				assert(Rect2(Vector2.ZERO, actor.portrait.atlas.get_size()).encloses(actor.portrait.region))
 			assert(actor.level == (0 if is_vent else levels[area][int(actor.boss)]))
 		var mob = stage.targets[0]
-		assert(gain_from_hit(stage, mob, mob.level, mob.max_hp / 2) == 5)
+		var half: int = {1: 1500, 5: 2700, 10: 4200, 15: 5700, 20: 7200}[mob.level]
+		assert(gain_from_hit(stage, mob, mob.level, mob.max_hp / 2) == half)
 	print("OK: enemy levels and half HP EXP in all five areas")
 
 func check_level_gap(stage) -> void:
 	var story = stage.progress.story
 	# Each case is area, boss, hero level and the EXP for a full kill.
 	var cases := [
-		[1, false, 1, 10], [1, false, 2, 10], [1, false, 11, 10], [1, false, 12, 0],
-		[1, true, 1, 60], [1, true, 3, 55], [1, true, 5, 50], [1, true, 15, 50], [1, true, 16, 0],
-		[stage.SHRINE, false, 1, 12],
-		[story.EISHU, false, 5, 15], [story.EISHU, false, 4, 0],
+		[1, false, 1, 3000], [1, false, 2, 3000], [1, false, 11, 3000], [1, false, 12, 0],
+		[1, true, 1, 32400], [1, true, 3, 29700], [1, true, 5, 27000], [1, true, 15, 27000], [1, true, 16, 0],
+		[stage.SHRINE, false, 1, 6480],
+		[story.EISHU, false, 5, 17100], [story.EISHU, false, 4, 0],
 	]
 	for case in cases:
 		stage.transfer(case[0])
@@ -668,7 +721,7 @@ func check_damage_exp(stage) -> void:
 	stage.transfer(1)
 	var progress = stage.progress
 	var mob = stage.targets[0]
-	for case in [[mob, 10], [stage.targets.back(), 60]]:
+	for case in [[mob, 3000], [stage.targets.back(), 32400]]:
 		var actor = case[0]
 		var reward: int = case[1]
 		progress.level = 1
@@ -682,22 +735,22 @@ func check_damage_exp(stage) -> void:
 		assert(actor.hp == 0 and progress.exp == reward)
 	print("OK: single damage hits add up to the exact mob and boss EXP")
 
-	assert(gain_from_hit(stage, mob, 1, 9999) == 10)
+	assert(gain_from_hit(stage, mob, 1, 9999) == 3000)
 	mob.take_hit(9999)
-	assert(progress.exp == 10)
-	assert(gain_from_hit(stage, mob, 1, mob.max_hp - 1) <= 10)
+	assert(progress.exp == 3000)
+	assert(gain_from_hit(stage, mob, 1, mob.max_hp - 1) < 3000)
 	mob.take_hit(9999)
-	assert(mob.hp == 0 and progress.exp == 10)
-	assert(gain_from_hit(stage, mob, 1, mob.max_hp / 2) == 5)
+	assert(mob.hp == 0 and progress.exp == 3000)
+	assert(gain_from_hit(stage, mob, 1, mob.max_hp / 2) == 1500)
 	mob.echo_timer = 0.01
 	mob.echo_damage = 9999
 	for i in 2: mob.tick(0.02, stage.hero.position.y)
-	assert(mob.hp == 0 and progress.exp == 10)
+	assert(mob.hp == 0 and progress.exp == 3000)
 	# A new life starts from zero, including after a partial fight.
-	assert(gain_from_hit(stage, mob, 1, mob.max_hp / 2) == 5)
+	assert(gain_from_hit(stage, mob, 1, mob.max_hp / 2) == 1500)
 	mob.reset()
 	mob.take_hit(9999)
-	assert(progress.exp == 15)
+	assert(progress.exp == 4500)
 	print("OK: overkill, dead target, echo and reset count only HP actually lost")
 
 func check_punch_audio() -> void:
@@ -710,6 +763,7 @@ func check_punch_audio() -> void:
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
 	assert(sound.next_impact == 0)
+	assert(stage.hit_fx.hits.is_empty())
 	stage.hero.action = -1
 	var post = stage.targets[0]
 	stage.hero.position = post.position - Vector2(125, 0)
@@ -717,6 +771,7 @@ func check_punch_audio() -> void:
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
 	stage.check_hit()
+	assert(stage.hit_fx.hits.size() == 1)
 	assert(sound.next_impact == 1 and sound.impacts[0].stream == sound.POST[1])
 	post.tick(stage.hero.ECHO_DELAY, stage.hero.position.y)
 	assert(sound.next_impact == 2 and sound.impacts[1].stream == sound.POST[1])
@@ -732,32 +787,55 @@ func check_punch_audio() -> void:
 	stage.free()
 	print("OK: swing, miss, training post, delayed hit, impact pool and mute")
 
+func critical_seed(chance: float) -> int:
+	var probe := RandomNumberGenerator.new()
+	for number in 1000:
+		probe.seed = number
+		if probe.randf() < chance and probe.randf() < chance: return number
+	return -1
+
 func check_critical_hits() -> void:
-	assert(is_equal_approx(COMBAT_PROFILE.critical_chance, 0.05))
+	var rules := HuntSave.Progress.BUILDS
 	var stage := create_test_stage(test_dir + "/critical.cfg")
 	var notice := stage.hud.growth
 	var target = stage.targets[0]
 	stage.hero.position = target.position - Vector2(125, 0)
 	for critical in [false, true]:
-		stage.combat.profile.critical_chance = 1.0 if critical else 0.0
+		# The crit cap is 60%, so pick a seed whose next two rolls both succeed.
+		rules.base.crit = 1.0 if critical else 0.0
+		stage.combat.rng.seed = critical_seed(rules.limits.crit)
 		stage.hero.cast(2)
 		stage.hero.elapsed = stage.hero.impact_time()
 		stage.check_hit()
 		assert(notice.hits.back().critical == critical)
-		assert(notice.hits.back().label == ("26" if critical else "13"))
+		assert(notice.hits.back().label == ("28" if critical else "14"))
 		target.tick(stage.hero.ECHO_DELAY, stage.hero.position.y)
 		assert(notice.hits.back().critical == critical)
-		assert(notice.hits.back().label == ("36" if critical else "18"))
+		assert(notice.hits.back().label == ("40" if critical else "20"))
+	rules.base.crit = 0.0
 	assert(notice.hits.size() == 4 and notice.exp_time == 0)
+	var fx := stage.hit_fx
+	assert(fx.hits.size() == 4 and fx.hits[2].radius > fx.hits[0].radius)
+	var contact: Vector2 = target.position - Vector2(0, 83)
+	assert(fx.hits[0].point == contact and fx.hits[3].point == contact)
 	for i in range(1, notice.hits.size()):
 		assert(notice.hits[i].at.y - notice.hits[i-1].at.y >= 36)
 	stage.transfer(1)
-	assert(notice.hits.is_empty())
+	assert(notice.hits.is_empty() and fx.hits.is_empty())
 	var mob = stage.targets[0]
 	mob.hp = 3
 	mob.take_hit(100, true)
 	mob.take_hit(5)
 	assert(notice.hits.size() == 1 and notice.hits[0].label == "3")
+	assert(fx.hits.size() == 1)
+	fx.tick(fx.HIT_SECONDS)
+	assert(fx.hits.is_empty())
+	stage.hero.action = -1
+	stage.receive_damage(0, mob.position, false)
+	assert(fx.hits.is_empty())
+	stage.receive_damage(1, mob.position, true)
+	stage.receive_damage(1, mob.position, true)
+	assert(fx.hits.size() == 1 and fx.hits[0].point == stage.hero.position - Vector2(0, 98))
 	assert(notice.exp_gain > 0 and is_equal_approx(notice.exp_gain, stage.progress.current_exp))
 	notice.tick(2)
 	assert(notice.hits.is_empty() and notice.exp_time == 0)
@@ -780,7 +858,7 @@ func check_enemy_exp() -> void:
 	mob.reset()
 	mob.take_hit(1)
 	var partial: float = progress.current_exp
-	assert(partial > 15 and partial < 16 and stage.exp_save_in > 0)
+	assert(absf(partial - 4500 - 3000.0 / mob.max_hp) < 0.011 and stage.exp_save_in > 0)
 	# Closing the stage flushes pending EXP, so delete the save afterwards.
 	var save_path: String = stage.save_path
 	stage.free()
@@ -831,18 +909,98 @@ func remove_folder(path: String) -> void:
 	for file in DirAccess.get_files_at(path): DirAccess.remove_absolute(path + "/" + file)
 	DirAccess.remove_absolute(path)
 
+func check_exp_format() -> void:
+	var format := preload("res://world/exp_format.gd")
+	for case in [[0.0, "0"], [31.25, "31,25"], [999.0, "999"], [1000.0, "1 nghìn"], [999949.0, "999,9 nghìn"],
+			[999950.0, "1 triệu"], [7200000.0, "7,2 triệu"], [999950000.0, "1 tỷ"], [2860000000.0, "2,9 tỷ"], [49500000000.0, "49,5 tỷ"]]:
+		assert(format.compact(case[0]) == case[1])
+	print("OK: compact EXP numbers and rounding between units")
+
+func check_exp_cap() -> void:
+	var progress := HuntSave.Progress.new()
+	progress.level = 79
+	progress.exp = progress.exp_required - 1
+	progress.exp_cents = 50
+	var gains := []
+	progress.experience_gained.connect(func(amount, levels): gains.append([amount, levels]))
+	# Large 64-bit rewards must stop exactly at the cap.
+	progress._gain_exp(9000000000)
+	assert(progress.level == 80 and progress.exp == 0 and progress.exp_cents == 0 and progress.at_level_cap)
+	assert(gains.size() == 1 and gains[0][1] == 1 and absf(gains[0][0] - 0.5) < 0.001)
+	progress._gain_exp(1000)
+	var boss := HuntSave.Progress.Target.new()
+	boss.level = 80
+	boss.hp = 0
+	assert(not progress.record_damage(boss, boss.max_hp))
+	assert(progress.exp == 0 and gains.size() == 1)
+	boss.free()
+	assert(progress._reward(500, 40, func(): return OK) == OK and progress.yen == 40 and progress.level == 80)
+	var fresh := HuntSave.Progress.new()
+	var total := 0
+	for level in range(1, 80): total += fresh.GROWTH.required_exp(level)
+	fresh._gain_exp(total - 1)
+	assert(fresh.level == 79 and fresh.exp == fresh.exp_required - 1)
+	assert(fresh.earned_points == 78 * 3 and fresh.lessons.earned_points == 268)
+	fresh._gain_exp(1)
+	assert(fresh.level == 80 and fresh.earned_points == 237 and fresh.lessons.earned_points == 273)
+	print("OK: 64-bit EXP, whole curve in one gain, level cap, points and Yen at the cap")
+
+func write_exp_save(path: String, version: int, level: int, exp: int, cents: int, goal := -1) -> HuntSave:
+	var base := HuntSave.new(path)
+	base.progress.level = level
+	base.progress.earned_points = (level - 1) * 3
+	assert(base.progress.lessons.restore([], level) and base.checkpoint() == OK)
+	var file := ConfigFile.new()
+	assert(file.load(path) == OK)
+	file.set_value("campus_progress", "version", version)
+	if version < HuntSave.BUILD_VERSION:
+		file.set_value("campus_progress", "potential", {"earned": base.progress.earned_points, "allocated": {}})
+	file.set_value("campus_progress", "exp", exp)
+	file.set_value("campus_progress", "exp_cents", cents)
+	if goal >= 0: file.set_value("campus_progress", "exp_required", goal)
+	else: file.erase_section_key("campus_progress", "exp_required")
+	assert(file.save(path) == OK)
+	var loaded := HuntSave.new(path)
+	DirAccess.remove_absolute(path)
+	return loaded
+
+func check_exp_migration() -> void:
+	var path := test_dir + "/exp_v1.cfg"
+	# Level, old EXP, hundredths, old goal and the EXP expected on the new scale.
+	for case in [[7, 25, 0, 100, 1170000], [7, 0, 0, 100, 0], [11, 480, 0, 960, 4100000], [1, 0, 1, 100, 146]]:
+		var save := write_exp_save(path, 1, case[0], case[1], case[2], case[3])
+		assert(save.load_error == OK and save.progress.level == case[0] and save.progress.exp == case[4])
+		assert(save.checkpoint() == OK)
+		var again := HuntSave.new(path)
+		assert(again.load_error == OK and again.progress.exp == case[4] and again.progress.exp_cents == save.progress.exp_cents)
+		assert(again.progress.level == case[0] and again.progress.free_points == (case[0] - 1) * 3)
+		DirAccess.remove_absolute(path)
+	var flat := write_exp_save(path, 1, 7, 25, 0)
+	assert(flat.load_error == OK and flat.progress.exp == 1170000)
+	# A nearly full bar must not turn into a free level.
+	var full := write_exp_save(path, 1, 79, 99, 99, 100)
+	assert(full.load_error == OK and full.progress.level == 79 and full.progress.exp < full.progress.exp_required)
+	assert(full.progress.exp == 4949505000)
+	var capped := write_exp_save(path, 1, 80, 50, 0, 100)
+	assert(capped.load_error == OK and capped.progress.exp == 0 and capped.progress.at_level_cap)
+	assert(write_exp_save(path, 1, 7, 100, 0, 100).load_error == ERR_INVALID_DATA)
+	assert(write_exp_save(path, 2, 7, 5000000, 0, 4680000).load_error == ERR_INVALID_DATA)
+	assert(write_exp_save(path, HuntSave.VERSION + 1, 7, 0, 0, 100).load_error == ERR_INVALID_DATA)
+	print("OK: old EXP converts by percent exactly once, near-full bars, cap and invalid versions")
+
 func check_growth() -> void:
 	var rules := HuntSave.Progress.GROWTH
-	assert(rules.validation_error().is_empty() and rules.required_exp(1) == 100)
-	assert(rules.required_exp(11) == 960)
+	assert(rules.validation_error().is_empty() and rules.required_exp(1) == 1460000)
+	assert(rules.required_exp(11) == 8200000 and rules.required_exp(79) == 4950000000)
+	assert(rules.required_exp(0) == 0 and rules.required_exp(80) == 0)
 	var bad = rules.duplicate()
-	bad.exp_steps = PackedInt32Array([100,100])
+	bad.exp_steps = PackedInt64Array([100,100])
 	assert(not bad.validation_error().is_empty())
 	bad = rules.duplicate()
 	bad.points_per_level = 0
 	assert(not bad.validation_error().is_empty())
 	var progress := HuntSave.Progress.new()
-	progress._gain_exp(466)
+	progress._gain_exp(5630016)
 	assert(progress.level == 4 and progress.exp == 16 and progress.free_points == 9)
 	print("OK: growth table validation, overflow and multiple levels")
 
@@ -853,22 +1011,22 @@ func check_growth() -> void:
 	stage.transfer()
 	var mob = stage.targets[0]
 	mob.take_hit(mob.hp / 2)
-	assert(progress.exp == 5)
+	assert(progress.exp == 1500)
 	mob.echo_timer = 0.01
 	mob.echo_damage = mob.hp
 	mob.tick(0.02,stage.hero.position.y)
 	mob.take_hit(999)
-	assert(progress.exp == 10 and HuntSave.new(stage.save_path).progress.exp == 10)
+	assert(progress.exp == 3000 and HuntSave.new(stage.save_path).progress.exp == 3000)
 	assert(stage.encounters.tick_respawn(5.1,false))
 	mob.take_hit(999)
 	stage.targets.back().take_hit(999)
-	assert(progress.exp == 80 and stage.remaining_spawns() == 11)
+	assert(progress.exp == 38400 and stage.remaining_spawns() == 11)
 	progress.tutorial.progress = progress.Tutorial.Progress.COMPLETE
 	assert(progress.try_clear_forest(0) and not progress.try_clear_forest(0))
 	stage.checkpoint()
-	assert(stage.level == 2 and progress.exp == 80 and progress.free_points == 3)
-	assert(stage.hud.growth.levels == 1 and stage.max_life == 112)
-	progress._gain_exp(195)
+	assert(stage.level == 2 and progress.exp == 38400 and progress.free_points == 3)
+	assert(stage.hud.growth.levels == 1 and stage.max_life == 123)
+	progress._gain_exp(1821725)
 	stage.checkpoint()
 	assert(progress.level == 3 and progress.exp == 125 and progress.free_points == 6)
 	print("OK: dummy, half HP, echo kill, respawn, boss, quest and level-up notice")
@@ -876,16 +1034,16 @@ func check_growth() -> void:
 	assert(stage.allocate_potential({"strength":1}) == ERR_UNAVAILABLE)
 	var bag = stage.hud.bag
 	var ui = bag.character.potential
-	var p: Vector2 = bag.origin()
+	var p: Vector2 = bag.profile_origin()
 	bag.toggle(bag.Filter.ALL,bag.View.CHARACTER)
 	var panel = bag.character
 	var stats: Dictionary = panel.stats(stage)
 	assert(stats["Sinh lực"] == "%d / %d" % [stage.life, stage.max_life])
-	assert(stats["Công cộng thêm"] == "+%d" % progress.combat_bonus("attack"))
+	assert(stats["Công thể thuật"] == "13,51" and stats["Sức mạnh"] == "0")
 	var list_center: Vector2 = p + panel.LIST.get_center()
 	click_at(stage, p + Vector2(200, 300), MOUSE_BUTTON_WHEEL_DOWN)
 	assert(panel.first_row == 0)
-	for i in 5: click_at(stage, list_center, MOUSE_BUTTON_WHEEL_DOWN)
+	for i in stats.size(): click_at(stage, list_center, MOUSE_BUTTON_WHEEL_DOWN)
 	assert(panel.first_row == stats.size() - panel.VISIBLE_ROWS and panel.first_row > 0)
 	click_at(stage, list_center, MOUSE_BUTTON_WHEEL_UP)
 	assert(panel.first_row == stats.size() - panel.VISIBLE_ROWS - 1)
@@ -893,6 +1051,7 @@ func check_growth() -> void:
 	click_at(stage, list_center, MOUSE_BUTTON_WHEEL_DOWN)
 	assert(ui.editing and panel.first_row == 0 and ui.pending.is_empty())
 	print("OK: character stats, scroll bounds, tab reset and potential isolation")
+	var attack: float = progress.stat("physical_attack")
 	for invalid in [{"strength":-1},{"strength":4,"spirit":3},{"hack":1},{"agility":1.5},{}]:
 		assert(stage.allocate_potential(invalid) == ERR_INVALID_PARAMETER)
 	for i in 9:
@@ -901,20 +1060,20 @@ func check_growth() -> void:
 	click_at(stage,ui.adjust_button(p,0,false).get_center())
 	assert(ui.pending.strength == 5)
 	click_at(stage,ui.action(p,false).get_center())
-	assert(ui.pending.is_empty() and progress.combat_bonus("attack") == 0)
+	assert(ui.pending.is_empty() and is_equal_approx(progress.stat("physical_attack"), attack))
 	for i in 4:
 		click_at(stage,ui.adjust_button(p,i,true).get_center())
 	assert(ui.remaining(progress) == 2 and progress.allocated.is_empty())
 	await process_frame
 	stage.save.load_error = ERR_CANT_CREATE
 	click_at(stage,ui.action(p,true).get_center())
-	assert(progress.allocated.is_empty() and ui.pending.size() == 4 and stage.max_life == 124)
+	assert(progress.allocated.is_empty() and ui.pending.size() == 4 and stage.max_life == 136)
 	stage.save.load_error = OK
 	click_at(stage,ui.action(p,true).get_center())
 	click_at(stage,ui.action(p,true).get_center())
 	assert(progress.free_points == 2 and ui.pending.is_empty())
-	assert(progress.combat_bonus("attack") == 1 and progress.max_energy == 105)
-	assert(stage.max_life == 132 and stage.life == 124 and progress.speed_bonus == 2)
+	assert(is_equal_approx(progress.stat("physical_attack"), attack * 1.01) and progress.max_energy == 103)
+	assert(stage.max_life == 138 and stage.life == 136 and is_equal_approx(progress.stat("move_speed"), 0.001))
 	click_at(stage,ui.adjust_button(p,0,true).get_center())
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(ui.pending.is_empty() and progress.free_points == 2)
@@ -930,15 +1089,15 @@ func check_growth() -> void:
 	stage.hero.cast(0)
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
-	assert(dummy.hp == dummy.max_hp - 11)
+	assert(dummy.hp == dummy.max_hp - 14)
 	var restored := HuntSave.new(stage.save_path)
 	assert(restored.load_error == OK and restored.progress.allocated == progress.allocated)
 	assert(restored.progress.free_points == 2 and restored.progress.exp == 125)
 	var file := ConfigFile.new()
 	assert(file.load(stage.save_path) == OK)
 	# A lower threshold on reload carries EXP forward, preserving prior allocations.
-	file.set_value("campus_progress","exp_required", 400)
-	file.set_value("campus_progress","exp", 213)
+	file.set_value("campus_progress","exp_required", 4000000)
+	file.set_value("campus_progress","exp", 2310013)
 	assert(file.save(stage.save_path) == OK)
 	var rebalanced := HuntSave.new(stage.save_path)
 	assert(rebalanced.load_error == OK and rebalanced.progress.level == 4 and rebalanced.progress.exp == 13)
@@ -1020,7 +1179,7 @@ func check_energy_cloak() -> void:
 		hero.scale.x = facing * absf(hero.scale.x)
 		for action in 3:
 			hero.cast(0)
-			hero.pose(hero.impact_time(),0,false)
+			hero.pose(hero.impact_time() / hero.attack_speed,0,false)
 			stage.layout()
 			assert(hero.action == action and cloak.get_shader_parameter("punching"))
 			var arm = hero.rig.arms[1 if action == 1 else 0]
@@ -1303,6 +1462,7 @@ func check_story() -> void:
 	var boss = stage.targets.back()
 	assert(boss.special != null and boss.boss_name == "Finger Bearer")
 	check_special_skills(boss)
+	check_target_bolt(boss)
 	boss.reset()
 	boss.take_hit(99999)
 	assert(boss.hp == 1 and s.step == s.Step.BOSS)
@@ -1393,12 +1553,43 @@ func check_special_skills(boss) -> void:
 			assert(Geometry2D.triangulate_polygon(triangle).size() == 3)
 	print("OK: telegraph lock, fan spread, safe movement and one hit per special")
 
+func check_target_bolt(boss) -> void:
+	var start := Vector2(-182, 0)
+	for fps in [30, 60, 120]:
+		var reach: float = boss.special.FAN_RANGE
+		var width: float = boss.special.FAN_WIDTH
+		# Aim follows the first spot until the release. The second spot is taken in flight.
+		for case in [[start, start, true], [Vector2(0, 336), Vector2(0, 336), true], [Vector2(182, 0), Vector2(182, 0), true],
+				[start, start + Vector2(0, width - 1), true], [start, start + Vector2(0, width + 1), false],
+				[start, Vector2(182, 0), false], [Vector2(-reach + 1, 0), Vector2(-reach + 1, 0), true],
+				[Vector2(-reach - 1, 0), Vector2(-reach - 1, 0), false]]:
+			for vanished in [false, true]:
+				boss.reset()
+				var skills = boss.special
+				skills.skill = skills.Skill.BOLT
+				skills.cooldown = 0.0
+				assert(skills.advance(0.001, start, boss, false) == 0 and not skills.active)
+				assert(skills.advance(0.001, start, boss) == 0 and skills.active)
+				var hits := []
+				while skills.active:
+					var released: bool = skills.elapsed >= skills.charge()
+					var gap: Vector2 = case[1] if released else case[0]
+					var damage: int = skills.advance(1.0 / fps, gap, boss, not (released and vanished))
+					if damage > 0:
+						hits.append(damage)
+						assert(not skills.active)
+					assert(skills.bolt_target.is_equal_approx(case[0].limit_length(reach)))
+				assert(hits == ([skills.RULES.fan_damage] if case[2] and not vanished else []))
+				assert(skills.skill == skills.Skill.FAN and skills.cooldown > 0)
+	boss.reset()
+	print("OK: bolt aim locks on release, sidestep, range edge, vanish and one hit at 30/60/120 Hz")
+
 func check_jogo_attacks(stage) -> void:
 	var actor = stage.targets.back()
 	var origin: Vector2 = actor.position
 	var target := origin-Vector2(500,0)
 	for fps in [30,60,120]:
-		for skill in ["jet","claw","bug","flock","rock"]:
+		for skill in ["jet","flock","rock"]:
 			for dodge in [false,true]:
 				var sim = stage.Trial.new()
 				var end := origin-Vector2(900,0) if skill=="jet" else target
@@ -1411,7 +1602,58 @@ func check_jogo_attacks(stage) -> void:
 					total += sim.strike(attack,pos)
 					if attack.age<0.7: assert(total==0)
 				assert(total==(0 if dodge else 23 if skill in ["rock","jet"] else 14))
-	print("OK: Jogo and road enemies, 30 hit/dodge cases at 30/60/120 Hz")
+	print("OK: Jogo area attacks, 18 hit/dodge cases at 30/60/120 Hz")
+
+func check_jogo_locks(stage) -> void:
+	var actor = stage.targets.back()
+	var from: Vector2 = actor.position
+	var start := Vector2(-0.5, 0)
+	for fps in [30, 60, 120]:
+		for skill in ["claw", "bug"]:
+			var sim = stage.Trial.new()
+			var reach: Vector2 = sim.CLAW_REACH if skill == "claw" else sim.BUG_REACH
+			var impact: Vector2 = sim.BUG_IMPACT / reach
+			# Spots before and after the release in units of reach, and whether it lands.
+			var cases := [[Vector2(-0.5, 0), Vector2(-0.5, 0), true], [Vector2(0.5, 0), Vector2(0.5, 0), true],
+				[Vector2(0, 0.99), Vector2(0, 0.99), true], [Vector2(-1.01, 0), Vector2(-1.01, 0), false],
+				[Vector2(0, 1.01), Vector2(0, 1.01), false]]
+			# The claw lands at once. The insect has to fly to the locked spot.
+			if skill == "bug":
+				cases.append_array([[start, start + impact * Vector2(0.98, 0), true],
+					[start, start + impact * Vector2(1.02, 0), false], [start, Vector2(0.5, 0), false]])
+			for case in cases:
+				for vanished in [false, true]:
+					sim.casts.clear()
+					sim.cast(actor, skill, from, from + start * reach, 0.7, 0.3)
+					var attack: Dictionary = sim.casts[0]
+					var hits := []
+					for tick in roundi(1.1 * fps) + 1:
+						attack.age = float(tick) / fps
+						var unit: Vector2 = case[1] if attack.fired else (case[0] if attack.age > 0.35 else start)
+						var can_target: bool = not (vanished and attack.age > 0.35)
+						var damage: int = sim.strike(attack, from + unit * reach, can_target)
+						if damage > 0:
+							hits.append(damage)
+							assert(attack.age >= attack.wind + (attack.life if skill == "bug" else 0.0))
+						if attack.fired and not vanished:
+							assert(attack.b.distance_to(from + case[0].limit_length() * reach) < 0.1)
+					assert(hits == ([14] if case[2] and not vanished else []))
+	print("OK: Jogo claw and insect aim locks on release, sidestep, range edge, vanish and one hit at 30/60/120 Hz")
+
+# Every boss phase must mix a targeted cast with at least one area cast.
+func check_jogo_pattern(stage) -> void:
+	for domain in [0.0, 1.0]:
+		var sim = stage.Trial.new()
+		sim.phase = sim.Phase.BOSS
+		sim.domain = domain
+		var used := {}
+		for i in 6:
+			sim.casts.clear()
+			sim.attack_pattern(stage)
+			assert(not sim.casts.is_empty())
+			used[sim.casts[0].name] = sim.casts.size()
+		assert(used == ({"rock": 3, "bug": 1} if domain else {"jet": 1, "flock": 3, "bug": 1}))
+	print("OK: Jogo alternates targeted and area casts in both phases")
 
 func check_jogo() -> void:
 	var stage = create_test_stage(test_dir + "/jogo.cfg")
@@ -1446,6 +1688,7 @@ func check_jogo() -> void:
 	var xp: int=stage.progress.exp
 	var stock: Dictionary=stage.progress.inventory.duplicate(true)
 	check_jogo_attacks(stage)
+	check_jogo_locks(stage)
 	stage.layout()
 	stage.cycle_target()
 	assert(stage.selected_target==0)
@@ -1468,6 +1711,7 @@ func check_jogo() -> void:
 	assert(stage.targets.back().hp==0)
 	stage.targets[3].take_hit(900)
 	assert(stage.trial.phase==phases.BOSS and stage.live_targets().keys()==[4])
+	check_jogo_pattern(stage)
 	var boss = stage.targets.back()
 	stage.hero.position = boss.position-Vector2(545,0)
 	stage.trial.cooldown=0
@@ -1541,16 +1785,922 @@ func check_jogo() -> void:
 	stage.free()
 	print("OK: S04 Auto, reward rollback, save, replay and return to campus")
 
+func check_ground_collision() -> void:
+	const Ground := preload("res://world/ground_collision.gd")
+	var scale := CampusGame.PROJECT
+	var area := CampusGame.YARD
+	var solver := Ground.new(scale,area)
+	var npc := CampusGame.GOJO
+	solver.fixed.append(npc)
+	var start := npc-Vector2(280,0)
+	var end := npc+Vector2(280,0)
+	var hit := solver.move(start,end,true)
+	assert(absf(hit.x-(npc.x-Ground.NPC)) < 0.1)
+	assert(solver.move(start,end,false).is_equal_approx(end))
+	var slide := solver.move(start+Vector2(0,30),end+Vector2(0,30),true)
+	assert(slide.y > npc.y+30 and ((slide-npc)/scale).length() >= Ground.NPC)
+	var dummy := preload("res://world/training_post.gd").new()
+	dummy.position = Vector2(1200,1450)
+	solver.bodies.append(dummy)
+	for fps in [30,60,120]:
+		for obstacle in [npc,dummy.position]:
+			var radius := Ground.NPC if obstacle == npc else Ground.POST
+			var at: Vector2 = obstacle-Vector2(260,0)
+			var goal: Vector2 = obstacle+Vector2(260,0)
+			for tick in fps*3:
+				var next := solver.move(at,at.move_toward(goal,450.0/fps),true,goal)
+				assert(((next-obstacle)/scale).length() >= radius-0.01)
+				at = next
+				if at.is_equal_approx(goal):
+					break
+			assert(at.is_equal_approx(goal))
+	var foot := dummy.position
+	assert(solver.move(foot-Vector2(0,240),foot+Vector2(0,240),true).y < foot.y-Ground.POST*scale.y+0.1)
+	dummy.hp = 0
+	assert(solver.move(foot-Vector2(300,0),foot+Vector2(300,0),true).x == foot.x+300)
+	dummy.free()
+	var pulled := Ground.stop_before(start,end,npc,scale,Ground.MOB)
+	assert(absf(pulled.x-(npc.x-Ground.MOB)) < 0.1)
+	assert(Ground.stop_before(pulled,start,npc,scale,Ground.MOB) == start)
+	print("OK: ground collision, swept steps, sliding, detour and forced movement at 30/60/120 FPS")
+
+func check_megumi_motion() -> void:
+	var yard := preload("res://characters/megumi/practice.gd").new()
+	root.add_child(yard)
+	yard.set_process(false)
+	var skin := yard.pose
+	var rig := skin.rig
+	var original := Hero.Locomotion.new()
+	root.add_child(original)
+	assert(original.base_head.texture != rig.base_head.texture and rig.base_head.texture == skin.HEAD)
+	assert(original.run_cycle.material == null and original.guard.upper.material == null)
+	assert(rig.run_cycle.hframes == 8 and rig.get_bone_count() == 15)
+	var foot := rig.legs[0].end.global_transform
+	for side in [-1.0,1.0]:
+		yard.reset_yard()
+		yard.player = yard.posts[0].position-Vector2(160*side,0)
+		yard.select_post(0)
+		yard.facing = side
+		yard.update_actor()
+		assert(yard.actor.flip_h == (side < 0) and rig.guard.visible)
+		original.idle(0)
+		for step in 8:
+			var travel := rig.PROFILE.stride/8.0
+			var delta := Vector2(side*travel*skin.SCALE*(0.5 if step == 0 else 1.0),0)
+			original.run(delta.length()/skin.SCALE,Vector2.RIGHT)
+			skin.sample(1.0/60,0,delta,side,-1,0,0.18)
+			assert(rig.run_cycle.frame == step)
+			assert(rig.run_cycle.frame == original.run_cycle.frame and rig.run_cycle.visible)
+			assert(skin.running_head.position == skin.CHINS[rig.run_cycle.frame])
+			assert(not rig.hips.visible and not rig.guard.visible)
+		skin.sample(0.2,1,Vector2.ZERO,side,-1,0,0.18)
+		assert(rig.guard.visible and rig.legs[0].end.global_transform.is_equal_approx(foot))
+		var toe := rig.PROFILE.toe_tip()
+		var rear_toe := rig.legs[1].end.to_global(toe)
+		for action in 3:
+			yard.cast(0)
+			var hp := yard.posts[0].hp
+			yard._process(0.17)
+			assert(yard.posts[0].hp == hp)
+			yard._process(0.01)
+			assert(yard.posts[0].hp == hp-10 and skin.combo == action and yard.facing == side)
+			assert(rig.legs[1].upper.position.x >= -1.0)
+			assert(rig.legs[1].end.to_global(toe).distance_to(rear_toe) < 0.01)
+			assert(rig.hips.visible and not rig.guard.visible and not rig.run_cycle.visible)
+			var fist := rig.arms[1 if action == 1 else 0].end
+			var tip := rig.to_local(fist.to_global(Vector2(20,0)))
+			if action == 2:
+				assert(tip.x > 85 and tip.y < -130)
+			else:
+				assert(tip.distance_to(Hero.CONTACT) < 4)
+			yard._process(0.26)
+	for slot in range(1,6):
+		yard.reset_yard()
+		var rear_foot := rig.legs[1].end.global_transform
+		yard.cast(slot)
+		yard._process(yard.NUE_IMPACT if slot == 3 else 0.18)
+		assert(rig.legs[1].upper.position.x >= -1.0)
+		assert(rig.legs[1].end.global_transform.is_equal_approx(rear_foot))
+		assert(skin.hands[0].visible and skin.hands[1].visible and not skin.fists[0].visible)
+		for i in 2:
+			var hand := skin.hands[i]
+			assert(hand.region_rect == Rect2(192,64*(2*(slot-1)+i),64,64))
+			var shoulder := rig.spine.to_global(Vector2(0,rig.arms[i].upper.position.y))
+			var target: Vector2 = rig.to_local(shoulder)+skin.WRISTS[slot-1][i]
+			assert(rig.to_local(hand.global_position).distance_to(target) < 0.1)
+			assert(rig.to_local(hand.to_global(Vector2.RIGHT)).distance_to(target+Vector2.RIGHT) < 0.01)
+		assert(rig.legs[0].end.global_transform.is_equal_approx(foot))
+		yard._process(0.3)
+		assert(rig.guard.visible and not skin.hands[0].visible)
+	skin.reaction.hit(-10,true)
+	yard._process(0.05)
+	assert(rig.hips.visible and not rig.guard.visible)
+	yard._process(0.5)
+	yard._process(0.01)
+	assert(rig.guard.visible)
+	original.free()
+	yard.free()
+	print("Megumi motion OK: shared stance, eight strides, mirrored movement, three punches, five seals and recoil")
+
+func check_megumi_lock() -> void:
+	var yard := preload("res://characters/megumi/practice.gd").new()
+	root.add_child(yard)
+	yard.set_process(false)
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_TAB
+	yard._unhandled_input(key)
+	assert(yard.posts[0].selected)
+	yard._unhandled_input(key)
+	assert(yard.posts[1].selected and not yard.posts[0].selected)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = yard.get_global_transform_with_canvas() * (yard.posts[3].position-Vector2(0,85))
+	yard._unhandled_input(click)
+	assert(yard.posts[3].selected and not yard.posts[1].selected)
+	yard.cast(0)
+	assert(yard.approaching and yard.cooldowns[0] == 0)
+	key.keycode = KEY_ESCAPE
+	yard._unhandled_input(key)
+	assert(not yard.approaching and not yard.focus.manual)
+	yard._unhandled_input(click)
+	yard.cast(0)
+	for i in 90:
+		yard._process(1.0/60)
+	assert(yard.posts[3].hp == 190 and yard.posts[0].hp == 200)
+	yard.cast(1)
+	yard.select_post(1)
+	assert(yard.marked == yard.posts[1])
+	yard.cast(2)
+	for i in 60:
+		yard._process(1.0/60)
+	assert(yard.group_center == yard.posts[1].position)
+	yard.select_post(2)
+	yard.cast(3)
+	yard.posts[2].position += Vector2(15,0)
+	yard.select_post(0)
+	yard._process(0.6)
+	assert(yard.aim == yard.posts[2].position and yard.nue.target == yard.aim)
+	for post in yard.posts:
+		assert(yard.nue.contacts.has(post.position) == (post.position.distance_to(yard.aim) <= yard.LIGHTNING_RADIUS))
+	yard.reset_yard()
+	assert(not yard.focus.manual)
+	yard.select_post(3)
+	yard.cast(5)
+	yard.select_post(0)
+	yard._process(1.01)
+	assert(yard.ritual_center == yard.posts[0].position and yard.posts[3].hp == 200)
+	yard.posts[0].take_hit(200)
+	yard._process(0.02)
+	assert(not yard.hit_fx.hits.is_empty())
+	yard.hit_fx.tick(yard.hit_fx.HIT_SECONDS)
+	assert(yard.hit_fx.hits.is_empty())
+	assert(not yard.focus.manual and not yard.posts[0].selected)
+	yard.free()
+	print("Megumi target lock OK")
+
+func check_summon_paths() -> void:
+	var yard := preload("res://characters/megumi/practice.gd").new()
+	root.add_child(yard)
+	yard.set_process(false)
+	var bird := yard.nue
+	var motion := yard.summons
+	var samples := PackedVector2Array()
+	for fps in [30,60,120]:
+		yard.reset_yard()
+		yard.cast(3)
+		assert(bird.visible and bird.bolt_at(0).is_equal_approx(bird.launch))
+		var last := bird.launch
+		for tick in range(1, fps+1):
+			yard._process(1.0/fps)
+			var head := bird.bolt_at(bird.age)
+			assert(head.is_finite() and head.distance_to(last) < 2100.0/fps)
+			last = head
+			if tick*5 < fps*3:
+				assert(yard.posts[0].hp == 200)
+			elif tick*5 == fps*3:
+				assert(head.is_equal_approx(yard.aim) and yard.posts[0].hp == 184)
+			if tick*10 % fps == 0 and tick*10 <= fps*6:
+				if fps == 30:
+					samples.append(head)
+				else:
+					assert(head.distance_to(samples[roundi(tick*10.0/fps)-1]) < 0.01)
+		assert(not bird.visible and yard.posts[0].hp == 184)
+		yard.reset_yard()
+		yard.cast(2)
+		var mouth := Vector2(650,310)
+		var chest := yard.posts[1].position-Vector2(0,81)
+		assert(motion.tongue_point(mouth,chest,1).is_equal_approx(mouth))
+		yard._process(0.13)
+		var tip := motion.tongue_point(mouth,chest,1)
+		assert(tip != mouth and tip != chest and yard.posts[1].hp == 200)
+		yard._process(0.05)
+		assert(motion.tongue_point(mouth,chest,1).is_equal_approx(chest) and yard.posts[1].hp == 194)
+		yard._process(0.5)
+		assert(motion.tongue_point(mouth,chest,1).is_equal_approx(mouth))
+	for side in [-1.0,1.0]:
+		var destination := Vector2(960+side*750,745)
+		bird.begin(Vector2(960,520),destination,side)
+		assert(bird.bolt_at(bird.IMPACT).is_equal_approx(destination))
+		assert(bird.bird_at(0.3).y < bird.start.y)
+		assert(bird.bolt_at(0.44).distance_to(bird.launch.lerp(destination,0.5)) > 20)
+	yard.reset_yard()
+	assert(not bird.visible)
+	yard.free()
+	print("OK: Nue flight and impact at 30/60/120 FPS, mirrored shots, tongue contact and retraction")
+
+func check_summon_follow() -> void:
+	var yard := preload("res://characters/megumi/practice.gd").new()
+	root.add_child(yard)
+	yard.set_process(false)
+	for sheet in [yard.summons.RUN, yard.Life.HOP, yard.Life.CRUISE, yard.mahoraga.RUN]:
+		assert(sheet.validation_error(4 if sheet == yard.mahoraga.RUN else 8).is_empty())
+		for i in sheet.frame_rects.size():
+			for j in i:
+				assert(not sheet.frame_rects[i].intersects(sheet.frame_rects[j]))
+	for fps: int in [30, 60, 120]:
+		var dt := 1.0 / fps
+		yard.reset_yard()
+		yard.cast(1)
+		for post in yard.posts: post.take_hit(post.hp)
+		for i in [2, 3]: yard.spirits[i].summon(100, yard.player)
+		for direction: int in [1, -1]:
+			yard.facing = direction
+			var black: Dictionary[int, bool] = {}
+			var white: Dictionary[int, bool] = {}
+			var hops: Dictionary[int, bool] = {}
+			var wings: Dictionary[int, bool] = {}
+			for tick in fps:
+				yard.player.x += direction * 420.0 * dt
+				yard.advance_timers(dt)
+				yard.update_spirits(dt)
+				black[yard.summons.dog_frame] = true
+				white[yard.white_motion.dog_frame] = true
+				hops[yard.spirits[2].follow_frame] = true
+				wings[yard.spirits[3].follow_frame] = true
+			assert(not yard.has_mark() and yard.pack_active)
+			assert(yard.summons.dog_running and yard.white_motion.dog_running)
+			assert(yard.summons.dog_side == direction and yard.white_motion.dog_side == direction)
+			for i in 8:
+				assert(black.has(yard.summons.RUN_START+i) and white.has(yard.summons.RUN_START+i))
+				assert(hops.has(i) and wings.has(i))
+		for tick in fps:
+			yard.advance_timers(dt)
+			yard.update_spirits(dt)
+		assert(not yard.summons.dog_running and not yard.white_motion.dog_running)
+		assert(yard.spirits[2].follow_frame == -1 and yard.spirits[3].follow_frame == -1)
+		assert(yard.black.at.is_equal_approx(yard.player + Vector2(148,52)))
+		var ritual := yard.mahoraga
+		ritual.summon(yard.player, yard.player)
+		var steps: Dictionary[int, bool] = {}
+		for tick in fps:
+			ritual.follow(yard.player + Vector2(tick * 320.0 * dt,0))
+			ritual.animate(1.6 + tick * dt, 10.0)
+			steps[ritual.frame] = true
+		for frame in ritual.STRIDE: assert(steps.has(frame))
+		ritual.animate(2.7, 10.0)
+		assert(ritual.frame == 1)
+	yard.free()
+	print("OK: hound strides, toad hops, Nue cruising, turns, stops and ritual pursuit at 30/60/120 Hz")
+
+func check_summon_motion() -> void:
+	var yard := preload("res://characters/megumi/practice.gd").new()
+	root.add_child(yard)
+	yard.set_process(false)
+	var motion := yard.summons
+	assert(motion.ATLAS.validation_error(16).is_empty())
+	for i in 16:
+		for j in i:
+			assert(not motion.ATLAS.frame_rects[i].intersects(motion.ATLAS.frame_rects[j]))
+	for fps in [30,60,120]:
+		yard.reset_yard()
+		yard.cast(1)
+		var seen: Dictionary[int,bool] = {}
+		var hits := 0
+		var assists := 0
+		for tick in fps*6:
+			var hp := yard.posts[0].hp
+			var other := yard.posts[1].hp
+			yard._process(1.0/fps)
+			seen[motion.dog_frame] = true
+			if hp != yard.posts[0].hp:
+				assert(motion.dog_frame == 10 and motion.bite_age == 0)
+				hits += 1
+			if other != yard.posts[1].hp:
+				assert(yard.white_motion.dog_frame == 10 and yard.white_motion.bite_age == 0)
+				assists += 1
+		assert(hits == 3 and assists == 2 and yard.posts[0].hp == 185 and yard.posts[1].hp == 192)
+		assert(motion.dog_frame >= 0 and yard.white_motion.dog_frame >= 0)
+		yard.reset_yard()
+		for i in range(1,4):
+			yard.posts[i].take_hit(200)
+		yard.cast(1)
+		for tick in fps*6:
+			yard.posts[0].position.x += 30.0/fps
+			yard._process(1.0/fps)
+			if tick == fps:
+				assert(yard.white.prey == yard.marked and yard.white.side == -yard.black.side)
+		assert(yard.posts[0].hp == 177)
+		for frame in [4,5,6,7,8,9,10,11]:
+			assert(seen.has(frame))
+	yard.reset_yard()
+	yard.cast(1)
+	yard._process(0.1)
+	yard.white.prey.take_hit(200)
+	yard._process(0.1)
+	assert(yard.white.prey == yard.posts[2])
+	for mob in yard.posts:
+		mob.take_hit(200)
+	yard._process(0.2)
+	assert(yard.pack_active and not yard.marked and not yard.white.prey)
+	yard.posts[0].reset()
+	yard._process(0.1)
+	assert(yard.marked == yard.posts[0] and yard.white.prey == yard.marked)
+	yard.reset_yard()
+	yard.player = Vector2(1700,625)
+	yard.cast(1)
+	yard._process(0.1)
+	assert(motion.dog_side == -1)
+	yard.posts[3].take_hit(200)
+	yard._process(0.1)
+	assert(yard.marked == yard.posts[2])
+	yard.reset_yard()
+	yard.posts[3].position = Vector2(1480,625)
+	var pulled := yard.posts[1]
+	var start := pulled.position
+	yard.cast(2)
+	yard._process(0.3)
+	assert(pulled.position != start and not motion.is_bound(pulled))
+	yard._process(0.2)
+	assert(motion.bound_count == 3 and motion.is_bound(yard.posts[0]))
+	assert(not motion.is_bound(yard.posts[3]) and yard.posts[3].hp == 200)
+	var anchor := pulled.position
+	pulled.position.x += 70
+	yard.cast(3)
+	yard._process(0.65)
+	assert(pulled.position == anchor and pulled.hp == 178 and motion.is_bound(pulled))
+	yard.posts[2].take_hit(200)
+	yard._process(0.1)
+	assert(motion.bound_count == 2)
+	yard._process(1.24)
+	assert(not motion.is_bound(pulled) and motion.anchors.is_empty())
+	pulled.position.x += 70
+	yard._process(0.1)
+	assert(pulled.position.x == anchor.x+70)
+	yard.reset_yard()
+	yard.cast(2)
+	yard._process(0.5)
+	assert(motion.bound_count == 4)
+	yard.reset_yard()
+	assert(motion.bound_count == 0 and motion.anchors.is_empty() and motion.toad_age < 0)
+	yard.free()
+	print("OK: summon frames, continuous bite contacts at 30/60/120 FPS, retarget, gather, bind, Nue and release")
+
+func check_megumi_practice() -> void:
+	var yard := preload("res://characters/megumi/practice.tscn").instantiate()
+	root.add_child(yard)
+	yard.set_process(false)
+	for slot in [1,2,2,3]:
+		yard.cast(slot)
+	assert(yard.queued_slots == [2,3])
+	assert(yard.energy == 88)
+	for i in 20:
+		yard._process(0.1)
+	assert(yard.queued_slots.is_empty() and yard.cooldowns[2] > 0 and yard.cooldowns[3] > 0)
+	yard.reset_yard()
+	yard.cast(1)
+	yard.cast(2)
+	yard.reset_yard()
+	assert(yard.queued_slots.is_empty() and yard.action == -1)
+	yard.energy = 17
+	yard.cast(3)
+	assert(yard.action == -1 and yard.energy == 17)
+	yard.reset_yard()
+	yard.cast(3)
+	yard._process(0.59)
+	assert(yard.posts[0].hp == 200)
+	yard._process(0.3)
+	assert(yard.posts[0].hp == 184 and yard.posts[3].hp == 200)
+	yard.cast(3)
+	assert(yard.action == -1)
+	yard.cast(2)
+	yard._process(0.2)
+	assert(yard.posts[3].hp == 194)
+	yard.reset_yard()
+	yard.cast(1)
+	for i in 61:
+		yard._process(0.1)
+	assert(yard.posts[0].hp == 185 and yard.posts[1].hp == 192 and yard.pack_active)
+	yard.cast(4)
+	yard._process(0.5)
+	yard.cast(0)
+	yard._process(0.5)
+	assert(yard.posts[0].hp == 172 and yard.actor.material == yard.aura)
+	yard.reset_yard()
+	assert(yard.posts[0].hp == 200 and yard.energy == 100 and yard.cooldowns.max() == 0)
+	assert(yard.actor.material == null and yard.marked == null)
+	yard.energy = 24
+	yard.cast(4)
+	assert(yard.action == -1 and yard.cooldowns[4] == 0)
+	yard.reset_yard()
+	yard.cast(4)
+	assert(yard.energy == 75 and yard.cooldowns[4] == 60)
+	yard._process(0.5)
+	yard.cast(1)
+	yard._process(0.5)
+	assert(yard.posts[0].hp == 193)
+	yard.player = Vector2(1550,625)
+	yard.cast(2)
+	yard._process(0.5)
+	assert(yard.posts[0].position == Vector2(900,625))
+	assert(yard.posts[3].position.distance_to(yard.posts[0].position) <= yard.LIGHTNING_RADIUS)
+	yard.cast(3)
+	assert(yard.aim == Vector2(900,625))
+	yard._process(0.61)
+	assert(yard.posts[0].hp == 138 and yard.posts[3].hp == 171)
+	yard._process(0.25)
+	assert(yard.posts[0].hp == 138)
+	yard._process(60.0)
+	assert(yard.actor.material == null and yard.damage(10) == 10)
+	yard.reset_yard()
+	yard.energy = 79
+	yard.cast(5)
+	assert(yard.mahoraga.ATLAS.validation_error(8).is_empty())
+	assert(not yard.mahoraga.visible)
+	assert(yard.energy == 79 and yard.action == -1 and yard.cooldowns[5] == 0)
+	yard.energy = 80
+	yard.cast(5)
+	assert(yard.energy == 0 and yard.ritual_left == 15 and yard.cooldowns[5] == 180)
+	assert(yard.mahoraga.visible and yard.mahoraga.frame == 0)
+	yard._process(0.5)
+	assert(yard.mahoraga.frame in [3,4,5])
+	yard._process(0.5)
+	assert(yard.mahoraga.frame == 7 and yard.mahoraga.wheel_steps == 1)
+	assert(yard.posts[0].hp == 180 and yard.posts[3].hp == 200)
+	yard._process(3.0)
+	assert(yard.posts[0].hp == 148 and yard.adapted.size() == 1)
+	assert(is_equal_approx(yard.mahoraga.wheel_angle,PI/4))
+	yard._process(3.0)
+	assert(yard.posts[0].hp == 128 and yard.adapted.size() == 2)
+	assert(yard.mahoraga.wheel_steps == 2)
+	yard._process(0.1)
+	yard._process(7.9)
+	assert(yard.posts[0].hp == 64 and yard.posts[3].hp == 200)
+	assert(yard.pulse_count == 5 and yard.ritual_left == 0 and yard.damage(20) == 15)
+	assert(not yard.mahoraga.visible)
+	yard._process(5.0)
+	yard.cast(5)
+	assert(yard.damage(20) == 20 and yard.action == -1 and yard.cooldowns[5] == 160)
+	yard.reset_yard()
+	for slot in [1,2,5]:
+		yard.cast(slot)
+	for i in 21:
+		yard._process(0.1)
+	assert(yard.posts[3].hp == 174 and yard.ritual_left > 0)
+	yard.reset_yard()
+	assert(yard.ritual_left == 0 and yard.adapted.is_empty() and yard.pulse_count == 0)
+	assert(not yard.mahoraga.visible)
+	for post in yard.posts:
+		post.take_hit(post.hp)
+	yard.cast(5)
+	assert(yard.action == -1 and yard.energy == 100)
+	yard.cast(4)
+	assert(yard.action == 4 and yard.energy == 75)
+	yard.free()
+	print("OK: Megumi practice, skill timings, CE, cooldown and reset")
+
+func check_summon_life() -> void:
+	var yard := preload("res://characters/megumi/practice.gd").new()
+	root.add_child(yard)
+	yard.set_process(false)
+	yard.owner_hp = 200
+	yard.cast(1)
+	yard._process(0.5)
+	var dark := yard.spirits[0]
+	var light := yard.spirits[1]
+	assert(dark.hp == 120 and light.hp == 100)
+	light.take_hit(20)
+	dark.take_hit(120)
+	assert(not yard.has_mark() and yard.pack_active and yard.summons.dog_frame == -1)
+	var ce := yard.energy
+	yard.cast(1)
+	assert(yard.energy == ce and yard.cooldowns[1] == 12)
+	yard._process(12)
+	yard.cast(1)
+	assert(dark.hp == 120 and light.hp == 80)
+	yard._process(0.5)
+	light.take_hit(80)
+	yard._process(3)
+	dark.take_hit(120)
+	assert(not yard.pack_active and yard.cooldowns[1] == 9)
+	yard._process(9)
+	yard.cast(1)
+	assert(light.hp == 100 and dark.hp == 0 and dark.rest == 3)
+	yard._process(3)
+	yard.cast(1)
+	assert(dark.hp == 120 and light.hp == 100)
+	yard.reset_yard()
+	yard.cast(2)
+	yard._process(0.6)
+	assert(yard.summons.bound_count > 0)
+	yard.spirits[2].take_hit(160)
+	assert(yard.cooldowns[2] == 18 and yard.summons.anchors.is_empty())
+	yard.cast(3)
+	yard._process(0.3)
+	var hp := yard.posts[0].hp
+	yard.spirits[3].take_hit(80)
+	yard._process(0.5)
+	assert(not yard.nue.visible and yard.posts[0].hp == hp and yard.cooldowns[3] == 19.5)
+	yard.reset_yard()
+	yard.cast(5)
+	yard._process(0.5)
+	yard.spirits[4].take_hit(500)
+	assert(yard.ritual_left == 0 and not yard.mahoraga.visible and yard.cooldowns[5] == 180)
+	yard.free()
+	print("OK: summon health, staggered returns, bind release, interrupted lightning and ritual")
+
+func check_spirit_aggro() -> void:
+	var stage := create_test_stage(test_dir+"/spirit-aggro.cfg")
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.transfer(1)
+	stage.switch_forest_style()
+	var farm := stage.megumi
+	var mob: ForestCurse = stage.targets[0]
+	var boss: ForestCurse = stage.targets.back()
+	stage.hero.position = mob.home+Vector2(260,0)
+	stage.auto_combat.select_target(0,stage.targets,true)
+	stage.cast(1)
+	var dark := farm.spirits[0]
+	var light := farm.spirits[1]
+	dark.position = mob.home+Vector2(55,0)
+	light.position = mob.home+Vector2(90,0)
+	mob.cooldown = 0
+	assert(farm.pursue_target(mob,0.01) == 0 and mob.summon_target == dark)
+	light.position = mob.home
+	assert(farm.pursue_target(mob,mob.windup+0.01) == 0)
+	assert(dark.hp == dark.maximum-4-mob.kind and light.hp == light.maximum)
+	boss.mark = boss.home
+	boss.charging = 0.01
+	dark.position = boss.home
+	light.position = boss.home+Vector2(0,200)
+	var hp := dark.hp
+	assert(farm.pursue_target(boss,0.02) == 0)
+	assert(dark.hp == hp and is_equal_approx(boss.charging,boss.TIMING.slam_retarget_charge-0.02))
+	assert(farm.pursue_target(boss,boss.charging) == 0)
+	assert(dark.hp == hp-22 and light.hp == light.maximum)
+	farm.advance(0.45,Vector2.ZERO)
+	dark.take_hit(dark.hp)
+	stage.switch_forest_style()
+	stage.switch_forest_style()
+	stage.cast(1)
+	assert(stage.megumi.cooldowns[1] > 0 and not stage.megumi.pack_active)
+	stage.megumi.advance(12.1,Vector2.ZERO)
+	stage.energy = 100
+	stage.toggle_auto()
+	stage.megumi.cooldowns[4] = 30
+	stage.megumi.advance(0.02,Vector2.ZERO)
+	assert(stage.megumi.pack_active)
+	stage.free()
+	print("OK: curse aggro, locked windup, boss splash, cooldown across F6 and Auto recall")
+
+# Drive one attack to its end. The victim moves once, halfway through the telegraph.
+func play_attack(curse: ForestCurse, fps: int, halfway: Callable, step := Callable()) -> Array[int]:
+	var hits: Array[int] = []
+	var telegraph := maxf(curse.windup, curse.charging)
+	assert(telegraph > 0)
+	if step.is_null(): step = curse.pursue
+	var elapsed := 0.0
+	var moved := false
+	while curse.windup > 0 or curse.charging > 0 or curse.attack_time > 0 or curse.recovery > 0:
+		if not moved and elapsed >= telegraph * 0.5:
+			moved = true
+			halfway.call()
+		var damage: int = step.call(1.0 / fps)
+		elapsed += 1.0 / fps
+		if damage > 0:
+			assert(elapsed >= telegraph - 0.001)
+			hits.append(damage)
+		assert(elapsed < 5.0)
+	assert(moved)
+	return hits
+
+func ready_attack(stage: CampusGame, curse: ForestCurse, slam: bool) -> void:
+	curse.reset()
+	curse.cooldown = 0
+	curse.slam_cd = 0.0 if slam else 99.0
+	stage.hero.position = curse.home - Vector2(110, 0) * stage.PROJECT
+
+func check_target_lock() -> void:
+	var stage := create_test_stage(test_dir + "/target-lock.cfg")
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.transfer(1)
+	var mob: ForestCurse = stage.targets[0]
+	var boss: ForestCurse = stage.targets.back()
+	for fps in [30, 60, 120]:
+		for curse: ForestCurse in [mob, boss]:
+			var amount := 14 if curse.boss else 4 + curse.kind
+			var reach := (190.0 if curse.boss else 145.0) + 36.0
+			# Offset from the curse after the move, and whether the strike lands.
+			for case in [[-110.0, true], [110.0, true], [-reach + 4, true], [-reach - 4, false], [-500.0, false]]:
+				ready_attack(stage, curse, false)
+				assert(curse.pursue(0.001) == 0 and curse.windup > 0 and curse.charging <= 0)
+				var spot := curse.position + Vector2(case[0], 0) * stage.PROJECT
+				var hits := play_attack(curse, fps, func(): stage.hero.position = spot)
+				assert(hits == ([amount] if case[1] else []))
+				# Out of range the curse resumes its patrol and may turn around.
+				if absf(case[0]) < 300: assert(curse.facing == (1 if case[0] < 0 else -1))
+		check_slam_area(stage, boss, fps)
+		check_spirit_lock(stage, mob, fps)
+	print("OK: strikes follow the locked victim, slam area stays put, one hit per attack at 30/60/120 Hz")
+	stage.switch_forest_style()
+	for fps in [30, 60, 120]:
+		check_boss_retarget(stage, boss, fps)
+		check_retarget_limits(stage, boss, mob, fps)
+		check_late_retarget(stage, boss, fps)
+	stage.free()
+	for field in ["boss_retarget_windup", "slam_retarget_charge"]:
+		for value in [0.0, 5.0]:
+			var bad = ForestCurse.TIMING.duplicate()
+			bad.set(field, value)
+			assert(not bad.validation_error().is_empty())
+	print("OK: boss swaps between hero and spirit, keeps locks in reach and gives up alone at 30/60/120 Hz")
+	print("OK: a late switch leaves time to run and never delays a kept target")
+
+func check_slam_area(stage: CampusGame, boss: ForestCurse, fps: int) -> void:
+	for case in [[0.0, true], [boss.SLAM_RADIUS - 3, true], [boss.SLAM_RADIUS + 3, false], [-boss.SLAM_RADIUS - 3, false]]:
+		ready_attack(stage, boss, true)
+		assert(boss.pursue(0.001) == 0 and boss.charging > 0 and boss.windup <= 0)
+		var mark: Vector2 = stage.hero.position
+		assert(boss.mark == mark)
+		var spot := mark + Vector2(0, case[0]) * stage.PROJECT
+		var hits := play_attack(boss, fps, func(): stage.hero.position = spot)
+		assert(hits == ([boss.SLAM_DAMAGE] if case[1] else []))
+		assert(boss.mark == mark)
+
+func check_spirit_lock(stage: CampusGame, mob: ForestCurse, fps: int) -> void:
+	for case in ["stay", "retreat", "withdraw"]:
+		ready_attack(stage, mob, false)
+		stage.hero.position = mob.home + Vector2(140, 0) * stage.PROJECT
+		var spirit := ForestCurse.Summon.new(1.0, 90.0)
+		stage.add_child(spirit)
+		spirit.summon(100, mob.home - Vector2(60, 0) * stage.PROJECT)
+		mob.summon_target = spirit
+		assert(mob.pursue(0.001) == 0 and mob.windup > 0)
+		# The hero steps closer than the spirit. The strike must not switch to them.
+		var hits := play_attack(mob, fps, func():
+			stage.hero.position = mob.position + Vector2(30, 0) * stage.PROJECT
+			if case == "retreat": spirit.position = mob.position - Vector2(500, 0) * stage.PROJECT
+			if case == "withdraw": spirit.take_hit(spirit.hp)
+		)
+		assert(hits.is_empty())
+		assert(spirit.hp == {"stay": 96 - mob.kind, "retreat": 100, "withdraw": 0}[case])
+		if case == "withdraw": assert(mob.windup == 0 and mob.attack_time == 0)
+		mob.reset()
+		spirit.free()
+
+# The first victim is locked, then an event decides who the boss should strike.
+func check_boss_retarget(stage: CampusGame, boss: ForestCurse, fps: int) -> void:
+	var farm := stage.megumi
+	var spirit := farm.spirits[0]
+	var near := boss.home - Vector2(110, 0) * stage.PROJECT
+	var other := boss.home + Vector2(150, 0) * stage.PROJECT
+	for slam in [false, true]:
+		var amount := boss.SLAM_DAMAGE if slam else 14
+		for hero_first in [false, true]:
+			for event in ["closer", "far", "gone", "nobody"]:
+				ready_attack(stage, boss, slam)
+				for summon in farm.spirits: summon.reset()
+				spirit.summon(100, other if hero_first else near)
+				stage.hero.position = near if hero_first else other
+				var full := spirit.hp
+				assert(farm.pursue_target(boss, 0.001) == 0)
+				assert(boss.charging > 0 if slam else boss.windup > 0)
+				assert(boss.get_target_position() == near)
+				var hits := play_attack(boss, fps, func():
+					var first: Node2D = stage.hero if hero_first else spirit
+					var second: Node2D = spirit if hero_first else stage.hero
+					match event:
+						"closer": second.position = boss.home + Vector2(60, 0) * stage.PROJECT
+						"far": first.position = boss.home - Vector2(600, 0) * stage.PROJECT
+						"gone":
+							if hero_first:
+								stage.hero.action = 3
+								stage.hero.elapsed = stage.hero.VANISH
+								assert(stage.hero.vanished())
+							else: spirit.take_hit(spirit.hp)
+						"nobody":
+							first.position = boss.home - Vector2(400, 0) * stage.PROJECT
+							second.position = boss.home + Vector2(430, 0) * stage.PROJECT
+				, func(dt: float) -> int: return farm.pursue_target(boss, dt))
+				stage.hero.action = -1
+				var hero_struck: bool = event != "nobody" and hero_first == (event == "closer")
+				var spirit_struck: bool = event != "nobody" and not hero_struck
+				assert(hits == ([amount] if hero_struck else []))
+				assert(boss.slam_cd > 0 and boss.charging <= 0 and boss.windup <= 0)
+				if event == "gone" and not hero_first: assert(spirit.hp == 0)
+				else: assert(spirit.hp == full - (amount if spirit_struck else 0))
+				# A slam without a new victim still lands on the old mark. A strike is dropped.
+				if slam: assert(boss.mark == (other if event in ["far", "gone"] else near))
+				elif event == "nobody":
+					assert(boss.cooldown > 0 and boss.attack_time <= 0)
+					farm.pursue_target(boss, 1.0 / fps)
+					assert(boss.moving and boss.position.x < boss.home.x)
+	for summon in farm.spirits: summon.reset()
+	boss.reset()
+
+# A switch right before the hit must leave the new victim time to run.
+func check_late_retarget(stage: CampusGame, boss: ForestCurse, fps: int) -> void:
+	var farm := stage.megumi
+	var spirit := farm.spirits[0]
+	var dt := 1.0 / fps
+	for slam in [false, true]:
+		var least: float = boss.TIMING.slam_retarget_charge if slam else boss.TIMING.boss_retarget_windup
+		var amount := boss.SLAM_DAMAGE if slam else 14
+		for left in [0.01, 0.1, least - 0.05, least + 0.1]:
+			for runs in [false, true]:
+				ready_attack(stage, boss, slam)
+				for summon in farm.spirits: summon.reset()
+				spirit.summon(100, boss.home - Vector2(110, 0) * stage.PROJECT)
+				stage.hero.position = boss.home + Vector2(150, 0) * stage.PROJECT
+				assert(farm.pursue_target(boss, 0.001) == 0)
+				# Without a switch the remaining telegraph only runs down.
+				if slam: boss.charging = left + dt
+				else: boss.windup = left + dt
+				assert(farm.pursue_target(boss, dt) == 0)
+				assert(is_equal_approx(boss.charging if slam else boss.windup, left))
+				spirit.take_hit(spirit.hp)
+				var damage := farm.pursue_target(boss, dt)
+				var wait := boss.charging if slam else boss.windup
+				assert(damage == 0 and is_equal_approx(wait, maxf(left, least) - dt))
+				var hits := []
+				while boss.charging > 0 or boss.windup > 0:
+					if runs: stage.hero.position.x += stage.movement.SPEED * dt
+					damage = farm.pursue_target(boss, dt)
+					if damage > 0: hits.append(damage)
+				assert(hits == ([] if runs else [amount]))
+	boss.reset()
+
+# A lock survives up to the edge of its reach. Common curses never switch.
+func check_retarget_limits(stage: CampusGame, boss: ForestCurse, mob: ForestCurse, fps: int) -> void:
+	var farm := stage.megumi
+	var spirit := farm.spirits[0]
+	for slam in [false, true]:
+		var reach := boss.SLAM_REACH if slam else boss.BOSS_REACH + 36.0
+		for beyond in [false, true]:
+			ready_attack(stage, boss, slam)
+			spirit.reset()
+			spirit.summon(100, boss.home + Vector2(150, 0) * stage.PROJECT)
+			assert(farm.pursue_target(boss, 0.001) == 0)
+			stage.hero.position = boss.home - Vector2(reach + (2.0 if beyond else -2.0), 0) * stage.PROJECT
+			farm.pursue_target(boss, 1.0 / fps)
+			assert(boss.charging > 0 if slam else boss.windup > 0)
+			assert(boss.get_target_position() == (spirit.position if beyond else stage.hero.position))
+	# With nobody left in reach the strike stops at once instead of swinging at air.
+	ready_attack(stage, boss, false)
+	spirit.reset()
+	assert(farm.pursue_target(boss, 0.001) == 0 and boss.windup > 0)
+	stage.hero.position = boss.home - Vector2(400, 0) * stage.PROJECT
+	assert(farm.pursue_target(boss, 1.0 / fps) == 0)
+	assert(boss.windup == 0 and boss.attack_time == 0 and boss.cooldown > 0)
+	ready_attack(stage, mob, false)
+	spirit.reset()
+	spirit.summon(100, mob.home + Vector2(130, 0) * stage.PROJECT)
+	assert(farm.pursue_target(mob, 0.001) == 0 and mob.windup > 0)
+	var full := spirit.hp
+	var hits := play_attack(mob, fps, func(): stage.hero.position = mob.home - Vector2(330, 0) * stage.PROJECT, func(dt: float) -> int: return farm.pursue_target(mob, dt))
+	assert(hits.is_empty() and spirit.hp == full)
+	spirit.reset()
+	mob.reset()
+	boss.reset()
+
+func check_forest_farm() -> void:
+	var path := test_dir + "/megumi-forest.cfg"
+	var stage := create_test_stage(path)
+	stage.switch_forest_style()
+	assert(not stage.megumi)
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.transfer(1)
+	stage.switch_forest_style()
+	var farm := stage.megumi
+	assert(farm and not stage.get_node("Sprite").visible)
+	assert(not farm.mahoraga.visible and not farm.nue.visible)
+	assert(farm.white_motion.material.shader == preload("res://characters/megumi/white_hound.gdshader"))
+	var mob: Node2D = stage.targets[0]
+	stage.hero.position = mob.position-Vector2(155,0)
+	farm.sync_player()
+	farm.energy = 0
+	assert(farm.plan(mob) == 0)
+	var nearby: Node2D = stage.targets[1]
+	var home := nearby.position
+	nearby.position = mob.position+Vector2(200,0)
+	farm.energy = 26
+	assert(farm.plan(mob) == 2)
+	farm.energy = 38
+	assert(farm.plan(mob) == 1)
+	nearby.position = home
+	stage.energy = 100
+	stage.toggle_auto()
+	var used := {}
+	for i in 5400:
+		stage._physics_process(1.0/60)
+		assert(stage.megumi and stage.auto_enabled and not stage.revival.waiting)
+		if farm.action >= 0 and farm.cast_age >= 0.18 and not used.has(farm.action):
+			assert(farm.pose.rig.hips.visible and not farm.pose.rig.guard.visible)
+			assert(farm.pose.hands[0].visible == (farm.action > 0))
+			match farm.action:
+				1: assert(farm.summons.dog_frame >= 0 and farm.white_motion.dog_frame >= 0)
+				2: assert(farm.summons.toad_age > 0)
+				3: assert(farm.nue.visible)
+				4: assert(farm.actor.material == farm.aura)
+				5: assert(farm.mahoraga.visible)
+			used[farm.action] = true
+		if stage.progress.forest_complete and stage.level > 1 and farm.action < 0:
+			break
+	assert(stage.level > 1 and stage.progress.forest_complete)
+	for slot in 6:
+		assert(used.has(slot))
+	stage.stop_auto(true)
+	var remaining := farm.cooldowns[5]
+	assert(remaining > 0)
+	stage.switch_forest_style()
+	assert(not stage.megumi and stage.get_node("Sprite").visible)
+	stage.switch_forest_style()
+	assert(stage.megumi.cooldowns[5] == remaining)
+	assert(not stage.megumi.mahoraga.visible)
+	assert(not stage.megumi.totality_unlocked)
+	stage.checkpoint()
+	assert(HuntSave.new(path).progress.level == stage.level)
+	stage.transfer(0)
+	assert(not stage.megumi and not stage.auto_enabled)
+	stage.free()
+	var late := create_test_stage(test_dir+"/pack-eishu.cfg")
+	late.training = late.progress.Tutorial.Progress.COMPLETE
+	late.progress.story.chapter = 1
+	late.progress.story.report()
+	late.transfer(1)
+	late.switch_forest_style()
+	var boss: ForestCurse = late.targets.back()
+	late.hero.position = boss.position-Vector2(180,0)
+	late.auto_combat.select_target(late.targets.size()-1,late.targets,true)
+	late.progress.forest_complete = true
+	late.progress.level = 12
+	late.auto_combat.select_target(-1,late.targets)
+	late.toggle_auto()
+	assert(late.auto_target == late.targets.size()-1)
+	var first: Node2D = late.targets[0]
+	var original := first.position
+	first.position = late.hero.position+Vector2(65,0)
+	late.encounters.defeated[0] = true
+	late.update_targets(0.0)
+	assert(late.auto_target == 0)
+	first.position = original
+	late.update_targets(0.0)
+	assert(late.auto_target == late.targets.size()-1)
+	late.megumi.sync_player()
+	late.life = 35
+	assert(late.megumi.avoid_boss() and late.destination.distance_to(boss.home) > 615)
+	late.life = late.max_life
+	assert(not late.megumi.avoid_boss() and not late.megumi.recovering)
+	late.auto_combat.select_target(0,late.targets,true)
+	late.update_targets(0.0)
+	assert(late.selected_target == 0)
+	late.stop_auto(true)
+	late.auto_combat.select_target(late.targets.size()-1,late.targets,true)
+	late.cast(1)
+	assert(late.megumi.black.totality and late.megumi.white_motion.dog_frame == -1)
+	for i in 360:
+		late.megumi.advance(1.0/60,Vector2.ZERO)
+	assert(boss.hp == boss.max_hp-24)
+	late.free()
+	print("Megumi forest Auto OK: 6 skills, boss, EXP, reload, cooldown, Eishu and return")
+
 func run():
+	check_ground_collision()
+	check_megumi_motion()
+	check_megumi_lock()
+	check_summon_paths()
+	check_summon_follow()
+	check_summon_motion()
+	check_megumi_practice()
+	check_summon_life()
 	assert(DirAccess.make_dir_absolute(test_dir) == OK)
+	check_spirit_aggro()
+	check_target_lock()
+	check_forest_farm()
 	check_legacy_save()
 	check_accounts()
 	check_shrine()
 	check_story()
 	await check_jogo()
+	check_stride_frames()
+	check_enemy_effects()
 	await check_enemy_motion()
 	await check_dungeon_panel()
 	await check_growth()
+	check_exp_format()
+	check_exp_cap()
+	check_exp_migration()
 	check_punch_audio()
 	check_critical_hits()
 	check_enemy_exp()
@@ -1558,6 +2708,11 @@ func run():
 	check_combat_profile()
 	check_animation_resources()
 	check_skill_cooldowns()
+	check_skill_points()
+	check_skill_upgrades()
+	check_skill_saves()
+	check_skill_damage()
+	check_skill_panel()
 	check_energy_cloak()
 	check_revival()
 	await check_targeting()
@@ -1633,14 +2788,108 @@ func run():
 	click_at(stage,atlas.position+atlas.AREA.get_center(),MOUSE_BUTTON_WHEEL_UP)
 	assert(atlas.zoom>1)
 	click_at(stage,atlas.position+atlas.TABS[1].get_center())
-	assert(atlas.world)
+	assert(atlas.world and atlas.zoom == atlas.CAMPUS_ZOOM)
+	var initial_pan: Vector2 = atlas.pan
+	assert(atlas.can_show_heading())
+	atlas.magnify(5.0, atlas.AREA.size / 2)
+	assert(atlas.zoom == 3.75)
+	atlas.pan += atlas.HEADING_RECT.get_center() - atlas.stop_center(1)
+	assert(not atlas.can_show_heading())
+	assert(atlas.stop_at(atlas.HEADING_RECT.get_center()) == 1)
+	click_at(stage, atlas.position + atlas.OVERVIEW.get_center())
+	assert(atlas.pan == Vector2.ZERO and atlas.zoom == 1.0)
+	for i in range(1, stage.zones.size()):
+		var point: Vector2 = atlas.stop_center(i)
+		assert(atlas.stop_at(point) == i)
+		for j in stage.zones.size():
+			assert(not atlas.landmark_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
+			assert(not atlas.caption_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
+	click_at(stage, atlas.position + atlas.AREA.position + atlas.stop_center(1))
+	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
+	assert(atlas.selected_stop == 1 and atlas.pan == initial_pan and atlas.zoom == atlas.CAMPUS_ZOOM)
+	atlas.open_map(true)
+	var viewport := Rect2(Vector2.ZERO, atlas.AREA.size)
+	for i in stage.zones.size():
+		var icon: Rect2 = atlas.landmark_rect(i)
+		var caption: Rect2 = atlas.caption_rect(i)
+		assert(viewport.encloses(icon) and viewport.encloses(caption))
+		for j in i:
+			for other in [atlas.landmark_rect(j), atlas.caption_rect(j)]:
+				assert(not icon.intersects(other) and not caption.intersects(other), "%d %s %s overlaps %d %s" % [i, icon, caption, j, other])
+		assert(atlas.zone_at(atlas.AREA.position + caption.get_center()) == i)
+		assert(atlas.zone_at(atlas.link(i).get_center()) == i)
+		var sprite: AtlasTexture = stage.zones[i].landmark_art
+		assert(Rect2(Vector2.ZERO, sprite.atlas.get_size()).encloses(sprite.region))
+		assert(not atlas.on_landmark(i, icon, icon.position))
+		assert(atlas.raised_rect(i) == icon)
+		var path: PackedVector2Array = atlas.trails[i].knots if i else PackedVector2Array()
+		if i:
+			var offsets: PackedVector2Array = stage.zones[i].trail_offsets
+			assert(path[0].is_equal_approx(atlas.landmark_base(stage.zones[i].destination) + offsets[0]))
+			assert(path[-1].is_equal_approx(atlas.landmark_base(i) + offsets[-1]))
+			assert(icon.has_point(atlas.pan + path[-1] / atlas.Trail.SIZE * atlas.AREA.size * atlas.zoom))
+			assert(atlas.trails[i].bridges.size() == (1 if i in [4, 5] else 0))
+		hover_at(stage, atlas.position + atlas.AREA.position + icon.get_center())
+		assert(atlas.hovered == i)
+		atlas.advance_hover(atlas.LIFT_SECONDS * 0.5)
+		var midway: Rect2 = atlas.raised_rect(i)
+		assert(midway.end.y < icon.end.y)
+		hover_at(stage, atlas.position + atlas.AREA.position + caption.get_center())
+		atlas.advance_hover(atlas.LIFT_SECONDS)
+		var lifted: Rect2 = atlas.raised_rect(i)
+		assert(lifted.end.y < midway.end.y and lifted.size.x > icon.size.x)
+		assert(atlas.caption_rect(i) == caption)
+		if i: assert(atlas.trails[i].knots == path)
+		hover_at(stage, atlas.position + atlas.link(i).get_center())
+		assert(atlas.hovered == i)
+		hover_at(stage, atlas.position + atlas.AREA.position + Vector2(50, 400))
+		atlas.advance_hover(atlas.LIFT_SECONDS)
+		assert(atlas.hovered == -1 and atlas.raised_rect(i) == icon)
+		atlas.magnify(1.5, icon.get_center())
+		assert(atlas.zone_at(atlas.AREA.position + icon.get_center()) == i)
+		assert(atlas.caption_rect(i).size == caption.size)
+		atlas.magnify(-1.5, icon.get_center())
+	assert(atlas.zone_at(atlas.AREA.position + Vector2(50, 400)) == -1)
+	var forest_center: Vector2 = atlas.landmark_rect(1).get_center()
+	atlas.magnify(1.0, forest_center)
+	var cursor: Vector2 = atlas.position + atlas.AREA.position + forest_center
+	hover_at(stage, cursor)
+	atlas.advance_hover(atlas.LIFT_SECONDS)
+	assert(atlas.hovered == 1 and atlas.lift[1] == 1.0)
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.position = cursor * hud.scale
+	button.pressed = true
+	atlas.handle(button)
+	var drag := InputEventMouseMotion.new()
+	drag.relative = Vector2(32, 8) * hud.scale
+	drag.position = button.position + drag.relative
+	var original_pan: Vector2 = atlas.pan
+	atlas.handle(drag)
+	assert(atlas.hovered == -1 and atlas.dragging and atlas.pan != original_pan)
+	button.pressed = false
+	button.position = drag.position
+	atlas.handle(button)
+	assert(atlas.visible and atlas.world and not atlas.dragging and atlas.hovered == 1)
+	hover_at(stage, atlas.position + atlas.link(2).get_center())
+	atlas.advance_hover(atlas.LIFT_SECONDS * 0.5)
+	assert(atlas.lift[1] < 1.0 and atlas.lift[2] > 0.0)
+	atlas.open_map(true)
+	assert(atlas.hovered == -1 and atlas.lift[2] == 0.0)
+	print("OK: six world landmarks, hover lift, stationary captions, trails, bridges and hit regions at overview and campus zoom")
 	await snap("world")
-	click_at(stage,atlas.position+atlas.AREA.position+atlas.AREA.size*stage.zones[1].landmark)
+	check_route_stops(stage)
+	stage.destination = Vector2.INF
+	atlas.open_map(true)
+	click_at(stage,atlas.position+atlas.AREA.position+atlas.landmark_rect(1).get_center())
 	assert(not atlas.visible and stage.destination==stage.zones[0].gate)
 	stage.hero.position = stage.GOJO-Vector2(220,0)
 	wait_for_area(stage, 1, 350)
 	atlas.open_map(true)
-	atlas.go_to(0)
+	click_at(stage, atlas.position + atlas.AREA.position + atlas.stop_center(1))
+	assert(atlas.selected_stop == 1 and atlas.visible)
+	click_at(stage, atlas.position + atlas.CONTINUE_BUTTON.get_center())
+	assert(not atlas.visible and stage.destination == stage.zone.gate)
 	wait_for_area(stage, 0, 150)
 	stage.hero.position = stage.SPAWN
 	stage.destination = Vector2.INF
@@ -1764,7 +3013,7 @@ func run():
 				assert(stage.hit_pause>0 and stage.hero.connected)
 				await snap("black")
 	assert(stage.training==3)
-	assert(stage.progress.exp == 25 and HuntSave.new(stage.save_path).progress.exp == 25)
+	assert(stage.progress.exp == 365000 and HuntSave.new(stage.save_path).progress.exp == 365000)
 	stage.cast(4)
 	for i in 46:
 		stage._physics_process(1.0/60)
@@ -1784,36 +3033,28 @@ func run():
 	print("OK: stationary, left and right blink, range and buff")
 	var choice := {0:origin+Vector2(450,0),1:origin-Vector2(315,0),2:origin+Vector2(0,280)}
 	var look: Vector2 = stage.hero.blink_to_nearest(choice,stage.PROJECT,stage.constrain,1)
-	assert(look==Vector2.LEFT and stage.hero.cut_ids[0]==1)
+	assert(look==Vector2.LEFT and stage.hero.cut_primary==1 and stage.hero.cut_center==choice[1])
 	assert(stage.hero.position==origin-Vector2(185,0))
 	stage.hero.position = origin
-	var targets := {}
-	for i in 6:
-		targets[i] = origin+Vector2.from_angle(i)*stage.PROJECT*(300-i*45)
-	stage.hero.cast(1)
-	stage.hero.aim_cuts(targets,stage.PROJECT)
-	assert(stage.hero.cut_ids==[5,4,3,2])
-	var hits := []
-	for i in 45:
-		stage.hero.pose(1.0/60,0,false)
-		var id: int = stage.hero.next_cut()
-		if id>=0: hits.append(id)
-	assert(hits==[5,4,3,2] and not stage.hero.vanished())
-	stage.hero.aim_cuts({1:origin+Vector2(0,500)},stage.PROJECT)
-	assert(stage.hero.cut_ids.is_empty() and stage.hero.cut_offsets.size()==4)
-	print("OK: four nearest targets, one hit each, range cutoff")
+	stage.hero.cut_radius = stage.COMBAT_PROFILE.slash_radius
+	for i in 8:
+		var edge: Vector2 = Vector2.from_angle(i*TAU/8)*stage.PROJECT*stage.hero.cut_radius
+		assert(stage.hero.cut_contains(choice[1]+edge*0.99) and not stage.hero.cut_contains(choice[1]+edge*1.01))
+	print("OK: slash centers on the nearest target and covers a projected circle")
 	print("OK: travel, facing, NPC approach, close, map selection and training buttons")
 	await check_punch(stage)
 	await check_auto(stage)
+	check_elite_loot()
 	check_field_loot()
 	check_gameplay_settings()
+	await check_hud_upgrades()
 	await check_options_panel()
 	await check_forest(stage)
 	check_respawn_rules(stage)
 	var resumed = create_test_stage(stage.save_path)
 	assert(resumed.training == 3 and resumed.progress.forest_complete)
-	assert(resumed.level >= 3 and resumed.level == stage.level and resumed.progress.exp == stage.progress.exp)
-	assert(resumed.max_life == 100 + 12 * (resumed.level - 1))
+	assert(resumed.level >= 2 and resumed.level == stage.level and resumed.progress.exp == stage.progress.exp)
+	assert(resumed.max_life == roundi(1.1 * (100 + 12 * (resumed.level - 1))))
 	assert(resumed.progress.free_points == 3 * (resumed.level - 1))
 	assert(resumed.progress.inventory[resumed.Progress.CHARM] == 2)
 	resumed.transfer()
@@ -1881,8 +3122,8 @@ func check_professions(stage) -> void:
 	for profession in Gear.CLASSES:
 		var gear := Gear.new(profession)
 		for boss in [false, true]:
-			while not gear.next_drop(boss).is_empty():
-				gear.owned.append(gear.next_drop(boss))
+			while gear.next_drop(boss) not in gear.owned:
+				give_gear(gear, gear.next_drop(boss))
 		for id in Gear.ITEMS:
 			assert((id in gear.owned) == Gear.supports(id, profession))
 		for id in gear.owned:
@@ -1946,6 +3187,7 @@ func check_full_bag_save(progress: HuntSave.Progress) -> void:
 	full.progress.bag_upgrades = progress.bag_upgrades
 	full.progress.inventory.assign(progress.inventory)
 	assert(full.progress.gear.restore(progress.gear.owned, {}))
+	assert(full.progress.gear.restore_affixes(progress.gear.affixes, progress.gear.locks, progress.gear.bands))
 	assert(full.checkpoint() == OK)
 	var loaded := HuntSave.new(path)
 	assert(loaded.load_error == OK and loaded.progress.used_slots == progress.used_slots)
@@ -1955,9 +3197,14 @@ func check_full_bag_save(progress: HuntSave.Progress) -> void:
 	DirAccess.remove_absolute(path)
 	print("OK: full bag survives save and reload without cosmetic entries")
 
+# An open item menu covers nearby cells, so close it on blank space first.
+func click_cell(stage, point: Vector2) -> void:
+	click_at(stage, stage.hud.bag.origin() + Vector2(700, 640))
+	click_at(stage, point)
+
 func check_bag_layout(bag) -> void:
 	var outer := Rect2(bag.origin(), bag.SIZE)
-	var controls: Array[Rect2] = [bag.detail_box(), bag.sort_button(), bag.page_button(false), bag.page_button(true), bag.close_button()]
+	var controls: Array[Rect2] = [bag.sort_button(), bag._scroll_track(), bag.close_button()]
 	for index in bag.Filter.size():
 		controls.append(bag.tab(index))
 	for index in bag.View.size():
@@ -1972,10 +3219,11 @@ func check_bag_layout(bag) -> void:
 			controls.append(filters.source_button(bag.origin(), all_items))
 		for kind in [filters.Menu.PROFESSION, filters.Menu.RARITY]:
 			controls.append(filters.selector(bag.origin(), kind))
-	for i in bag.PAGE_SIZE:
+	assert(bag.wallet_position().y + 40 <= bag.tab(0).position.y)
+	for i in bag.visible_slots():
 		var box: Rect2 = bag.cell(i)
-		assert(outer.encloses(box) and box.has_area())
-		# Five columns share each row, and four rows share each column.
+		assert(outer.encloses(box) and bag.grid_rect().encloses(box) and box.has_area())
+		# Five columns share each row, and five rows share each column.
 		assert(box.position == Vector2(bag.cell(i % 5).position.x, bag.cell(i - i % 5).position.y))
 		assert(i % 5 == 0 or box.position.x >= bag.cell(i - 1).end.x)
 		assert(i < 5 or box.position.y >= bag.cell(i - 5).end.y)
@@ -1985,12 +3233,12 @@ func check_bag_layout(bag) -> void:
 func check_bag_hits(stage) -> void:
 	var bag = stage.hud.bag
 	var ids: Array = bag.contents()
-	for i in bag.PAGE_SIZE:
-		var index: int = bag.page * bag.PAGE_SIZE + i
+	for i in bag.visible_slots():
+		var index: int = bag.first_row * bag.COLUMNS + i
 		var expected: String = ids[index] if index < ids.size() else ""
 		var box: Rect2 = bag.cell(i).grow(-2)
 		for point in [box.position, box.get_center(), box.end]:
-			click_at(stage, point)
+			click_cell(stage, point)
 			assert(bag.selected == expected and bag.pinned != expected.is_empty())
 
 func check_hidden_slots(stage, hidden_ids: Array[String]) -> void:
@@ -2090,7 +3338,7 @@ func check_equipment(stage) -> void:
 	press_in_scene(stage, KEY_I)
 	assert(bag.open and not stage.toggle_gear("unknown"))
 	await process_frame
-	assert(bag.selected.is_empty() and bag.page_count() == 2)
+	assert(bag.selected.is_empty() and bag.first_row == 0 and bag.max_first_row() == 3)
 	var panel = bag.character
 	var hero_clock: float = stage.hero.clock
 	assert(panel.rig != null and panel.rig.visible and panel.rig != stage.hero.rig)
@@ -2104,7 +3352,7 @@ func check_equipment(stage) -> void:
 	var view := Rect2(Vector2.ZERO,stage.hud.size_ui())
 	for side in bag.View.size():
 		assert(view.encloses(bag.side_tab(side).grow(2)))
-		assert(not bag.side_tab(side).intersects(bag.detail_box()))
+		assert(not bag.side_tab(side).intersects(bag.grid_rect()))
 	click_at(stage, bag.side_tab(bag.View.CHARACTER).get_center())
 	assert(bag.view == bag.View.CHARACTER and panel.rig.visible)
 	await process_frame
@@ -2126,7 +3374,7 @@ func check_equipment(stage) -> void:
 			assert(not slot.intersects(panel.equipped_cell(bag.origin(), gear_index)))
 		assert(collection.icon_for(id) == id and not collection.equipped.has(id))
 		hover_at(stage, slot.get_center())
-		assert(bag.selected == id and not bag.pinned)
+		assert(bag.hovered == id and not bag.pinned)
 		collection.equipped[id] = bag.Collection.Item.new("Test", fixture_icons[i])
 		assert(collection.icon_for(id) == fixture_icons[i] and collection.name_for(id) == "Test")
 		for filter_id in bag.Filter.values():
@@ -2135,10 +3383,9 @@ func check_equipment(stage) -> void:
 			click_at(stage, bag.side_tab(bag.View.CHARACTER).get_center())
 			click_at(stage, slot.get_center())
 			assert(bag.view == bag.View.ITEMS and bag.selected == id and bag.pinned)
-			assert(bag.page >= 0 and bag.page < bag.page_count())
-			assert(not bag.sell_button().has_area())
+			assert(bag.first_row >= 0 and bag.first_row <= bag.max_first_row())
+			assert(not bag.sell_button().has_area() and not bag.action().has_area() and not bag.forge_button().has_area())
 			await process_frame
-			click_at(stage, bag.action().get_center())
 			assert(bag.selected == id and not bag.forging and stage.progress.used_slots == used)
 		collection.equipped.erase(id)
 		assert(collection.icon_for(id) == id)
@@ -2149,58 +3396,60 @@ func check_equipment(stage) -> void:
 		click_at(stage, bag.tab(filter_id).get_center())
 		var item_count: int = used if filter_id == bag.Filter.ALL else stage.progress.inventory.size()
 		assert(bag.contents().size() == item_count)
-		assert(item_count < bag.PAGE_SIZE)
-		for index in range(item_count, bag.PAGE_SIZE):
+		assert(item_count < bag.visible_slots())
+		for index in range(item_count, bag.visible_slots()):
 			hover_at(stage, bag.cell(index).get_center())
-			assert(bag.selected.is_empty())
+			assert(bag.hovered.is_empty())
 			click_at(stage, bag.cell(index).get_center())
 			assert(bag.selected.is_empty() and not bag.pinned)
 	click_at(stage, bag.tab(bag.Filter.ALL).get_center())
 	var extras: Array[String] = []
 	var upgrades: int = stage.progress.bag_upgrades
-	# A full base bag needs two pages. The cosmetic slots must not add another.
+	# The full base bag has seven rows. The cosmetic slots must not add another.
 	stage.progress.bag_upgrades = 0
 	fill_bag(stage.progress, extras, stage.progress.bag_capacity)
-	assert(stage.progress.used_slots == 32 and bag.page_count() == 2 and bag.visible_slots() == 20)
+	assert(stage.progress.used_slots == 32 and bag.max_first_row() == 2 and bag.visible_slots() == 25)
 	check_bag_hits(stage)
-	click_at(stage, bag.page_button(true).get_center())
-	assert(bag.page == 1 and bag.visible_slots() == 12)
-	assert(bag.item_at(bag.cell(11).get_center()) == extras.back())
+	var in_grid: Vector2 = bag.grid_rect().get_center()
+	click_at(stage, in_grid, MOUSE_BUTTON_WHEEL_UP)
+	assert(bag.first_row == 0)
+	for i in 5: click_at(stage, in_grid, MOUSE_BUTTON_WHEEL_DOWN)
+	assert(bag.first_row == 2 and bag.visible_slots() == 22)
+	assert(bag.item_at(bag.cell(21).get_center()) == extras.back() and bag.item_at(bag.cell(22).get_center()).is_empty())
 	check_bag_hits(stage)
-	click_at(stage, bag.page_button(true).get_center())
-	assert(bag.page == 1)
+	click_at(stage, bag.origin() + Vector2(200, 300), MOUSE_BUTTON_WHEEL_UP)
+	assert(bag.first_row == 2)
 	stage.progress.bag_upgrades = upgrades
 	fill_bag(stage.progress, extras, stage.progress.bag_capacity)
-	assert(stage.progress.used_slots == 40 and bag.page_count() == 2 and bag.visible_slots() == 20)
-	assert(bag.item_at(bag.cell(19).get_center()) == extras.back())
-	check_bag_hits(stage)
-	click_at(stage, bag.page_button(true).get_center())
-	assert(bag.page == 1)
+	assert(stage.progress.used_slots == 40 and bag.max_first_row() == 3)
+	var track: Rect2 = bag._scroll_track()
+	click_at(stage, Vector2(track.get_center().x, track.end.y - 1))
+	assert(bag.first_row == 3 and bag.visible_slots() == 25 and bag.item_at(bag.cell(24).get_center()) == extras.back())
+	click_at(stage, Vector2(track.get_center().x, track.position.y))
+	assert(bag.first_row == 0)
 	for i in bag.Collection.ENTRIES.size():
 		click_at(stage, panel.collection_cell(bag.origin(), i).get_center())
 		assert(bag.selected == bag.Collection.ENTRIES.keys()[i] and bag.pinned)
-		assert(bag.page >= 0 and bag.page < bag.page_count())
+		assert(bag.first_row >= 0 and bag.first_row <= bag.max_first_row())
 		await process_frame
 	# Shard exchanges can exceed capacity, so the extra item must stay reachable.
 	fill_bag(stage.progress, extras, stage.progress.bag_capacity + 1)
 	click_at(stage, bag.tab(bag.Filter.ALL).get_center())
-	for page in [1, 2]:
-		click_at(stage, bag.page_button(true).get_center())
-		assert(bag.page == page)
-	assert(stage.progress.used_slots == 41 and bag.page_count() == 3 and bag.visible_slots() == 1)
+	for i in 6: click_at(stage, in_grid, MOUSE_BUTTON_WHEEL_DOWN)
+	assert(stage.progress.used_slots == 41 and bag.first_row == 4 and bag.visible_slots() == 21)
 	check_bag_hits(stage)
-	click_at(stage, bag.cell(0).get_center())
+	click_cell(stage, bag.cell(20).get_center())
 	assert(bag.selected == extras.back() and bag.pinned)
 	check_full_bag_save(stage.progress)
-	# Removing the only item on the last page returns to the previous page.
+	# Removing the only item on the last row scrolls back by one row.
 	stage.progress.inventory.erase(extras.pop_back())
 	bag.clear_empty_stack()
-	assert(bag.page == 1 and bag.page_count() == 2 and bag.selected.is_empty() and not bag.pinned)
-	assert(bag.item_at(bag.cell(19).get_center()) == extras.back())
+	assert(bag.first_row == 3 and bag.selected.is_empty() and not bag.pinned)
+	assert(bag.item_at(bag.cell(24).get_center()) == extras.back())
 	for extra in extras:
 		stage.progress.inventory.erase(extra)
 	click_at(stage, bag.tab(bag.Filter.ALL).get_center())
-	assert(bag.page == 0 and stage.progress.used_slots == used)
+	assert(bag.first_row == 0 and stage.progress.used_slots == used)
 	print("OK: cosmetics only in character slots, full and overfull bags remain accessible")
 	var original: Array = bag.contents()
 	click_at(stage, bag.cell(0).get_center())
@@ -2210,58 +3459,58 @@ func check_equipment(stage) -> void:
 	click_at(stage, bag.sort_button().get_center())
 	assert(not bag.sorted and original == bag.contents())
 	print("OK: reversible bag sorting preserves inventory order")
-	assert(bag.PAGE_SIZE == 20)
 	for filter_id in bag.Filter.values():
 		click_at(stage, bag.tab(filter_id).get_center())
-		assert(bag.page == 0 and bag.visible_slots() == 20)
-		assert(bag.page_count() == (1 if filter_id == bag.Filter.GEAR else 2))
+		assert(bag.first_row == 0 and bag.visible_slots() == 25)
+		assert(bag.max_first_row() == (0 if filter_id == bag.Filter.GEAR else 3))
 		check_bag_layout(bag)
 		check_bag_hits(stage)
 	click_at(stage, bag.tab(bag.Filter.ALL).get_center())
-	for i in bag.PAGE_SIZE:
-		assert(not bag.cell(i).intersects(bag.action()))
-	click_at(stage, bag.action().get_center())
-	assert(gear.equipped.is_empty())
 	hover_at(stage, bag.cell(0).get_center())
-	assert(bag.selected == "wraps" and not bag.pinned and gear.equipped.is_empty())
+	assert(bag.hovered == "wraps" and not bag.pinned and gear.equipped.is_empty())
 	hover_at(stage, bag.cell(19).get_center())
 	stage._physics_process(0.5)
-	assert(bag.selected.is_empty())
+	assert(bag.hovered.is_empty())
 	hover_at(stage, bag.cell(0).get_center())
-	hover_at(stage, bag.cell(19).get_center())
-	hover_at(stage, bag.action().get_center())
-	stage._physics_process(0.5)
-	assert(bag.selected == "wraps")
 	hover_at(stage, Vector2.ZERO)
-	assert(bag.selected.is_empty())
-	click_at(stage, bag.cell(0).get_center())
-	hover_at(stage, bag.cell(1).get_center())
-	assert(bag.pinned and bag.selected == "wraps" and gear.equipped.is_empty())
-	assert(bag.hovered == bag.contents()[1])
+	assert(bag.hovered.is_empty())
+	# The menu stays inside the panel for every cell and hides the tooltip.
+	for i in bag.visible_slots():
+		var shown: String = bag.item_at(bag.cell(i).get_center())
+		click_cell(stage, bag.cell(i).get_center())
+		var buttons: Array[Rect2] = [bag.action(), bag.forge_button(), bag.sell_button()]
+		for button in buttons:
+			assert(not button.has_area() or Rect2(bag.origin(), bag.SIZE).encloses(button))
+		assert(not buttons[0].intersects(buttons[1]) and not buttons[0].intersects(buttons[2]))
+		if gear.can_toggle(shown, stage.level) if gear.is_gear(shown) else false:
+			assert(buttons[0].has_area() and buttons[1].has_area() and not buttons[2].has_area())
+	click_cell(stage, bag.cell(0).get_center())
+	hover_at(stage, bag.cell(9).get_center())
+	assert(bag.pinned and bag.selected == "wraps" and bag.hovered.is_empty() and gear.equipped.is_empty())
 	click_at(stage, bag.cell(19).get_center())
 	assert(not bag.pinned and bag.selected.is_empty())
-	click_at(stage, bag.page_button(true).get_center())
-	assert(bag.page == 1 and bag.visible_slots() == 20 and bag.item_at(bag.cell(0).get_center()).is_empty())
+	click_at(stage, in_grid, MOUSE_BUTTON_WHEEL_DOWN)
+	assert(bag.first_row == 1)
 	click_at(stage, bag.side_tab(bag.View.CHARACTER).get_center())
 	assert(bag.view == bag.View.CHARACTER)
 	click_at(stage, bag.side_tab(bag.View.ITEMS).get_center())
-	assert(bag.page == 1 and bag.view == bag.View.ITEMS)
+	assert(bag.first_row == 1 and bag.view == bag.View.ITEMS)
 	await process_frame
-	click_at(stage, bag.page_button(false).get_center())
-	assert(bag.page == 0)
+	click_at(stage, in_grid, MOUSE_BUTTON_WHEEL_UP)
+	assert(bag.first_row == 0)
 	click_at(stage, bag.tab(1).get_center())
 	assert(bag.contents() == gear.owned)
-	print("OK: 5 by 4 icon grid, hover, pin, deselect, page navigation and gear filter")
+	print("OK: 5 by 5 icon grid, hover, item menu, deselect, scrolling and gear filter")
 	var previous_hp: int = stage.life
 	var base_hp: int = stage.max_life
 	for id in ["wraps", "jacket", "amulet"]:
-		click_at(stage, bag.cell(gear.owned.find(id)).get_center())
+		click_cell(stage, bag.cell(gear.owned.find(id)).get_center())
 		assert(bag.selected == id)
 		click_at(stage, bag.action().get_center())
 	assert(stage.max_life == base_hp + 18 and stage.life == previous_hp)
-	assert(stage.progress.max_energy == 120 and gear.bonus("defense") == 1)
+	assert(stage.progress.max_energy == 124 and gear.bonus("defense") == 1)
 	assert(gear.bonus("attack") == 2)
-	click_at(stage, bag.cell(gear.owned.find("gauntlets")).get_center())
+	click_cell(stage, bag.cell(gear.owned.find("gauntlets")).get_center())
 	await process_frame
 	click_at(stage, bag.action().get_center())
 	assert(gear.equipped.size() == 3 and gear.bonus("attack") == 6)
@@ -2273,15 +3522,15 @@ func check_equipment(stage) -> void:
 	assert(not gear.toggle("jacket", stage.level, func(): return ERR_CANT_CREATE))
 	assert(gear.equipped.body == "jacket")
 	for boss in [false, true]:
-		while not gear.next_drop(boss).is_empty():
-			gear.owned.append(gear.next_drop(boss))
+		while gear.next_drop(boss) not in gear.owned:
+			give_gear(gear, gear.next_drop(boss))
 	assert(gear.owned.size() == 12 and gear.SLOTS.size() == 6)
 	for id in ["headband", "tabi", "jade_ring", "tengu", "wing_boots", "ruby_ring"]:
-		click_at(stage, bag.cell(gear.owned.find(id)).get_center())
+		click_cell(stage, bag.cell(gear.owned.find(id)).get_center())
 		click_at(stage, bag.action().get_center())
 		assert(gear.equipped[gear.ITEMS[id].slot] == id)
 	assert(gear.equipped.size() == 6 and gear.bonus("attack") == 8)
-	assert(stage.max_life == base_hp + 54 and stage.progress.max_energy == 145 and gear.bonus("defense") == 4)
+	assert(stage.max_life == base_hp + 18 and stage.progress.max_energy == 124 and gear.bonus("defense") == 4)
 	assert(HuntSave.new(stage.save_path).progress.gear.equipped == gear.equipped)
 	await process_frame
 	await check_visibility_popup(stage)
@@ -2293,18 +3542,18 @@ func check_equipment(stage) -> void:
 	assert(not bag.forging and not bag.pinned and bag.selected.is_empty())
 	click_at(stage, bag.action().get_center())
 	assert(gear.equipped.size() == 6)
-	click_at(stage, panel.equipped_cell(bag.origin(), 0).get_center())
+	click_cell(stage, panel.equipped_cell(bag.origin(), 0).get_center())
 	assert(bag.view == bag.View.ITEMS and bag.filter == bag.Filter.GEAR)
 	assert(bag.selected == gear.equipped.head and bag.pinned)
 	for slot in ["head", "feet", "ring"]:
-		click_at(stage, panel.equipped_cell(bag.origin(), gear.SLOTS.keys().find(slot)).get_center())
+		click_cell(stage, panel.equipped_cell(bag.origin(), gear.SLOTS.keys().find(slot)).get_center())
 		click_at(stage, bag.action().get_center())
 	assert(gear.equipped.size() == 3)
 	print("OK: twelve drops and starting items, six simultaneous slots, replacement, bonuses and reload")
 	stage.life = base_hp + 18
 	stage.energy = 120
 	for id in ["jacket", "amulet"]:
-		click_at(stage, panel.equipped_cell(bag.origin(), gear.SLOTS.keys().find(gear.ITEMS[id].slot)).get_center())
+		click_cell(stage, panel.equipped_cell(bag.origin(), gear.SLOTS.keys().find(gear.ITEMS[id].slot)).get_center())
 		assert(bag.selected == id)
 		click_at(stage, bag.action().get_center())
 	assert(stage.max_life == base_hp and stage.life == base_hp and stage.energy == 100)
@@ -2316,7 +3565,7 @@ func check_equipment(stage) -> void:
 	stage.economy.cooldown = 0
 	stage.life -= 20
 	stage.progress.inventory[Economy.HP] = 1
-	hover_at(stage, bag.cell(bag.contents().find(Economy.HP)).get_center())
+	click_cell(stage, bag.cell(bag.contents().find(Economy.HP)).get_center())
 	await process_frame
 	click_at(stage, bag.action().get_center())
 	assert(stage.life == base_hp and not stage.progress.inventory.has(Economy.HP))
@@ -2330,7 +3579,9 @@ func check_equipment(stage) -> void:
 	stage.hero.cast(0)
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
-	assert(stage.targets[0].hp == stage.targets[0].max_hp - 16)
+	# Class factor 1.1, then the gauntlets add 5 attack and a 10% line.
+	var rating := lerpf(10.0, 100.0, (stage.level - 1) / 79.0)
+	assert(stage.targets[0].hp == stage.targets[0].max_hp - roundi((rating * 1.1 + 5) * 1.1))
 	click_at(stage, bag.entry().get_center())
 	assert(bag.open)
 	press_in_scene(stage, KEY_ESCAPE)
@@ -2344,7 +3595,8 @@ func check_equipment(stage) -> void:
 	stage.targets[0].windup = 0.01
 	var hp_before: int = stage.life
 	stage.update_targets(1.0/60)
-	assert(stage.life == hp_before - 3)
+	# The 4 HP hit meets a level 9 guard, which is capped at 60%.
+	assert(stage.life == hp_before - 2)
 	assert(stage.hero.reaction.kind == Hero.ReactionPose.Kind.HIT)
 	print("OK: equipment drops, bag tabs, slots, swap, stats, damage, removal, rollback and reload")
 
@@ -2414,7 +3666,7 @@ func check_enhancement(stage) -> void:
 	stage.progress.inventory[Economy.STONE] = 1
 	var hp: int = stage.max_life
 	press_in_scene(stage, KEY_I)
-	click_at(stage, bag.cell(bag.contents().find("jacket")).get_center())
+	click_cell(stage, bag.cell(bag.contents().find("jacket")).get_center())
 	click_at(stage, bag.forge_button().get_center())
 	assert(bag.forging and bag.pinned and stage.progress.yen == rules.yen[0])
 	await process_frame
@@ -2481,11 +3733,11 @@ func check_targeting() -> void:
 	stage.cast(0)
 	for i in 24: stage._physics_process(1.0/60)
 	assert(stage.movement.facing == -1 and posts[0].hp == posts[0].max_hp)
-	assert(posts[1].hp == posts[1].max_hp - 10 and stage.selected_target == 1)
+	assert(posts[1].hp == posts[1].max_hp - 11 and stage.selected_target == 1)
 	press_in_scene(stage, KEY_TAB)
 	stage.cast(1)
 	for i in 6: stage._physics_process(1.0/60)
-	assert(stage.hero.cut_ids[0] == 2 and stage.hero.position == posts[2].position + Vector2(130, 0))
+	assert(stage.hero.cut_primary == 2 and stage.hero.position == posts[2].position + Vector2(130, 0))
 	for i in 42: stage._physics_process(1.0/60)
 	stage.toggle_auto()
 	assert(stage.auto_target == 2)
@@ -2527,15 +3779,16 @@ func check_shortcuts(stage) -> void:
 	var hud = stage.hud
 	var bar = hud.shortcuts
 	var view := Rect2(Vector2.ZERO, hud.size_ui())
+	assert(bar.Menu.keys() == ["SKILLS", "SHOP", "BAG", "CHARACTER", "ENHANCE", "GAMEPLAY", "SETTINGS"])
+	assert(bar.NAMES == ["Kỹ năng", "Cửa hàng", "Túi đồ", "Nhân vật", "Cường hóa", "Thiết lập", "Cài đặt"])
 	var menus: Array[Rect2] = []
 	for index in bar.Menu.size():
 		var box: Rect2 = bar.menu(hud, index)
 		var hitbox: Rect2 = bar.menu_hitbox(box)
 		assert(not hud.target_frame().intersects(hitbox))
-		if index == 4:
-			assert(box.position.x == menus[0].position.x and box.position.y > menus[0].end.y)
-		elif index < 4 and index > 0:
-			assert(box.position.y == menus[0].position.y and box.position.x > menus.back().end.x)
+		# Four icons fill the first row. The other three align below its first columns.
+		var cell := Vector2(index % 4, int(index >= 4))
+		assert(box.position.is_equal_approx(bar.menu(hud, 0).position + cell * bar.MENU_PITCH))
 		assert(view.encloses(hitbox) and hitbox.end.x < hud.minimap_frame().position.x)
 		assert(hitbox.has_point(box.get_center() + Vector2(0, bar.LABEL_BASELINE)))
 		for other in menus: assert(not hitbox.intersects(bar.menu_hitbox(other)))
@@ -2549,7 +3802,6 @@ func check_shortcuts(stage) -> void:
 		for i in 5: assert(not hud.over_skill(i, box.get_center()))
 		click_at(stage, box.get_center())
 	assert(not stage.destination.is_finite() and stage.hero.action == -1)
-	assert(bar.NAMES[bar.Menu.BAG] == "Túi đồ")
 	click_at(stage, menus[bar.Menu.BAG].get_center() + Vector2(0, bar.LABEL_BASELINE - 6))
 	assert(hud.bag.open and hud.bag.filter == hud.bag.Filter.ALL and hud.bag.view == hud.bag.View.ITEMS)
 	press_in_scene(stage, KEY_ESCAPE)
@@ -2558,6 +3810,12 @@ func check_shortcuts(stage) -> void:
 	assert(hud.bag.character.rig.visible and hud.bag.view == hud.bag.View.CHARACTER)
 	press_in_scene(stage, KEY_I)
 	assert(not stage.near_teacher())
+	click_at(stage, menus[bar.Menu.SKILLS].get_center())
+	assert(hud.lessons.open and not stage.shop_open and not hud.bag.open)
+	await process_frame
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(not hud.lessons.open and not stage.dialogue)
+	assert(not stage.destination.is_finite() and stage.hero.action == -1)
 	click_at(stage, menus[bar.Menu.SHOP].get_center())
 	assert(stage.shop_open and not stage.dialogue)
 	var balance: int = stage.progress.yen
@@ -2573,7 +3831,7 @@ func check_shortcuts(stage) -> void:
 	await process_frame
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(not stage.shop_open and not stage.dialogue and not stage.destination.is_finite())
-	print("OK: HUD shortcuts, potion spacing, bag, character, remote browsing and shop input")
+	print("OK: two-row HUD shortcuts, skills, potion spacing, bag, character, remote browsing and shop input")
 
 func check_economy(stage) -> void:
 	var shop = stage.hud.shop
@@ -2584,7 +3842,7 @@ func check_economy(stage) -> void:
 	items[Economy.STONE] = 4
 	for piece in ["jacket", "amulet", "gauntlets"]:
 		if piece not in stage.progress.gear.owned:
-			stage.progress.gear.owned.append(piece)
+			give_gear(stage.progress.gear, piece)
 	var before: int = stage.progress.yen
 	stage.load_ground()
 	stage.economy.rng.seed = 3
@@ -2645,10 +3903,10 @@ func check_economy(stage) -> void:
 	press_in_scene(stage, KEY_ESCAPE)
 	press_in_scene(stage, KEY_I)
 	assert(bag.open and not stage.shop_open)
-	click_at(stage, bag.cell(bag.contents().find(Economy.STONE)).get_center())
+	click_cell(stage, bag.cell(bag.contents().find(Economy.STONE)).get_center())
 	assert(not bag.sell_button().has_area())
-	click_at(stage, bag.cell(bag.contents().find(Economy.SHARD)).get_center())
-	assert(bag.detail_box().encloses(bag.sell_button()))
+	click_cell(stage, bag.cell(bag.contents().find(Economy.SHARD)).get_center())
+	assert(Rect2(bag.origin(), bag.SIZE).encloses(bag.sell_button()))
 	stage.save.load_error = ERR_CANT_CREATE
 	click_at(stage, bag.sell_button().get_center())
 	assert(items[Economy.SHARD] == shards and stage.progress.yen == before + 5 and bag.notice == Economy.SAVE_ERROR)
@@ -2656,7 +3914,7 @@ func check_economy(stage) -> void:
 	click_at(stage, bag.sell_button().get_center())
 	assert(items[Economy.SHARD] == shards - 1 and stage.progress.yen == before + 13)
 	click_at(stage, bag.tab(bag.Filter.SUPPLIES).get_center())
-	click_at(stage, bag.cell(bag.contents().find(Economy.HP)).get_center())
+	click_cell(stage, bag.cell(bag.contents().find(Economy.HP)).get_center())
 	assert(not bag.sell_button().intersects(bag.action()))
 	var sell_at: Vector2 = bag.sell_button().get_center()
 	var nearby: Vector2 = stage.hero.position
@@ -2669,9 +3927,9 @@ func check_economy(stage) -> void:
 	click_at(stage, sell_at)
 	assert(not items.has(Economy.HP) and stage.progress.yen == before + 28)
 	assert(HuntSave.new(stage.save_path).progress.yen == before + 28)
-	click_at(stage, bag.cell(bag.contents().find(Economy.CE)).get_center())
+	click_cell(stage, bag.cell(bag.contents().find(Economy.CE)).get_center())
 	assert(bag.sell_button().has_area() and not bag.sell_button().intersects(bag.action()))
-	click_at(stage, bag.cell(bag.contents().find(Economy.SHARD)).get_center())
+	click_cell(stage, bag.cell(bag.contents().find(Economy.SHARD)).get_center())
 	for i in 5:
 		click_at(stage, bag.sell_button().get_center())
 	assert(items[Economy.SHARD] == shards - 6 and stage.progress.yen == before + 68)
@@ -2751,6 +4009,181 @@ func check_economy(stage) -> void:
 	print("OK: full bag, existing stacks, expansion rollback and 33rd item")
 	print("OK: insufficient yen and rollback on failed purchase or potion save")
 
+func check_skill_points() -> void:
+	var rules := HuntSave.Progress.GROWTH
+	var totals := {1: 0, 2: 1, 9: 8, 10: 10, 19: 28, 20: 31, 39: 88, 40: 92, 59: 168, 60: 173, 79: 268, 80: 273}
+	for level: int in totals: assert(rules.skill_points_through_level(level) == totals[level])
+	var running := 0
+	for level in range(2, 100):
+		running += rules.skill_points_for_level(level)
+		assert(rules.skill_points_through_level(level) == running)
+	for tiers in [[[], []], [[2, 10], [1]], [[3], [1]], [[2, 2], [1, 2]], [[2], [0]]]:
+		var bad = rules.duplicate()
+		bad.skill_point_levels = PackedInt32Array(tiers[0])
+		bad.skill_point_awards = PackedInt32Array(tiers[1])
+		assert(not bad.validation_error().is_empty())
+	var progress := HuntSave.Progress.new()
+	var goal := 0
+	for level in range(1, 12): goal += rules.required_exp(level)
+	progress._gain_exp(goal)
+	assert(progress.level == 12 and progress.lessons.earned_points == rules.skill_points_through_level(12))
+	var before := progress.lessons.earned_points
+	assert(progress._reward(rules.required_exp(12), 0, func(): return ERR_CANT_CREATE) == ERR_CANT_CREATE)
+	assert(progress.level == 12 and progress.lessons.earned_points == before)
+	print("OK: skill points per level tier, several levels at once and reward rollback")
+
+func check_skill_upgrades() -> void:
+	const Lessons := preload("res://world/campus_lessons.gd")
+	var powers := {"flash_cut": [4, 2], "double_hit": [3, 2], "black_flash": [8, 4], "energy_buff": [10, 5]}
+	var saves := [0]
+	var good := func():
+		saves[0] += 1
+		return OK
+	var fail := func(): return ERR_CANT_CREATE
+	for id: String in Lessons.LESSONS:
+		var lessons := Lessons.new()
+		var step: int = Lessons.LESSONS[id].step
+		assert(lessons.level_for(id) == 1 and lessons.power(id) == 0)
+		lessons.earned_points = 45
+		assert(lessons.upgrade(step - 1, id, good) == ERR_UNAVAILABLE)
+		for rank in range(1, 10):
+			assert(lessons.upgrade_cost(id) == rank)
+			var points: int = lessons.free_points
+			# One point short changes nothing and never reaches the save.
+			var count: int = saves[0]
+			lessons.earned_points -= points - rank + 1
+			assert(lessons.upgrade(step, id, good) == ERR_UNAVAILABLE)
+			assert(lessons.free_points == rank - 1 and lessons.level_for(id) == rank and saves[0] == count)
+			lessons.earned_points += points - rank + 1
+			assert(lessons.upgrade(step, id, fail) == ERR_CANT_CREATE)
+			assert(lessons.free_points == points and lessons.level_for(id) == rank)
+			assert(lessons.levels.has(id) == (rank > 1))
+			assert(lessons.upgrade(step, id, good) == OK and saves[0] == count + 1)
+			assert(lessons.free_points == points - rank and lessons.level_for(id) == rank + 1)
+			assert(lessons.power(id) == powers[id][0] + (rank - 1) * powers[id][1])
+		assert(lessons.free_points == 0 and lessons.upgrade_cost(id) == 0)
+		lessons.earned_points = 1000
+		assert(lessons.upgrade(step, id, good) == ERR_UNAVAILABLE and lessons.level_for(id) == 10)
+	var idle := Lessons.new()
+	idle.earned_points = 5
+	assert(idle.upgrade(4, "domain", good) == ERR_UNAVAILABLE and idle.levels.is_empty())
+	print("OK: four skills to level 10, rising cost, one point short, gates, cap and rollback")
+
+func check_skill_saves() -> void:
+	const Lessons := preload("res://world/campus_lessons.gd")
+	var rules := HuntSave.Progress.GROWTH
+	var path := test_dir + "/skills.cfg"
+	var save := HuntSave.new(path)
+	save.progress.level = 12
+	save.progress.earned_points = 33
+	save.progress.lessons.earned_points = 14
+	save.progress.lessons.levels.assign({"flash_cut": 4, "energy_buff": 3})
+	assert(save.checkpoint() == OK)
+	var loaded := HuntSave.new(path)
+	assert(loaded.load_error == OK and loaded.progress.lessons.snapshot() == save.progress.lessons.snapshot())
+	assert(loaded.progress.lessons.free_points == 5)
+	# Rank II from the previous format stays free. Past levels earn their points once.
+	var config := ConfigFile.new()
+	assert(config.load(path) == OK)
+	config.set_value("campus_progress", "lessons", ["flash_cut", "black_flash"])
+	assert(config.save(path) == OK)
+	var old := HuntSave.new(path)
+	for i in 2:
+		assert(old.load_error == OK and old.progress.lessons.free_points == rules.skill_points_through_level(12))
+		for id: String in Lessons.LESSONS:
+			assert(old.progress.lessons.level_for(id) == (2 if id in ["flash_cut", "black_flash"] else 1))
+		assert(old.checkpoint() == OK)
+		old = HuntSave.new(path)
+	var broken := [null, "flash_cut", 3, ["flash_cut", "flash_cut"], ["unknown"], [2], {}, {"earned": 5}, {"levels": {}},
+		{"earned": -1, "levels": {}}, {"earned": 1.5, "levels": {}}, {"earned": 900000, "levels": {}},
+		{"earned": 9, "levels": []}, {"earned": 9, "levels": {"unknown": 2}}, {"earned": 9, "levels": {"flash_cut": 1}},
+		{"earned": 99, "levels": {"flash_cut": 11}}, {"earned": 9, "levels": {"flash_cut": 2.0}},
+		{"earned": 5, "levels": {"flash_cut": 4}}]
+	var kept := Lessons.new()
+	assert(kept.restore({"earned": 6, "levels": {"flash_cut": 4}}, 12) and kept.free_points == 0)
+	for data in broken:
+		assert(not kept.restore(data, 12))
+		assert(kept.earned_points == 6 and kept.level_for("flash_cut") == 4)
+	config.set_value("campus_progress", "lessons", broken.back())
+	assert(config.save(path) == OK)
+	assert(HuntSave.new(path).load_error == ERR_INVALID_DATA)
+	DirAccess.remove_absolute(path)
+	print("OK: skill level save, rank II migration once and 18 corrupt forms rejected")
+
+func skill_damage(stage: CampusGame, slot: int, level: int, buffed: bool) -> int:
+	var target = stage.targets[0]
+	target.reset()
+	target.max_hp = 100000
+	target.hp = target.max_hp
+	stage.hero.action = -1
+	stage.hero.buff = 5.0 if buffed else 0.0
+	stage.hero.position = target.position - Vector2(125, 0)
+	stage.movement.facing = 1
+	stage.energy = stage.progress.max_energy
+	stage.hero.cooldowns.fill(0.0)
+	stage.progress.lessons.levels.clear()
+	if level > 1: stage.progress.lessons.levels[String(stage.COMBAT_PROFILE.skill_slots[slot])] = level
+	if buffed and level > 1: stage.progress.lessons.levels["energy_buff"] = level
+	stage.auto_combat.select_target(0, stage.targets, true)
+	stage.cast(slot)
+	assert(stage.hero.action == slot + 2)
+	for i in 150: stage._physics_process(1.0 / 60)
+	return target.max_hp - target.hp
+
+func check_skill_damage() -> void:
+	var stage := create_test_stage(test_dir + "/skill-damage.cfg")
+	stage.training = 3
+	var action: Array[int] = stage.combat.profile.action_damage
+	var echo: int = stage.combat.profile.echo_damage
+	for buffed in [false, true]:
+		for level in [1, 2, 3, 10]:
+			var step: int = maxi(level - 2, 0)
+			var learned := int(level > 1)
+			# Level 1 attack is 1.1 times the base rating.
+			var factor: float = 1.1 * (1.3 + learned * (0.1 + step * 0.05) if buffed else 1.0)
+			var flash := learned * (4 + step * 2)
+			var double := learned * (3 + step * 2)
+			var black := learned * (8 + step * 4)
+			assert(skill_damage(stage, 1, level, buffed) == roundi((action[3] + flash) * factor))
+			assert(skill_damage(stage, 2, level, buffed) == roundi((action[4] + double) * factor) + roundi((echo + double) * factor))
+			assert(skill_damage(stage, 3, level, buffed) == roundi((action[5] + black) * factor))
+	stage.free()
+	print("OK: skill damage at level 1, 2, 3 and 10, both beats and cursed energy")
+
+func check_skill_panel() -> void:
+	var stage := create_test_stage(test_dir + "/skill-panel.cfg")
+	var hud := stage.hud
+	var panel = hud.lessons
+	var frame := Rect2(hud.shop.origin(), hud.shop.PANEL)
+	var font: Font = hud.shop.font
+	for slot in range(1, 5):
+		var row: Rect2 = panel.row(slot)
+		assert(frame.encloses(row) and row.encloses(panel.action(slot)))
+		assert(not row.intersects(hud.shop.close_button()))
+		if slot > 1:
+			assert(row.position.x == panel.row(slot - 1).position.x)
+			assert(row.position.y >= panel.row(slot - 1).end.y)
+		var id := String(stage.COMBAT_PROFILE.skill_slots[slot])
+		var texts := [["%d   %s" % [slot, hud.SKILLS[slot]], 24], [stage.progress.lessons.LESSONS[id].goal, 18]]
+		for level in range(1, 11):
+			stage.progress.lessons.levels[id] = level
+			texts.append([stage.progress.lessons.description(id), 18])
+		# Text starts at 104 and the level column at 487.
+		for entry in texts:
+			assert(font.get_string_size(entry[0], HORIZONTAL_ALIGNMENT_LEFT, -1, entry[1]).x < 487 - 104)
+	stage.progress.lessons.levels.clear()
+	stage.training = 3
+	stage.progress.forest_complete = true
+	stage.progress.lessons.earned_points = 3
+	panel.toggle()
+	click_at(stage, panel.row(1).position + Vector2(20, 20))
+	assert(stage.progress.lessons.levels.is_empty())
+	for i in 3: click_at(stage, panel.action(3).get_center())
+	assert(stage.progress.lessons.level_for("black_flash") == 3 and stage.progress.lessons.free_points == 0)
+	assert(HuntSave.new(stage.save_path).progress.lessons.level_for("black_flash") == 3)
+	stage.free()
+	print("OK: vertical skill rows, text columns, upgrade buttons and saved levels")
+
 func check_npc_services() -> void:
 	var stage := create_test_stage(test_dir + "/services.cfg")
 	var panel = stage.hud.lessons
@@ -2766,8 +4199,9 @@ func check_npc_services() -> void:
 	assert(stage.dialogue and stage.speaker == stage.Npc.TEACHER and not panel.open)
 	click_at(stage,panel.entry().get_center())
 	assert(panel.open)
+	progress.lessons.earned_points = 1
 	click_at(stage,panel.action(1).get_center())
-	assert(progress.lessons.learned.is_empty())
+	assert(progress.lessons.levels.is_empty())
 	click_at(stage,shop.close_button().get_center())
 	assert(not panel.open and stage.dialogue)
 	click_at(stage,stage.hud.close_at())
@@ -2785,17 +4219,18 @@ func check_npc_services() -> void:
 	click_at(stage,panel.action(1).get_center())
 	click_at(stage,panel.action(1).get_center())
 	click_at(stage,panel.action(2).get_center())
-	assert(progress.lessons.learned == ["flash_cut"])
+	assert(progress.lessons.level_for("flash_cut") == 2 and progress.lessons.levels.size() == 1)
+	progress.lessons.earned_points = 4
 	stage.training = 3
 	click_at(stage,panel.action(4).get_center())
-	assert(progress.lessons.learned.size() == 1)
+	assert(progress.lessons.levels.size() == 1)
 	progress.forest_complete = true
 	stage.save.load_error = ERR_CANT_CREATE
 	click_at(stage,panel.action(2).get_center())
-	assert(progress.lessons.learned.size() == 1)
+	assert(progress.lessons.levels.size() == 1)
 	stage.save.load_error = OK
 	for i in [2,3,4]: click_at(stage,panel.action(i).get_center())
-	assert(HuntSave.new(stage.save_path).progress.lessons.learned.size() == 4)
+	assert(HuntSave.new(stage.save_path).progress.lessons.levels.size() == 4)
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(not panel.open and stage.dialogue)
 	press_in_scene(stage, KEY_ESCAPE)
@@ -2803,9 +4238,10 @@ func check_npc_services() -> void:
 
 	items[Economy.SHARD] = 13
 	shop.toggle()
-	click_at(stage,shop.tab(true).get_center())
+	# The shop only sells. Exchange and side quests stay with Maki.
+	assert(not shop.exchanging and not shop.quest_open)
 	click_at(stage,shop.action_button(0).get_center())
-	assert(items[Economy.SHARD] == 13)
+	assert(items[Economy.SHARD] == 13 and not items.has("cloud_imprint"))
 	shop.toggle()
 	stage.hero.position = stage.SPAWN
 	click_npc(stage,stage.MAKI)
@@ -2827,14 +4263,14 @@ func check_npc_services() -> void:
 	press_in_scene(stage,KEY_ESCAPE)
 	press_in_scene(stage,KEY_I)
 	var bag = stage.hud.bag
-	click_at(stage,bag.cell(bag.contents().find("cloud_imprint")).get_center())
+	click_cell(stage, bag.cell(bag.contents().find("cloud_imprint")).get_center())
 	stage.save.load_error = ERR_CANT_CREATE
 	click_at(stage,bag.action().get_center())
 	assert(items["cloud_imprint"] == 1 and progress.tools.remaining() == 0)
 	stage.save.load_error = OK
 	click_at(stage,bag.action().get_center())
 	assert(not items.has("cloud_imprint") and progress.combat_bonus("attack") == 5)
-	click_at(stage,bag.cell(bag.contents().find("glasses_imprint")).get_center())
+	click_cell(stage, bag.cell(bag.contents().find("glasses_imprint")).get_center())
 	click_at(stage,bag.action().get_center())
 	assert(items["glasses_imprint"] == 1 and progress.combat_bonus("defense") == 0)
 	var restored := HuntSave.new(stage.save_path)
@@ -2856,8 +4292,8 @@ func check_npc_services() -> void:
 	stage.hero.cast(2)
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
-	assert(stage.targets[0].hp == stage.targets[0].max_hp-roundi((13+3+5)*1.4))
-	assert(stage.targets[0].echo_damage == roundi((18+3+5)*1.4))
+	assert(stage.targets[0].hp == stage.targets[0].max_hp-roundi((13+3)*1.6*1.4))
+	assert(stage.targets[0].echo_damage == roundi((18+3)*1.6*1.4))
 	progress.tools.expires = 1
 	assert(progress.combat_bonus("attack") == 0)
 	assert(progress.tools.countdown().is_empty() and not hud.click(compact.get_center()))
@@ -2967,8 +4403,142 @@ func check_dungeon_panel() -> void:
 	stage.free()
 	print("OK: dungeon selection, pause, close and escape without spending or transfer")
 
+func check_enemy_effects() -> void:
+	const FX := preload("res://world/enemy_fx.gd")
+	assert(FX.FRAMES == 16)
+	for sheet: Texture2D in [FX.ORB, FX.WAVE, FX.BURST, FX.SPARK]:
+		var bounds := Rect2(Vector2.ZERO, sheet.get_size())
+		for frame in FX.FRAMES:
+			var rect := FX.region(sheet, frame)
+			assert(bounds.encloses(rect) and rect.has_area())
+			for other in frame:
+				assert(not rect.intersects(FX.region(sheet, other)))
+	assert(FX.cursor(1.0, true) == 0 and FX.cursor(0.99, true) > 15)
+	assert(FX.cursor(-0.1, false) == 0 and FX.cursor(1.1, false) == 15)
+	var skills := StoryCurse.Skills.new()
+	var palm := Vector2(-171, -191)
+	for fps: int in [30, 60, 120]:
+		var last := -1.0
+		for tick in fps + 1:
+			var t := float(tick) / fps
+			var phase := FX.cursor(t, false)
+			assert(phase > last and phase - last <= 1.0)
+			last = phase
+		for lane in range(-2, 3):
+			var direction := skills.ray(lane) * Vector2(1, 0.42)
+			var previous := palm
+			for tick in fps + 1:
+				var point := skills.bolt_position(palm, direction, float(tick) / fps)
+				assert(point.x <= previous.x and point.is_finite())
+				previous = point
+			assert(previous.is_equal_approx(direction * skills.FAN_RANGE - Vector2(0, 88)))
+	print("OK: 64 FX frames, contact, loop, fade and bolt travel at 30/60/120 Hz")
+
+func check_stride_frames() -> void:
+	const Motion := preload("res://world/enemy_motion.gd")
+	assert(Engine.max_fps == 120 and Engine.physics_ticks_per_second == 120)
+	for style in Motion.Gait.values():
+		var reference := PackedVector2Array()
+		for fps: int in [30, 60, 120]:
+			var motion := Motion.new(style)
+			motion.advance(0.25, 0, 0.0, 0.0, true, 0.0, 1.0)
+			var first := motion.foot_delta(0.1)
+			var last := first
+			var changes := 0
+			for tick in range(1, fps + 1):
+				var phase := float(tick) / fps
+				motion.advance(1.0 / fps, 0, phase, fmod(phase, 1.0), true, 0.0, 1.0)
+				var foot := motion.foot_delta(0.1)
+				assert(foot.is_finite() and foot.distance_to(last) < 6.0)
+				if not foot.is_equal_approx(last): changes += 1
+				if fps == 30:
+					reference.append(foot)
+				elif tick * 30 % fps == 0:
+					assert(foot.distance_to(reference[roundi(tick * 30.0 / fps) - 1]) < 0.001)
+				last = foot
+			assert(changes >= fps * 0.55 and last.distance_to(first) < 0.001)
+			motion.advance(0.25, 0, 1.25, 0.4, false, 0.0, 1.0)
+			assert(motion.foot_delta(0.1).is_zero_approx())
+	print("OK: 120 Hz, four continuous gaits at 30/60/120 Hz, wrap and stop")
+
+func check_story_casts(actor: StoryCurse, fps: int) -> void:
+	var skills := actor.special
+	for action in (2 if skills else 1):
+		var charge: float = actor.TIMING.slam_charge_duration
+		var release: float = actor.TIMING.slam_recovery_duration
+		var contact := actor.CAST_START + 3
+		if skills:
+			skills.active = true
+			skills.skill = skills.Skill.FAN if action == 0 else skills.Skill.NOVA
+			charge = skills.charge()
+			release = skills.duration()
+			contact = actor.FINGER_START + (5 if action == 0 else 13)
+			var focus_count := skills.FAN_FOCUS.size() if action == 0 else skills.NOVA_FOCUS.size()
+			assert(focus_count == (actor.FAN_CHARGE.size() if action == 0 else actor.NOVA_CHARGE.size()))
+			assert(skills.charge_origin(0).is_finite() and skills.charge_origin(1).is_finite())
+			skills.elapsed = charge
+			assert(actor.animation_frame() == contact)
+		var poses: Array[int] = []
+		for tick in ceili((charge + release) * fps):
+			var age := float(tick) / fps
+			if skills:
+				skills.elapsed = age
+			else:
+				actor.charging = maxf(0.0, charge - age)
+				actor.recovery = 0.0 if age < charge else charge + release - age
+			var frame := actor.animation_frame()
+			assert(frame >= actor.CAST_START and frame < actor.BOSS_START + 12)
+			if age < charge: assert(frame != contact)
+			elif age < charge + 1.0 / fps: assert(frame == contact)
+			if poses.is_empty() or poses.back() != frame: poses.append(frame)
+		assert(poses.size() == (15 if skills else 12))
+		if skills: skills.active = false
+		actor.recovery = 0.0
+		assert(actor.animation_frame() == 0)
+
+func check_curse_poses(actor: ForestCurse) -> void:
+	var story := actor is StoryCurse
+	var walk_count := 8
+	if actor is StoryCurse:
+		walk_count = 3 if actor.chapter == 1 and not actor.boss else 5
+	for fps: int in [30, 60, 120]:
+		var seen: Dictionary[int, bool] = {}
+		actor.moving = true
+		for tick in fps:
+			actor.stride = float(tick) / fps
+			seen[actor.animation_frame()] = true
+		assert(seen.size() == walk_count)
+		actor.moving = false
+		seen.clear()
+		var wind: float = actor.TIMING.boss_windup if actor.boss else actor.TIMING.curse_windup
+		for tick in ceili((wind + actor.TIMING.attack_pose_duration) * fps):
+			var age := float(tick) / fps - wind
+			actor.windup = maxf(0.0, -age)
+			actor.attack_time = 0.0 if age < 0 else actor.TIMING.attack_pose_duration - age
+			seen[actor.animation_frame()] = true
+		assert(seen.size() == (8 if story else 6))
+		actor.attack_time = 0.0
+		if actor is StoryCurse and actor.boss: check_story_casts(actor, fps)
+		if actor.boss and not story and not actor.shrine_boss:
+			var last := actor.SLAM_START - 1
+			for tick in ceili((actor.TIMING.slam_charge_duration + actor.TIMING.slam_recovery_duration) * fps):
+				var age := float(tick) / fps - actor.TIMING.slam_charge_duration
+				actor.charging = maxf(0.0, -age)
+				actor.recovery = 0.0 if age < 0 else actor.TIMING.slam_recovery_duration - age
+				var pose := actor.animation_frame()
+				assert(pose == last or pose == last + 1)
+				last = pose
+			assert(last == actor.SLAM_START + 7)
+			actor.recovery = 0.0
+	actor.reset()
+
 func check_enemy_motion() -> void:
 	var stage := create_test_stage(test_dir + "/motion.cfg")
+	var shortcuts := stage.hud.shortcuts
+	var menu := shortcuts.Menu.BAG
+	assert(shortcuts.hovered(stage.hud, shortcuts.menu(stage.hud, menu).get_center()) == menu)
+	assert(shortcuts.hovered(stage.hud, shortcuts.potion(stage.hud, 0).get_center()) == shortcuts.Menu.size())
+	assert(shortcuts.hovered(stage.hud, Vector2.ZERO) == -1)
 	var dt := 1.0 / 60.0
 	stage.hero.position = Vector2(1600,1550)
 	for area in range(1, stage.Story.JOGO):
@@ -2977,6 +4547,7 @@ func check_enemy_motion() -> void:
 		var boss = stage.targets.back()
 		for actor in [stage.targets[0], boss]:
 			actor.reset()
+			check_curse_poses(actor)
 			var last: Vector2 = actor.motion.offset
 			var changes := 0
 			for i in 60:
@@ -3023,8 +4594,80 @@ func check_enemy_motion() -> void:
 	for i in 42: stage.update_targets(dt)
 	assert(caster.motion.frame == 1 and caster.motion.offset.length() > 0)
 	await process_frame
+	caster.reset()
+	var last_x := 0.0
+	for tick in range(1, 121):
+		caster.set_cast_pose("jet", tick / 120.0, 0.5, 0.5)
+		caster.animate(1.0 / 120.0)
+		assert(absf(caster.motion.offset.x - last_x) < 4.0)
+		last_x = caster.motion.offset.x
+		if tick == 60: assert(last_x > 0)
+		if tick == 81: assert(last_x < 0)
+	assert(absf(last_x) < 1.0)
 	stage.free()
-	print("OK: enemy patrol at 60 Hz, pose blends, reset, slam, fan, nova and jet")
+	print("OK: HUD hitboxes, patrol, pose blends, reset, slam, fan, nova and 120 Hz jet recovery")
+
+func check_elite_loot() -> void:
+	var stage = create_test_stage(test_dir + "/elite.cfg")
+	stage.transfer(1)
+	var field = stage.encounters
+	var area: StringName = stage.zone.encounter.id
+	var wait: float = field.elite_wait[area]
+	assert(wait >= 300 and wait <= 600 and not field.elite)
+	field.tick_respawn(wait-0.5,false)
+	assert(not field.elite)
+	var boss: ForestCurse = stage.targets.back()
+	boss.take_hit(boss.hp)
+	field.tick_respawn(8,false)
+	assert(boss.hp > 0 and not boss.elite and not field.elite)
+	var mob: ForestCurse = stage.targets[0]
+	var other: ForestCurse = stage.targets[1]
+	var normal_hp := mob.max_hp
+	mob.take_hit(mob.hp)
+	other.take_hit(other.hp)
+	field.tick_respawn(5,false)
+	assert(field.elite == mob and mob.elite and not other.elite)
+	assert(mob.hp == normal_hp*2 and not mob.boss)
+	assert(field.elite_wait[area] >= 300 and field.elite_wait[area] <= 600)
+	other.take_hit(other.hp)
+	field.tick_respawn(600,false)
+	assert(field.elite == mob and not other.elite)
+	stage.loot.clear()
+	stage.economy.rng.seed = 3
+	mob.take_hit(mob.hp)
+	assert(stage.loot.piles[0].items[Economy.YEN] == 20)
+	field.tick_respawn(5,false)
+	assert(field.elite == mob and mob.max_hp == 2*normal_hp)
+	mob.take_hit(mob.hp)
+	field.tick_respawn(5,false)
+	assert(not mob.elite and mob.hp == normal_hp and not field.elite)
+	stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
+	stage.transfer(stage.SHRINE)
+	assert(stage.zone.encounter.mob_level == 5)
+	stage.economy.rng.seed = 3
+	stage.targets[0].take_hit(999)
+	assert(stage.loot.piles[0].items[Economy.YEN] == 18)
+	var economy = stage.economy
+	var gear = stage.progress.gear
+	var reserved: Array[String] = []
+	for rank in ["normal","wound","elite","boss"]:
+		var red := 0
+		var gold := 0
+		for roll in range(1,1001):
+			var id: String = economy.gear_drop(gear,reserved,rank,roll)
+			if id.is_empty(): continue
+			if gear.ITEMS[id].tier == 5: red += 1
+			if gear.ITEMS[id].tier == 4: gold += 1
+		assert(red == (2 if rank in ["boss","elite"] else 0))
+		assert(gold == {"boss":80,"elite":20,"normal":0,"wound":0}[rank])
+	give_gear(gear, "seal")
+	reserved.append("ruby_ring")
+	# Owned pieces drop again. Reserved ones wait for the pile on the ground.
+	assert(economy.gear_drop(gear,reserved,"boss",1) == "seal")
+	reserved.append("seal")
+	assert(economy.gear_drop(gear,reserved,"boss",1).is_empty())
+	stage.free()
+	print("OK: elite timer, one live elite, map yen and exact gear odds")
 
 func check_field_loot() -> void:
 	var stage := create_test_stage(test_dir + "/field.cfg")
@@ -3050,6 +4693,11 @@ func check_field_loot() -> void:
 	assert(not mob.returning)
 	print("OK: patrol reverses at bounds, chase and return to spawn")
 
+	stage.load_ground()
+	stage.loot.drop(boss.position,{Economy.YEN: 1})
+	assert(not stage.loot.nearest(stage.hero.position,stage.progress,null,stage.targets).is_finite())
+	boss.hp = 0
+	assert(stage.loot.nearest(stage.hero.position,stage.progress,null,stage.targets) == boss.position)
 	stage.load_ground()
 	stage.safe_time = 60.0
 	stage.hero.position = mob.position - Vector2(240,0)
@@ -3082,7 +4730,7 @@ func check_field_loot() -> void:
 	mob.take_hit(999)
 	assert(stage.loot.piles.is_empty())
 	for i in [1, 2]:
-		stage.economy.rng.seed = 3
+		stage.economy.rng.seed = 13
 		stage.targets[i].take_hit(999)
 	assert(stage.loot.reserved == ["jacket","amulet"] and stage.progress.gear.owned == ["wraps"])
 	stage.loot.tick(stage.loot.LIFETIME)
@@ -3239,6 +4887,46 @@ func check_auto_potions(stage, anchor: Vector2) -> void:
 	assert(not items.has(Economy.HP) and items[Economy.CE] == 1 and stage.life >= 80)
 	stage.toggle_auto()
 	print("OK: Auto potion thresholds, HP priority, shared cooldown, rollback and game loop")
+
+func check_hud_upgrades() -> void:
+	var stage := create_test_stage(test_dir + "/upgrades.cfg")
+	stage.training = 1
+	stage.transfer(1)
+	var hud := stage.hud
+	var bar := hud.shortcuts
+	var progress := stage.progress
+	click_at(stage, bar.menu(hud, bar.Menu.SKILLS).get_center())
+	progress.lessons.earned_points = 1
+	click_at(stage, hud.lessons.action(2).get_center())
+	assert(progress.lessons.levels.is_empty())
+	click_at(stage, hud.lessons.action(1).get_center())
+	assert(progress.lessons.level_for("flash_cut") == 2 and progress.lessons.levels.size() == 1)
+	click_at(stage, hud.shop.close_button().get_center())
+	assert(not hud.lessons.open and not stage.dialogue)
+	give_gear(progress.gear, "jacket")
+	click_at(stage, bar.menu(hud, bar.Menu.ENHANCE).get_center())
+	var forge := hud.forge
+	assert(forge.open and not hud.bag.open and not forge.available())
+	var clock_before := stage.clock
+	stage._physics_process(0.05)
+	assert(stage.clock == clock_before)
+	click_at(stage, forge.cell(1).get_center())
+	assert(forge.selected == "jacket" and progress.gear.levels.is_empty())
+	progress.yen = 10
+	progress.inventory[Economy.STONE] = 1
+	var expected := forge.Gear.bonus_at("jacket", "hp", 1)
+	await process_frame
+	assert(forge.available())
+	click_at(stage, forge.action().get_center())
+	assert(progress.gear.item_bonus("jacket", "hp") == expected and progress.yen == 0)
+	assert(HuntSave.new(stage.save_path).progress.gear.levels.get("jacket") == 1)
+	progress.gear.levels["jacket"] = forge.RULES.MAX_LEVEL
+	assert(not forge.available())
+	await process_frame
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(not forge.open)
+	stage.free()
+	print("OK: remote skill learning, forge selection, preview, costs, save and level cap")
 
 func check_options_panel() -> void:
 	var path := test_dir + "/preferences.cfg"

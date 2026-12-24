@@ -17,11 +17,22 @@ const CONTACT := Vector2(116,-114)
 const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
 const SCARLET := Color("ff222e")
 const HOT := Color("ff9886")
+const BLADE_SEGMENTS := 40
+const BLADE_WIDTHS := [31.0, 23.0, 12.0, 3.0]
+const BLADE_OFFSETS := [0.0, -2.0, -10.0, -16.0]
+static var _blade_triangles := _build_blade_triangles()
+var _blade_points := PackedVector2Array()
+var _fx_color := PackedColorArray([Color.WHITE])
+var _fx_points := PackedVector2Array()
+var _fx_colors := PackedColorArray()
+var _fx_indices := PackedInt32Array()
 var action := -1
 var combo := 0
 var elapsed := 0.0
+var action_step := 0.0
+var attack_speed := 1.0
 var buff_seconds := 60.0
-var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 var buff := 0.0
 var clock := 0.0
 var step := 0.0
@@ -63,7 +74,7 @@ func stop_respawn() -> void:
 		queue_redraw()
 
 func cooldown(slot: int) -> float:
-	return buff if slot == 4 else cooldowns[slot]
+	return cooldowns[slot]
 
 func cast(slot: int) -> void:
 	stop_respawn()
@@ -74,6 +85,12 @@ func cast(slot: int) -> void:
 	action = combo if slot==0 else slot+2
 	combo = (combo+1)%COMBO_LENGTH if slot==0 else 0
 	elapsed = 0
+	action_step = 0.0
+	if slot == 1:
+		cut_center = position + Vector2(signf(scale.x) * STRIKE_GAP, 0.0)
+		cut_primary = -1
+		cut_resolved = false
+		cut_offsets.clear()
 	if rig:
 		rig.visible = action < COMBO_LENGTH
 		if not rig.visible:
@@ -82,13 +99,18 @@ func cast(slot: int) -> void:
 
 const VANISH := 0.08
 const RETURN_AT := 0.60
+const CUT_IMPACT := VANISH + 0.055
 const SLASH_RADIUS := 255.0
 const CUT_LIMIT := 4
 const CUT_STEP := 0.056
 const CUT_LIFE := RETURN_AT-VANISH-(CUT_LIMIT-1)*CUT_STEP
-var cut_ids: Array[int] = []
 var cut_offsets: Array[Vector2] = []
-var cuts_hit := 0
+var cut_center := Vector2.ZERO
+var cut_projection := Vector2.ONE
+var cut_radius := SLASH_RADIUS
+var cut_primary := -1
+var cut_primary_bonus := 0.0
+var cut_resolved := false
 
 const BLINK_RANGE := 560.0
 const STRIKE_GAP := 130.0
@@ -116,7 +138,9 @@ func blink_to_nearest(targets: Dictionary, projection: Vector2, bounds: Callable
 			facing.x *= -1
 			landing = bounds.call(target-facing*STRIKE_GAP)
 		position = landing
-	aim_cuts(targets,projection,nearest)
+	cut_projection = projection
+	cut_primary = nearest
+	cut_center = targets[nearest] if nearest >= 0 else position + facing * STRIKE_GAP
 	return facing
 
 func camera_focus() -> Vector2:
@@ -124,37 +148,8 @@ func camera_focus() -> Vector2:
 		return blink_from.lerp(position,smoothstep(VANISH,VANISH+0.145,elapsed))
 	return position
 
-func aim_cuts(candidates: Dictionary, projection: Vector2, primary := -1) -> void:
-	cut_ids.clear()
-	cut_offsets.clear()
-	cuts_hit = 0
-	var distances := {}
-	for id in candidates:
-		var gap: Vector2 = candidates[id]-position
-		var distance := (gap/projection).length()
-		if distance<=SLASH_RADIUS:
-			distances[id] = -1.0 if id==primary else distance
-			cut_ids.append(id)
-	cut_ids.sort_custom(func(a,b): return distances[a]<distances[b])
-	if cut_ids.size()>CUT_LIMIT: cut_ids.resize(CUT_LIMIT)
-	for id in cut_ids: cut_offsets.append(candidates[id]-position)
-	# Empty spaces get light only. Spread them away from the actual targets.
-	var spots := [Vector2(144,-60),Vector2(-144,60),Vector2(-144,-60),Vector2(144,60),Vector2(-42,-130),Vector2(44,130)]
-	while cut_offsets.size()<CUT_LIMIT:
-		var best := 0
-		var score := -1.0
-		for j in spots.size():
-			var nearest := INF
-			for gap in cut_offsets: nearest = minf(nearest,gap.distance_to(spots[j]))
-			if nearest>score:
-				score = nearest
-				best = j
-		cut_offsets.append(spots.pop_at(best))
-
-func next_cut() -> int:
-	if cuts_hit>=cut_ids.size() or elapsed<VANISH+cuts_hit*CUT_STEP+0.055: return -1
-	cuts_hit += 1
-	return cut_ids[cuts_hit-1]
+func cut_contains(at: Vector2) -> bool:
+	return ((at - cut_center) / cut_projection).length_squared() <= cut_radius * cut_radius
 
 func vanished() -> bool:
 	return action==3 and elapsed>=VANISH and elapsed<RETURN_AT
@@ -163,7 +158,8 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 	if action >= 0:
 		reaction.clear()
 	clock += dt
-	elapsed += dt
+	action_step = dt * attack_speed if action >= 0 and action < COMBO_LENGTH else dt
+	elapsed += action_step
 	buff = move_toward(buff, 0, dt)
 	for slot in range(1, cooldowns.size()):
 		cooldowns[slot] = move_toward(cooldowns[slot], 0, dt)
@@ -312,6 +308,7 @@ var freeze_fx := 0.0
 var halo := GradientTexture2D.new()
 
 func _ready() -> void:
+	_blade_points.resize(BLADE_SEGMENTS * 2)
 	var error := Locomotion.PROFILE.validation_error()
 	if error.is_empty():
 		rig = Locomotion.new()
@@ -336,6 +333,25 @@ func streak(a: Vector2,b: Vector2,width: float,c: Color) -> void:
 	var mid := a.lerp(b,0.36)
 	draw_colored_polygon([a,mid+side,b,mid-side],c)
 
+func queue_streak(a: Vector2, b: Vector2, width: float, color: Color) -> void:
+	if width < 0.25 or a.distance_squared_to(b) < 1: return
+	var normal := (b - a).normalized().orthogonal() * width
+	var middle := a.lerp(b, 0.36)
+	_queue_fx_quad(a, middle + normal, b, middle - normal, color)
+
+func _queue_fx_quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
+	var index := _fx_points.size()
+	_fx_points.append_array([a, b, c, d])
+	_fx_colors.append_array([color, color, color, color])
+	_fx_indices.append_array([index, index + 1, index + 2, index, index + 2, index + 3])
+
+func draw_streaks() -> void:
+	if _fx_points.is_empty(): return
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _fx_indices, _fx_points, _fx_colors)
+	_fx_points.clear()
+	_fx_colors.clear()
+	_fx_indices.clear()
+
 # A broken pressure front, with the brightest point on its leading edge.
 func wave(at: Vector2,radii: Vector2,angle: float,width: float,c: Color) -> void:
 	if c.a<0.02: return
@@ -358,8 +374,11 @@ func sparks(at: Vector2,t: float,reach: float,c: Color,count: int,bias:=0.0) -> 
 		var span := reach*(0.69+0.31*cos(i*4.3))
 		var pos := at+v*span*(1-pow(1-u,3))+Vector2(0,50*u*u)
 		var tail := pos-v*(12+span*0.24)*(1-u)
-		streak(tail,pos,4*(1-u),Color(c,1-u))
-		if i%3==0: draw_rect(Rect2(pos.round(),Vector2(4,4)),Color(HOT,1-u))
+		queue_streak(tail, pos, 4 * (1 - u), Color(c, 1 - u))
+		if i % 3 == 0:
+			var pixel := pos.round()
+			_queue_fx_quad(pixel, pixel + Vector2(0, 4), pixel + Vector2(4, 4), pixel + Vector2(4, 0), Color(HOT, 1 - u))
+	draw_streaks()
 
 func wind_up(t: float,black: bool,fist:=Vector2(41,-111)) -> void:
 	var color := CRIMSON if black else SkillFX.ICE
@@ -466,6 +485,15 @@ func glint(at: Vector2, radius: float) -> void:
 		var edge := axis.orthogonal()*0.11
 		draw_colored_polygon([at-axis,at-edge,at+axis,at+edge],HOT)
 
+# The crescent has a fixed triangle layout. Only the vertex positions move.
+static func _build_blade_triangles() -> PackedInt32Array:
+	var indices := PackedInt32Array([0, 1, BLADE_SEGMENTS * 2 - 1])
+	for i in range(1, BLADE_SEGMENTS - 1):
+		var opposite := BLADE_SEGMENTS * 2 - i
+		indices.append_array([i, i + 1, opposite, i + 1, opposite - 1, opposite])
+	indices.append_array([BLADE_SEGMENTS - 1, BLADE_SEGMENTS, BLADE_SEGMENTS + 1])
+	return indices
+
 # Sweep a tapered crescent along a curved path, then peel the tail away.
 func blade_sweep(at: Vector2, angle: float, reach: float, bend: float, u: float) -> void:
 	if u<=0.01 or u>=0.99: return
@@ -476,29 +504,29 @@ func blade_sweep(at: Vector2, angle: float, reach: float, bend: float, u: float)
 	var dir := Vector2.from_angle(angle)
 	var side := dir.orthogonal()
 	var path := PackedVector2Array()
-	for i in 41:
-		var t := lerpf(tail,head,i/40.0)*2-1
+	for i in BLADE_SEGMENTS + 1:
+		var t := lerpf(tail,head,float(i)/BLADE_SEGMENTS)*2-1
 		path.append(at+dir*t*reach+side*bend*t*t)
 	for j in range(2,39,3):
 		var size := sin(PI*j/40.0)
 		var lift := side*size*(27+14*sin(j*7+u*4))
 		var tip := path[j]+lift*1.4
-		streak(path[j-2]+lift*0.48,tip+dir*(53+42*sin(j*2.8)),8*size*fade,Color(NIGHT,fade))
-		streak(tip,tip-dir*89,3*fade,Color(SCARLET,fade))
+		queue_streak(path[j-2]+lift*0.48,tip+dir*(53+42*sin(j*2.8)),8*size*fade,Color(NIGHT,fade))
+		queue_streak(tip,tip-dir*89,3*fade,Color(SCARLET,fade))
+	draw_streaks()
 	glow(path[20],Vector2(236,110),Color(CRIMSON,0.39*fade))
-	for layer in 4:
-		var edge := PackedVector2Array()
-		var width: float = [31,23,12,3][layer]*fade
-		var offset: float = [0,-2,-10,-16][layer]*fade
-		edge.resize(80)
-		edge[0] = path[0]
-		edge[40] = path[40]
-		for k in range(1, 40):
-			var taper := sin(PI*k/40.0)*(1+0.11*sin(k*2.5+layer+u*6))
-			edge[k] = path[k]+side*(offset+width)*taper
-			edge[80-k] = path[k]+side*(offset-width)*taper
-		var c: Color = [NIGHT,CRIMSON,SCARLET,Color("ffe4cc")][layer]
-		draw_colored_polygon(edge,Color(c,fade))
+	var colors := [NIGHT, CRIMSON, SCARLET, Color("ffe4cc")]
+	_blade_points[0] = path[0]
+	_blade_points[BLADE_SEGMENTS] = path[BLADE_SEGMENTS]
+	for layer in BLADE_WIDTHS.size():
+		var outer: Vector2 = side * (BLADE_OFFSETS[layer] + BLADE_WIDTHS[layer]) * fade
+		var inner: Vector2 = side * (BLADE_OFFSETS[layer] - BLADE_WIDTHS[layer]) * fade
+		for k in range(1, BLADE_SEGMENTS):
+			var taper := sin(PI*k/BLADE_SEGMENTS)*(1+0.11*sin(k*2.5+layer+u*6))
+			_blade_points[k] = path[k] + outer * taper
+			_blade_points[BLADE_SEGMENTS * 2 - k] = path[k] + inner * taper
+		_fx_color[0] = Color(colors[layer], fade)
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _blade_triangles, _blade_points, _fx_color)
 	for i in [-1,1]:
 		var echo := PackedVector2Array()
 		for j in range(4,38):
@@ -543,12 +571,11 @@ func draw_flash_cut() -> void:
 			streak(center-Vector2(225,0),center+Vector2(225,0),12*strength,Color(SCARLET,strength))
 		return
 	var phase := (elapsed-VANISH)/(RETURN_AT-VANISH)
-	var focus := center
-	if not cut_ids.is_empty(): focus += cut_offsets[0]/scale
+	var focus := center + (cut_center - position) / scale
 	glow(focus,Vector2(345,236),Color("41000f",0.68*sin(PI*phase)))
 	SkillFX.tunnel(self,focus,phase)
 	draw_speed_wake(center,phase)
-	for i in cut_ids.size():
+	for i in cut_offsets.size():
 		var age := elapsed-VANISH-i*CUT_STEP
 		if age<=0 or age>=CUT_LIFE: continue
 		var target := center+cut_offsets[i]/scale

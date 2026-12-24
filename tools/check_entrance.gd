@@ -21,6 +21,31 @@ func check_layout(boot) -> void:
 		assert(bounds.encloses(boot.submit.get_global_rect()))
 	boot.size = original
 
+# Development runs open the last played character. Without one, login still appears.
+func check_skip_login(scene: PackedScene) -> void:
+	var idle := ConfigFile.new()
+	for file in DirAccess.get_files_at(folder):
+		if file.get_basename().length() == 64: idle.load(folder.path_join(file))
+	idle.set_value("character", "name", "Chưa chơi")
+	assert(idle.save(folder.path_join("never_played".sha256_text() + ".cfg")) == OK)
+	for source in [folder, folder + "/missing"]:
+		var boot = scene.instantiate()
+		assert(not boot.skip_login)
+		boot.skip_login = true
+		boot.account = boot.Accounts.new(source)
+		root.add_child(boot)
+		current_scene = boot
+		while is_instance_valid(boot) and boot.page == boot.Page.LOADING:
+			await process_frame
+		if source == folder:
+			var stage = current_scene
+			assert(stage.player_name == "Ánh Dương" and stage.progress.yen == 57)
+			stage.free()
+		else:
+			assert(boot.page == boot.Page.LOGIN and boot.account.save_path.is_empty())
+			boot.free()
+		await process_frame
+
 func run() -> void:
 	var scene = load(ProjectSettings.get_setting("application/run/main_scene"))
 	for register in [true, false]:
@@ -74,8 +99,9 @@ func run() -> void:
 		assert(not stage.save_failed)
 		stage.free()
 		await process_frame
+	await check_skip_login(scene)
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
-	print("OK: loading, registration, character creation, login and resume")
+	print("OK: loading, registration, character creation, login, resume and development shortcut")
 	quit()

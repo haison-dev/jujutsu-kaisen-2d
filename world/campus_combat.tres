@@ -24,3 +24,6 @@ buff_multiplier = 1.3
 melee_center = Vector2(125, 0)
 melee_half_extent = Vector2(63, 55)
 melee_hit_window = 0.065
+rank_energy_step = 1
+rank_cooldown_step = 0.02
+slash_radius = 255.0

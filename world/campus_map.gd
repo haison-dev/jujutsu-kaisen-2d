@@ -1,6 +1,20 @@
 extends Node2D
 
-const WORLD := preload("res://world/tokyo_atlas.png")
+const Curse := preload("res://world/forest_curse.gd")
+const Trail := preload("res://world/map/trail.gd")
+const WORLD := preload("res://world/map/world.png")
+const HEADING := preload("res://world/map/heading.png")
+const PLATE := preload("res://world/map/paper.png")
+const PLATE_FOCUS := preload("res://world/map/paper_focus.png")
+const HEADING_RECT := Rect2(0, 0, 225, 83)
+const OVERVIEW := Rect2(397, 75, 128, 36)
+const CAMPUS := Rect2(538, 75, 136, 36)
+const CAMPUS_ZOOM := 1.95
+const WORLD_MAX_ZOOM := 3.75
+const ZOOM_STEP := 0.25
+const CAPTION_SMALL := 11
+const CAPTION_LARGE := 14
+const LIFT_SECONDS := 0.17
 const INK := Color("391b22")
 const WINE := Color("67162b")
 const GOLD := Color("e1b26b")
@@ -8,6 +22,8 @@ const PAPER := Color("ffedc2")
 const BLUE := Color("55d5ff")
 const GREEN := Color("9aef50")
 const AREA := Rect2(38,123,895,461)
+const CONTINUE_BUTTON := Rect2(950, 594, 205, 36)
+const STOP_RADIUS := 12.0
 const CLOSE := Vector2(1170,30)
 const TABS := [Rect2(949,124,207,51),Rect2(949,183,207,51)]
 const LINKS := [Rect2(950,431,205,48), Rect2(950,479,205,48)]
@@ -20,71 +36,148 @@ var zoom := 1.0
 var pan := Vector2.ZERO
 var pressed := Vector2.INF
 var dragging := false
+var hovered := -1
+var hovered_stop := -1
+var selected_stop := -1
+var lift := PackedFloat32Array()
+var footprints: Array[BitMap] = []
+var trails: Array[Trail] = []
 var art := Control.new()
+var _caption_widths: Dictionary[int, PackedFloat32Array] = {}
 
 func _init(owner_hud: CampusHUD) -> void:
 	hud = owner_hud
 
 func link(index: int) -> Rect2:
 	if not world: return LINKS[index]
-	var height := minf(41.0, 246.0 / g.zones.size())
-	return Rect2(950, 332 + g.zones[index].menu_row * height, 205, height)
+	var row: int = g.zones[index].menu_row
+	var height := 246.0 / g.zones.size()
+	return Rect2(950, 303 + row * height + (29 if row >= 4 else 0), 205, height)
 
 func _ready() -> void:
 	hide()
 	add_child(art)
 	art.position = AREA.position
+	art.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	art.size = AREA.size
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.clip_contents = true
 	art.draw.connect(draw_map)
 
-func open_map(global_view:=false) -> void:
+func _prepare_world() -> void:
+	trails.resize(g.zones.size())
+	for zone in g.zones:
+		var mask := BitMap.new()
+		mask.create_from_image_alpha(zone.landmark_art.get_image(), 0.18)
+		footprints.append(mask)
+		if zone.area == 0: continue
+		var start := landmark_base(zone.destination)
+		trails[zone.area] = Trail.new(start, landmark_base(zone.area), zone.trail_offsets)
+	# Titles and the HUD font are fixed for the lifetime of this map.
+	for size: int in [CAPTION_SMALL, CAPTION_LARGE]:
+		var widths := PackedFloat32Array()
+		for zone in g.zones:
+			var bounds := hud.font.get_string_size(zone.title, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+			widths.append(ceilf(bounds.x) + size * 2)
+		_caption_widths[size] = widths
+
+func open_map(global_view := false) -> void:
 	g.stop_auto()
 	world = global_view
-	zoom = 1
-	pan = Vector2.ZERO
+	hovered = -1
+	hovered_stop = -1
+	selected_stop = -1
+	if world and footprints.is_empty(): _prepare_world()
+	lift.resize(g.zones.size())
+	lift.fill(0.0)
+	dragging = false
+	reset_view(world)
 	pressed = Vector2.INF
 	show()
 	refresh()
+
+func _set_pan(offset: Vector2) -> void:
+	pan = offset.clamp(AREA.size * (1 - zoom), Vector2.ZERO)
+
+func reset_view(focus_campus: bool) -> void:
+	zoom = CAMPUS_ZOOM if focus_campus else 1.0
+	pan = Vector2.ZERO
+	if focus_campus:
+		var center := landmark_base(0) - Vector2(37, 59)
+		_set_pan(AREA.size * (Vector2(0.5, 0.5) - center / Trail.SIZE * zoom))
 
 func refresh() -> void:
 	position = (hud.size_ui()-Vector2(1194,650))*0.5
 	queue_redraw()
 	art.queue_redraw()
 
-func _process(_dt: float) -> void:
-	if visible and position!=(hud.size_ui()-Vector2(1194,650))*0.5: refresh()
+func _process(dt: float) -> void:
+	if not visible: return
+	if position != (hud.size_ui() - Vector2(1194,650)) * 0.5: refresh()
+	if not world: return
+	advance_hover(dt)
+
+func advance_hover(dt: float) -> void:
+	var changed := false
+	for i in lift.size():
+		var goal := 1.0 if i == hovered else 0.0
+		if lift[i] == goal: continue
+		lift[i] = move_toward(lift[i], goal, dt / LIFT_SECONDS)
+		changed = true
+	if changed: art.queue_redraw()
+
+func update_hover(cursor: Vector2) -> void:
+	var stop := -1
+	var next := -1
+	if world and not dragging:
+		if AREA.has_point(cursor): stop = stop_at(cursor - AREA.position)
+		next = stop if stop > 0 else zone_at(cursor)
+	if next == hovered and stop == hovered_stop: return
+	hovered_stop = stop
+	hovered = next
+	queue_redraw()
+	art.queue_redraw()
 
 func go_to(index: int) -> void:
 	if world:
-		if index == g.map_index:
-			open_map(false)
-		elif g.progress.story.has_area(index) and g.map_index == 0:
-			hide()
-			if g.progress.story.unlocked(index) and (index != g.progress.story.current.area or g.progress.story.step != g.Story.Step.REPORT):
-				g.transfer(index)
-			elif index == g.progress.story.current.area:
-				g.approach_npc(false)
-			else: hud.shop.notify_player("Hoàn thành Eishu trước." if index == g.Story.JOGO else "Hoàn thành Roppongi trước.")
-		elif index == g.SHRINE and g.map_index == 0:
-			hide()
-			if g.zone_locked(index) and g.progress.forest_complete: g.approach_npc(false)
-			else: g.request_shrine()
-		else:
-			hud.request_walk(g.zone.gate)
-	elif index==1: hud.request_walk(g.zone.gate)
-	elif g.map_index!=0:
-		var nearest: int = g.nearest_target()
-		if nearest>=0: hud.request_walk(g.targets[nearest].position-Vector2(130,0))
+		_go_to_zone(index)
+	elif index == 1:
+		hud.request_walk(g.zone.gate)
+	elif g.map_index != 0:
+		var nearest := g.nearest_target()
+		if nearest >= 0: hud.request_walk(g.targets[nearest].position - Vector2(130, 0))
 	else:
 		hide()
 		g.approach_npc(false)
 
+func _go_to_zone(index: int) -> void:
+	if index == g.map_index:
+		open_map(false)
+		return
+	if g.map_index != 0:
+		hud.request_walk(g.zone.gate)
+		return
+	var story := g.progress.story
+	if story.has_area(index):
+		hide()
+		var is_current := index == story.current.area
+		if story.unlocked(index) and not (is_current and story.step == g.Story.Step.REPORT):
+			g.transfer(index)
+		elif is_current:
+			g.approach_npc(false)
+		else:
+			hud.shop.notify_player(route_requirement(index) + " trước.")
+	elif index == g.SHRINE:
+		hide()
+		if g.zone_locked(index) and g.progress.forest_complete: g.approach_npc(false)
+		else: g.request_shrine()
+	else:
+		hud.request_walk(g.zone.gate)
+
 func magnify(change: float, anchor: Vector2) -> void:
 	var previous := zoom
-	zoom = clampf(zoom+change,1,2.5)
-	pan = (anchor-(anchor-pan)*zoom/previous).clamp(AREA.size*(1-zoom),Vector2.ZERO)
+	zoom = clampf(zoom + change, 1, WORLD_MAX_ZOOM if world else 2.5)
+	_set_pan(anchor - (anchor - pan) * zoom / previous)
 	refresh()
 
 func handle(e: InputEvent) -> bool:
@@ -97,35 +190,56 @@ func handle(e: InputEvent) -> bool:
 			hide()
 			return true
 	if not visible: return false
-	if e is InputEventMouseMotion and pressed.is_finite():
-		var pt: Vector2 = e.position/hud.scale-position
-		if pt.distance_to(pressed)>4: dragging = true
-		if dragging:
-			pan = (pan+e.relative/hud.scale).clamp(AREA.size*(1-zoom),Vector2.ZERO)
-			refresh()
-	if e is InputEventMouseButton:
-		var p: Vector2 = e.position/hud.scale-position
-		if e.button_index==MOUSE_BUTTON_LEFT:
+	if e is InputEventMouseMotion:
+		var cursor: Vector2 = e.position / hud.scale - position
+		if pressed.is_finite():
+			if cursor.distance_to(pressed) > 4: dragging = true
+			if dragging:
+				_set_pan(pan + e.relative / hud.scale)
+				refresh()
+		update_hover(cursor)
+	elif e is InputEventMouseButton:
+		var cursor: Vector2 = e.position / hud.scale - position
+		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
-				if p.distance_to(CLOSE)<33: hide()
-				elif AREA.has_point(p):
-					pressed = p
-					dragging = false
-				elif Rect2(38,594,42,40).has_point(p): magnify(-0.25,AREA.size/2)
-				elif Rect2(151,594,42,40).has_point(p): magnify(0.25,AREA.size/2)
-				else:
-					for i in 2:
-						if TABS[i].has_point(p): open_map(i==1)
-					for i in (g.zones.size() if world else 2):
-						if link(i).has_point(p):
-							go_to(i)
-							break
+				_handle_press(cursor)
 			elif pressed.is_finite():
-				if not dragging and AREA.has_point(p): select_point(p-AREA.position)
+				if not dragging and AREA.has_point(cursor): select_point(cursor - AREA.position)
 				pressed = Vector2.INF
-		elif e.pressed and AREA.has_point(p) and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			magnify(0.25 if e.button_index==MOUSE_BUTTON_WHEEL_UP else -0.25,p-AREA.position)
+				dragging = false
+		elif e.pressed and AREA.has_point(cursor):
+			if e.button_index == MOUSE_BUTTON_WHEEL_UP: magnify(ZOOM_STEP, cursor - AREA.position)
+			if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: magnify(-ZOOM_STEP, cursor - AREA.position)
+		if visible: update_hover(cursor)
 	return true
+
+func _handle_press(cursor: Vector2) -> void:
+	if cursor.distance_to(CLOSE) < 33:
+		hide()
+	elif world and selected_stop > 0 and CONTINUE_BUTTON.has_point(cursor):
+		continue_route()
+	elif world and (OVERVIEW.has_point(cursor) or CAMPUS.has_point(cursor)):
+		reset_view(CAMPUS.has_point(cursor))
+		refresh()
+	elif AREA.has_point(cursor):
+		pressed = cursor
+		dragging = false
+	elif Rect2(38, 594, 42, 40).has_point(cursor):
+		magnify(-ZOOM_STEP, AREA.size / 2)
+	elif Rect2(151, 594, 42, 40).has_point(cursor):
+		magnify(ZOOM_STEP, AREA.size / 2)
+	else:
+		for i in TABS.size():
+			if TABS[i].has_point(cursor):
+				open_map(i == 1)
+				return
+		var index := _get_link_at(cursor)
+		if index >= 0: go_to(index)
+
+func _get_link_at(cursor: Vector2) -> int:
+	for i in (g.zones.size() if world else LINKS.size()):
+		if link(i).has_point(cursor): return i
+	return -1
 
 func select_campus_point(place: Vector2, radius: float) -> bool:
 	if g.map_index != 0: return false
@@ -138,11 +252,54 @@ func select_campus_point(place: Vector2, radius: float) -> bool:
 	else: return false
 	return true
 
+func landmark_rect(i: int) -> Rect2:
+	var zone := g.zones[i]
+	var size: Vector2 = zone.landmark_size * AREA.size * zoom
+	return Rect2(pan + zone.landmark * AREA.size * zoom - size * 0.5, size)
+
+func raised_rect(i: int) -> Rect2:
+	var icon := landmark_rect(i)
+	var t := smoothstep(0.0, 1.0, lift[i])
+	var extra := icon.size * (0.06 * t)
+	return Rect2(icon.position - Vector2(extra.x * 0.5, extra.y + 3.0 * t * zoom), icon.size + extra)
+
+func caption_size() -> int:
+	return CAPTION_LARGE if zoom >= 1.5 else CAPTION_SMALL
+
+func caption_rect(i: int) -> Rect2:
+	var icon := landmark_rect(i)
+	var size := caption_size()
+	var width := _caption_widths[size][i]
+	return Rect2(roundf(icon.get_center().x - width * 0.5), roundf(icon.end.y) - 4, width, size + 10)
+
+func on_landmark(i: int, rect: Rect2, point: Vector2) -> bool:
+	if not rect.has_point(point): return false
+	var mask := footprints[i]
+	var pixel := (point - rect.position) / rect.size * Vector2(mask.get_size())
+	return mask.get_bitv(Vector2i(pixel))
+
+func zone_at(cursor: Vector2) -> int:
+	if not AREA.has_point(cursor): return _get_link_at(cursor)
+	var point := cursor - AREA.position
+	for i in g.zones.size():
+		# Keep the resting footprint active while the art moves away from the mouse.
+		if caption_rect(i).has_point(point) or on_landmark(i, landmark_rect(i), point): return i
+		if lift[i] > 0.0 and on_landmark(i, raised_rect(i), point): return i
+	return -1
+
 func select_point(p: Vector2) -> void:
 	if world:
-		for i in g.zones.size():
-			var pin: Vector2 = pan+g.zones[i].landmark*AREA.size*zoom
-			if Rect2(pin-Vector2(95,93),Vector2(190,155)).has_point(p): go_to(i)
+		var stop := stop_at(p)
+		if stop > 0:
+			selected_stop = stop
+			refresh()
+			return
+		var index := zone_at(p + AREA.position)
+		if index >= 0:
+			go_to(index)
+		elif selected_stop > 0:
+			selected_stop = -1
+			refresh()
 	else:
 		var uv := (p-pan)/(AREA.size*zoom)
 		if select_campus_point(uv * g.MAP_SIZE, 100.0 / zoom): return
@@ -176,6 +333,8 @@ func panel(r: Rect2,c: Color,edge:=GOLD,radius:=7) -> void:
 	box.set_corner_radius_all(radius)
 	draw_style_box(box,r)
 
+const MARK_COLORS := [BLUE, GREEN, PAPER, Color("ff5549"), Color("ff40ae"), Color("ffa13b"), Color("ffd04f")]
+
 func mark(node: CanvasItem,p: Vector2,kind: int,r: float) -> void:
 	if kind==2:
 		for i in 4: node.draw_circle(p,r*(1.2-i*0.24),[INK,GOLD,PAPER,Color("b37819")][i])
@@ -183,7 +342,7 @@ func mark(node: CanvasItem,p: Vector2,kind: int,r: float) -> void:
 	for i in 3:
 		var x := Vector2(r*(1-i*0.16),0)
 		var y := Vector2(0,x.x*1.42)
-		node.draw_colored_polygon([p-y,p+x,p+y,p-x],[INK,Color.WHITE,[BLUE,GREEN,PAPER,Color("ff3932"),Color("ff40ae"),Color("ffa13b")][kind]][i])
+		node.draw_colored_polygon([p-y,p+x,p+y,p-x],[INK,Color.WHITE,MARK_COLORS[kind]][i])
 
 func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 	var points := [g.hero.position,g.GOJO,g.zone.gate]
@@ -198,50 +357,164 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 		var merchant: Vector2 = r.position + g.MAKI/g.MAP_SIZE*r.size
 		mark(node,merchant,1,6 if mini else 13)
 		if not mini: label(node,"Maki Zenin",merchant-Vector2(0,33),18,Color.WHITE,5)
-	for id in g.live_targets():
-		var actor = g.targets[id]
+	for actor in g.targets:
+		if actor.hp <= 0: continue
 		var at: Vector2 = r.position+actor.position/g.MAP_SIZE*r.size
-		var kind := 5 if g.map_index==0 else (4 if actor.boss else 3)
+		var kind := 5 if g.map_index == 0 else (4 if actor.boss else 3)
+		if actor is Curse and actor.elite: kind = 6
+		if mini and kind == 3 and not actor.selected:
+			node.draw_circle(at, 3.2, INK)
+			node.draw_circle(at, 2.0, MARK_COLORS[kind])
+			continue
 		if actor.selected:
 			node.draw_arc(at, 11 if mini else 22, 0, TAU, 32, INK, 4, true)
 			node.draw_arc(at, 11 if mini else 22, 0, TAU, 32, GOLD, 2, true)
-		mark(node,at,kind,(8 if actor.boss else 4) if mini else (15 if actor.boss else 9))
+		var radius := 8 if actor.boss else (6 if kind == 6 else 4)
+		mark(node, at, kind, radius if mini else radius * 2)
 		if not mini and actor.boss: label(node,actor.boss_name,at-Vector2(0,33),18,Color.WHITE,5)
 	for i in [2,1,0]:
 		if i==1 and g.map_index!=0: continue
 		var p: Vector2 = r.position+points[i]/g.MAP_SIZE*r.size
+		if mini and i == 0: node.draw_circle(p, 9, Color("13182dcc"))
 		mark(node,p,i,6 if mini else 13)
 		if not mini:
-			var title: String = ["Yuji", "Gojo Satoru" if g.map_index==0 else "Người rơm",g.gate_title][i]
+			var title: String = ["Megumi" if g.megumi else g.player_name, "Gojo Satoru" if g.map_index==0 else "Người rơm",g.gate_title][i]
 			label(node,title,p+Vector2(0,32 if i==0 else -33),18,Color.WHITE,5)
 
+func _is_focused(index: int) -> bool:
+	return hovered == index or selected_stop == index
+
 func draw_map() -> void:
-	var r := Rect2(pan,AREA.size*zoom)
-	if world: art.draw_texture_rect(WORLD,r,false)
-	else: g.draw_ground(art,r)
+	var r := Rect2(pan, AREA.size * zoom)
 	if not world:
-		local_marks(art,r,false)
+		g.draw_ground(art, r)
+		local_marks(art, r, false)
 		return
-	var a: Vector2 = pan+g.zones[0].landmark*r.size
-	for i in range(1, g.zones.size()):
-		if g.zone_locked(i): continue
-		var b: Vector2 = pan+g.zones[i].landmark*r.size
-		for j in 35:
-			var t := j/34.0
-			var p := a.lerp(b,t)+Vector2(0,sin(t*TAU)*24*zoom)
-			art.draw_circle(p,5,Color("664693"))
-			art.draw_circle(p,3,Color("d8faff"))
+	art.draw_texture_rect(WORLD, r, false)
+	var camera := Transform2D(0, r.size / Trail.SIZE, 0, pan)
+	for i in range(1, trails.size()):
+		trails[i].draw_trail(art, camera, _is_focused(i))
 	for i in g.zones.size():
-		var pos: Vector2 = pan+g.zones[i].landmark*r.size
-		mark(art,pos,2,14)
-		var plate := Rect2(pos+Vector2(-87,21),Vector2(174,35))
-		art.draw_rect(plate.grow(2),INK)
-		art.draw_rect(plate,GOLD)
-		art.draw_rect(plate.grow(-3),WINE if i==g.map_index else PAPER)
-		label(art,zone_title(i),plate.get_center(),18,PAPER if i==g.map_index else INK)
-		if i==g.map_index:
-			mark(art,pos-Vector2(0,40),0,14)
-			label(art,"Bạn ở đây",pos-Vector2(0,77),18,Color.WHITE,5)
+		draw_landmark(i)
+	for i in g.zones.size():
+		var rect := caption_rect(i)
+		var is_focused := _is_focused(i)
+		art.draw_texture_rect(PLATE_FOCUS if is_focused else PLATE, rect.grow(3), false)
+		label(art, g.zones[i].title, rect.get_center() + Vector2.UP, caption_size(), Color("902b20") if is_focused else Color("1d1a1b"))
+	for i in range(1, trails.size()):
+		draw_stop(i)
+	if can_show_heading():
+		art.draw_texture_rect(HEADING, HEADING_RECT, false)
+
+func can_show_heading() -> bool:
+	# Reserve room for the lift before hover so the heading stays stable.
+	for i in g.zones.size():
+		if HEADING_RECT.intersects(landmark_rect(i).grow(10 * zoom)): return false
+		if HEADING_RECT.intersects(caption_rect(i)): return false
+		if i > 0 and HEADING_RECT.grow(STOP_RADIUS).has_point(stop_center(i)): return false
+	return true
+
+func landmark_base(i: int) -> Vector2:
+	var zone := g.zones[i]
+	return (zone.landmark + Vector2(0, zone.landmark_size.y * 0.5)) * Trail.SIZE
+
+func stop_center(i: int) -> Vector2:
+	return pan + trails[i].get_stop_position() / Trail.SIZE * AREA.size * zoom
+
+func stop_at(point: Vector2) -> int:
+	for i in range(1, trails.size()):
+		if stop_center(i).distance_squared_to(point) <= STOP_RADIUS * STOP_RADIUS: return i
+	return -1
+
+func draw_stop(i: int) -> void:
+	var center := stop_center(i)
+	var is_active := _is_focused(i)
+	var radius := clampf(zoom * 4.2, 6.5, 11.0)
+	if is_active:
+		radius += 1
+		art.draw_circle(center, radius + 2, PAPER, true, -1, true)
+	art.draw_circle(center + Vector2.DOWN, radius + 1, Color("10243759"), true, -1, true)
+	art.draw_circle(center, radius, Color("171c29"), true, -1, true)
+	art.draw_circle(center, radius * 0.86, Color("ffd076") if is_active else Color("ffe1a2"), true, -1, true)
+	art.draw_circle(center, radius * 0.66, Color("a2331f") if is_active else Color("64402b"), true, -1, true)
+	var x := Vector2.RIGHT * radius * 0.34
+	var y := Vector2.DOWN * radius * 0.44
+	art.draw_colored_polygon([center-y, center+x, center+y, center-x], PAPER)
+
+func route_requirement(i: int) -> String:
+	if not g.zone_locked(i): return ""
+	if i == g.SHRINE:
+		return "Gặp Gojo nhận nhiệm vụ" if g.progress.forest_complete else "Hoàn thành Rừng trúc"
+	if i == g.progress.story.current.area: return "Gặp Gojo nhận nhiệm vụ"
+	return "Hoàn thành Eishu" if i == g.Story.JOGO else "Hoàn thành Roppongi"
+
+func continue_route() -> void:
+	if g.map_index != 0:
+		go_to(0)
+	elif not g.zone_locked(selected_stop):
+		go_to(selected_stop)
+
+func draw_route_choice() -> void:
+	var i := selected_stop if selected_stop > 0 else hovered_stop
+	if i < 0:
+		label(self, "Bấm điểm tròn để chọn chặng    •    Cuộn để thu phóng    •    Kéo để xem", Vector2(655, 612), 17, INK)
+		return
+	var target := 0 if i == g.map_index else i
+	var caption: String = g.zones[i].stop_name + "   →   " + g.zones[target].title
+	var action := "Đi tiếp"
+	var requirement := route_requirement(target)
+	if g.map_index != 0 and target != 0:
+		action = "Về Cao chuyên"
+		caption += "   ·   Về Cao chuyên trước"
+	elif not requirement.is_empty():
+		action = "Chưa mở"
+		caption += "   ·   " + requirement
+	elif target == g.progress.story.current.area and g.progress.story.step == g.Story.Step.REPORT:
+		action = "Gặp Gojo"
+	label(self, caption, Vector2(575, 612), 17, INK)
+	if selected_stop < 0: return
+	panel(CONTINUE_BUTTON, Color("554959") if g.map_index == 0 and not requirement.is_empty() else WINE, GOLD, 9)
+	label(self, action, CONTINUE_BUTTON.get_center(), 18, PAPER)
+
+func draw_landmark(i: int) -> void:
+	var icon := landmark_rect(i)
+	var t := smoothstep(0.0, 1.0, lift[i])
+	var foot := icon.get_center() + Vector2(0, icon.size.y * 0.416)
+	art.draw_set_transform(foot, 0, Vector2(1, 0.14))
+	for layer in 3:
+		var radius := icon.size.x * (0.51 - 0.07 * layer - 0.04 * t)
+		art.draw_circle(Vector2.ZERO, radius, Color(0.055, 0.11, 0.15, 0.11 + t * 0.04))
+	art.draw_set_transform(Vector2.ZERO)
+	var tint := Color.WHITE.lerp(Color(1.12, 1.08, 1.06), t)
+	art.draw_texture_rect(g.zones[i].landmark_art, raised_rect(i), false, tint)
+
+func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
+	var here := i == g.map_index
+	var locked := not here and g.zone_locked(i)
+	var is_focused := _is_focused(i)
+	var center := rect.get_center()
+	var color := PAPER if here else Color("fffbeb")
+	var box := StyleBoxFlat.new()
+	box.bg_color = WINE if here else Color("202535f5")
+	if locked:
+		box.bg_color = Color("323444ed")
+		color = Color("d6dce6")
+	box.border_color = GOLD if selected_stop == i else (PAPER if is_focused else (GOLD if here else Color("101928cf")))
+	box.set_border_width_all(2 if here or is_focused else 1)
+	box.set_corner_radius_all(6)
+	box.shadow_color = Color("10152663")
+	box.shadow_offset = Vector2(0, 2)
+	box.shadow_size = 2
+	node.draw_style_box(box, rect)
+	var icon := Vector2(rect.position.x + 16, roundf(center.y))
+	if locked:
+		node.draw_arc(icon + Vector2.UP * 2, 4, PI, TAU, 12, color, 2, true)
+		node.draw_rect(Rect2(icon - Vector2(6, 2), Vector2(12, 9)), color)
+		node.draw_rect(Rect2(icon + Vector2(-1, 1), Vector2(2, 4)), box.bg_color)
+	elif here:
+		node.draw_colored_polygon([icon + Vector2(-6,-7), icon + Vector2(7,0), icon + Vector2(-6,7)], GOLD)
+	if here or locked: center.x += 9
+	label(node, g.zones[i].title, center, 17, color)
 
 func zone_title(i: int) -> String:
 	if g.zone_locked(i): return g.zones[i].title + " · Khóa"
@@ -268,31 +541,44 @@ func _draw() -> void:
 		draw_line(CLOSE-d,CLOSE+d,PAPER,5,true)
 	panel(Rect2(32,73,340,40),WINE,GOLD,18)
 	label(self,"Bản đồ thế giới" if world else "%s   •   Khu %d" % [g.zone.title,g.map_index+1],Vector2(202,93),20,PAPER)
-	label(self,"Chọn khu để xem hoặc đi đến cổng" if world else "Nhấn vào sân để di chuyển",Vector2(750,93),17,INK)
+	if world:
+		panel(OVERVIEW, INK if zoom == 1 else PAPER, INK, 10)
+		label(self, "Toàn cảnh", OVERVIEW.get_center(), 17, PAPER if zoom == 1 else INK)
+		panel(CAMPUS, PAPER, INK, 10)
+		label(self, "Cao chuyên", CAMPUS.get_center(), 17, INK)
+		label(self, "Bạn đang ở " + g.zone.title, Vector2(915, 93), 17, INK)
+	else:
+		label(self, "Nhấn vào sân để di chuyển", Vector2(750, 93), 17, INK)
 	panel(AREA.grow(4),INK,GOLD)
 	panel(Rect2(949,251,207,333),PAPER,INK)
-	label(self,"ĐIỂM ĐẾN" if world else "KÝ HIỆU",Vector2(1053,278),17,WINE)
+	label(self,"TUYẾN CHÍNH" if world else "KÝ HIỆU",Vector2(1053,278),17,WINE)
 	draw_line(Vector2(969,299),Vector2(1136,299),GOLD,2)
 	var actor := "Gojo Satoru" if g.map_index==0 else "quái gần nhất"
 	if world:
-		label(self,"Hai khu cuối là khu phụ",Vector2(1053,318),15,INK)
+		label(self, "KHU PHỤ", Vector2(1053, link(1).position.y - 15), 15, WINE)
 	else:
-		for i in 4:
-			var y := 320+i*30
-			var symbol: int = ([0,1,5,2] if g.map_index==0 else [0,3,4,2])[i]
-			mark(self,Vector2(978,y),symbol,9)
-			var item: String = (["Bản thân","NPC","Người rơm","Cổng"] if g.map_index==0 else ["Bản thân","Nguyền hồn","Boss","Cổng"])[i]
-			label(self,item,Vector2(1065,y),18,INK)
+		var symbols := [0, 1, 5, 2] if g.map_index == 0 else [0, 3, 6, 4, 2]
+		var names := ["Bản thân", "NPC", "Người rơm", "Cổng"] if g.map_index == 0 else ["Bản thân", "Nguyền hồn", "Tinh anh", "Boss", "Cổng"]
+		for i in symbols.size():
+			var y := 316 + i * 25
+			mark(self, Vector2(978, y), symbols[i], 8)
+			label(self, names[i], Vector2(1065, y), 17, INK)
 	for i in 2:
 		var active := i==int(world)
 		panel(TABS[i],WINE if active else Color("fae3b5"),INK,12)
-		label(self,["Map hiện tại","Map thế giới"][i],TABS[i].get_center(),20,PAPER if active else INK)
+		label(self,["Khu hiện tại","Thế giới"][i],TABS[i].get_center(),20,PAPER if active else INK)
 	for i in (g.zones.size() if world else 2):
-		panel(link(i).grow(-4),WINE if world and g.progress.story.has_area(i) else INK,GOLD,10)
-		label(self,zone_title(i) if world else ["Tìm "+actor,"Đến cổng"][i],link(i).get_center(),17,PAPER)
+		if world:
+			draw_destination(self, link(i).grow(-4), i)
+		else:
+			panel(link(i).grow(-4), INK, GOLD, 10)
+			label(self, ["Tìm " + actor, "Đến cổng"][i], link(i).get_center(), 17, PAPER)
 	for i in 2:
 		var center := Vector2(59+i*113,612)
 		draw_circle(center,17,INK)
 		label(self,["−","+"][i],center,21,PAPER)
-	label(self,"%d%%" % roundi(zoom*100),Vector2(115,612),17,INK)
-	label(self,"Cuộn để thu phóng   •   Kéo để xem   •   M / Esc đóng",Vector2(605,612),17,INK)
+	label(self,"%d%%" % roundi(zoom * (40 if world else 100)),Vector2(115,612),17,INK)
+	if world:
+		draw_route_choice()
+	else:
+		label(self,"Cuộn để thu phóng   •   Kéo để xem   •   M / Esc đóng",Vector2(605,612),17,INK)

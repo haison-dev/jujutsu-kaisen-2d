@@ -50,6 +50,11 @@ func validation_error(expected_frames: int) -> String:
 func frame_scale(index: int) -> float:
 	return scale if frame_scales.is_empty() else frame_scales[index]
 
+func frame_destination(index: int, feet: Vector2, factor := 1.0) -> Rect2:
+	var src := Rect2(frame_rects[index])
+	var size := frame_scale(index) * factor
+	return Rect2(feet + (src.position - foot_anchors[index]) * size, src.size * size)
+
 
 func _rect_is_valid(rect: Rect2i, bounds: Rect2i) -> bool:
 	return rect.size.x > 0 and rect.size.y > 0 and bounds.encloses(rect)

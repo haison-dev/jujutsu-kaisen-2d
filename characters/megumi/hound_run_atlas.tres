@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/megumi/hound_run.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(28, 18, 468, 316), Rect2i(557, 18, 490, 316), Rect2i(1090, 18, 501, 316), Rect2i(1631, 18, 531, 316), Rect2i(12, 404, 523, 289), Rect2i(552, 404, 508, 289), Rect2i(1100, 404, 514, 289), Rect2i(1659, 404, 484, 289)])
+foot_anchors = PackedVector2Array(281, 303, 822, 311, 1370, 310, 1913, 303, 290, 666, 835, 666, 1376, 666, 1913, 667)
+frame_scales = PackedFloat64Array(0.445, 0.44, 0.44, 0.435, 0.435, 0.44, 0.44, 0.445)

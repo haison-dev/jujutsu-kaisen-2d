@@ -59,6 +59,25 @@ func authenticate(username: String, password: String, register: bool) -> String:
 	save_path = prefix + "_hunt.cfg"
 	return ""
 
+# Development shortcut: opens the character played last without a password.
+func open_recent() -> bool:
+	if not DirAccess.dir_exists_absolute(_folder): return false
+	var newest := -1
+	for file in DirAccess.get_files_at(_folder):
+		var prefix := _folder.path_join(file.get_basename())
+		if file.get_extension() != "cfg" or file.get_basename().length() != 64: continue
+		var candidate := ConfigFile.new()
+		if candidate.load(prefix + ".cfg") != OK: continue
+		if candidate.get_value("character", "class_id", "") != String(PROFILE.class_id): continue
+		var played := int(FileAccess.get_modified_time(prefix + "_hunt.cfg")) if FileAccess.file_exists(prefix + "_hunt.cfg") else 0
+		if played <= newest: continue
+		newest = played
+		_account = candidate
+		_path = prefix + ".cfg"
+		save_path = prefix + "_hunt.cfg"
+		nickname = candidate.get_value("character", "name", "")
+	return not nickname.is_empty()
+
 func create_character(display_name: String) -> String:
 	if _path.is_empty() or not nickname.is_empty(): return "Hãy đăng nhập tài khoản chưa có nhân vật."
 	var chosen := display_name.strip_edges()

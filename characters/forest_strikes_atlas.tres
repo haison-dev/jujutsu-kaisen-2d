@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/forest_strikes.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(45, 48, 282, 254), Rect2i(375, 48, 307, 254), Rect2i(701, 48, 373, 254), Rect2i(1101, 48, 332, 254), Rect2i(44, 352, 282, 310), Rect2i(351, 352, 342, 310), Rect2i(704, 352, 388, 310), Rect2i(1110, 352, 317, 310), Rect2i(5, 690, 338, 354), Rect2i(346, 690, 335, 354), Rect2i(681, 690, 402, 354), Rect2i(1085, 690, 356, 354)])
+foot_anchors = PackedVector2Array(187, 264, 553, 265, 938, 265, 1288, 265, 182, 635, 541, 635, 925, 635, 1270, 635, 173, 1020, 550, 1020, 927, 1020, 1263, 1020)
+frame_scales = PackedFloat64Array(0.61, 0.61, 0.61, 0.61, 0.56, 0.56, 0.56, 0.56, 0.89, 0.92, 0.92, 0.92)

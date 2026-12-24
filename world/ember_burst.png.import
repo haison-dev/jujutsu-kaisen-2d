@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://denmrf7rpc0bu"
-path="res://.godot/imported/basic_fist.png-423b0f4d55ae0d7aaf9534954435a7d4.ctex"
+uid="uid://d1t8odn1ggch6"
+path="res://.godot/imported/ember_burst.png-8c9e7b8a351256e735bcb7403a3365c9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://world/basic_fist.png"
-dest_files=["res://.godot/imported/basic_fist.png-423b0f4d55ae0d7aaf9534954435a7d4.ctex"]
+source_file="res://world/ember_burst.png"
+dest_files=["res://.godot/imported/ember_burst.png-8c9e7b8a351256e735bcb7403a3365c9.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

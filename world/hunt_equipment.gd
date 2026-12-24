@@ -39,50 +39,106 @@ const MOB_DROPS := ["jacket", "amulet", "headband", "tabi", "jade_ring"]
 const BOSS_DROPS := ["gauntlets", "mantle", "seal", "tengu", "wing_boots", "ruby_ring",
 	"fox_charm", "moon_ring", "guardian_armor", "lotus_glove"]
 const RULES := preload("res://world/enhancement.tres")
+const AFFIXES := preload("res://world/equipment_affixes.tres")
+const GEMS := preload("res://world/gem_rules.tres")
+const STAT_NAMES := {
+	"physical_attack": "Công thể thuật", "curse_attack": "Công chú thuật", "physical_guard": "Thủ thể thuật",
+	"curse_guard": "Thủ chú thuật", "hp": "HP", "ce": "CE", "control_resist": "Kháng khống chế",
+	"crit_damage": "Sát thương chí mạng", "accuracy": "Chính xác", "regen": "Hồi HP", "attack_speed": "Tốc đánh",
+	"crit": "Chí mạng", "penetration": "Xuyên thủ", "leech": "Hút máu", "dodge": "Né tránh", "cooldown": "Giảm hồi chiêu",
+	"move_speed": "Tốc chạy", "control": "Hiệu lực khống chế", "energy_regen": "Hồi CE",
+}
+
+static func line_text(id: String, value: float) -> String:
+	return "%s  +%s%%" % [STAT_NAMES.get(id, id), String.num(value * 100.0, 2).replace(".", ",")]
 
 # Each unique piece has its own persistent ID, separate from stackable items.
 var owned: Array[String] = ["wraps"]
 var equipped: Dictionary[String, String] = {}
 var levels: Dictionary[String, int] = {}
+var affixes: Dictionary[String, Dictionary] = {}
+var locks: Dictionary[String, String] = {}
+var bands: Dictionary[String, int] = {}
+var sockets: Dictionary[String, Dictionary] = {}
 var class_id: StringName
 
 func _init(profession: StringName) -> void:
 	class_id = profession
+	affixes["wraps"] = {}
+	bands["wraps"] = 1
+
+static func template(id: String) -> String:
+	return id.get_slice("#", 0)
+
+static func item(id: String) -> Dictionary:
+	return ITEMS.get(template(id), {})
+
+static func is_gear(id: String) -> bool:
+	return ITEMS.has(template(id))
+
+static func valid_id(id: String) -> bool:
+	if not is_gear(id): return false
+	if ITEMS.has(id): return true
+	var tokens := id.split("#")
+	return tokens.size() == 2 and tokens[1].is_valid_int() and int(tokens[1]) > 0 and str(int(tokens[1])) == tokens[1]
 
 static func supports(id: String, profession: StringName) -> bool:
-	if not ITEMS.has(id) or not CLASSES.has(profession):
+	if not is_gear(id) or not CLASSES.has(profession):
 		return false
-	var item: Dictionary = ITEMS[id]
-	return not item.has("classes") or profession in item.classes
+	var row := item(id)
+	return not row.has("classes") or profession in row.classes
 
 static func class_label(id: String) -> String:
-	if not ITEMS[id].has("classes"):
+	var row := item(id)
+	if not row.has("classes"):
 		return "Mọi nghề"
 	var labels := PackedStringArray()
-	for profession in ITEMS[id].classes:
+	for profession in row.classes:
 		labels.append(CLASSES[profession])
 	return " / ".join(labels)
 
 static func rarity(id: String) -> Dictionary:
-	return RARITIES[ITEMS[id].tier]
+	return RARITIES[item(id).tier]
 
 func can_use(id: String) -> bool:
 	return id in owned and supports(id, class_id)
 
 func can_toggle(id: String, level: int) -> bool:
-	return can_use(id) and (equipped.get(ITEMS[id].slot) == id or level >= rarity(id).required_level)
+	return can_use(id) and (equipped.get(item(id).slot) == id or level >= required_level(id))
+
+func salvage_blocker(id: String) -> String:
+	if id not in owned: return "Chưa có món này."
+	if equipped.get(item(id).slot) == id: return "Tháo ra để phân giải"
+	if not sockets.get(id, {}).is_empty(): return "Tháo ngọc để phân giải"
+	return ""
+
+func salvage_candidates(max_tier: int) -> Array[String]:
+	var items: Array[String] = []
+	if max_tier < 0 or max_tier >= RARITIES.size(): return items
+	for id in owned:
+		if item(id).tier > max_tier or levels.get(id, 0) > 0 or locks.has(id): continue
+		if salvage_blocker(id).is_empty(): items.append(id)
+	return items
+
+static func salvage_shards(items: Array[String]) -> int:
+	var total := 0
+	for id in items: total += AFFIXES.salvage_amount(item(id).tier)
+	return total
+
+func required_level(id: String) -> int:
+	return maxi(rarity(id).required_level, bands.get(id, 1))
 
 func restore(ids: Variant, slots: Variant, upgrades: Variant = {}) -> bool:
 	if not ids is Array or not slots is Dictionary or not upgrades is Dictionary:
 		return false
 	var checked: Array[String] = []
 	for id in ids:
-		if not id is String or not ITEMS.has(id) or id in checked:
+		if not id is String or not valid_id(id) or id in checked:
 			return false
 		checked.append(id)
 	for slot in slots:
 		var id = slots[slot]
-		if not slot is String or not id is String or id not in checked or ITEMS[id].slot != slot:
+		if not slot is String or not id is String or id not in checked or item(id).slot != slot:
 			return false
 		if not supports(id, class_id):
 			return false
@@ -96,21 +152,113 @@ func restore(ids: Variant, slots: Variant, upgrades: Variant = {}) -> bool:
 	levels.assign(upgrades)
 	return true
 
-func next_drop(boss: bool, reserved: Array[String] = []) -> String:
+func restore_affixes(data: Variant, lock_data: Variant, level_bands: Variant) -> bool:
+	if not data is Dictionary or not lock_data is Dictionary or not level_bands is Dictionary \
+		or data.size() != owned.size() or level_bands.size() != owned.size(): return false
+	for id in owned:
+		var row := item(id)
+		if not AFFIXES.valid_lines(data.get(id), row.slot, row.tier, levels.get(id, 0)): return false
+		var band = level_bands.get(id)
+		if not band is int or band < 1 or band > 80 or band != AFFIXES.band_for(band): return false
+	for id in lock_data:
+		if id not in owned or not lock_data[id] is String or not data[id].has(lock_data[id]): return false
+	affixes.assign(data)
+	locks.assign(lock_data)
+	bands.assign(level_bands)
+	return true
+
+func migrate_affixes(seed_value: int) -> void:
+	affixes.clear()
+	locks.clear()
+	bands.clear()
+	var rng := RandomNumberGenerator.new()
+	for id in owned:
+		rng.seed = hash([seed_value, id])
+		var row := item(id)
+		var lines := AFFIXES.roll(row.slot, row.tier, rng)
+		for threshold in AFFIXES.boost_levels:
+			if threshold <= levels.get(id, 0): AFFIXES.boost(lines, threshold, rng)
+		affixes[id] = lines
+		bands[id] = 1
+
+func grant(id: String, level: int, lines: Dictionary) -> String:
+	if not ITEMS.has(id) or not supports(id, class_id): return ""
+	var row := item(id)
+	if not AFFIXES.valid_lines(lines, row.slot, row.tier, 0): return ""
+	var instance := id
+	var suffix := 1
+	while instance in owned:
+		instance = "%s#%d" % [id, suffix]
+		suffix += 1
+	owned.append(instance)
+	affixes[instance] = lines.duplicate()
+	bands[instance] = AFFIXES.band_for(clampi(level, 1, 80))
+	return instance
+
+func can_socket(id: String, slot: int, gem: String) -> bool:
+	if not can_use(id) or not GEMS.is_gem(gem) or slot < 0 or slot >= rarity(id).sockets: return false
+	var current: Dictionary = sockets.get(id, {})
+	if current.has(slot): return false
+	for other: String in current.values():
+		if GEMS.type_of(gem) == GEMS.type_of(other): return false
+	return true
+
+func restore_sockets(data: Variant) -> bool:
+	if not data is Dictionary: return false
+	for id in data:
+		if id not in owned or not data[id] is Dictionary: return false
+		var capacity: int = rarity(id).sockets
+		var types := PackedStringArray()
+		for slot in data[id]:
+			var gem = data[id][slot]
+			if not slot is int or slot < 0 or slot >= capacity or not gem is String or not GEMS.is_gem(gem): return false
+			var type := GEMS.type_of(gem)
+			if type in types: return false
+			types.append(type)
+	sockets.assign(data)
+	return true
+
+func next_drop(boss: bool, reserved: Array[String] = [], tier := -1) -> String:
+	var duplicate := ""
 	for id in (BOSS_DROPS if boss else MOB_DROPS):
-		if id not in owned and id not in reserved and supports(id, class_id):
-			return id
-	return ""
+		if tier >= 0 and ITEMS[id].tier != tier:
+			continue
+		if id in reserved or not supports(id, class_id): continue
+		if id not in owned: return id
+		if duplicate.is_empty(): duplicate = id
+	return duplicate
+
+static func primary_stat(id: String) -> String:
+	var row := item(id)
+	if row.slot in ["hands", "ring"] and (StringName("caster") in row.get("classes", []) or row.has("ce")):
+		return "curse_attack"
+	return AFFIXES.primary_by_slot[row.slot]
+
+func primary_at(id: String, level: int) -> float:
+	return AFFIXES.primary(primary_stat(id), item(id).tier, bands.get(id, 1), level)
+
+func main_bonus(stat: String) -> float:
+	var total := 0.0
+	for id: String in equipped.values():
+		if primary_stat(id) == stat: total += primary_at(id, levels.get(id, 0))
+	return total
+
+func affix_bonus(stat: String) -> float:
+	var total := 0.0
+	for id: String in equipped.values(): total += float(affixes.get(id, {}).get(stat, 0.0))
+	return total
 
 func item_bonus(id: String, stat: String) -> int:
-	var item: Dictionary = ITEMS[id]
-	var level: int = levels.get(id, 0)
-	var amount: int = item.get(stat, 0)
-	if stat == ("ce" if item.has("ce") else "hp"):
+	return bonus_at(id, stat, levels.get(id, 0))
+
+static func bonus_at(id: String, stat: String, level: int) -> int:
+	var row := item(id)
+	var amount: int = row.get(stat, 0)
+	if stat == ("ce" if row.has("ce") else "hp"):
 		amount += level
-	if stat == "attack" and item.has(stat):
+	if stat == "attack" and row.has(stat):
 		amount += floori(level / 3.0)
-	if stat == "defense" and item.has(stat):
+	if stat == "defense" and row.has(stat):
 		amount += floori(level / 5.0)
 	return amount
 
@@ -122,7 +270,7 @@ func bonus(stat: String) -> int:
 
 func toggle(id: String, level: int, persist: Callable) -> bool:
 	if not can_toggle(id, level): return false
-	var slot: String = ITEMS[id].slot
+	var slot: String = item(id).slot
 	var previous := equipped.duplicate()
 	if equipped.get(slot, "") == id:
 		equipped.erase(slot)
