@@ -33,7 +33,7 @@ pivots = Dictionary[StringName, Vector2]({
 &"shoe": Vector2(980, 1056)
 })
 sizes = Dictionary[StringName, Vector2]({
-&"head": Vector2(65, 65),
+&"head": Vector2(74, 75),
 &"torso": Vector2(57, 72),
 &"hips": Vector2(37, 24),
 &"upper_arm": Vector2(31, 53),

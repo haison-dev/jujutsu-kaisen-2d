@@ -188,10 +188,10 @@ func check_run_art(actor: Hero) -> void:
 	assert(sheet.get_size() == Vector2i(256 * 8,232))
 	var guard := Hero.ATLAS.texture.get_image()
 	var guard_origin := Vector2i((-Hero.ATLAS.foot_anchors[0]*Hero.ATLAS.scale).round())
-	# Offsets of the face and scarf from the guard pose in each drawing.
+	# Offsets of the hair and face from the guard pose in each drawing.
 	var shifts := [
-		Vector2i(20,6), Vector2i(15,10), Vector2i(16,14), Vector2i(13,4),
-		Vector2i(20,7), Vector2i(15,12), Vector2i(10,16), Vector2i(19,9)
+		Vector2i(21,4), Vector2i(22,8), Vector2i(22,9), Vector2i(20,2),
+		Vector2i(22,6), Vector2i(23,11), Vector2i(21,12), Vector2i(21,4)
 	]
 	var landing_x := 0
 	for i in 8:
@@ -212,13 +212,13 @@ func check_run_art(actor: Hero) -> void:
 			else:
 				assert(sole.end.x < 128)
 		# Whole poses have their own shading. Check coverage and average colour
-		# against the guard face and scarf after allowing for the running lean.
+		# against the guard hair and face after allowing for the running lean.
 		var top_left: Vector2i = -Vector2i(cycle.position) + guard_origin + shifts[i]
 		var error := 0.0
 		var samples := 0
 		var covered := 0
-		for y in range(30,110,2):
-			for x in range(116,162,2):
+		for y in range(35,93,2):
+			for x in range(116,154,2):
 				var uv := Vector2i((Vector2(x,y)+Vector2(.5,.5))/Hero.ATLAS.scale)
 				var original := guard.get_pixelv(uv)
 				if original.a <= 0.99: continue
