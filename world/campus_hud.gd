@@ -619,7 +619,7 @@ func _draw() -> void:
 		_vitals.queue_redraw()
 	text("Lv.%d" % g.level,Vector2(68,133),19,GOLD)
 	var identity := g.player_name + "  ·  " + g.COMBAT_PROFILE.class_name_vi
-	if g.map_index == 1:
+	if g.is_farm_zone:
 		var mode := "F6  ·  Megumi"
 		if g.megumi:
 			identity = "Megumi  ·  Triệu hồi sư"

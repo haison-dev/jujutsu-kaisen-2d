@@ -1,5 +1,8 @@
 # Bàn giao · Yuji và Megumi
 
+- **Dãy giam cũ** mở sau khi nhận thưởng Eishu. Từ trường đi theo `M → Thế giới → Khu phụ → Dãy giam cũ`, dùng Q bật Auto và F6 đổi nhân vật. Cấp gợi ý 15–30. Cổng trái về trường. Khu 6 dùng `world/zones/detention_wing.tres` và `world/detention_wing.tres`, 12 quái cấp 20 hồi riêng sau 24 giây, có Tinh anh, không có boss. S05, S06 và Cống ngầm chưa làm.
+- Đã qua 5 bộ ở mục 09. `check_detention_access` thử khóa, nạp lại save và tách nhiệm vụ. Đo Auto 90 giây cấp 20 với phân bổ luyện cấp, Yuji hạ 44, Megumi hạ 36. Đo 10 phút bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
+
 - Thanh EXP dưới HUD dùng `world/campus_hud.gd` và `world/hud_art/exp_{frame,fill}.svg`. Mỗi vạch là 10%. `check_hud_art` thử 0%, dưới 0,1%, 3,3%, 99,9% và cấp tối đa. Bốn bộ kiểm thử mục 09 đạt. Đã xem sân trường và Rừng trúc, thử cả cửa sổ 960 × 540. Chạy `./play.ps1` để xem.
 
 - Khi vẽ mới hoặc vẽ lại, áp dụng [mục 13 · Chuẩn chất lượng Yuji](../QUY-CHUAN-CODING.md#yuji-art). Kiểm tra cả chuyển động sau khi kích hoạt chiêu. Hào quang chỉ co giãn ảnh tĩnh chưa đạt.

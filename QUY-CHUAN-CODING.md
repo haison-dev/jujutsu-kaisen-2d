@@ -52,7 +52,8 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |
 | Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
 | Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
-| Megumi trong Rừng trúc, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
+| Eishu · Dãy giam cũ (khu 6, luyện cấp 15–30) | `world/zones/detention_wing.tres`, `world/detention_wing.tres`, `world/campus_map.gd`, `tools/check_detention.gd` |
+| Megumi trong Rừng trúc và Dãy giam cũ, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
 | Hào quang Megumi, vệt bóng, tia điện và va chạm của thức thần | `characters/megumi/shadow_aura.gdshader`, `characters/megumi/shadow_fx.gd` |
 | Máu, trạng thái thu bóng và tư thế chờ của thức thần | `characters/megumi/summon_life.gd` |
 | Chuyển động Ngọc Khuyển và hiệu ứng gom, trói của Cóc | `characters/megumi/summon_motion.gd`, `characters/megumi/dog_toad.tres` |
@@ -144,6 +145,7 @@ Invoke-CampusCheck -Options @('--script', 'res://check_campus.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_builds.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_entrance.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_detention.gd')
 git diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/detention_wing.png" id="2"]
+[ext_resource type="Resource" path="res://world/detention_wing.tres" id="3"]
+[ext_resource type="Texture2D" path="res://world/map/detention_wing.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="Landmark"]
+atlas = ExtResource("4")
+region = Rect2(24, 180, 1488, 738)
+filter_clip = true
+
+[resource]
+script = ExtResource("1")
+area = 6
+title = "Dãy giam cũ"
+background = ExtResource("2")
+encounter = ExtResource("3")
+gate = Vector2(330, 1050)
+destination = 0
+landmark = Vector2(0.622, 0.478)
+landmark_size = Vector2(0.069, 0.061)
+landmark_art = SubResource("Landmark")
+stop_name = "Chốt kiểm soát"
+trail_offsets = PackedVector2Array(36, -13, 28, 1, 17, 22, 1, 36, -19, 44, -10, 37, -15, 18, -17, 0, -20, -12)
+menu_row = 6
+walk_y = Vector2(695, 1595)

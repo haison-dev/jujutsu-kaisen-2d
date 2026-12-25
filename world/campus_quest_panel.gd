@@ -53,7 +53,10 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 	var index := first + floori((point.y - LIST.position.y) / ROW_HEIGHT)
 	if index >= count: return true
 	var q = stage.progress.quests
-	if stage.map_index == stage.SHRINE:
+	if stage.map_index == stage.DETENTION_WING:
+		if index == 0: walk_to_target(hud, false)
+		else: hud.request_walk(stage.zone.gate)
+	elif stage.map_index == stage.SHRINE:
 		var quest = q.ALL[index]
 		if q.paid(quest) or q.ready(quest) or not q.accepted(quest):
 			hud.request_walk(stage.zone.gate)
@@ -139,6 +142,8 @@ func draw_objectives(hud: CampusHUD) -> void:
 		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD)
 
 func objectives(g: CampusGame) -> Array[String]:
+	if g.map_index == g.DETENTION_WING:
+		return ["Tìm quái cấp %d" % g.zone.encounter.mob_level, "Về trường qua cổng trái"]
 	if g.training < 3:
 		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Đấm áp sát [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
 		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]

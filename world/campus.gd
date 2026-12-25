@@ -21,6 +21,7 @@ const VIEW_HEIGHT := 1344.0
 const YARD := Rect2(196,465,3128,1221)
 const HOUSE_SCALE := 0.62
 const SHRINE := 2
+const DETENTION_WING := 6
 const Zones := preload("res://world/zones/catalog.gd")
 const Story := preload("res://world/main_story.gd")
 const Trial := preload("res://world/jogo/trial.gd")
@@ -78,6 +79,8 @@ var strike := Strike.new(COMBAT_PROFILE, PROJECT)
 var training_post_position: Vector2
 var targets: Array = []
 var map_index := 0
+var is_farm_zone: bool:
+	get: return map_index == 1 or map_index == DETENTION_WING
 var transition := preload("res://world/zone_transition.gd").new()
 var zone: Zones.Zone:
 	get: return zones[map_index]
@@ -517,7 +520,7 @@ func draw_ground(layer: CanvasItem, rect: Rect2) -> void:
 	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(0,shore),Vector2(rect.size.x,rect.size.y-shore)),Rect2(0,bank,size.x,size.y-bank))
 
 func switch_forest_style() -> void:
-	if map_index != 1 or revival.waiting or hero.action >= 0 or (megumi and megumi.action >= 0):
+	if not is_farm_zone or revival.waiting or hero.action >= 0 or (megumi and megumi.action >= 0):
 		return
 	stop_auto(true)
 	queued_skill = 0
@@ -583,6 +586,7 @@ func load_ground() -> void:
 	$TeacherShadow.visible = $Gojo.visible
 
 func zone_locked(area: int) -> bool:
+	if area == DETENTION_WING: return progress.story.chapter < 2
 	if area == SHRINE: return not progress.quests.accepted(progress.quests.MAIN)
 	return progress.story.has_area(area) and not progress.story.unlocked(area)
 
@@ -774,7 +778,7 @@ func live_targets() -> Dictionary:
 
 func auto_skip() -> Dictionary:
 	# Do not loop on early respawns during the first forest quest.
-	if map_index == 1 and progress.forest_complete:
+	if map_index == DETENTION_WING or (map_index == 1 and progress.forest_complete):
 		return {}
 	return encounters.defeated
 
@@ -783,7 +787,7 @@ func nearest_target() -> int:
 
 func auto_pickup() -> Vector2:
 	var point := loot.nearest(hero.position,progress,auto_combat,movement.ground.bodies)
-	if map_index == 1 and point.is_finite() and auto_target >= 0:
+	if is_farm_zone and point.is_finite() and auto_target >= 0:
 		var gap: Vector2 = (targets[auto_target].position-hero.position)/PROJECT
 		if ((point-hero.position)/PROJECT).length_squared() > gap.length_squared():
 			return Vector2.INF
@@ -866,7 +870,7 @@ func update_targets(dt: float) -> void:
 	if (respawned and map_index == 0) or (auto_enabled and auto_target < 0 and (respawned or settings.values.radius > 0)):
 		auto_combat.select_target(nearest_target() if auto_enabled else -1, targets)
 
-	if map_index == 1 and auto_enabled and not auto_combat.focus.manual and hero.action < 0 and (not megumi or megumi.action < 0):
+	if is_farm_zone and auto_enabled and not auto_combat.focus.manual and hero.action < 0 and (not megumi or megumi.action < 0):
 		var nearest := nearest_target()
 		if nearest != auto_target:
 			destination = Vector2.INF

@@ -12,6 +12,9 @@ func _ready() -> void:
 	stage = get_parent()
 	hit_fx = stage.hit_fx
 	bounds = stage.YARD
+	if stage.zone.walk_y != Vector2.ZERO:
+		bounds.position.y = stage.zone.walk_y.x
+		bounds.end.y = stage.zone.walk_y.y
 	black.limit = stage.constrain
 	white.limit = stage.constrain
 	mahoraga.limit = stage.constrain
@@ -85,7 +88,7 @@ func request(slot: int) -> void:
 	stage.energy = energy
 
 func avoid_boss() -> bool:
-	if focus.manual:
+	if focus.manual or not posts.back().boss:
 		return false
 	if stage.life*100 <= stage.max_life*48:
 		recovering = true
@@ -222,6 +225,8 @@ func advance(dt: float, axis: Vector2) -> void:
 		stage.movement.facing = facing
 		stage.movement.advance(dt,stage.hero,old,axis,false,stage.live_targets,focus.index,stage.progress.speed_bonus)
 		stage.hero.position = stage.auto_combat.limit_position(stage.hero.position)
+		if stage.zone.walk_y != Vector2.ZERO:
+			stage.hero.position = stage.constrain(stage.hero.position)
 	player = stage.hero.position
 	moving = old != player
 	if moving or (action < 0 and axis != Vector2.ZERO):

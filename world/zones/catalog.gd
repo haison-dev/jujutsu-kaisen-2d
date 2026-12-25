@@ -11,6 +11,7 @@ static func load_zones() -> Array[Zone]:
 		load("res://world/zones/roppongi.tres"),
 		load("res://world/zones/eishu.tres"),
 		load("res://world/zones/jogo.tres"),
+		load("res://world/zones/detention_wing.tres"),
 	]
 	zones.make_read_only()
 	return zones

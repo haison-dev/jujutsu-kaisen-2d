@@ -619,7 +619,8 @@ func gain_from_hit(stage, actor, hero_level: int, damage: int) -> int:
 
 func check_area_levels(stage) -> void:
 	var story = stage.progress.story
-	var levels := {1: [1, 5], stage.SHRINE: [5, 10], story.ROPPONGI: [10, 15], story.EISHU: [15, 20], story.JOGO: [20, 25]}
+	var levels := {1: [1, 5], stage.SHRINE: [5, 10], story.ROPPONGI: [10, 15],
+		story.EISHU: [15, 20], story.JOGO: [20, 25], stage.DETENTION_WING: [20]}
 	for area in levels:
 		stage.transfer(area)
 		assert(stage.map_index == area)
@@ -633,7 +634,7 @@ func check_area_levels(stage) -> void:
 		var mob = stage.targets[0]
 		var half: int = {1: 1500, 5: 2700, 10: 4200, 15: 5700, 20: 7200}[mob.level]
 		assert(gain_from_hit(stage, mob, mob.level, mob.max_hp / 2) == half)
-	print("OK: enemy levels and half HP EXP in all five areas")
+	print("OK: enemy levels and half HP EXP in all six combat areas")
 
 func check_level_gap(stage) -> void:
 	var story = stage.progress.story
@@ -643,9 +644,13 @@ func check_level_gap(stage) -> void:
 		[1, true, 1, 32400], [1, true, 3, 29700], [1, true, 5, 27000], [1, true, 15, 27000], [1, true, 16, 0],
 		[stage.SHRINE, false, 1, 6480],
 		[story.EISHU, false, 5, 17100], [story.EISHU, false, 4, 0],
+		[stage.DETENTION_WING, false, 9, 0], [stage.DETENTION_WING, false, 10, 21600],
+		[stage.DETENTION_WING, false, 15, 18000], [stage.DETENTION_WING, false, 30, 14400],
+		[stage.DETENTION_WING, false, 31, 0],
 	]
 	for case in cases:
 		stage.transfer(case[0])
+		assert(stage.map_index == case[0])
 		var actor = stage.targets.back() if case[1] else stage.targets[0]
 		assert(gain_from_hit(stage, actor, case[2], actor.max_hp) == case[3])
 		assert(actor.hp == 0)
@@ -965,6 +970,64 @@ func check_critical_hits() -> void:
 	assert(notice.hits.is_empty() and notice.exp_time == 0)
 	stage.free()
 	print("OK: critical and regular hits, echoes, HP cap, EXP feedback and expiry")
+
+func check_detention_access() -> void:
+	var path := test_dir + "/detention-access.cfg"
+	var stage := create_test_stage(path)
+	var area := stage.DETENTION_WING
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.progress.forest_complete = true
+	stage.progress.quests.counts[stage.progress.quests.SIDE.id] = 0
+	stage.progress.story.chapter = 1
+	stage.progress.story.step = stage.Story.Step.REPORT
+	assert(stage.save.checkpoint() == OK)
+	stage.free()
+	stage = create_test_stage(path)
+	var atlas := stage.hud.atlas
+	atlas.open_map(true)
+	click_at(stage, atlas.position + atlas.link(area).get_center())
+	assert(atlas.visible and atlas.selected_stop == area and atlas.route_requirement(area).contains("Eishu"))
+	stage.transfer(area)
+	assert(stage.map_index == 0)
+	assert(stage.progress.interact_story(stage.save.checkpoint) == OK)
+	stage.free()
+	stage = create_test_stage(path)
+	assert(not stage.zone_locked(area) and stage.progress.story.chapter == 2)
+	atlas = stage.hud.atlas
+	atlas.open_map(true)
+	click_at(stage, atlas.position + atlas.link(area).get_center())
+	assert(stage.map_index == area and not atlas.visible)
+	assert(stage.hud.quest_panel.objectives(stage)[0] == "Tìm quái cấp 20")
+	assert(stage.progress.interact_story(stage.save.checkpoint) == OK)
+	var story := stage.progress.story.snapshot()
+	var quests := stage.progress.quests.counts.duplicate()
+	for summoner in [false, true]:
+		if summoner:
+			stage.transfer(0)
+			stage.transfer(area)
+			stage.switch_forest_style()
+			stage.life = stage.max_life / 3
+			stage.hero.position = stage.targets.back().position
+			stage.megumi.sync_player()
+			assert(stage.megumi and not stage.megumi.avoid_boss())
+			stage.life = stage.max_life
+			stage.hero.position.y = stage.zone.walk_y.x
+			stage.megumi.advance(0.1, Vector2.UP)
+			assert(stage.hero.position.y == stage.zone.walk_y.x)
+		for actor in stage.targets: actor.take_hit(actor.max_hp)
+		stage.toggle_auto()
+		assert(stage.auto_enabled and stage.auto_target < 0)
+		stage.encounters.tick_respawn(stage.zone.encounter.respawn_seconds - 0.01, false)
+		stage.advance(0.02)
+		assert(stage.auto_enabled and stage.auto_target >= 0 and stage.auto_skip().is_empty())
+		stage.stop_auto(true)
+	assert(stage.progress.story.snapshot() == story and stage.progress.quests.counts == quests)
+	assert(stage.director.scene == stage.director.Scene.NONE)
+	stage.transfer(0)
+	assert(not stage.megumi and stage.map_index == 0)
+	stage.free()
+	DirAccess.remove_absolute(path)
+	print("OK: detention gate before and after Eishu reward, saved unlock, quests and both Auto modes")
 
 func check_enemy_exp() -> void:
 	var stage = create_test_stage(test_dir + "/enemy_exp.cfg")
@@ -2903,6 +2966,7 @@ func run():
 	check_skill_audio()
 	check_sure_hits()
 	check_critical_hits()
+	check_detention_access()
 	check_enemy_exp()
 	check_zones()
 	check_combat_profile()

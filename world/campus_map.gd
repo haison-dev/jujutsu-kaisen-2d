@@ -167,6 +167,13 @@ func _go_to_zone(index: int) -> void:
 			g.approach_npc(false)
 		else:
 			hud.shop.notify_player(route_requirement(index) + " trước.")
+	elif index == g.DETENTION_WING:
+		if g.zone_locked(index):
+			selected_stop = index
+			refresh()
+			return
+		hide()
+		g.transfer(index)
 	elif index == g.SHRINE:
 		hide()
 		if g.zone_locked(index) and g.progress.forest_complete: g.approach_npc(false)
@@ -443,6 +450,7 @@ func draw_stop(i: int) -> void:
 
 func route_requirement(i: int) -> String:
 	if not g.zone_locked(i): return ""
+	if i == g.DETENTION_WING: return "Nhận thưởng Eishu từ Gojo"
 	if i == g.SHRINE:
 		return "Gặp Gojo nhận nhiệm vụ" if g.progress.forest_complete else "Hoàn thành Rừng trúc"
 	if i == g.progress.story.current.area: return "Gặp Gojo nhận nhiệm vụ"
@@ -514,7 +522,9 @@ func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
 	elif here:
 		node.draw_colored_polygon([icon + Vector2(-6,-7), icon + Vector2(7,0), icon + Vector2(-6,7)], GOLD)
 	if here or locked: center.x += 9
-	label(node, g.zones[i].title, center, 17, color)
+	var title := g.zones[i].title
+	if i == g.DETENTION_WING: title += "  ·  15–30"
+	label(node, title, center, 17, color)
 
 func zone_title(i: int) -> String:
 	if g.zone_locked(i): return g.zones[i].title + " · Khóa"
