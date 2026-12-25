@@ -2184,8 +2184,22 @@ func check_summon_follow() -> void:
 		for frame in ritual.STRIDE: assert(steps.has(frame))
 		ritual.animate(2.7, 10.0)
 		assert(ritual.frame == 1)
+		# He runs head first both ways, then turns back to the target to stand and strike.
+		for caster in [Vector2(-1, 0), Vector2(1, 0)]:
+			for heading in [-1.0, 1.0]:
+				ritual.summon(yard.player, yard.player + caster)
+				for tick in fps:
+					ritual.follow(yard.player + Vector2(heading * tick * 320.0 * dt, 0))
+					ritual.animate(1.6 + tick * dt, 10.0)
+					if tick * dt > 0.1: assert(signf(ritual.scale.x) == heading)
+				ritual.animate(2.9, 10.0)
+				assert(ritual.frame in [1, 2] and ritual.scale.x == -ritual.side)
+				for tick in int(fps * 0.4):
+					ritual.follow(yard.player + Vector2(heading * tick * 320.0 * dt, 0))
+					ritual.animate(3.7 + tick * dt, 10.0)
+					assert(ritual.scale.x == -ritual.side)
 	yard.free()
-	print("OK: hound strides, toad hops, Nue cruising, turns, stops and ritual pursuit at 30/60/120 Hz")
+	print("OK: hound strides, toad hops, Nue cruising, turns, stops and ritual pursuit both ways at 30/60/120 Hz")
 
 func check_summon_motion() -> void:
 	var yard := preload("res://characters/megumi/practice.gd").new()

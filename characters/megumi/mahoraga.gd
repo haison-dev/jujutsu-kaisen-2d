@@ -21,6 +21,12 @@ var limit: Callable
 var origin := Vector2.ZERO
 var side := 1.0
 var _stride := 0.0
+# The sheets face right. A new heading needs a few pixels, so jitter never flips him.
+const TURN_DISTANCE := 8.0
+const SETTLE_SECONDS := 0.15
+var facing := 1.0
+var _turning := 0.0
+var _walked_at := -INF
 
 func summon(center: Vector2, caster: Vector2) -> void:
 	side = 1.0 if caster.x <= center.x else -1.0
@@ -30,7 +36,8 @@ func summon(center: Vector2, caster: Vector2) -> void:
 		side = 1.0
 	follow(center)
 	_stride = 0.0
-	scale.x = -side
+	_turning = 0.0
+	_walked_at = -INF
 	wheel_steps = 0
 	learned_at = -1.0
 	wheel_angle = 0
@@ -66,13 +73,22 @@ func animate(age: float, remaining: float) -> void:
 		frame = 7
 	elif phase >= 0.46 and not position.is_equal_approx(previous):
 		var travel := position - previous
-		var direction := -1.0 if travel.x * side > 0 else 1.0
-		_stride = fposmod(_stride + direction * travel.length() / STRIDE_LENGTH, 1.0)
+		_walked_at = age
+		_turning = _turning + absf(travel.x) if travel.x * facing < 0.0 else 0.0
+		if _turning >= TURN_DISTANCE:
+			facing = -facing
+			_turning = 0.0
+		_stride = fposmod(_stride + travel.length() / STRIDE_LENGTH, 1.0)
 		frame = STRIDE[int(_stride * STRIDE.size())]
 	elif phase < 0.58 or phase >= 2.14:
 		frame = 2
 	else:
 		frame = 1
+	# Run toward the heading. Arrive, stand and strike toward the target.
+	if phase < 0.46 or age - _walked_at > SETTLE_SECONDS:
+		facing = -side
+		_turning = 0.0
+	scale.x = facing
 	if wheel_steps > 0:
 		wheel_angle = (wheel_steps-1+smoothstep(0.05,0.72,age-learned_at))*PI/4
 	queue_redraw()
