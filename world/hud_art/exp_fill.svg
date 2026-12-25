@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="16" viewBox="0 0 500 8">
+  <defs>
+    <linearGradient id="jade">
+      <stop stop-color="#13c5aa"/>
+      <stop offset=".58" stop-color="#22e491"/>
+      <stop offset="1" stop-color="#9cf562"/>
+    </linearGradient>
+    <linearGradient id="polish" x2="0" y2="1">
+      <stop stop-color="#dcffed" stop-opacity=".85"/>
+      <stop offset=".4" stop-color="#acffe7" stop-opacity=".24"/>
+      <stop offset=".45" stop-color="#073239" stop-opacity="0"/>
+      <stop offset="1" stop-color="#002e37" stop-opacity=".75"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 0H500V8H0Z" fill="url(#jade)"/>
+  <path d="M0 0H500V8H0Z" fill="url(#polish)"/>
+  <path d="M0 8L11 0H23L12 8ZM100 8L111 0H123L112 8ZM200 8L211 0H223L212 8ZM300 8L311 0H323L312 8ZM400 8L411 0H423L412 8Z" fill="#eaffff" opacity=".2"/>
+</svg>

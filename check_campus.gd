@@ -3280,6 +3280,23 @@ func run():
 func check_hud_art(stage) -> void:
 	const Art := preload("res://world/hud_art.gd")
 	const Gear := preload("res://world/hunt_equipment.gd")
+	var hud: CampusHUD = stage.hud
+	assert(Rect2(Vector2.ZERO, hud.exp_bar().size).encloses(hud.EXP_TRACK))
+	assert(hud.EXP_FILL.get_size() == hud.EXP_TRACK.size * 2)
+	assert(is_equal_approx(hud.exp_bar().get_center().x, hud.size_ui().x * 0.5))
+	var progress = stage.progress
+	var saved := [progress.level, progress.exp, progress.exp_cents]
+	progress.exp_cents = 0
+	for sample in [[1, 0, "0,0%"], [1, 1, "<0,1%"], [11, 276400, "3,3%"], [80, 0, "100%"]]:
+		progress.level = sample[0]
+		progress.exp = sample[1]
+		assert(hud.exp_percent(hud.exp_ratio()) == sample[2])
+	progress.level = 79
+	progress.exp = progress.exp_required - 1
+	assert(hud.exp_percent(hud.exp_ratio()) == "99,9%")
+	progress.level = saved[0]
+	progress.exp = saved[1]
+	progress.exp_cents = saved[2]
 	var atlas := Rect2(Vector2.ZERO, Art.CONTROLS.get_size())
 	for region in [Art.PAPER, Art.GOLD, Art.RED, Art.PLUM]:
 		assert(atlas.encloses(region))

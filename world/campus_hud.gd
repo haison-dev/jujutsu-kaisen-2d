@@ -20,8 +20,10 @@ const SKILL_CENTERS: Array[Vector2] = [
 	Vector2(269,255), Vector2(764,255), Vector2(1260,255), Vector2(488,742), Vector2(1031,742),
 ]
 const KEYS := ["Space","1","2","3","4"]
-const EXP_BAR := Vector2(520,22)
-const EXP_GREEN := Color("35b84b")
+const EXP_FRAME := preload("res://world/hud_art/exp_frame.svg")
+const EXP_FILL := preload("res://world/hud_art/exp_fill.svg")
+const EXP_TRACK := Rect2(16, 28, 500, 8)
+const EXP_JADE := Color("82ffcc")
 const ATTACK_INSET := Vector2(138,138)
 const ARC_RADIUS := 162.0
 const ARC_START := -67.5
@@ -180,22 +182,43 @@ func _gauge(layer: CanvasItem,p: Vector2,w: float,c: Color,amount: float,caption
 	text(caption,p+Vector2(w*0.53,22),17,Color("fff9e9"),4,layer)
 
 func exp_bar() -> Rect2:
-	var sz := size_ui()
-	return Rect2(sz.x/2-EXP_BAR.x/2,sz.y-EXP_BAR.y-10,EXP_BAR.x,EXP_BAR.y)
+	var screen := size_ui()
+	var size := EXP_FRAME.get_size() * 0.5
+	return Rect2(Vector2((screen.x - size.x) * 0.5, screen.y - size.y - 4), size)
+
+func exp_ratio() -> float:
+	if g.progress.at_level_cap: return 1.0
+	return clampf(g.progress.current_exp / g.progress.exp_required, 0.0, 1.0)
+
+func exp_percent(ratio: float) -> String:
+	if ratio >= 1: return "100%"
+	if ratio > 0 and ratio < 0.001: return "<0,1%"
+	return ("%.1f%%" % (floorf(ratio * 1000) / 10)).replace(".", ",")
 
 func draw_exp_bar() -> void:
-	var rect := exp_bar()
-	var ratio := 1.0
+	var frame := exp_bar()
+	var ratio := exp_ratio()
 	var caption := "Đã đạt cấp tối đa"
 	if not g.progress.at_level_cap:
-		ratio = clampf(g.progress.current_exp/g.progress.exp_required,0,1)
-		caption = "EXP  %s / %s  ·  %s%%" % [ExpFormat.compact(g.progress.current_exp),ExpFormat.compact(g.progress.exp_required),("%.1f" % (floorf(ratio*1000)/10)).replace(".",",")]
-	paper(rect,Color("10240fe6"),6)
-	var fill := Rect2(rect.position+Vector2(3,3),Vector2((rect.size.x-6)*ratio,rect.size.y-6))
-	if fill.size.x > 0:
-		draw_rect(fill,EXP_GREEN)
-		draw_rect(Rect2(fill.position,Vector2(fill.size.x,4)),Color("ffffff50"))
-	text(caption,Vector2(rect.get_center().x,rect.position.y+16),15)
+		caption = "%s  /  %s" % [ExpFormat.compact(g.progress.current_exp), ExpFormat.compact(g.progress.exp_required)]
+	draw_texture_rect(EXP_FRAME, frame, false)
+	var baseline := frame.position + Vector2(frame.size.x * 0.5, 20)
+	text("EXP", baseline - Vector2(152, 0), 16, GOLD, 0)
+	text(caption, baseline, 16, IVORY, 0)
+	text(exp_percent(ratio), baseline + Vector2(150, 0), 15, EXP_JADE, 0)
+	var track := Rect2(frame.position + EXP_TRACK.position, EXP_TRACK.size)
+	var width := track.size.x * ratio
+	if width > 0:
+		var fill := Rect2(track.position, Vector2(width, track.size.y))
+		draw_texture_rect_region(EXP_FILL, fill, Rect2(Vector2.ZERO, fill.size * 2))
+	for step in range(1, 10):
+		var mark := track.position + Vector2(track.size.x * step / 10.0, 0)
+		draw_rect(Rect2(mark, Vector2(1.5, track.size.y)), Color("110c20bf"))
+		draw_rect(Rect2(mark, Vector2(1.5, 4 if step == 5 else 2)), GOLD)
+	if ratio > 0 and ratio < 1:
+		var tip := track.position + Vector2(clampf(width, 2, track.size.x - 2), track.size.y * 0.5)
+		draw_line(tip - Vector2(0, 4), tip + Vector2(0, 4), Color("82ffcc80"), 5)
+		draw_line(tip - Vector2(0, 5), tip + Vector2(0, 5), Color("ecfff5"), 2)
 
 func bubble_position() -> Vector2:
 	return g.GOJO-Vector2(0,g.GOJO_SIZE.y+116)
