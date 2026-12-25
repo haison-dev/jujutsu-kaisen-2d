@@ -95,6 +95,7 @@ func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial
 				actor.max_hp = rules.get("hp", roundi(actor.max_hp * float(rules.get("hp_scale", 1.0))))
 				actor.hp = actor.max_hp
 			actor.damaged.connect(parent.reward_damage.bind(actor))
+			actor.echo_landed.connect(parent.settings.play_echo)
 			group.append(actor)
 			parent.add_child(actor)
 		_groups.append(group)

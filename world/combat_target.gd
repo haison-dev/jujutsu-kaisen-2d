@@ -1,6 +1,7 @@
 extends Node2D
 
 signal damaged(amount: int, critical: bool)
+signal echo_landed
 
 const BUILDS := preload("res://world/build_rules.tres")
 enum ControlKind { STUN, ROOT, SLOW }
@@ -143,6 +144,8 @@ func tick(dt: float,player_y: float) -> void:
 	if echo_timer>0:
 		echo_timer -= dt
 		if echo_timer <= 0 and hp > 0:
+			var previous_hp := hp
 			strike(echo_damage, echo_critical, echo_multiplier)
+			if hp < previous_hp: echo_landed.emit()
 			if echo_slow > 0.0: apply_control(ControlKind.SLOW, echo_slow_duration, echo_control, echo_slow)
 			echo_critical = false

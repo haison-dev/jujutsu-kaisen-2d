@@ -1,5 +1,8 @@
 # Bàn giao · Yuji
 
+- Âm thanh Yuji nằm ở `world/audio/`. `game_settings.gd` tách tiếng vung, va chạm, chú lực và bốn tiếng hô Nhật. `campus.gd` chỉ phát khi ra đòn hợp lệ. `combat_target.gd` báo `echo_landed` khi nhịp hai thực sự trừ HP. Thử Space và 1–4 trên người rơm. Chỉnh âm lượng ở mục Hiệu ứng.
+- Đã kiểm tra `check_punch_audio`, `check_skill_audio`, cả bốn bộ headless và nghe bản trộn Godot. Nguồn [hiệu ứng](https://soundeffect-lab.info/sound/battle/) và [giọng 吉田史記](https://soundeffect-lab.info/sound/voice/game.html) của 効果音ラボ đã cắt và phối cho game. [Điều khoản](https://soundeffect-lab.info/agreement/) cho phép tích hợp trong game, cấm phát hành riêng bộ âm.
+
 - Yuji dùng 16 khung trong `characters/yuji/fighter.png` với cùng tỉ lệ. Khung 0–3 là dáng đứng gốc, thủ và hai cú đấm. Khung 4–11 là tám nhịp chạy. Khung 12 là gồng, 13–15 là đấm móc. `animation_atlas.tres` đặt điểm neo chân. `painted_pose.gd` đặt điểm nắm đấm cho hiệu ứng. `yuji.gd` chọn tư thế theo thời gian đòn. Giữ 15 xương chạy ngầm, tránh để lộ mối ghép vai và chân. Megumi vẫn dùng `run_strip.png`.
 - `check_campus.gd` kiểm tra từng khung, chiều cao, chân trụ, hai hướng và các nhịp ra đòn. Chạy rồi nhấn Space ba lần để xem đấm thẳng và đấm móc, dùng phím 1–4 để thử kỹ năng.
 - Phím **1 · Đấm áp sát** dùng tư thế lao tới, đấm thẳng và chú lực xanh trong `characters/yuji/yuji.gd` và `skill_fx.gd`. Sóng ở `world/campus.gd` chỉ hiện khi trúng. Biểu tượng nằm trong `world/hud_art/yuji_skills.png`. Tên gọi mô tả động tác trong game. Mã save `flash_cut`, vùng đánh và thời điểm gây sát thương được giữ để tương thích.

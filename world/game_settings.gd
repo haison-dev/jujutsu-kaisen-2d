@@ -15,6 +15,19 @@ const POST := [preload("res://world/audio/post.wav"), preload("res://world/audio
 var impacts: Array[AudioStreamPlayer] = []
 const PITCH := [1.03, 0.97, 1.0]
 var next_impact := 0
+const SWING := preload("res://world/audio/swing.wav")
+const CAST := [SWING, SWING, SWING, preload("res://world/audio/rush.wav"),
+	preload("res://world/audio/double_wind.wav"), preload("res://world/audio/flash_wind.wav"),
+	preload("res://world/audio/charge.wav")]
+const SHOUT := preload("res://world/audio/yuji_shout.wav")
+var wind := AudioStreamPlayer.new()
+var burst := AudioStreamPlayer.new()
+var voice := AudioStreamPlayer.new()
+var aura := AudioStreamPlayer.new()
+var _voice_rest := 0.0
+var _duck_left := 0.0
+var _music_gain := 0.0
+var _aura_gain := 0.0
 
 func setup(save_path: String, dimensions: Vector2) -> void:
 	path = save_path.get_basename() + "_settings.cfg"
@@ -35,6 +48,8 @@ func setup(save_path: String, dimensions: Vector2) -> void:
 			values[key] = value
 	add_child(music)
 	add_child(effects)
+	for player in [wind, burst, voice, aura]:
+		add_child(player)
 	for i in PITCH.size():
 		var player := AudioStreamPlayer.new()
 		add_child(player)
@@ -46,19 +61,79 @@ func setup(save_path: String, dimensions: Vector2) -> void:
 		apply_screen()
 
 func set_audio(options: Dictionary) -> void:
-	music.volume_linear = options.music / 100.0
+	_music_gain = options.music / 100.0
 	effects.volume_linear = options.effects / 100.0
-	for player in impacts: player.volume_linear = effects.volume_linear
+	if options.effects == 0:
+		_duck_left = 0.0
+		_voice_rest = 0.0
+		_aura_gain = 0.0
+		for player in [wind, burst, voice, aura]:
+			player.stop()
+		aura.stream = null
+	music.volume_linear = _music_gain * (db_to_linear(-4.0) if _duck_left > 0 else 1.0)
+	wind.volume_linear = effects.volume_linear
+	voice.volume_linear = effects.volume_linear * 0.81
+	burst.volume_linear = effects.volume_linear * 0.78
+	aura.volume_linear = effects.volume_linear * _aura_gain
+	for player in impacts:
+		player.volume_linear = effects.volume_linear * 0.88
+		if options.effects == 0: player.stop()
 
 func play_effect(sound: AudioStream = preload("res://world/audio/select.wav")) -> void:
 	_play(effects, sound)
 
-func play_impact(on_post: bool, heavy: bool) -> void:
+func play_attack(action: int) -> void:
+	wind.pitch_scale = PITCH[action] if action < 3 else 1.0
+	_play(wind, CAST[action])
+	match action:
+		3: _shout(SHOUT)
+		4: _shout(preload("res://world/audio/yuji_counter.wav"))
+		6: _shout(preload("res://world/audio/yuji_ready.wav"))
+
+func _shout(line: AudioStream) -> void:
+	if _voice_rest > 0.0 or voice.volume_linear <= 0: return
+	_play(voice, line)
+	_voice_rest = 1.65
+
+# This event fires once per successful attack, even when a rush hits several targets.
+func play_confirmed_hit(action: int) -> void:
+	if effects.volume_linear <= 0: return
+	match action:
+		2: _shout(SHOUT)
+		3: _play(burst, preload("res://world/audio/rush_burst.wav"))
+		5:
+			_duck_left = 0.25
+			music.volume_linear = _music_gain * db_to_linear(-4.0)
+			_play(burst, preload("res://world/audio/flash.wav"))
+			_shout(preload("res://world/audio/yuji_strike.wav"))
+
+func play_echo() -> void:
+	_play(burst, preload("res://world/audio/echo.wav"))
+
+func tick_combat_audio(dt: float, buff_active: bool) -> void:
+	_voice_rest = maxf(0.0, _voice_rest - dt)
+	if _duck_left > 0.0:
+		_duck_left = maxf(0.0, _duck_left - dt)
+		if _duck_left == 0.0: music.volume_linear = _music_gain
+	var active := buff_active and effects.volume_linear > 0
+	if not active and aura.stream == null: return
+	_aura_gain = move_toward(_aura_gain, 1.0 if active else 0.0, dt / 0.15)
+	aura.volume_linear = effects.volume_linear * _aura_gain
+	if active and aura.stream == null:
+		_play(aura, preload("res://world/audio/aura.wav"))
+	elif _aura_gain == 0.0:
+		aura.stop()
+		aura.stream = null
+
+func play_impact(on_post: bool, heavy: bool, cross := false) -> void:
 	if effects.volume_linear <= 0: return
 	var player := impacts[next_impact]
 	next_impact = (next_impact + 1) % impacts.size()
 	player.pitch_scale = PITCH[next_impact]
-	_play(player, POST[int(heavy)] if on_post else PUNCH[int(heavy)])
+	var sound: AudioStream = POST[int(heavy)] if on_post else PUNCH[int(heavy)]
+	if cross and not heavy and not on_post:
+		sound = preload("res://world/audio/cross.wav")
+	_play(player, sound)
 
 func _play(player: AudioStreamPlayer, sound: AudioStream) -> void:
 	if player.volume_linear <= 0: return

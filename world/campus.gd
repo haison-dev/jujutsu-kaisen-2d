@@ -219,7 +219,7 @@ func drop_loot(at: Vector2, boss: bool, lethal: bool, elite: bool) -> void:
 func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> void:
 	hit_fx.on_damage(damage, critical, target)
 	if not _batch_hit or not hero.connected:
-		settings.play_impact(target is Encounters.TrainingPost, critical or hero.action in [2, 4, 5])
+		settings.play_impact(target is Encounters.TrainingPost, critical or hero.action in [2, 4, 5], hero.action == 1)
 	hud.growth.on_hit(target.position, target.boss, damage, critical)
 	if target.level > 0:
 		if critical and not megumi: combat.reduce_cooldowns(hero, progress)
@@ -739,7 +739,7 @@ func cast(slot: int, automatic:=false) -> void:
 		hero.cut_radius = combat.profile.slash_radius * (1.0 + float(branch.get("radius_bonus", 0.0)))
 		hero.cut_primary_bonus = branch.get("primary_bonus", 0.0)
 	hero.cast(slot)
-	if slot != 4: settings.play_effect(preload("res://world/audio/swing.wav"))
+	settings.play_attack(hero.action)
 
 func live_targets() -> Dictionary:
 	var result := {}
@@ -794,6 +794,7 @@ func toggle_auto() -> void:
 func check_hit() -> void:
 	_batch_hit = hero.action == 3
 	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress)
+	if action >= 0: settings.play_confirmed_hit(action)
 	if progress.record_hit(map_index==0, action):
 		checkpoint()
 	_batch_hit = false
@@ -865,6 +866,7 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 	return false
 
 func _physics_process(dt: float) -> void:
+	settings.tick_combat_audio(dt, hero.buff > 0 and not megumi and not revival.waiting)
 	if exp_save_in > 0:
 		exp_save_in -= dt
 		if exp_save_in <= 0: checkpoint()

@@ -818,7 +818,7 @@ func check_punch_audio() -> void:
 	assert(sound.impacts.size() == 3)
 	stage.hero.position = Vector2.ZERO
 	stage.cast(0)
-	assert(sound.effects.stream == preload("res://world/audio/swing.wav"))
+	assert(sound.wind.stream == preload("res://world/audio/swing.wav"))
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
 	assert(sound.next_impact == 0)
@@ -827,12 +827,16 @@ func check_punch_audio() -> void:
 	var post = stage.targets[0]
 	stage.hero.position = post.position - Vector2(125, 0)
 	stage.cast(2)
+	assert(sound.wind.stream == preload("res://world/audio/double_wind.wav"))
+	assert(sound.voice.stream == preload("res://world/audio/yuji_counter.wav"))
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
 	stage.check_hit()
 	assert(stage.hit_fx.hits.size() == 1)
 	assert(sound.next_impact == 1 and sound.impacts[0].stream == sound.POST[1])
+	assert(sound.burst.stream == null)
 	post.tick(stage.hero.ECHO_DELAY, stage.hero.position.y)
+	assert(sound.burst.stream == preload("res://world/audio/echo.wav"))
 	assert(sound.next_impact == 2 and sound.impacts[1].stream == sound.POST[1])
 	stage.transfer(1)
 	stage.hero.action = 0
@@ -845,6 +849,62 @@ func check_punch_audio() -> void:
 	assert(sound.next_impact == 1 and sound.impacts[0].volume_linear == 0)
 	stage.free()
 	print("OK: swing, miss, training post, delayed hit, impact pool and mute")
+
+func check_skill_audio() -> void:
+	var stage := create_test_stage(test_dir + "/skill_audio.cfg")
+	var sound := stage.settings
+	var hero := stage.hero
+	stage.energy = 0
+	stage.cast(1)
+	assert(sound.wind.stream == null and sound.voice.stream == null)
+	stage.energy = 100
+	hero.position = stage.targets[0].position - Vector2(125, 0)
+	stage.cast(1)
+	assert(sound.wind.stream == preload("res://world/audio/rush.wav"))
+	assert(sound.voice.stream == preload("res://world/audio/yuji_shout.wav"))
+	hero.elapsed = hero.CUT_IMPACT
+	stage.check_hit()
+	assert(sound.burst.stream == preload("res://world/audio/rush_burst.wav"))
+	sound.play_attack(4)
+	assert(sound.voice.stream == preload("res://world/audio/yuji_shout.wav"))
+	sound.tick_combat_audio(2, false)
+	hero.action = -1
+	hero.position = Vector2.ZERO
+	stage.cast(3)
+	assert(sound.wind.stream == preload("res://world/audio/flash_wind.wav"))
+	var music_gain := sound.music.volume_linear
+	hero.elapsed = hero.impact_time()
+	stage.check_hit()
+	assert(sound.burst.stream != preload("res://world/audio/flash.wav"))
+	assert(is_equal_approx(sound.music.volume_linear, music_gain))
+	hero.position = stage.targets[0].position - Vector2(125, 0)
+	stage.check_hit()
+	assert(sound.burst.stream == preload("res://world/audio/flash.wav"))
+	assert(sound.voice.stream == preload("res://world/audio/yuji_strike.wav"))
+	assert(is_equal_approx(sound.music.volume_linear, music_gain * db_to_linear(-4.0)))
+	sound.tick_combat_audio(0.25, false)
+	assert(is_equal_approx(sound.music.volume_linear, music_gain))
+	hero.action = -1
+	stage.energy = 100
+	stage.cast(4)
+	assert(sound.wind.stream == preload("res://world/audio/charge.wav"))
+	hero.pose(hero.impact_time() + 0.001, 0, false)
+	sound.tick_combat_audio(0.15, hero.buff > 0)
+	assert(sound.aura.stream == preload("res://world/audio/aura.wav"))
+	assert(sound.aura.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD)
+	sound.tick_combat_audio(0.075, false)
+	assert(is_equal_approx(sound.aura.volume_linear, sound.effects.volume_linear * 0.5))
+	sound.tick_combat_audio(0.08, false)
+	assert(sound.aura.stream == null)
+	sound.set_audio({"music": 25, "effects": 0})
+	sound.tick_combat_audio(2, true)
+	sound.play_attack(3)
+	sound.play_confirmed_hit(5)
+	assert(sound.aura.stream == null and sound.wind.stream == preload("res://world/audio/charge.wav"))
+	assert(sound.voice.volume_linear == 0 and sound.burst.volume_linear == 0)
+	assert(is_equal_approx(sound.music.volume_linear, 0.25))
+	stage.free()
+	print("OK: Yuji skill sounds, energy gate, voice cooldown, misses, ducking, aura fade and mute")
 
 func critical_seed(chance: float) -> int:
 	var probe := RandomNumberGenerator.new()
@@ -2760,6 +2820,7 @@ func run():
 	check_exp_cap()
 	check_exp_migration()
 	check_punch_audio()
+	check_skill_audio()
 	check_critical_hits()
 	check_enemy_exp()
 	check_zones()
