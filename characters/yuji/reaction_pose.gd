@@ -36,7 +36,7 @@ func apply(rig: Rig, dt: float, facing: float) -> void:
 		(-0.40 * side * recoil + 0.23 * brace) * force, -0.14 * side * recoil, 0.26 * brace)
 	rig.blend_arm(rig.arms[0], -0.72, -2.70, recoil)
 	rig.blend_arm(rig.arms[1], 0.05, -2.38, maxf(brace, recoil))
-	if rig.skin_mode == Rig.Appearance.PAINTED and rig.run_weight == 0.0:
+	if rig.run_weight == 0.0:
 		rig.paint(rig.painting.GUARD if maxf(brace, recoil) > 0.2 else rig.painting.STANCE,
 			Vector2(-9 * side * recoil * force, 0))
 

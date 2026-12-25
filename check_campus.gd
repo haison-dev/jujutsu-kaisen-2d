@@ -90,19 +90,6 @@ func check_animation_resources() -> void:
 	invalid_rig = profile.duplicate()
 	invalid_rig.far_fist_texture = null
 	assert(not invalid_rig.validation_error().is_empty())
-	var run_profile := Hero.Locomotion.StrideSkin.PROFILE
-	invalid_rig = run_profile.duplicate(true)
-	invalid_rig.outlines[&"thigh"] = PackedVector2Array([Vector2(-1, 0), Vector2.ZERO, Vector2.ONE])
-	assert(not invalid_rig.validation_error().is_empty())
-	invalid_rig = run_profile.duplicate(true)
-	invalid_rig.rear_cuff_width = 0
-	assert(not invalid_rig.validation_error().is_empty())
-	invalid_rig = run_profile.duplicate(true)
-	invalid_rig.sizes[&"far_shoe"] += Vector2(1,0)
-	assert(not invalid_rig.validation_error().is_empty())
-	invalid_rig = run_profile.duplicate(true)
-	invalid_rig.atlas = null
-	assert(not invalid_rig.validation_error().is_empty())
 	assert(ForestCurse.resource_validation_error().is_empty())
 	var invalid_atlas = Hero.ATLAS.duplicate(true)
 	invalid_atlas.frame_rects[0] = Rect2i(-1, 0, 1, 1)
@@ -181,117 +168,6 @@ func check_guard_art(rig: Hero.Locomotion) -> void:
 	rig.idle(0)
 	print("OK: skill guard art, original scale and anchor, breathing seams and planted shoes")
 
-func check_run_art() -> void:
-	var rig := Hero.Locomotion.new(Hero.Locomotion.Appearance.SHEET)
-	root.add_child(rig)
-	check_guard_art(rig)
-	var cycle := rig.run_cycle
-	var sheet := cycle.texture.get_image()
-	assert(sheet.get_size() == Vector2i(256 * 8,232))
-	var guard := Hero.ATLAS.texture.get_image()
-	var guard_origin := Vector2i((-Hero.ATLAS.foot_anchors[0]*Hero.ATLAS.scale).round())
-	# Offsets of the hair and face from the guard pose in each drawing.
-	var shifts := [
-		Vector2i(21,4), Vector2i(22,8), Vector2i(22,9), Vector2i(20,2),
-		Vector2i(22,6), Vector2i(23,11), Vector2i(21,12), Vector2i(21,4)
-	]
-	var landing_x := 0
-	for i in 8:
-		var pose := sheet.get_region(Rect2i(256*i,0,256,232))
-		var bounds := pose.get_used_rect()
-		assert(bounds.position.x > 0 and bounds.end.x < 256 and bounds.position.y > 0)
-		var ground_gap := 216 - bounds.end.y
-		# Flight, landing, support, toe-off. Match the planted sole to travel.
-		if i%4 == 0:
-			assert(ground_gap > 0 and ground_gap <= 5)
-		else:
-			assert(ground_gap == 0)
-			var sole := pose.get_region(Rect2i(0,215,256,1)).get_used_rect()
-			if i%4 == 1:
-				landing_x = sole.position.x
-			elif i%4 == 2:
-				assert(landing_x - sole.position.x == rig.PROFILE.stride / cycle.hframes)
-			else:
-				assert(sole.end.x < 128)
-		# Whole poses have their own shading. Check coverage and average colour
-		# against the guard hair and face after allowing for the running lean.
-		var top_left: Vector2i = -Vector2i(cycle.position) + guard_origin + shifts[i]
-		var error := 0.0
-		var samples := 0
-		var covered := 0
-		for y in range(35,93,2):
-			for x in range(116,154,2):
-				var uv := Vector2i((Vector2(x,y)+Vector2(.5,.5))/Hero.ATLAS.scale)
-				var original := guard.get_pixelv(uv)
-				if original.a <= 0.99: continue
-				var pixel := pose.get_pixelv(top_left+Vector2i(x,y))
-				if pixel.a > 0.5: covered += 1
-				error += absf(pixel.r-original.r)+absf(pixel.g-original.g)+absf(pixel.b-original.b)
-				samples += 1
-		assert(samples > 300 and covered >= 0.95*samples and error/(3*samples) < 0.16)
-	for facing in [-1.0, 1.0]:
-		rig.scale.x = facing
-		rig.idle(0)
-		for i in 16:
-			rig.run(rig.PROFILE.stride/8, Vector2.RIGHT)
-			assert(cycle.is_visible_in_tree() and not rig.hips.visible and not rig.guard.visible)
-			assert(cycle.frame == (i+1)%8)
-			assert(cycle.position == Vector2(-128,-216))
-			assert(signf(cycle.global_transform.x.x) == facing)
-		rig.idle(0, 0.016)
-		assert(not cycle.visible and rig.guard.is_visible_in_tree())
-		rig.run(40, Vector2.RIGHT)
-		Hero.ComboPose.apply(rig, 0, 0, 0.016, 0.016, 0.124, 0.31)
-		assert(not cycle.visible and rig.base_head.is_visible_in_tree())
-		rig.idle(0)
-	print("OK: eight running frames, loop, mirrored stride, stop and attack transition")
-	# Exercise the original skeletal renderer as a fallback.
-	rig.skin_mode = Hero.Locomotion.Appearance.STRIDE
-	var stride := rig.stride_skin
-	assert(not stride.active and rig.guard.is_visible_in_tree())
-	assert(stride.replacements.size() == 13)
-	for facing in [-1.0, 1.0]:
-		rig.scale.x = facing
-		rig.run(41, Vector2.RIGHT)
-		assert(stride.active and not rig.guard.visible)
-		for base in stride.replacements:
-			var layer := stride.replacements[base]
-			assert(not base.visible and layer.is_visible_in_tree())
-			var piece = layer.get_node("Skin")
-			assert(piece.texture == Hero.ATLAS.texture)
-			if piece is Polygon2D:
-				for i in piece.uv.size():
-					assert(Rect2(Hero.ATLAS.frame_rects[0]).has_point(piece.uv[i]))
-		for leg in rig.legs:
-			assert(leg.collar.texture == Hero.ATLAS.texture)
-		assert(rig.legs[0].collar.region_rect != rig.legs[1].collar.region_rect)
-		assert(rig.legs[1].collar.region_rect.size.x == stride.PROFILE.rear_cuff_width)
-		assert(absf(rig.spine.rotation - deg_to_rad(19)) < deg_to_rad(1))
-		var jacket := rig.spine.get_node("Stride/Skin") as Polygon2D
-		assert(rig.spine.rotation + jacket.rotation > deg_to_rad(5))
-		assert(absf(rig.spine.rotation + rig.head.rotation) < deg_to_rad(5))
-		rig.idle(0, 0.02)
-		assert(stride.active)
-		rig.idle(0, 0.15)
-		assert(not stride.active and rig.guard.is_visible_in_tree())
-	for action in 3:
-		rig.run(41, Vector2.RIGHT)
-		var duration: float = Hero.TIMES[action]
-		var impact := duration * 0.4
-		Hero.ComboPose.apply(rig, action, 0, 0.01, 0.01, impact, duration)
-		assert(not stride.active and rig.base_head.is_visible_in_tree())
-		for base in stride.replacements:
-			assert(base.visible and not stride.replacements[base].visible)
-		for leg in rig.legs:
-			assert(leg.end.get_node("Skin").texture == rig.PROFILE.texture)
-			assert(leg.collar.texture == rig.PROFILE.texture)
-		Hero.ComboPose.apply(rig, action, 0, impact - 0.01, impact, impact, duration)
-		assert(not stride.active)
-		rig.idle(0)
-		assert(rig.guard.is_visible_in_tree())
-	rig.free()
-	print("OK: separate running skin, original idle and three combat poses")
-
 func check_yuji_skin(actor: Hero) -> void:
 	var rig := actor.rig
 	var art := rig.painting
@@ -321,9 +197,8 @@ func check_yuji_skin(actor: Hero) -> void:
 					else:
 						assert(first_step * separation < 0.0)
 				# Exactly one whole drawing at a time, never the cut-out parts.
-				var shown := int(rig.guard.visible) + int(rig.run_cycle.visible) + int(art.visible)
+				var shown := int(rig.guard.visible) + int(art.visible)
 				assert(shown == 1 and not rig.hips.visible and rig.is_visible_in_tree())
-				assert(not rig.run_cycle.visible)
 				if running or actor.action >= 0:
 					assert(running == (art.pose >= art.RUN and art.pose < art.POWER))
 					assert(art.visible and art.texture == Hero.ATLAS.texture)
@@ -360,7 +235,7 @@ func check_locomotion(stage) -> void:
 	root.add_child(actor)
 	var rig := actor.rig
 	assert(rig != null and rig.get_bone_count() == 15 and rig.visible)
-	check_run_art()
+	check_guard_art(rig)
 	check_shoes(rig)
 	var far_hand := rig.arms[0].end.get_node("Skin") as Sprite2D
 	var near_hand := rig.arms[1].end.get_node("Skin") as Sprite2D
@@ -540,7 +415,7 @@ func check_respawn_effect() -> void:
 	var original := hero.global_transform
 	var skin := hero.rig.head.get_node("Skin") as Sprite2D
 	hero.pose(0.1, 41, true)
-	assert(not hero.rig.stride_skin.active and hero.rig.painting.is_visible_in_tree())
+	assert(hero.rig.painting.is_visible_in_tree())
 	hero.begin_respawn()
 	var effect := hero.respawn
 	assert(effect.visible and not hero.rig.visible and effect.stone.texture != null)

@@ -2,8 +2,7 @@
 
 - Hiệu ứng Yuji 1–4 dùng 16 khung trong `characters/yuji/skill_bursts.png`. `skill_fx.gd` đặt điểm neo, `painted_skills.gd` kế thừa `yuji.gd` và vẽ điểm chạm lên `SkillForeground` trong `world/campus.tscn`. `energy_rim.gdshader` giữ viền sáng khi cường hóa. Giữ nguyên nhịp đánh, sát thương và hồi chiêu.
 - `yuji.gd` dùng chung cách vẽ cho cả bốn chiêu, gộp tia và tái sử dụng chỉ số tam giác. So với `a3b952e`, 64 cặp ảnh ở hai hướng giống nhau từng pixel. Đo riêng `aura()` trên 300 khung, CPU trung vị giảm từ 0,097 xuống 0,044 ms/lần.
-- `animation_validation_error()` trong `yuji.gd` đã bỏ tham chiếu `StrideSkin` để Claude dọn bộ chạy cũ. Giữ `SkillFX.release_echo()` cho nhịp hai chiêu 2. Thử trên người rơm với bản gộp 8 nhịp vật lý mỗi khung của Claude, Yuji vẽ một lần mỗi khung và đòn đánh trừ HP hai lần.
-- `yuji.gd` gọi `rig.idle(clock, dt)` khi dừng chạy và khi cường hóa. Claude đã cập nhật `locomotion.gd` và `combo_pose.gd` cùng đợt bỏ `SHEET`, giữ hệ số `dt * 2.5` cho chuỗi đấm.
+- `locomotion.gd` chỉ dùng hình vẽ liền. `yuji.gd` và `combo_pose.gd` gọi `idle()` với hai tham số. Đã dọn bộ chạy cũ, ảnh tay và shader áo ghép rời. Kiểm tra bằng `check_locomotion` và `check_megumi_motion`.
 - Đã chạy Godot `--headless --script` với `check_campus.gd` và `tools/check_{travel,builds,entrance}.gd`, cả bốn đều đạt. Dùng `./play.ps1`, thử 1–4 trên người rơm để xem vệt lướt, đòn hai nhịp, Hắc Thiểm và lửa xanh.
 
 - Âm thanh Yuji nằm ở `world/audio/`. `game_settings.gd` tách tiếng vung, va chạm, chú lực và bốn tiếng hô Nhật. `campus.gd` chỉ phát khi ra đòn hợp lệ. `combat_target.gd` báo `echo_landed` khi nhịp hai thực sự trừ HP. Thử Space và 1–4 trên người rơm. Chỉnh âm lượng ở mục Hiệu ứng.

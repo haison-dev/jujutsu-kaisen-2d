@@ -1,16 +1,10 @@
 extends Skeleton2D
 
-# PAINTED shows a whole drawing in every state. SHEET swaps to the cut-out parts
-# for attacks, where Megumi needs separate hands for the seals.
-enum Appearance { PAINTED, SHEET, STRIDE }
-
 const PROFILE := preload("res://characters/yuji/locomotion.tres")
 const ClothJoint := preload("res://characters/yuji/cloth_joint.gd")
 const GuardSkin := preload("res://characters/yuji/guard_skin.gd")
-const StrideSkin := preload("res://characters/yuji/stride_skin.gd")
 const GUARD_FRONT := 42.0
 const GUARD_REAR := -55.0
-const STRIDE_ARMS := [Vector2(0.48, -1.52), Vector2(1.21, -0.04)]
 const GUARD_HIPS := Vector2(-3, -83)
 const GUARD_LEAN := 0.22
 const GUARD_HEAD := -0.21
@@ -34,9 +28,6 @@ var spine: Bone2D
 var head: Bone2D
 var base_head: Sprite2D
 var painting := preload("res://characters/yuji/painted_pose.gd").new()
-var stride_skin := StrideSkin.new()
-var run_cycle := preload("res://characters/yuji/run_cycle.gd").new()
-var skin_mode: Appearance
 var near_foot_leads := false
 var legs: Array[Limb] = []
 var arms: Array[Limb] = []
@@ -44,14 +35,14 @@ var phase := 0.0
 var run_weight := 0.0
 var last_axis := Vector2.RIGHT
 
-func _init(mode: Appearance = Appearance.PAINTED) -> void:
-	skin_mode = mode
+func _init() -> void:
 	name = "Locomotion"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(guard)
-	add_child(run_cycle)
 	add_child(painting)
+	# The bones only drive foot contact and hit timing. Whole drawings are shown.
 	hips = _bone(self, &"hips", 3)
+	hips.hide()
 	spine = _bone(hips, &"torso", 5)
 	head = _bone(spine, &"head", 6)
 	head.position = Vector2(5, -PROFILE.spine_length)
@@ -81,8 +72,6 @@ func _init(mode: Appearance = Appearance.PAINTED) -> void:
 		arm.end.position.y = PROFILE.forearm_length
 		arm.cloth = ClothJoint.new(arm.upper, arm.lower, PROFILE.sizes[&"forearm"].x, true)
 		arms.append(arm)
-	if skin_mode != Appearance.PAINTED:
-		stride_skin.bind(self)
 	idle(0)
 	for node in find_children("*", "Bone2D", true, false):
 		node.rest = node.transform
@@ -117,7 +106,11 @@ func _split_shoe(foot: Bone2D) -> Sprite2D:
 	var shoe := foot.get_node("Skin") as Sprite2D
 	var collar := shoe.duplicate() as Sprite2D
 	collar.name = "Collar"
-	StrideSkin.set_boot(shoe, collar, false, foot.name == &"far_shoe")
+	var rect := shoe.region_rect
+	var split := PROFILE.pivots[&"shoe"].y - rect.position.y
+	collar.region_rect = Rect2(rect.position, Vector2(rect.size.x, split))
+	shoe.region_rect = rect.grow_side(SIDE_TOP, -split)
+	shoe.offset.y = 0.0
 	foot.add_child(collar)
 	return collar
 
@@ -145,17 +138,13 @@ func blend_arm(arm: Limb, upper: float, lower: float, weight: float) -> void:
 	var start := arm.upper.rotation + spine.rotation
 	pose_arm(arm, lerpf(start, upper, weight), lerpf(start + arm.lower.rotation, lower, weight))
 
-func idle(seconds: float, dt := 0.0, resting := true) -> void:
-	run_cycle.hide()
+func idle(seconds: float, dt := 0.0) -> void:
 	painting.hide()
 	run_weight = maxf(0.0, run_weight - 8.0 * dt) if dt > 0 else 0.0
-	stride_skin.set_active(skin_mode != Appearance.PAINTED and resting and run_weight > 0.0, self)
+	guard.show()
 	if run_weight > 0:
 		_stride_pose(0.0, last_axis, true)
-		if skin_mode == Appearance.PAINTED or skin_mode == Appearance.SHEET and resting:
-			hips.hide()
-			guard.breathe(0.0)
-			guard.show()
+		guard.breathe(0.0)
 		return
 	phase = 0.0
 	var breath := sin(seconds * 4.0)
@@ -172,16 +161,11 @@ func idle(seconds: float, dt := 0.0, resting := true) -> void:
 	pose_leg(legs[1], Vector2(GUARD_REAR, -PROFILE.sole_depth()), 0.0)
 	pose_arm(arms[0], GUARD_ARMS[0].x, GUARD_ARMS[0].y - 0.06 * breath)
 	pose_arm(arms[1], GUARD_ARMS[1].x, GUARD_ARMS[1].y + 0.05 * breath)
-	guard.visible = resting or skin_mode == Appearance.PAINTED
-	hips.visible = not guard.visible
-	if guard.visible:
-		guard.breathe(hips.position.y - GUARD_HIPS.y)
+	guard.breathe(hips.position.y - GUARD_HIPS.y)
 
 # Replace the guard with a combat drawing until the next idle or run update.
 func paint(id: int, shift := Vector2.ZERO) -> void:
 	guard.hide()
-	run_cycle.hide()
-	hips.hide()
 	painting.display(id, shift)
 
 # Keep the rear leg almost extended through the breathing cycle.
@@ -198,27 +182,17 @@ func contact_duration(axis: Vector2) -> float:
 # Distance is measured on the ground plane. Axis is the corresponding projected
 # displacement per unit of travel in the rig's local (already mirrored) space.
 func run(distance: float, axis: Vector2) -> void:
-	painting.hide()
-	stride_skin.set_active(skin_mode != Appearance.PAINTED, self)
 	run_weight = minf(1.0, run_weight + distance / 40.0)
 	last_axis = axis
 	phase = fposmod(phase + distance / PROFILE.stride, 1.0)
 	_stride_pose(distance, axis, false)
-	# Retain the bone targets for attacks and hit reactions during a stride.
-	if skin_mode == Appearance.PAINTED:
-		# The first drawing is airborne. Phase zero is the next drawing, heel strike.
-		var step := (floori(phase * painting.RUN_FRAMES) + 1) % painting.RUN_FRAMES
-		paint(painting.RUN + step)
-	elif skin_mode == Appearance.SHEET:
-		hips.hide()
-		run_cycle.sample(phase)
+	# The first drawing is airborne. Phase zero is the next drawing, heel strike.
+	var step := (floori(phase * painting.RUN_FRAMES) + 1) % painting.RUN_FRAMES
+	paint(painting.RUN + step)
 	# Keep the leading foot in front if the player stops halfway through a cycle.
 	near_foot_leads = legs[1].ankle.x > legs[0].ankle.x
 
 func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
-	guard.hide()
-	hips.show()
-	var arms_at_rest := STRIDE_ARMS if stride_skin.active else GUARD_ARMS
 	var weight := smoothstep(0.0, 1.0, run_weight)
 	var contact := contact_duration(axis)
 	var contact_reach := PROFILE.stride * contact * 0.5
@@ -282,7 +256,7 @@ func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
 			side * PROFILE.shoulder_width * 0.35 - 9.0 * swing_arm, weight)
 		# Fold the elbow through the middle so the fist clears the rising knee.
 		var forearm := -1.36 + 0.99 * cos(TAU * (t + 0.045)) + 0.09 * swing_arm * swing_arm
-		pose_arm(arms[i], lerpf(arms_at_rest[i].x, 0.39 + 0.95 * swing_arm, weight),
-			lerpf(arms_at_rest[i].y, forearm, weight))
+		pose_arm(arms[i], lerpf(GUARD_ARMS[i].x, 0.39 + 0.95 * swing_arm, weight),
+			lerpf(GUARD_ARMS[i].y, forearm, weight))
 	for i in 2:
 		pose_leg(legs[i], legs[i].ankle, tilts[i])

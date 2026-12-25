@@ -7,7 +7,7 @@ static func apply(rig: Rig, action: int, clock: float, dt: float, elapsed: float
 	var strike := clampf(elapsed / impact, 0.0, 1.0)
 	var release := clampf((elapsed - impact) / (duration - impact), 0.0, 1.0)
 	# Rebuild from the current guard each tick so rotations never accumulate.
-	rig.idle(clock, dt * 2.5, false)
+	rig.idle(clock, dt * 2.5)
 	match action:
 		0: _jab(rig, strike, release)
 		1: _cross(rig, strike, release)
