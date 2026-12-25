@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản đồ thế giới · Bản phác thảo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0e1a29;color:#f9efd5;min-height:100dvh;display:grid;place-items:center;font:15px/1.45 system-ui,sans-serif}
+main{width:min(100vw,calc((100dvh - 160px) * 1.693),1632px);min-width:min(100vw,560px)}
+canvas{cursor:grab;display:block;width:100%;height:auto;touch-action:none;user-select:none;box-shadow:0 16px 60px #050c14}
+fieldset{display:flex;justify-content:center;gap:.42em;border:none;padding:12px 4px 0;margin:0;flex-wrap:wrap}
+fieldset label{position:relative;cursor:pointer}
+fieldset span{display:block;padding:.38em .9em;border-radius:6px;border:1px solid #536477;color:#d8e5f0;background:#182c40}
+fieldset input{position:absolute;opacity:0;width:1px;height:1px}
+fieldset input:checked+span{background:#fff0ce;color:#242332;border-color:#f2d399;font-weight:700}
+fieldset input:focus-visible+span{outline:2px solid #87e0f0;outline-offset:2px}
+fieldset label:hover span{border-color:#f2d399}
+footer{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 12px}
+button{font:inherit;color:#fff4da;border:1px solid #c4b394;background:#172d43;padding:.36em .85em;white-space:nowrap;border-radius:6px;cursor:pointer}
+button:hover{background:#28435c}
+nav{display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 0}
+nav output{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+button:disabled{opacity:.46}
+button[aria-pressed="true"]{background:#ffedc6;color:#172d43}
+#plus,#minus{font-weight:bold;min-width:2.5em}
+@media(max-width:760px){nav{font-size:12px;gap:4px}nav button{padding:.45em .55em}}
+@media(max-width:700px){footer,fieldset{font-size:12px}fieldset span{padding:.4em .55em}}
+</style>
+<main>
+<nav aria-label="Khung nhìn bản đồ">
+<button id="home">Cao chuyên</button><button id="full">Toàn cảnh</button>
+<button id="minus" aria-label="Thu nhỏ">−</button><output id="scale">79%</output><button id="plus" aria-label="Phóng to">+</button>
+<button id="space" aria-pressed="false">18 vị trí dự kiến</button>
+</nav>
+<canvas width="1632" height="964" aria-label="Bản phác thảo bản đồ thế giới, sáu địa điểm và năm chặng"></canvas>
+<fieldset aria-label="Kiểu đường đi">
+<label><input type="radio" name="route" value="trail" checked><span>A · Đường đất</span></label>
+<label><input type="radio" name="route" value="ink"><span>B · Nét mực</span></label>
+<label><input type="radio" name="route" value="aura"><span>C · Chú lực</span></label>
+<label><input type="radio" name="route" value="original"><span>Bản cũ</span></label>
+</fieldset>
+<footer><span id="note" aria-live="polite">Kéo nền để di chuyển · Lăn chuột để thu phóng · Bấm điểm tròn để chọn chặng</span><button id="reset">Đặt lại bố cục</button></footer>
+</main>
+<script>
+// Artwork coordinates are converted to world units once. The viewport stays 1632 × 964.
+const W=1632,H=964,S=2.5,worldW=W*S,worldH=H*S
+const view={x:0,y:0,zoom:1}
+const center={x:W/2,y:H/2}
+const clamp=(value,lo,hi)=>Math.max(lo,Math.min(hi,value))
+function camera(x,y,zoom){
+  view.zoom=clamp(zoom,1/S,1.5)
+  view.x=clamp(x,0,worldW-W/view.zoom)
+  view.y=clamp(y,0,worldH-H/view.zoom)
+}
+function campusView(){
+  const z=.79
+  camera(812*S-center.x/z,382*S-center.y/z,z)
+}
+function worldPoint(p){
+  return {x:view.x+p.x/view.zoom, y:view.y+p.y/view.zoom}
+}
+function zoomAt(pt,z){
+  const anchor=worldPoint(pt)
+  z=clamp(z,1/S,1.5)
+  camera(anchor.x-pt.x/z,anchor.y-pt.y/z,z)
+}
+campusView()
+// Layout guides only. These are not destinations or saved game progress.
+let showSpace=false
+const sites=[
+  [167,232],[285,294],[151,418],
+  [517,163],[730,118],[979,165],
+  [1321,237],[1389,347],[1373,482],
+  [166,698],[377,679],[285,797],
+  [704,724],[887,725],[791,836],
+  [1240,732],[1424,738],[1302,841]
+]
+function drawSites(c){
+  c.save()
+  c.scale(S,S)
+  for(const [x,y] of sites){
+    c.beginPath()
+    c.ellipse(x,y,57,19,0,0,Math.PI*2)
+    c.fillStyle='#17333324';c.fill()
+    c.setLineDash([4,4]);c.strokeStyle='#243d47b8';c.lineWidth=1.3;c.stroke()
+    c.setLineDash([])
+    disk(c,x,y,14,'#233847')
+    disk(c,x,y,12,'#fff5d8')
+    disk(c,x,y,10,'#226360')
+    c.fillStyle='#fff7da';c.fillRect(x-5.5,y-1,11,2);c.fillRect(x-1,y-5.5,2,11)
+  }
+  c.restore()
+}
+function labelScale(){return Math.max(1,.64/view.zoom)}
+function stopScale(){return Math.max(1,.73/view.zoom)}
+const places = [
+  // title, cutout in landmarks.png, base position in terrain units, display width, stop, offset from route midpoint
+  { title: 'Cao chuyên Tokyo', src: [4,143,641,291], x: 849*S, y: 441*S, width: 419 },
+  { title: 'Rừng trúc', src: [62,485,450,381], x: 784*S, y: 573*S, width: 208, stop: 'Bìa rừng', bend: [117, 11] },
+  { title: 'Đền hoang', src: [1236,110,521,332], x: 1034*S, y: 332*S, width: 257, stop: 'Bậc đá', bend: [111, 16] },
+  { title: 'Roppongi', src: [648,23,524,420], x: 816*S, y: 226*S, width: 225, stop: 'Ga tàu', bend: [-16, -12] },
+  { title: 'Trại Eishu', src: [1170,520,595,321], x: 575*S, y: 487*S, width: 264, stop: 'Trạm gác', bend: [-35, 19] },
+  { title: 'Đường núi', src: [555,463,590,403], x: 586*S, y: 341*S, width: 255, stop: 'Chân núi', bend: [-34, 7] }
+]
+const ink = '#171c29'
+const cream = '#fff2d2'
+const ease = n => n*n*(3-2*n)
+function rect(p, lift=0) {
+  const width = p.width * (1 + lift*.055)
+  const height = width * p.src[3] / p.src[2]
+  return [p.x-width/2, p.y-height-12*lift, width, height]
+}
+let routeStyle='trail'
+const initial=places.map(({x,y})=>({x,y}))
+// Each trail is sketched over this terrain. Its center knot is the selectable stop.
+// Moving a landmark displaces the nearby knots more than the far ones.
+const trails=[null,[[845,423],[860,454],[873,476],[863,502],[855,525],[824,537],[784,555]],
+  [[846,429],[914,415],[939,390],[966,385],[1001,381],[1016,359],[1038,321]],
+  [[850,420],[829,372],[795,332],[810,301],[845,272],[820,245],[816,214]],
+  [[839,427],[786,422],[744,445],[718,451],[695,461],[649,457],[575,475]],
+  [[841,427],[770,398],[750,373],[719,368],[684,360],[653,341],[585,331]]]
+// Follow the open meadows and the saddle east of Roppongi in the terrain art.
+// The other styles retain their original schematic routes.
+const footpaths=[null,
+  [[848,428],[855,450],[876,469],[880,487],[867,505],[859,523],[846,536],[813,542],[790,559]],
+  [[846,427],[906,425],[950,421],[969,406],[995,398],[1019,386],[1024,365],[1034,351],[1035,320]],
+  [[851,411],[859,380],[842,360],[844,342],[860,319],[883,300],[906,292],[930,271],[946,250],[927,235],[896,229],[862,219],[817,213]],
+  [[844,426],[789,438],[767,449],[753,469],[725,476],[699,475],[672,467],[633,465],[580,475]],
+  [[838,419],[780,408],[748,396],[742,375],[752,353],[741,341],[708,339],[649,334],[591,331]]
+]
+function routeKnots(i){return routeStyle==='trail'?footpaths[i]:trails[i]}
+function knot(i,j) {
+  const line=routeKnots(i), t=j/(line.length-1)
+  return line[j].map((v,axis)=>{
+    const key=axis?'y':'x'
+    return v*S+(places[0][key]-initial[0][key])*(1-t)+(places[i][key]-initial[i][key])*t
+  })
+}
+function route(p) {
+  if(routeStyle!=='original'){
+    const i=places.indexOf(p), [x,y]=knot(i,(routeKnots(i).length-1)/2)
+    return {x,y}
+  }
+  const a=places[0], x=a.x, y=a.y-48, endX=p.x, endY=p.y-35
+  const midX=(x+endX)/2, midY=(y+endY)/2
+  const [dx,dy]=p.bend
+  return {start:[x,y], control:[midX+2*dx,midY+2*dy], end:[endX,endY], x:midX+dx, y:midY+dy}
+}
+// Smooth the bends, then sample by distance to keep brush marks evenly spaced.
+function trailPoints(i) {
+  const knots=routeKnots(i).map((_,j)=>knot(i,j))
+  const points=[knots[0]]
+  let last=knots[0], gap=4
+  for(let k=0;k<knots.length-1;k++){
+    const a=knots[Math.max(k-1,0)], b=knots[k], d=knots[k+1], e=knots[Math.min(k+2,knots.length-1)]
+    for(let j=1;j<=24;j++){
+      const t=j/24, u=1-t
+      const next=b.map((v,s)=>v*(1-ease(t))+d[s]*ease(t)+t*u*(u*(d[s]-a[s])-t*(e[s]-v))*.47)
+      let dx=next[0]-last[0], dy=next[1]-last[1], length=Math.hypot(dx,dy)
+      const nx=length?dx/length:0, ny=length?dy/length:0
+      while(length>=gap){
+        last=[last[0]+gap*nx,last[1]+gap*ny]
+        points.push(last)
+        length-=gap; gap=4
+      }
+      gap-=length
+      last=next
+    }
+  }
+  return points
+}
+function inside(pt, box) {
+  const [x,y,w,h] = box
+  return pt.x>=x && pt.x<=x+w && pt.y>=y && pt.y<=y+h
+}
+function labelWidth(p) { return p===places[0] ? 292 : 200 }
+function hit(pt) {
+  for (let i=1;i<places.length;i++) {
+    const q = route(places[i])
+    if (Math.hypot(q.x-pt.x,q.y-pt.y)<26*stopScale()) return {kind:'stop',i}
+  }
+  for (let i=0;i<places.length;i++) {
+    const p=places[i], w=labelWidth(p)*labelScale()
+    if (inside(pt,rect(p)) || inside(pt,[p.x-w/2,p.y-10*labelScale(),w,52*labelScale()])) return {kind:'site',i}
+  }
+  return null
+}
+function polygon(c, pts, fill, border, thickness=1) {
+  c.beginPath()
+  for (const [x,y] of pts) c.lineTo(x,y)
+  c.closePath()
+  c.fillStyle=fill; c.fill()
+  if (border) { c.strokeStyle=border; c.lineWidth=thickness; c.stroke() }
+}
+function disk(c,x,y,r,fill) {
+  c.beginPath(); c.arc(x,y,r,0,Math.PI*2)
+  c.fillStyle=fill; c.fill()
+}
+function drawHeading(c) {
+  c.save()
+  c.translate(200,68); c.rotate(-0.065)
+  // Irregular dry-brush edges, stable between animation frames.
+  let seed=48
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647
+  const black='#101e31'
+  c.globalAlpha=.95
+  polygon(c,[[-240,-87],[230,-88],[209,-66],[247,-67],[161,-27],[215,-36],[150,0],[197,-3],[110,56],[-169,73],[-132,51],[-215,60],[-173,35],[-228,41]],black)
+  for (let i=0;i<95;i++) {
+    const y=rand()*150-83, x=-260+rand()*45-y*.54, length=375+rand()*83
+    polygon(c,[[x,y+5],[x+length*.7,y-9],[x+length,y-13],[x+length*.64,y+7],[x+15,y+9]],black)
+  }
+  for (let i=0;i<32;i++) {
+    const x=-205+rand()*225, y=63+rand()*11-x*.036
+    polygon(c,[[x,y],[x+rand()*75+42,y-10],[x+15,y-1]],black)
+  }
+  for(let i=0;i<21;i++) {
+    const x=135+rand()*86, y=-76+rand()*91
+    disk(c,x-y*.32,y,rand()*2+.7,black)
+  }
+  c.globalAlpha=1
+  c.fillStyle=cream; c.textAlign='center'
+  c.font='bold 62px "Yu Mincho","Noto Serif JP","MS Mincho",serif'
+  c.fillText('呪術廻戦',-7,1)
+  polygon(c,[[-148,15],[-18,12],[137,14],[16,15]],'#f1d8a7')
+  c.font='italic bold 29px Georgia,serif'
+  c.fillText('Bản Đồ Thế Giới',-5,47)
+  c.restore()
+}
+function originalRoute(c, p, active) {
+  const q=route(p)
+  c.beginPath(); c.moveTo(...q.start); c.quadraticCurveTo(...q.control,...q.end)
+  c.lineCap='round'
+  for (const [width,col] of [[10,'#4436223f'],[7,active?'#903f2d':'#865e3ca8'],[4,active?'#ffc471':'#fff0c2']]) {
+    c.strokeStyle=col; c.lineWidth=width; c.stroke()
+  }
+}
+function originalStop(c,p,active) {
+  const {x,y}=route(p)
+  c.save(); c.translate(x,y)
+  if (active) {c.shadowBlur=12;c.shadowColor='#f8c864';disk(c,0,0,20,cream); c.shadowBlur=0}
+  disk(c,0,2,16,'#27212f58')
+  disk(c,0,0,15,ink)
+  disk(c,0,0,12,active?'#fbc877':cream)
+  disk(c,0,0,9,active?'#a63225':'#805637')
+  disk(c,0,0,5,active?'#fff9df':'#eac385')
+  c.restore()
+}
+function stroke(c,pts,width,color){
+  c.beginPath()
+  for(const [x,y] of pts)c.lineTo(x,y)
+  c.strokeStyle=color; c.lineWidth=width; c.stroke()
+}
+function ribbonPath(c,line,width,offset=0) {
+  const edge=side=>line.map(([x,y],k)=>{
+    const a=line[Math.max(0,k-1)], b=line[Math.min(line.length-1,k+1)]
+    const angle=Math.atan2(b[1]-a[1], b[0]-a[0])
+    const v=offset+side*width(k,side)
+    return [x-Math.sin(angle)*v, y+Math.cos(angle)*v]
+  })
+  c.beginPath()
+  for(const [x,y] of edge(1).concat(edge(-1).reverse()))c.lineTo(x,y)
+  c.closePath()
+}
+function ribbon(c,line,width,fill,offset=0){
+  ribbonPath(c,line,width,offset)
+  c.fillStyle=fill
+  c.fill()
+}
+// Fixed stream in terrain coordinates. Intersect it with the movable paths.
+const brook=[[638,270],[675,285],[663,297],[713,321],[704,330],[715,346],[688,361],[690,369],[675,378],[616,402],[608,410],[618,419],[673,443],[697,452],[697,455],[674,468],[674,473],[711,496],[710,509],[655,531],[668,549],[649,566],[636,575]].map(([x,y])=>[x*S,y*S])
+function crossings(line){
+  const spans=[]
+  for(let k=1;k<line.length;k++){
+    const [x,y]=line[k-1],dx=line[k][0]-x,dy=line[k][1]-y
+    for(let j=1;j<brook.length;j++){
+      const [u,v]=brook[j-1],du=brook[j][0]-u,dv=brook[j][1]-v
+      const det=dx*dv-dy*du
+      if(Math.abs(det)<.001)continue
+      const t=((u-x)*dv-(v-y)*du)/det, s=((u-x)*dy-(v-y)*dx)/det
+      if(t<0||t>1||s<0||s>1)continue
+      const cx=x+t*dx, cy=y+t*dy
+      if(spans.some(b=>Math.hypot(cx-b.x,cy-b.y)<68))continue
+      const angle=Math.atan2(dy,dx)+(dx<0?Math.PI:0)
+      const sine=Math.abs(det)/(Math.hypot(dx,dy)*Math.hypot(du,dv))
+      spans.push({x:cx,y:cy,angle,length:clamp(35+21/sine,56,80)})
+    }
+  }
+  return spans
+}
+function timberBridge(c,{x,y,angle,length}){
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(length/60,.88);c.lineCap="butt"
+  const arch=n=>5*(n*n/900-1)
+  const rail=(v,w,color)=>stroke(c,Array.from({length:17},(_,n)=>[n*3.75-30,v+arch(n*3.75-30)]),w,color)
+  rail(9,19,'#15425051')
+  rail(2,21,'#79513f')
+  rail(0,18,'#ae7d55')
+  for(let x=-30;x<30;x+=5){
+    const h=arch(x+2)
+    c.fillStyle=x%2?'#ddb982':'#d2ac79'
+    c.fillRect(x,h-8,4.4,16)
+    c.fillStyle='#f5d99a';c.fillRect(x,h-6,1.2,13)
+  }
+  for(const v of [-8,9]){
+    rail(v-4,3.4,'#794f37');rail(v-5,1.45,'#e2a066')
+    for(const x of [-29,-10,10,29]){
+      const h=v+arch(x)
+      c.fillStyle='#724331';c.fillRect(x-1.9,h-7,3.8,10)
+      c.fillStyle='#bd825a';c.fillRect(x-1.6,h-6,1.5,8)
+      c.fillStyle='#ffe2aa';c.fillRect(x-2,h-8,4,2)
+    }
+  }
+  c.restore()
+}
+// Dappled shade sits on the terrain, independent of the road or camera.
+const trees=[[753,381,42,20],[694,348,32,14],[821,354,35,18],[914,277,36,18],
+  [947,249,25,22],[1035,382,42,18],[853,508,48,15],[708,488,22,16]]
+function shadeAt(x,y){
+  let shade=0
+  for(const [cx,cy,w,h] of trees){
+    const d=((x/S-cx)/w)**2+((y/S-cy)/h)**2
+    shade=Math.max(shade,1-d)
+  }
+  return shade
+}
+function shadeTrail(c,line,active){
+  // Clip the hill shadows to the road so the terrain doesn't get shaded twice.
+  c.save()
+  ribbonPath(c,line,()=>8)
+  c.clip()
+  c.globalAlpha=active ? .18 : .42
+  for(const [x,y,w,h] of trees){
+    c.save()
+    c.translate(x*S,y*S);c.scale(w*S,h*S)
+    const shade=c.createRadialGradient(0,0,.1,0,0,1)
+    shade.addColorStop(0,'#3a7168')
+    shade.addColorStop(.65,'#4b785a99')
+    shade.addColorStop(1,'#5d806100')
+    c.fillStyle=shade; c.fillRect(-1,-1,2,2)
+    c.restore()
+  }
+  c.restore()
+}
+function shrub(c,x,y,r){
+  c.save();c.translate(x,y);c.scale(r,r*.7)
+  disk(c,.1,.3,1.15,'#26553e2a')
+  for(const [u,v,w] of [[-.6,0,.65],[.55,.02,.72],[0,-.35,.84]]){
+    disk(c,u,v,w,'#508b68')
+    disk(c,u-.08,v-.16,w*.96,'#72a66b')
+    disk(c,u-.28,v-.39,w*.49,'#a2c878')
+  }
+  c.restore()
+}
+function sandyTrail(c,line,active) {
+  const bridges=crossings(line)
+  // North is farther away in this oblique view. Let the grass break up the edges.
+  const width=(k,side)=>{
+    const [x,y]=line[k]
+    const depth=clamp((y/S-220)/340,0,1)
+    return 4.0+depth*2.15+.65*Math.sin(x*.038+y*.067+side)+.46*Math.cos(k*1.4+side)
+  }
+  ribbon(c,line,(k,s)=>width(k,s)+7+1.8*Math.sin(.71*k),'#91b5592f')
+  ribbon(c,line,(k,s)=>width(k,s)+4,'#afbe6935')
+  ribbon(c,line,(k,s)=>width(k,s)+1.4,active?'#c58d51b5':'#a78a58a1',1)
+  ribbon(c,line,width,active?'#efb762':'#e0ba7bda')
+  ribbon(c,line,(k,s)=>width(k,s)*.72,active?'#ffe8a5':'#f7dfa7ed',-.5)
+  shadeTrail(c,line,active)
+  for(let k=1;k<line.length;k+=2){
+    const [x,y]=line[k], [u,v]=line[k-1]
+    const a=Math.atan2(y-v,x-u), shade=shadeAt(x,y)
+    const side=Math.sin(k*37)>0?1:-1
+    const r=width(k,side)
+    c.save();c.translate(x,y);c.rotate(a)
+
+    if(k%6===1){
+      c.fillStyle='#92643955';c.fillRect(-1,r*.56*Math.sin(k),2.4,1.1)
+      c.fillStyle='#fff2bf95';c.fillRect(-1,r*.56*Math.sin(k)-1,3,.9)
+    }
+    const edge=side*(r+1.8*Math.sin(k*.7)+1)
+    c.fillStyle=shade>.38?'#538858a8':'#9dad5399'
+    c.beginPath();c.ellipse(0,edge,2+Math.sin(k),1.5,.2,0,Math.PI*2);c.fill()
+    c.restore()
+    if(shade>.19 && k%14===1 && Math.abs(k-line.length/2)>10 && bridges.every(b=>Math.hypot(x-b.x,y-b.y)>50)){
+      const d=side*(r+5.5)
+      const bx=x-Math.sin(a)*d, by=y+Math.cos(a)*d
+      shrub(c,bx-6,by-4,5*shade+2)
+      shrub(c,bx+5,by-2,6*shade+2)
+      shrub(c,bx,by,6.5+shade*2)
+    }
+  }
+  for(const b of bridges)timberBridge(c,b)
+}
+function inkTrail(c,line,active) {
+  for(let j=0;j<line.length-3;j+=7){
+    const dash=line.slice(j,j+5)
+    stroke(c,dash,8,'#fff2cccf')
+    ribbon(c,dash,(n,s)=>2.8+.6*Math.sin(n+j*s)-n*.17,active?'#c63d23':'#263952')
+  }
+}
+function auraTrail(c,line,active) {
+  const core=active?'#fff3b7':'#efffff'
+  stroke(c,line,15,active?'#84293255':'#1b365860')
+  stroke(c,line,9,active?'#cd573b':'#196480')
+  stroke(c,line,6,active?'#ffbc64':'#4fd9e6')
+  stroke(c,line,2.5,core)
+  for(let k=4;k<line.length-3;k+=13){
+    const [x,y]=line[k]
+    c.save(); c.translate(x,y)
+    polygon(c,[[0,-10],[2,-2],[8,0],[2,2],[0,10],[-2,2],[-8,0],[-2,-2]],core,'#174c7088',1)
+    disk(c,6,-8,1.8,core)
+    c.restore()
+  }
+}
+function drawRoute(c,p,active) {
+  if(routeStyle==='original')return originalRoute(c,p,active)
+  const line=trailPoints(places.indexOf(p))
+  c.save(); c.lineCap='round'; c.lineJoin='round'
+  if(routeStyle==='trail')sandyTrail(c,line,active)
+  else if(routeStyle==='ink')inkTrail(c,line,active)
+  else auraTrail(c,line,active)
+  c.restore()
+}
+function drawStop(c,p,active) {
+  if(routeStyle==='original')return originalStop(c,p,active)
+  const {x,y}=route(p), arcane=routeStyle==='aura', stamp=routeStyle==='ink'
+  c.save(); c.translate(x,y)
+  if(active){c.scale(1.12,1.12);disk(c,0,0,20,'#fff5c9')}
+  disk(c,0,3,16,'#10243759')
+  disk(c,0,0,16,stamp?'#fff5d8':ink)
+  disk(c,0,0,14,stamp?'#ae3525':active?'#ffd076':arcane?'#a9fbff':'#ffe1a2')
+  disk(c,0,0,11,active?'#a2331f':stamp?'#a53121':arcane?'#143559':'#64402b')
+  if(stamp){
+    c.beginPath(); c.arc(0,0,10,0,Math.PI*2); c.strokeStyle=cream;c.lineWidth=1.4;c.stroke()
+  }
+  const color=arcane&&!active?'#67f3ff':cream
+  polygon(c,[[0,-7],[5.5,0],[0,7],[-5.5,0]],color)
+  c.restore()
+}
+function nameplate(c,x,y,w,title,active,size=26) {
+  c.save(); c.translate(x,y); c.lineJoin='round'
+  const a=w/2
+  const shade=c.createLinearGradient(0,-18,0,21)
+  shade.addColorStop(0,'#fff8e5'); shade.addColorStop(.58,'#fff3da'); shade.addColorStop(1,'#ede0bd')
+  const border=active?'#9b392a':'#201f27'
+  c.shadowColor='#0e253355';c.shadowOffsetY=4;c.shadowBlur=3
+  polygon(c,[[-a-9,-18],[-a+35,-20],[a-6,-18],[a+13,-22],[a-2,-7],[a+17,-9],[a-6,8],[a+2,9],[a-18,20],[a-62,19],[-a+9,21],[-a-13,22],[-a-2,11],[-a-16,11],[-a,0],[-a-8,0],[-a+2,-10]],shade,border,2.7)
+  c.shadowColor='transparent'
+  polygon(c,[[-a+3,-16],[-a+23,-17],[-a+9,-15],[-a-4,-9]],'#655544')
+  polygon(c,[[a-2,13],[a-20,17],[a-34,16],[a-17,15]],'#826841')
+  c.fillStyle=active?'#902b20':'#1d1a1b'; c.textAlign='center'
+  c.scale(.81,1)
+  c.font='bold '+size+'px Tahoma,Arial,sans-serif'
+  c.fillText(title,0,size*.34,(w-22)/.81)
+  c.restore()
+}
+const actionBox=[1052,872,238,58]
+function paint(c,terrain,sprites,hover,chosen,lifts,arrived=-1) {
+  c.save(); c.imageSmoothingQuality='high'
+  c.save()
+  c.scale(view.zoom,view.zoom)
+  c.translate(-view.x,-view.y)
+  c.drawImage(terrain,0,0,worldW,worldH)
+  if(showSpace)drawSites(c)
+  for (let i=1;i<places.length;i++) drawRoute(c,places[i],hover===i||chosen===i)
+  for (let i=0;i<places.length;i++) {
+    const p=places[i], f=ease(lifts[i])
+    c.save(); c.translate(p.x,p.y-9); c.scale(p.width*.49, p.width*.066)
+    const shade=c.createRadialGradient(0,0,.04,0,0,1)
+    shade.addColorStop(0,'#1b252b82');shade.addColorStop(.72,'#1b252b43');shade.addColorStop(1,'#1b252b00')
+    disk(c,0,0,1,shade)
+    c.restore()
+    c.drawImage(sprites,...p.src,...rect(p,f))
+  }
+  places.forEach((p,i)=>{
+    c.save(); c.translate(p.x,p.y); c.scale(labelScale(),labelScale())
+    nameplate(c,0,14,labelWidth(p),p.title,hover===i||chosen===i,i===0?29:26)
+    c.restore()
+  })
+  for (let i=1;i<places.length;i++) {
+    const {x,y}=route(places[i])
+    c.save(); c.translate(x,y); c.scale(stopScale(),stopScale()); c.translate(-x,-y)
+    drawStop(c,places[i],hover===i||chosen===i)
+    c.restore()
+  }
+  c.restore()
+  c.save(); c.scale(.82,.82); drawHeading(c); c.restore()
+  if (arrived >= 0 && chosen<0) {
+    const p=places[arrived]
+    nameplate(c,816,901,444,'Đang ở '+p.title,false,27)
+  }
+  if(chosen>0){
+    const p=places[chosen]
+    nameplate(c,700,901,632,p.stop+'   →   '+p.title,false,29)
+    nameplate(c,1171,901,210,'Đi tiếp  ›',true,27)
+  }
+  c.restore()
+}
+
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+const note=document.querySelector('#note')
+const terrain=new Image(), sprites=new Image()
+const lifts=places.map(()=>0)
+const touches=new Map()
+let ready=false, hover=-1, chosen=-1, arrived=-1, drag=null, pinch=null, raf=0, previous=0
+const byId=id=>document.getElementById(id)
+function refresh(){
+  if (ready && !raf) raf=requestAnimationFrame(render)
+}
+function render(now) {
+  raf=0
+  const dt=Math.min(48,previous?now-previous:16)/170
+  let anim=false
+  for(let i=0;i<lifts.length;i++){
+    const goal=i===hover ? 1:0
+    lifts[i]=goal ? Math.min(1,lifts[i]+dt):Math.max(0,lifts[i]-dt)
+    if(lifts[i]!==goal) anim=true
+  }
+  paint(ctx,terrain,sprites,hover,chosen,lifts,arrived)
+  previous=anim?now:0
+  if(anim) refresh()
+}
+function locate(event) {
+  const r=canvas.getBoundingClientRect()
+  return {x:(event.clientX-r.left)*W/r.width,y:(event.clientY-r.top)*H/r.height}
+}
+function target(screen){
+  if(chosen>0 && inside(screen,actionBox)) return {kind:'continue',i:chosen}
+  const pt=worldPoint(screen)
+  const item=hit(pt)
+  if(item||!showSpace)return item
+  const i=sites.findIndex(([x,y])=>Math.hypot(pt.x/S-x,(pt.y/S-y)*2)<54)
+  return i>=0 ? {kind:'space',i} : null
+}
+function updatePointer(pt){
+  const item=target(pt)
+  const active=item?.kind==='site'||item?.kind==='stop' ? item.i : -1
+  canvas.style.cursor=item ? (item.kind==='site'?'grab':'pointer'):(view.zoom>1/S?'grab':'zoom-in')
+  if(hover!==active){hover=active;refresh()}
+}
+function updateView(){
+  byId('scale').textContent=Math.round(view.zoom*100)+'%'
+  byId('minus').disabled=view.zoom<=1/S
+  byId('plus').disabled=view.zoom>=1.5
+  byId('space').setAttribute('aria-pressed',String(showSpace))
+  hover=-1
+  refresh()
+}
+function select(i){
+  chosen=i
+  note.textContent=i>0 ? places[i].stop+' → '+places[i].title+' · Bấm Đi tiếp để thử chặng.' :
+    showSpace ? 'Dấu + là vị trí dự kiến. Bấm để xem gần.' : 'Kéo nền để di chuyển · Lăn chuột để thu phóng · Kéo công trình để dời vị trí'
+  refresh()
+}
+function overview(){
+  camera(0,0,1/S)
+  arrived=-1;select(-1);updateView()
+}
+function resetLayout(){
+  initial.forEach((p,i)=>Object.assign(places[i],p))
+  drag=pinch=null
+  arrived=-1
+  showSpace=false
+  campusView();select(-1);updateView()
+}
+function focusPoint(pt){
+  const z=.87
+  camera(pt.x-center.x/z,pt.y-center.y/z,z)
+  updateView()
+}
+function touchPair(){
+  const [a,b]=touches.values()
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+}
+canvas.addEventListener('pointerdown',event=>{
+  if(!ready||event.button!==0)return
+  const pt=locate(event)
+  canvas.setPointerCapture(event.pointerId)
+  touches.set(event.pointerId,pt)
+  if(touches.size>=2){
+    const pair=touchPair()
+    pinch={anchor:worldPoint(pair),scale:view.zoom/pair.d}
+    drag=null
+    return
+  }
+  const item=target(pt)
+  drag={id:event.pointerId,pt,item,from:item?.kind==='site'?{...places[item.i]}:{...view},moved:false}
+  updatePointer(pt)
+})
+canvas.addEventListener('pointermove',event=>{
+  const pt=locate(event)
+  if(touches.has(event.pointerId))touches.set(event.pointerId,pt)
+  if(pinch){
+    const pair=touchPair(), z=clamp(pair.d*pinch.scale,1/S,1.5)
+    camera(pinch.anchor.x-pair.x/z,pinch.anchor.y-pair.y/z,z)
+    updateView()
+    return
+  }
+  if(!drag){updatePointer(pt);return}
+  if(drag.id!==event.pointerId)return
+  const dx=pt.x-drag.pt.x,dy=pt.y-drag.pt.y
+  if(Math.hypot(dx,dy)>6)drag.moved=true
+  if(!drag.moved)return
+  canvas.style.cursor='grabbing'
+  if(drag.item?.kind==='site'){
+    const p=places[drag.item.i], [, , w,h]=rect(p,1)
+    const edge=Math.max(w,(labelWidth(p)+35)*labelScale())/2+4
+    p.x=clamp(drag.from.x+dx/view.zoom,edge,worldW-edge)
+    p.y=clamp(drag.from.y+dy/view.zoom,h+14,worldH-42*labelScale())
+    hover=drag.item.i
+    refresh()
+  }else{
+    camera(drag.from.x-dx/view.zoom,drag.from.y-dy/view.zoom,view.zoom)
+    updateView()
+  }
+})
+function release(id){
+  touches.delete(id)
+  if(touches.size<2)pinch=null
+  if(drag?.id===id)drag=null
+}
+canvas.addEventListener('pointerup',event=>{
+  const input=drag
+  release(event.pointerId)
+  if(!input||event.pointerId!==input.id)return
+  const pt=locate(event), item=target(pt)
+  if(!input.moved && item?.kind===input.item?.kind && item?.i===input.item?.i){
+    if(item?.kind==='continue'){
+      arrived=chosen;select(-1)
+    }else if(item?.kind==='space'){
+      const [x,y]=sites[item.i]
+      select(-1); focusPoint({x:x*S,y:y*S})
+    }else if(item?.i>0)select(item.i)
+    else {
+      select(-1)
+      if(!item && view.zoom<=1/S)focusPoint(worldPoint(pt))
+    }
+  }
+  if(event.pointerType==='mouse')updatePointer(pt)
+  else { hover=-1;refresh() }
+})
+canvas.addEventListener('pointercancel',event=>{release(event.pointerId);hover=-1;refresh()})
+canvas.addEventListener('pointerleave',()=>{if(!drag){hover=-1;refresh()}})
+canvas.addEventListener('wheel',event=>{
+  event.preventDefault()
+  if(touches.size)return
+  const pt=locate(event)
+  const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?H:1)
+  zoomAt(pt,view.zoom*Math.exp(-clamp(delta,-180,180)*.0018))
+  updateView();updatePointer(pt)
+},{passive:false})
+byId('full').onclick=overview
+byId('home').onclick=()=>{
+  showSpace=false;arrived=-1;select(-1)
+  campusView()
+  if(places[0].x!==initial[0].x||places[0].y!==initial[0].y)focusPoint(places[0])
+  updateView()
+}
+byId('space').onclick=()=>{
+  showSpace=!showSpace
+  if(showSpace)overview()
+  else {select(-1);updateView()}
+}
+byId('minus').onclick=()=>{zoomAt(center,view.zoom/1.25);updateView()}
+byId('plus').onclick=()=>{zoomAt(center,view.zoom*1.25);updateView()}
+byId('reset').onclick=resetLayout
+for(const radio of document.querySelectorAll('input[name="route"]')){
+  radio.checked=radio.value===routeStyle
+  radio.addEventListener('change',()=>{
+    if(radio.checked){routeStyle=radio.value;hover=-1;refresh()}
+  })
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){arrived=-1;select(-1)}
+  if(event.key==='Enter' && chosen>0 && event.target===document.body){arrived=chosen;select(-1)}
+})
+terrain.src='../../../world/map/world.png'
+sprites.src='../../../world/map/landmarks.png'
+Promise.all([terrain.decode(),sprites.decode()]).then(()=>{ready=true;select(-1);updateView()}).catch(()=>{
+  note.textContent='Không tải được ảnh bản đồ. Hãy kiểm tra world.png và landmarks.png trong thư mục world/map của dự án.'
+})
+</script>
+</html>
