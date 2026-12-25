@@ -19,6 +19,7 @@
 | 10 | [Cập nhật tài liệu và trả lời](#finish) |
 | 11 | [Pixel art và căn vị trí NPC](#pixel-art) |
 | 12 | [Mọi thiết kế phải bám sát Jujutsu Kaisen](#jjk-design) |
+| 13 | [Chất lượng nhân vật, hoạt ảnh và hiệu ứng theo mẫu Yuji](#yuji-art) |
 
 <a id="ask"></a>
 ## 01 · Xác nhận yêu cầu mơ hồ
@@ -181,4 +182,23 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 - Trước khi vẽ, xác định đối tượng và giai đoạn cốt truyện. Đối chiếu ảnh người dùng cung cấp, [storyboard](docs/storyboard/JJK-Storyboard.json), [mẫu hình ảnh](docs/storyboard/JJK-Storyboard.html) và tài nguyên đã duyệt của dự án. Nếu thiếu căn cứ hoặc các mẫu mâu thuẫn, [hỏi và chờ người dùng chọn](#ask).
 - Giữ đúng tạo hình, trang phục, màu sắc, ký hiệu, chú cụ và đặc trưng thuật thức. Chỉ giản lược chi tiết để hình rõ ở kích thước chơi. Không tự đổi nhân vật, thêm phụ kiện sai bối cảnh, dùng nhân vật vô danh hoặc mang hình ảnh từ game khác vào thay thế.
 - Với nút chức năng và khung giao diện, dùng bảng màu, nét vẽ và họa tiết đã duyệt. Ảnh game khác chỉ dùng để tham khảo bố cục và thao tác. Ví dụ, icon Tổ đội dùng mẫu Yuji và Gojo đã duyệt.
-- Trước khi bàn giao, so trực tiếp với mẫu ở kích thước hiển thị thực tế, kể cả trạng thái thu gọn. Sửa mọi chi tiết sai trước khi tích hợp. Với sprite, kiểm tra thêm [quy chuẩn pixel art](#pixel-art).
+- Trước khi bàn giao, so trực tiếp với mẫu ở kích thước hiển thị thực tế, kể cả trạng thái thu gọn. Sửa mọi chi tiết sai trước khi tích hợp. Với sprite, kiểm tra thêm [quy chuẩn pixel art](#pixel-art). Nhân vật, hoạt ảnh và hiệu ứng phải đạt [chuẩn chất lượng Yuji](#yuji-art).
+
+<a id="yuji-art"></a>
+## 13 · Chất lượng nhân vật, hoạt ảnh và hiệu ứng theo mẫu Yuji
+
+**Lấy Yuji trong game làm mức chất lượng tối thiểu** khi vẽ mới hoặc vẽ lại nhân vật, NPC, quái, boss, thức thần và kỹ năng. Giữ tạo hình, màu sắc và cách chuyển động riêng của từng đối tượng theo [mục 12](#jjk-design). Không bàn giao hình tạm, tư thế vẽ sơ sài hoặc hiệu ứng còn thiếu chuyển động.
+
+| Hạng mục | Tiêu chí đạt khi xem trong game |
+|---|---|
+| Nét vẽ | Đặt nhân vật cạnh [Yuji](characters/yuji/fighter.png) ở đúng kích thước chơi. Giữ nét pixel nhẹ, viền liền, mảng sáng tối rõ. Trau chuốt hướng mặt, dáng tóc, bàn tay, nếp áo và giày. Không để lộ khớp ghép, viền nền hoặc mảnh ảnh từ ô bên cạnh. |
+| Đứng và chạy | Giữ tỉ lệ đầu, thân và tay chân nhất quán. Khi thở, chân trụ đứng yên. Với nhân vật chạy hai chân như Yuji, vẽ đủ **8 tư thế riêng** cho một chu kỳ, luân phiên chân trụ, đạp đất, bật lên và tiếp đất. Không lặp 4 hình thành 8 nhịp. Tính nhịp theo [quãng đường di chuyển](characters/yuji/locomotion.gd). |
+| Ra đòn | Vẽ rõ lấy đà, chạm mục tiêu và thu đòn. Neo điểm chạm vào [tay, chân](characters/yuji/painted_pose.gd), vũ khí hoặc thức thần ở cả hai hướng. Cú lóe va chạm phải trùng nhịp gây sát thương. Khi chuyển từ chạy sang đánh rồi về thủ, giữ nguyên nét vẽ và kích thước nhân vật, tránh trượt chân. |
+| Kỹ năng | Mỗi chiêu có hình dáng và nhịp riêng, đọc được lúc tụ lực, phát chiêu, va chạm và tan biến. Đặt vệt dài sau nhân vật, điểm chạm trước mục tiêu khi cần. Không để ánh sáng che mất động tác hoặc dấu hiệu cảnh báo. Xem [các khung hiệu ứng](characters/yuji/skill_bursts.png) và [cách tách lớp](characters/yuji/painted_skills.gd). |
+| Hào quang kéo dài | Sau lúc bùng lên, ngọn lửa hoặc dòng chú lực vẫn phải đổi hình, có chuyển động bên trong và nối vòng mượt. Chiêu 4 của Yuji luân phiên 4 khung lửa trong [`ignition()`](characters/yuji/skill_fx.gd), kết hợp ánh sáng và các tia bay lệch nhịp trong [`aura()`](characters/yuji/yuji.gd). **Chỉ co giãn, xoay hoặc đổi độ trong suốt của một ảnh tĩnh là chưa đạt.** |
+
+**Kiểm tra trước khi bàn giao**
+
+- Xem trực tiếp trong Godot ở tỉ lệ chơi, cả tốc độ thật và quay chậm. Với nhân vật điều khiển được, thử chạy ngang, dọc, chéo, đảo hướng, thả phím và chuyển sang đánh. Kiểm tra cả trái lẫn phải ở 30, 60 và 120 FPS.
+- Thử kỹ năng trên mục tiêu đứng yên và di chuyển. Với hiệu ứng kéo dài, xem ít nhất hai vòng sau khi kích hoạt và kiểm tra lúc hết hiệu lực. Thử nhiều hiệu ứng cùng lúc để phát hiện che khuất hoặc giật khung hình.
+- Chạy [kiểm thử tự động](#tests) và đối chiếu hình ảnh. Ghi kết quả vào bàn giao, kèm ảnh so sánh hoặc clip cho phần chuyển động. Nếu còn lỗi hình hoặc chưa xem được trong game, ghi rõ phần chưa đạt.

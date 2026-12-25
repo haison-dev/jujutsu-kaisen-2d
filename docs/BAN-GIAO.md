@@ -1,5 +1,6 @@
 # Bàn giao · Yuji và Megumi
 
+- Khi vẽ mới hoặc vẽ lại, áp dụng [mục 13 · Chuẩn chất lượng Yuji](../QUY-CHUAN-CODING.md#yuji-art). Kiểm tra cả chuyển động sau khi kích hoạt chiêu. Hào quang chỉ co giãn ảnh tĩnh chưa đạt.
 - Yuji và Megumi tự áp sát và bám mục tiêu đến lúc đánh trúng. Nếu không có mục tiêu hợp lệ, đòn tấn công không khởi động, không tốn CE và không vào hồi chiêu. Chiêu 4 tự cường hóa vẫn dùng được. Xem `world/campus_strike.gd`, `world/campus_combat.gd`, `characters/megumi/practice.gd` và `forest_farm.gd`.
 - Thử `./play.ps1`, đứng cách người rơm vài bước rồi dùng Space hoặc 1–3. Thử lại ở chỗ trống và kiểm tra CE. `check_sure_hits` kiểm tra cả mục tiêu di chuyển và hủy áp sát. `SkillFX.release_echo()` vẽ nhịp hai chiêu 2 của Yuji.
 - Godot 4.5.1 đã qua import và bốn bộ kiểm thử headless theo [mục 09](../QUY-CHUAN-CODING.md#tests). Chưa đo riêng lần tải hiệu ứng đầu tiên.
