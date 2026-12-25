@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/kawasaki.png" id="2"]
+[ext_resource type="Texture2D" path="res://world/map/kawasaki.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="Landmark"]
+atlas = ExtResource("4")
+region = Rect2(8, 132, 1488, 824)
+filter_clip = true
+
+[resource]
+script = ExtResource("1")
+area = 7
+title = "Phố ga Kawasaki"
+background = ExtResource("2")
+gate = Vector2(330, 1050)
+destination = 6
+landmark = Vector2(0.714, 0.555)
+landmark_size = Vector2(0.065, 0.061)
+landmark_art = SubResource("Landmark")
+stop_name = "Cửa Đông"
+trail_offsets = PackedVector2Array(27, -27, 53, -82, 56, -121, 46, -92, 30, -54)
+menu_row = 7
+walk_y = Vector2(935, 1600)

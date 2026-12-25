@@ -5,6 +5,7 @@ const Encounter := preload("res://world/encounter_definition.gd")
 @export var area: int
 @export var title: String
 @export var background: Texture2D
+# Safe zones have no encounter.
 @export var encounter: Encounter
 @export var gate: Vector2
 @export var destination: int
@@ -25,8 +26,8 @@ func constrain(point: Vector2) -> Vector2:
 	return point
 
 func validation_error(yard: Rect2, count: int) -> String:
-	if title.strip_edges().is_empty() or not background or not encounter:
-		return "Missing title, background or encounter."
+	if title.strip_edges().is_empty() or not background:
+		return "Missing title or background."
 	if destination < 0 or destination >= count or destination == area:
 		return "Invalid gate destination."
 	var bounds := Rect2(landmark - landmark_size * 0.5, landmark_size)

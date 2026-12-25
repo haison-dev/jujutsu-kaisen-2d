@@ -242,7 +242,7 @@ func try_clear_forest(remaining: int) -> bool:
 
 # Commit quest status and payout together before announcing a level-up.
 func interact_quest(quest: Quest, persist: Callable) -> Error:
-	if not forest_complete or quest not in quests.ALL:
+	if not quests.available(quest, forest_complete, story.chapter):
 		return ERR_UNAVAILABLE
 	if not quests.accepted(quest):
 		quests.counts[quest.id] = 0

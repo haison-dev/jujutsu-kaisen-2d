@@ -53,9 +53,11 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 	var index := first + floori((point.y - LIST.position.y) / ROW_HEIGHT)
 	if index >= count: return true
 	var q = stage.progress.quests
-	if stage.map_index == stage.DETENTION_WING:
-		if index == 0: walk_to_target(hud, false)
-		else: hud.request_walk(stage.zone.gate)
+	if stage.map_index == stage.KAWASAKI:
+		stage.approach([stage.Npc.NITTA, stage.Npc.MEI_MEI, stage.Npc.NANAMI][index])
+	elif stage.map_index == stage.DETENTION_WING:
+		if index == 0 and not q.ready(q.HUNT): walk_to_target(hud, false)
+		else: hud.request_walk(stage.STATION_GATE if index < 2 else stage.zone.gate)
 	elif stage.map_index == stage.SHRINE:
 		var quest = q.ALL[index]
 		if q.paid(quest) or q.ready(quest) or not q.accepted(quest):
@@ -142,8 +144,19 @@ func draw_objectives(hud: CampusHUD) -> void:
 		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD)
 
 func objectives(g: CampusGame) -> Array[String]:
+	var quests := g.progress.quests
+	var hunt := "Nhận việc săn · Nitta"
+	if quests.paid(quests.HUNT): hunt = "Đã xong việc săn"
+	elif quests.ready(quests.HUNT): hunt = "Nhận thưởng · Nitta"
+	elif quests.accepted(quests.HUNT): hunt = "Việc săn · " + quests.tally(quests.HUNT)
+	if g.map_index == g.KAWASAKI:
+		var services: Array[String] = [hunt, "Mua bán · Mei Mei"]
+		if g.npcs.has(g.Npc.NANAMI): services.append("Chiến thuật · Nanami")
+		return services
 	if g.map_index == g.DETENTION_WING:
-		return ["Tìm quái cấp %d" % g.zone.encounter.mob_level, "Về trường qua cổng trái"]
+		var goal := "Tìm quái cấp %d" % g.zone.encounter.mob_level
+		if quests.accepted(quests.HUNT) and not quests.paid(quests.HUNT): goal = hunt
+		return [goal, "Phố ga Kawasaki · Cổng phải", "Về trường qua cổng trái"]
 	if g.training < 3:
 		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Đấm áp sát [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
 		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]

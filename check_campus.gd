@@ -40,7 +40,7 @@ func check_zones() -> void:
 	assert(Catalog.validation_error(CampusGame.YARD, zones).is_empty())
 	assert(zones.is_read_only() and zones[0].destination == 1)
 	for i in range(1, zones.size()):
-		assert(zones[i].destination == 0)
+		assert(zones[i].destination == (CampusGame.DETENTION_WING if i == CampusGame.KAWASAKI else 0))
 	var invalid := zones.duplicate()
 	invalid[1] = zones[1].duplicate()
 	invalid[1].menu_row = zones[0].menu_row
@@ -970,6 +970,68 @@ func check_critical_hits() -> void:
 	assert(notice.hits.is_empty() and notice.exp_time == 0)
 	stage.free()
 	print("OK: critical and regular hits, echoes, HP cap, EXP feedback and expiry")
+
+func check_station() -> void:
+	var path := test_dir + "/station.cfg"
+	var stage := create_test_stage(path)
+	var hud := stage.hud
+	var n := stage.Npc
+	var station := stage.KAWASAKI
+	stage.training = 3
+	stage.transfer(station)
+	assert(stage.map_index == 0 and stage.zone_locked(station))
+	stage.progress.story.chapter = 2
+	stage.transfer(stage.DETENTION_WING)
+	stage.hero.position = stage.STATION_GATE - Vector2(210, 0)
+	hud.atlas.open_map(true)
+	click_at(stage, hud.atlas.position + hud.atlas.link(station).get_center())
+	assert(stage.destination == stage.STATION_GATE and not hud.atlas.visible)
+	wait_for_area(stage, station, 180)
+	assert(stage.npcs.size() == 2 and not stage.npcs.has(n.NANAMI))
+	assert(not stage.near_teacher() and not stage.near_vendor() and stage.targets.is_empty())
+	assert(not stage.receive_damage(100, stage.hero.position, true) and stage.life == stage.max_life)
+	stage.toggle_auto()
+	assert(not stage.auto_enabled)
+	var q := stage.progress.quests
+	var board := stage.npcs[n.NITTA]
+	assert(stage.npc_at(board.feet - Vector2(0, 80)) == n.NITTA)
+	hud.atlas.open_map(false)
+	assert(hud.atlas.select_campus_point(board.feet, 100) and stage.approaching)
+	for i in 100: stage.advance(1.0 / 60)
+	assert(stage.dialogue and stage.speaker == n.NITTA)
+	click_at(stage, hud.choice().get_center())
+	assert(q.accepted(q.HUNT) and not stage.dialogue)
+	stage.approach(n.MEI_MEI)
+	for i in 160: stage.advance(1.0 / 60)
+	assert(stage.dialogue and stage.near_vendor() and not stage.near_npc(true))
+	stage.progress.yen = 100
+	click_at(stage, hud.choice().get_center())
+	assert(stage.shop_open and not hud.shop.exchanging and not hud.shop.quest_open)
+	stage.buy(stage.Economy.HP)
+	assert(stage.progress.yen == 70)
+	hud.shop.toggle()
+	stage.open_npc(n.MEI_MEI)
+	click_at(stage, hud.service_button(1).get_center())
+	assert(hud.bag.open)
+	hud.bag.selected = stage.Economy.HP
+	assert(stage.sell_from_bag(stage.Economy.HP).contains("Đã bán") and stage.progress.yen == 85)
+	hud.bag.toggle()
+	stage.walk_to(stage.zone.gate)
+	wait_for_area(stage, stage.DETENTION_WING, 330)
+	assert(stage.npcs.is_empty() and stage.hero.position.x > 2800)
+	assert(not board.sprite.visible and not board.shadow.visible)
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	stage.transfer(station)
+	stage.approach(n.NANAMI)
+	for i in 320: stage.advance(1.0 / 60)
+	assert(stage.dialogue and stage.speaker == n.NANAMI)
+	click_at(stage, hud.service_button(1).get_center())
+	assert(hud.station.tactic_page == 1 and stage.save.tactics_seen)
+	var saved := stage.HuntSave.new(path)
+	assert(saved.load_error == OK and saved.tactics_seen and saved.progress.quests.accepted(q.HUNT))
+	stage.free()
+	DirAccess.remove_absolute(path)
+	print("OK: Kawasaki gates, protected plaza, resident visibility, hunt, buying, selling and saved tactics")
 
 func check_detention_access() -> void:
 	var path := test_dir + "/detention-access.cfg"
@@ -2967,6 +3029,7 @@ func run():
 	check_sure_hits()
 	check_critical_hits()
 	check_detention_access()
+	check_station()
 	check_enemy_exp()
 	check_zones()
 	check_combat_profile()
@@ -3093,7 +3156,7 @@ func run():
 			assert(path[0].is_equal_approx(atlas.landmark_base(stage.zones[i].destination) + offsets[0]))
 			assert(path[-1].is_equal_approx(atlas.landmark_base(i) + offsets[-1]))
 			assert(icon.has_point(atlas.pan + path[-1] / atlas.Trail.SIZE * atlas.AREA.size * atlas.zoom))
-			assert(atlas.trails[i].bridges.size() == (1 if i in [4, 5] else 0))
+			assert(atlas.trails[i].bridges.size() == (1 if i in [4, 5, stage.KAWASAKI] else 0))
 		hover_at(stage, atlas.position + atlas.AREA.position + icon.get_center())
 		assert(atlas.hovered == i)
 		atlas.advance_hover(atlas.LIFT_SECONDS * 0.5)
@@ -3141,7 +3204,7 @@ func run():
 	assert(atlas.lift[1] < 1.0 and atlas.lift[2] > 0.0)
 	atlas.open_map(true)
 	assert(atlas.hovered == -1 and atlas.lift[2] == 0.0)
-	print("OK: six world landmarks, hover lift, stationary captions, trails, bridges and hit regions at overview and campus zoom")
+	print("OK: world landmarks, hover lift, stationary captions, trails, bridges and hit regions at overview and campus zoom")
 	await snap("world")
 	check_route_stops(stage)
 	stage.destination = Vector2.INF

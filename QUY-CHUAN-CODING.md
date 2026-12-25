@@ -42,6 +42,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/game_settings.gd`, `world/settings_panel.gd`, `world/campus_auto_combat.gd`, `world/ground_loot.gd` |
 | Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*.tres`, `zone.gd`, `catalog.gd` trong cùng thư mục |
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/campus_encounters.gd`, `world/enemy_field.gd` |
+| NPC từng khu và dịch vụ Phố ga Kawasaki | `world/zone_npc.gd`, `world/station_panel.gd`, `world/campus.gd` |
 | Cổng khu phụ, điều phối viên và nhóm cấp phó bản | `world/campus.gd`, `characters/campus_npcs.tres`, `world/dungeon_panel.gd` |
 | Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `world/enemy_motion.gd`, `world/enemy_fx.gd` |
 | Va chạm mặt đất, trượt và vòng qua vật cản | `world/ground_collision.gd`, `world/campus_movement.gd`, `world/zones/zone.gd` |
@@ -146,6 +147,7 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_builds.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_entrance.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_detention.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_safe_zone.gd')
 git diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```
@@ -174,7 +176,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 - Tra [storyboard](docs/storyboard/JJK-Storyboard.json) và ảnh mẫu. Phác thảo đúng tóc, mặt, trang phục, phụ kiện, dáng đứng và hướng nhìn. So trực tiếp với Gojo, Maki và Yuji ở kích thước chơi.
 - Dùng PNG nền trong, viền tối liền nét, cụm pixel rõ, 3–5 sắc độ mỗi chất liệu và cùng hướng sáng. Giữ độ dày nét, tỉ lệ đầu và thân nhất quán. Không dựng nhân vật bằng ô vuông trong mã, chữ ASCII hay hình khối tạm.
 - NPC sân trường dùng [atlas chung](characters/campus_npcs.tres), khung không chồng nhau, lọc Nearest, tỉ lệ đồng nhất. Chiều cao phần hiện hình của người trưởng thành chênh dưới 10% so với Yuji. Không kéo dãn riêng từng trục.
-- Đặt neo ở giữa hai đế giày, sai số dọc dưới 4 đơn vị thế giới. Dùng `NPC_ROW_Y`, `NPC_POSITIONS` và `place_npc()` cho hình và bóng. Tên, vùng bấm, bản đồ và đích đi lấy từ cùng tọa độ. Không vẽ sẵn bóng hay tên vào ảnh.
+- Đặt neo ở giữa hai đế giày, sai số dọc dưới 4 đơn vị thế giới. Dùng `ZoneNpc.bind()` để đặt hình và bóng. NPC sân trường dùng `NPC_ROW_Y` và `NPC_POSITIONS`. Tên, vùng bấm, bản đồ và đích đi lấy từ cùng tọa độ. Không vẽ sẵn bóng hay tên vào ảnh.
 - Thêm NPC vào `check_npc_art()` và kiểm tra bấm từ xa. Xem lại hai hướng quay, đường chân, tên và bóng ở tỉ lệ chơi trước khi bàn giao. Xem [kiểm thử](#tests).
 
 <a id="jjk-design"></a>

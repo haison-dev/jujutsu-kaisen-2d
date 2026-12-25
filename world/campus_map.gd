@@ -73,6 +73,12 @@ func _prepare_world() -> void:
 		if zone.area == 0: continue
 		var start := landmark_base(zone.destination)
 		trails[zone.area] = Trail.new(start, landmark_base(zone.area), zone.trail_offsets)
+		if zone.area == g.KAWASAKI:
+			# The east branch spans the broad channel beyond the stream.
+			var route: Trail = trails[zone.area]
+			var middle := route.get_stop_position()
+			var end := route.knots[-1]
+			route.bridges.append(Transform2D(middle.angle_to_point(end), Vector2(2.8, 1.25), 0, middle.lerp(end, 0.55)))
 	# Titles and the HUD font are fixed for the lifetime of this map.
 	for size: int in [CAPTION_SMALL, CAPTION_LARGE]:
 		var widths := PackedFloat32Array()
@@ -143,6 +149,9 @@ func go_to(index: int) -> void:
 		_go_to_zone(index)
 	elif index == 1:
 		hud.request_walk(g.zone.gate)
+	elif g.map_index == g.KAWASAKI:
+		hide()
+		g.approach(g.Npc.NITTA)
 	elif g.map_index != 0:
 		var nearest := g.nearest_target()
 		if nearest >= 0: hud.request_walk(g.targets[nearest].position - Vector2(130, 0))
@@ -154,6 +163,18 @@ func _go_to_zone(index: int) -> void:
 	if index == g.map_index:
 		open_map(false)
 		return
+	if index == g.KAWASAKI:
+		if g.zone_locked(index):
+			selected_stop = index
+			refresh()
+			return
+		if g.map_index == g.DETENTION_WING:
+			hud.request_walk(g.STATION_GATE)
+			return
+		if g.map_index == 0:
+			_go_to_zone(g.DETENTION_WING)
+			if g.map_index == g.DETENTION_WING: hud.request_walk(g.STATION_GATE)
+			return
 	if g.map_index != 0:
 		hud.request_walk(g.zone.gate)
 		return
@@ -249,13 +270,15 @@ func _get_link_at(cursor: Vector2) -> int:
 	return -1
 
 func select_campus_point(place: Vector2, radius: float) -> bool:
-	if g.map_index != 0: return false
-	if place.distance_to(g.IJICHI) < radius:
+	var id := g.npc_at(place, radius)
+	if id >= 0:
 		hide()
-		g.approach(g.Npc.COORDINATOR)
-	elif place.distance_to(g.SHRINE_GATE) < radius:
+		g.approach(id)
+	elif g.map_index == 0 and place.distance_to(g.SHRINE_GATE) < radius:
 		hide()
 		g.request_shrine()
+	elif g.map_index == g.DETENTION_WING and place.distance_to(g.STATION_GATE) < radius:
+		hud.request_walk(g.STATION_GATE)
 	else: return false
 	return true
 
@@ -314,17 +337,9 @@ func select_point(p: Vector2) -> void:
 			if ((uv-pos/g.MAP_SIZE)*AREA.size*zoom).length()<25:
 				hud.request_walk(pos-Vector2(130,0))
 				return
-		var actor: Vector2 = g.GOJO
-		if g.map_index == 0 and ((uv-g.MAKI/g.MAP_SIZE)*AREA.size*zoom).length()<25:
-			hide()
-			g.approach_npc(true)
+		if ((uv-g.zone.gate/g.MAP_SIZE)*AREA.size*zoom).length()<25:
+			go_to(1)
 			return
-		for i in 2:
-			if i==0 and g.map_index!=0: continue
-			var at: Vector2 = [actor,g.zone.gate][i]
-			if ((uv-at/g.MAP_SIZE)*AREA.size*zoom).length()<25:
-				go_to(i)
-				return
 		hud.request_walk(uv*g.MAP_SIZE)
 
 func label(node: CanvasItem,s: String,p: Vector2,sz: int,c: Color,outline:=0) -> void:
@@ -352,18 +367,16 @@ func mark(node: CanvasItem,p: Vector2,kind: int,r: float) -> void:
 		node.draw_colored_polygon([p-y,p+x,p+y,p-x],[INK,Color.WHITE,MARK_COLORS[kind]][i])
 
 func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
-	var points := [g.hero.position,g.GOJO,g.zone.gate]
-	if g.map_index == 0:
-		var shrine := r.position + g.SHRINE_GATE/g.MAP_SIZE*r.size
-		var coordinator := r.position + g.IJICHI/g.MAP_SIZE*r.size
-		mark(node, shrine, 2, 6 if mini else 13)
-		mark(node, coordinator, 1, 6 if mini else 13)
-		if not mini:
-			label(node, zone_title(g.SHRINE), shrine - Vector2(0,33), 18, Color.WHITE, 5)
-			label(node, "Ijichi · Phó bản", coordinator - Vector2(0,33), 18, Color.WHITE, 5)
-		var merchant: Vector2 = r.position + g.MAKI/g.MAP_SIZE*r.size
-		mark(node,merchant,1,6 if mini else 13)
-		if not mini: label(node,"Maki Zenin",merchant-Vector2(0,33),18,Color.WHITE,5)
+	for id in g.npcs:
+		var resident := g.npcs[id]
+		var spot := r.position + resident.feet / g.MAP_SIZE * r.size
+		mark(node, spot, 1, 6 if mini else 13)
+		if not mini: label(node, resident.title, spot - Vector2(0,33), 18, Color.WHITE, 5)
+	if g.map_index in [0, g.DETENTION_WING]:
+		var gate := g.SHRINE_GATE if g.map_index == 0 else g.STATION_GATE
+		var at := r.position + gate / g.MAP_SIZE * r.size
+		mark(node, at, 2, 6 if mini else 13)
+		if not mini: label(node, zone_title(g.side_area), at - Vector2(0,33), 18, Color.WHITE, 5)
 	for actor in g.targets:
 		if actor.hp <= 0: continue
 		var at: Vector2 = r.position+actor.position/g.MAP_SIZE*r.size
@@ -379,13 +392,13 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 		var radius := 8 if actor.boss else (6 if kind == 6 else 4)
 		mark(node, at, kind, radius if mini else radius * 2)
 		if not mini and actor.boss: label(node,actor.boss_name,at-Vector2(0,33),18,Color.WHITE,5)
-	for i in [2,1,0]:
-		if i==1 and g.map_index!=0: continue
-		var p: Vector2 = r.position+points[i]/g.MAP_SIZE*r.size
+	for i in [2, 0]:
+		var point := g.zone.gate if i == 2 else g.hero.position
+		var p := r.position + point / g.MAP_SIZE * r.size
 		if mini and i == 0: node.draw_circle(p, 9, Color("13182dcc"))
 		mark(node,p,i,6 if mini else 13)
 		if not mini:
-			var title: String = ["Megumi" if g.megumi else g.player_name, "Gojo Satoru" if g.map_index==0 else "Người rơm",g.gate_title][i]
+			var title: String = g.gate_title if i == 2 else ("Megumi" if g.megumi else g.player_name)
 			label(node,title,p+Vector2(0,32 if i==0 else -33),18,Color.WHITE,5)
 
 func _is_focused(index: int) -> bool:
@@ -450,15 +463,15 @@ func draw_stop(i: int) -> void:
 
 func route_requirement(i: int) -> String:
 	if not g.zone_locked(i): return ""
-	if i == g.DETENTION_WING: return "Nhận thưởng Eishu từ Gojo"
+	if i in [g.DETENTION_WING, g.KAWASAKI]: return "Nhận thưởng Eishu từ Gojo"
 	if i == g.SHRINE:
 		return "Gặp Gojo nhận nhiệm vụ" if g.progress.forest_complete else "Hoàn thành Rừng trúc"
 	if i == g.progress.story.current.area: return "Gặp Gojo nhận nhiệm vụ"
 	return "Hoàn thành Eishu" if i == g.Story.JOGO else "Hoàn thành Roppongi"
 
 func continue_route() -> void:
-	if g.map_index != 0:
-		go_to(0)
+	if g.map_index != 0 and (selected_stop != g.KAWASAKI or g.map_index == g.KAWASAKI):
+		go_to(g.zone.destination)
 	elif not g.zone_locked(selected_stop):
 		go_to(selected_stop)
 
@@ -467,11 +480,16 @@ func draw_route_choice() -> void:
 	if i < 0:
 		label(self, "Bấm điểm tròn để chọn chặng    •    Cuộn để thu phóng    •    Kéo để xem", Vector2(655, 612), 17, INK)
 		return
-	var target := 0 if i == g.map_index else i
+	var target := g.zone.destination if i == g.map_index else i
 	var caption: String = g.zones[i].stop_name + "   →   " + g.zones[target].title
 	var action := "Đi tiếp"
 	var requirement := route_requirement(target)
-	if g.map_index != 0 and target != 0:
+	if g.map_index == g.KAWASAKI:
+		action = "Về Dãy giam cũ"
+		if target != g.DETENTION_WING: caption += "   ·   Qua Dãy giam cũ"
+	elif g.map_index == g.DETENTION_WING and target == g.KAWASAKI:
+		action = "Đến cổng phải"
+	elif g.map_index != 0 and target != 0:
 		action = "Về Cao chuyên"
 		caption += "   ·   Về Cao chuyên trước"
 	elif not requirement.is_empty():
@@ -564,11 +582,15 @@ func _draw() -> void:
 	label(self,"TUYẾN CHÍNH" if world else "KÝ HIỆU",Vector2(1053,278),17,WINE)
 	draw_line(Vector2(969,299),Vector2(1136,299),GOLD,2)
 	var actor := "Gojo Satoru" if g.map_index==0 else "quái gần nhất"
+	if g.map_index == g.KAWASAKI: actor = "bảng việc săn"
 	if world:
 		label(self, "KHU PHỤ", Vector2(1053, link(1).position.y - 15), 15, WINE)
 	else:
 		var symbols := [0, 1, 5, 2] if g.map_index == 0 else [0, 3, 6, 4, 2]
 		var names := ["Bản thân", "NPC", "Người rơm", "Cổng"] if g.map_index == 0 else ["Bản thân", "Nguyền hồn", "Tinh anh", "Boss", "Cổng"]
+		if g.map_index == g.KAWASAKI:
+			symbols = [0, 1, 2]
+			names = ["Bản thân", "Dịch vụ", "Cổng"]
 		for i in symbols.size():
 			var y := 316 + i * 25
 			mark(self, Vector2(978, y), symbols[i], 8)

@@ -11,7 +11,10 @@ const GOJO_SIZE := Vector2(192,205)
 const MAKI_SIZE := Vector2(214,198)
 const NPC_POSITIONS: Array[Vector2] = [GOJO, MAKI, IJICHI]
 const NPC_ART := preload("res://characters/campus_npcs.tres")
-enum Npc { TEACHER, VENDOR, COORDINATOR }
+const ZoneNpc := preload("res://world/zone_npc.gd")
+enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI }
+var residents: Array[ZoneNpc] = []
+var npcs: Dictionary[int, ZoneNpc] = {}
 const SPAWN := Vector2(1080,720)
 const PROJECT := Vector2(1,0.7071)
 # Shared world coordinates for every zone, including the HUD and atlas.
@@ -22,6 +25,10 @@ const YARD := Rect2(196,465,3128,1221)
 const HOUSE_SCALE := 0.62
 const SHRINE := 2
 const DETENTION_WING := 6
+const KAWASAKI := 7
+const STATION_GATE := Vector2(3190, 1050)
+var side_area: int:
+	get: return KAWASAKI if map_index == DETENTION_WING else SHRINE
 const Zones := preload("res://world/zones/catalog.gd")
 const Story := preload("res://world/main_story.gd")
 const Trial := preload("res://world/jogo/trial.gd")
@@ -49,7 +56,7 @@ var combat := Combat.new(COMBAT_PROFILE)
 var energy_cloak := preload("res://characters/yuji/energy_cloak.gd").new()
 var zones := Zones.load_zones()
 var encounters := Encounters.new(zones)
-var movement := Movement.new(PROJECT, YARD, NPC_POSITIONS)
+var movement := Movement.new(PROJECT, YARD, [])
 var save: HuntSave
 var economy := Economy.new()
 var loot := preload("res://world/ground_loot.gd").new(PROJECT)
@@ -142,6 +149,8 @@ func talk(vendor := false) -> void:
 	open_npc(Npc.VENDOR if vendor else Npc.TEACHER)
 
 func open_npc(npc: Npc) -> void:
+	if not in_npc_range(npc): return
+	hud.station.tactic_page = -1
 	stop_auto(true)
 	approaching = false
 	destination = Vector2.INF
@@ -150,7 +159,7 @@ func open_npc(npc: Npc) -> void:
 	speaker = npc
 	dialogue = npc != Npc.COORDINATOR
 	if npc == Npc.COORDINATOR: hud.dungeons.open(level)
-	movement.face_npc(hero, NPC_POSITIONS[npc])
+	movement.face_npc(hero, npcs[npc].feet)
 	hero.action = -1
 	hero.pose(0,0,false)
 	refresh_overlay()
@@ -159,7 +168,7 @@ func approach_npc(vendor: bool) -> void:
 	approach(Npc.VENDOR if vendor else Npc.TEACHER)
 
 func approach(npc: Npc) -> void:
-	if map_index != 0: return
+	if not npcs.has(npc): return
 	stop_auto(true)
 	if in_npc_range(npc):
 		open_npc(npc)
@@ -167,8 +176,8 @@ func approach(npc: Npc) -> void:
 	npc_target = npc
 	strike.clear()
 	approaching = true
-	var at := NPC_POSITIONS[npc]
-	destination = at + Vector2(-155 if hero.position.x < at.x else 155, 65)
+	var at := npcs[npc].feet
+	destination = constrain(at + Vector2(-155 if hero.position.x < at.x else 155, 65))
 
 func request_shrine() -> void:
 	if map_index != 0: return
@@ -177,10 +186,18 @@ func request_shrine() -> void:
 	if zone_locked(SHRINE):
 		hud.shop.notify_player("Gặp Gojo nhận nhiệm vụ Đền hoang." if progress.forest_complete else "Hoàn thành Rừng trúc rồi gặp Gojo.")
 
+func take_hunt() -> void:
+	if not dialogue or speaker != Npc.NITTA or not in_npc_range(Npc.NITTA): return
+	var quests := progress.quests
+	if quests.accepted(quests.HUNT) and not quests.ready(quests.HUNT): return
+	_settle_quest(quests.HUNT)
+
 func interact_quest(vendor: bool) -> void:
 	if not near_npc(vendor) or not (shop_open and hud.shop.quest_open if vendor else dialogue): return
 	var quests := progress.quests
-	var quest := quests.SIDE if vendor else quests.MAIN
+	_settle_quest(quests.SIDE if vendor else quests.MAIN)
+
+func _settle_quest(quest: Progress.Quest) -> void:
 	if progress.interact_quest(quest, save.checkpoint) != OK:
 		hud.shop.notify_player("Chưa lưu được nhiệm vụ. Hãy thử lại.")
 		return
@@ -189,7 +206,7 @@ func interact_quest(vendor: bool) -> void:
 	hud.expanded = true
 	dialogue = false
 	shop_open = false
-	hud.shop.notify_player(("Đã nhận  ·  " + quest.reward()) if quests.paid(quest) else "Đã nhận nhiệm vụ  ·  " + quest.title)
+	hud.shop.notify_player(("Đã nhận  ·  " + quest.reward()) if progress.quests.paid(quest) else "Đã nhận nhiệm vụ  ·  " + quest.title)
 
 func choose_shrine() -> void:
 	if dialogue and near_teacher() and progress.forest_complete:
@@ -222,7 +239,7 @@ func checkpoint() -> void:
 	save_retry = 5.0
 
 func drop_loot(at: Vector2, boss: bool, lethal: bool, elite: bool) -> void:
-	if map_index in [0, Story.JOGO]: return
+	if zone.encounter == null or map_index in [0, Story.JOGO]: return
 	loot.drop(constrain(at), economy.roll_loot(progress.gear,loot.reserved,boss,lethal,elite,zone.encounter.mob_level))
 
 func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> void:
@@ -244,12 +261,14 @@ func _exit_tree() -> void:
 	if exp_save_in > 0: checkpoint()
 
 func reward_kill(boss: bool) -> void:
-	if map_index == 0: return
+	if map_index == 0 or zone.encounter == null: return
 	if map_index == Story.JOGO:
 		trial.on_defeat(self)
 		return
 	if map_index == SHRINE:
 		progress.quests.record_kill(boss)
+	elif map_index == DETENTION_WING:
+		progress.quests.record_hunt()
 	director.on_defeat(self,boss)
 	checkpoint()
 
@@ -300,11 +319,11 @@ func sell_from_bag(id: String) -> String:
 	if not hud.bag.open or shop_open or hud.bag.selected != id:
 		return ""
 	if not near_vendor():
-		return "Đến gần Maki để bán vật phẩm."
+		return "Đến gần Mei Mei để bán vật phẩm." if npcs.has(Npc.MEI_MEI) else "Đến gần Maki để bán vật phẩm."
 	return economy.trade(save, id, false)
 
 func exchange(id: String) -> void:
-	if shop_open and hud.shop.exchanging and near_vendor():
+	if shop_open and hud.shop.exchanging and in_npc_range(Npc.VENDOR):
 		hud.shop.notify_player(economy.exchange(save, id))
 
 func enhance_gear(id: String) -> String:
@@ -412,9 +431,18 @@ func _ready() -> void:
 	var field := EnemyField.new(hero, PROJECT, hud.font, constrain)
 	encounters.populate(self, field, progress.story, trial)
 	$Ground.draw.connect(func(): draw_ground($Ground,Rect2(Vector2.ZERO,MAP_SIZE)))
-	place_npc($Gojo, $TeacherShadow, Npc.TEACHER)
-	place_npc($Maki, $VendorShadow, Npc.VENDOR)
-	place_npc($Coordinator, $CoordinatorShadow, Npc.COORDINATOR)
+	var teacher := ZoneNpc.new(0, Npc.TEACHER, "Gojo Satoru", "", GOJO, GOJO_SIZE + Vector2(0, 65))
+	teacher.faces_left = false
+	teacher.bind($Gojo, $TeacherShadow, NPC_ART, Npc.TEACHER)
+	var vendor := ZoneNpc.new(0, Npc.VENDOR, "Maki Zenin", "Cửa hàng · Đổi ấn", MAKI, MAKI_SIZE + Vector2(0, 70))
+	vendor.bind($Maki, $VendorShadow, NPC_ART, Npc.VENDOR)
+	var coordinator := ZoneNpc.new(0, Npc.COORDINATOR, "Ijichi Kiyotaka", "Phó bản", IJICHI, Vector2(174, 265))
+	coordinator.bind($Coordinator, $CoordinatorShadow, NPC_ART, Npc.COORDINATOR)
+	residents.assign([teacher, vendor, coordinator])
+	var services := preload("res://world/station_services.tres")
+	add_station_service(Npc.NITTA, "Bảng việc săn", "Nitta Akari", 1100, services, 0)
+	add_station_service(Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", 1770, services, 1)
+	add_station_service(Npc.NANAMI, "Nanami Kento", "Chiến thuật", 2440, preload("res://characters/nanami.tres"), 0)
 	load_ground()
 	$Overlay.draw.connect(draw_teacher)
 	max_life = progress.max_life
@@ -425,18 +453,38 @@ func _ready() -> void:
 	move_player(0)
 	layout()
 
-func place_npc(sprite: Sprite2D, shadow: Node2D, index: Npc) -> void:
-	var at := NPC_POSITIONS[index]
-	shadow.position = at
-	shadow.draw.connect(func(): shadow.draw_circle(Vector2.ZERO,73,Color("100c2e75")))
-	var frame := AtlasTexture.new()
-	frame.atlas = NPC_ART.texture
-	frame.region = NPC_ART.frame_rects[index]
-	frame.filter_clip = true
-	sprite.texture = frame
-	sprite.scale = Vector2.ONE * NPC_ART.frame_scale(index)
-	sprite.position = at
-	sprite.offset = frame.region.position - NPC_ART.foot_anchors[index]
+func add_station_service(id: Npc, title: String, role: String, x: float, sheet: ZoneNpc.Sheet, frame: int) -> void:
+	var resident := ZoneNpc.new(KAWASAKI, id, title, role, Vector2(x, 990), Vector2(222, 290))
+	var body := Sprite2D.new()
+	var shadow := Node2D.new()
+	add_child(shadow)
+	add_child(body)
+	resident.bind(body, shadow, sheet, frame)
+	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	resident.turns = id == Npc.NANAMI
+	residents.append(resident)
+
+func load_residents() -> void:
+	npcs.clear()
+	movement.ground.fixed.clear()
+	for resident in residents:
+		var present := resident.area == map_index
+		if present and resident.id == Npc.NANAMI:
+			present = progress.story.chapter > 2 or progress.story.step == Story.Step.COMPLETE
+		resident.sprite.visible = present
+		resident.shadow.visible = present
+		if present:
+			npcs[resident.id] = resident
+			movement.ground.fixed.append(resident.feet)
+
+func npc_at(point: Vector2, radius := 0.0) -> int:
+	for id in npcs:
+		var npc := npcs[id]
+		if radius > 0:
+			if npc.feet.distance_to(point) < radius: return id
+		elif npc.hitbox.has_point(point):
+			return id
+	return -1
 
 func update_impact() -> void:
 	var fx := $Impact as ColorRect
@@ -484,7 +532,8 @@ func layout() -> void:
 	var screen := get_viewport_rect().size
 	hud.scale = Vector2.ONE*minf(screen.x/1440.0,screen.y/810.0)
 	var ratio := maxf(screen.y/VIEW_HEIGHT,screen.x/MAP_SIZE.x)
-	var camera: Vector2 = (hero.camera_focus()*ratio-screen*Vector2(0.5,0.57)).clamp(Vector2.ZERO,MAP_SIZE*ratio-screen)
+	var screen_anchor := Vector2(0.5, 0.66 if map_index == KAWASAKI else 0.57)
+	var camera: Vector2 = (hero.camera_focus()*ratio-screen*screen_anchor).clamp(Vector2.ZERO,MAP_SIZE*ratio-screen)
 	if map_index == Story.JOGO and trial.shake>0:
 		camera = (camera+Vector2(sin(139*trial.time),cos(124*trial.time))*trial.shake*42).clamp(Vector2.ZERO,MAP_SIZE*ratio-screen)
 	get_viewport().canvas_transform = Transform2D(0,Vector2.ONE*ratio,0,-camera.round()+Vector2(7*sin(hit_pause*165),4*sin(hit_pause*246))*smoothstep(0,0.062,hit_pause))
@@ -557,12 +606,9 @@ func load_ground() -> void:
 	for layer in trial_layers: layer.visible = map_index == Story.JOGO
 	if map_index != Story.JOGO: trial.reset()
 	$Portal.position = zone.gate
-	$ShrinePortal.visible = map_index == 0
-	$Coordinator.visible = map_index == 0
-	$CoordinatorShadow.visible = $Coordinator.visible
-	$Gojo.visible = map_index==0
-	$Maki.visible = map_index==0
-	$VendorShadow.visible = $Maki.visible
+	$ShrinePortal.visible = map_index in [0, DETENTION_WING]
+	$ShrinePortal.position = STATION_GATE if map_index == DETENTION_WING else SHRINE_GATE
+	load_residents()
 	stop_auto(true)
 	strike.clear()
 	targets = encounters.activate(map_index)
@@ -583,10 +629,9 @@ func load_ground() -> void:
 	combat.shield = 0
 	combat.rush = 0.0
 	combat.engaged = 0.0
-	$TeacherShadow.visible = $Gojo.visible
 
 func zone_locked(area: int) -> bool:
-	if area == DETENTION_WING: return progress.story.chapter < 2
+	if area == DETENTION_WING or area == KAWASAKI: return progress.story.chapter < progress.quests.HUNT_CHAPTER
 	if area == SHRINE: return not progress.quests.accepted(progress.quests.MAIN)
 	return progress.story.has_area(area) and not progress.story.unlocked(area)
 
@@ -598,10 +643,12 @@ func transfer(to := -1) -> void:
 	shop_open = false
 	approaching = false
 	var from_shrine := map_index == SHRINE and to == 0
+	var from_station := map_index == KAWASAKI and to == DETENTION_WING
 	hud.dungeons.visible = false
 	map_index = to
 	load_ground()
-	movement.arrive(hero, SHRINE_GATE if from_shrine else zone.gate, map_index == 0 and not from_shrine)
+	var entry := STATION_GATE if from_station else (SHRINE_GATE if from_shrine else zone.gate)
+	movement.arrive(hero, entry, from_station or (map_index == 0 and not from_shrine))
 	queued_skill = 0
 	dialogue = false
 	hero.action = -1
@@ -611,16 +658,16 @@ func transfer(to := -1) -> void:
 	$Overlay.queue_redraw()
 
 func in_npc_range(npc: Npc) -> bool:
-	return map_index == 0 and ((hero.position - NPC_POSITIONS[npc]) / PROJECT).length() < 235
+	return npcs.has(npc) and ((hero.position - npcs[npc].feet) / PROJECT).length() < 235
 
 func near_teacher() -> bool:
 	return in_npc_range(Npc.TEACHER)
 
 func near_vendor() -> bool:
-	return in_npc_range(Npc.VENDOR)
+	return in_npc_range(Npc.VENDOR) or in_npc_range(Npc.MEI_MEI)
 
 func near_npc(vendor: bool) -> bool:
-	return near_vendor() if vendor else near_teacher()
+	return in_npc_range(Npc.VENDOR) if vendor else near_teacher()
 
 
 func input_axis() -> Vector2:
@@ -709,17 +756,17 @@ func _unhandled_input(e: InputEvent) -> void:
 		strike.clear()
 		approaching = false
 		var target: Vector2 = get_viewport().canvas_transform.affine_inverse()*e.position
-		if map_index == 0 and Rect2(IJICHI - Vector2(87,244), Vector2(174,265)).has_point(target):
-			approach(Npc.COORDINATOR)
-		elif map_index == 0 and Rect2(SHRINE_GATE - Vector2(144,202), Vector2(288,266)).has_point(target):
-			request_shrine()
+		var npc := npc_at(target)
+		if npc >= 0:
+			approach(npc as Npc)
+		elif $ShrinePortal.visible and Rect2($ShrinePortal.position - Vector2(144,202), Vector2(288,266)).has_point(target):
+			if map_index == 0: request_shrine()
+			else: walk_to(STATION_GATE)
 		elif Rect2($Portal.position-Vector2(144,202),Vector2(288,266)).has_point(target):
 			destination = $Portal.position
 			dialogue = false
-		elif map_index==0 and Rect2(MAKI-Vector2(MAKI_SIZE.x/2,MAKI_SIZE.y+55),MAKI_SIZE+Vector2(0,70)).has_point(target):
-			approach_npc(true)
-		elif map_index==0 and (Rect2(GOJO-Vector2(GOJO_SIZE.x/2,GOJO_SIZE.y+49),GOJO_SIZE+Vector2(0,65)).has_point(target) or hud.show_bubble() and Rect2(hud.bubble_position()-Vector2(178,69),Vector2(340,132)).has_point(target)):
-			approach_npc(false)
+		elif npcs.has(Npc.TEACHER) and hud.show_bubble() and Rect2(hud.bubble_position()-Vector2(178,69), Vector2(340,132)).has_point(target):
+			approach(Npc.TEACHER)
 		else:
 			dialogue = false
 			destination = constrain(target)
@@ -812,6 +859,9 @@ func stop_auto(clear_lock := false) -> void:
 		destination = Vector2.INF
 
 func toggle_auto() -> void:
+	if zone.encounter == null:
+		hud.shop.notify_player("Khu an toàn · Không có mục tiêu.")
+		return
 	if auto_enabled:
 		stop_auto(true)
 		return
@@ -877,7 +927,7 @@ func update_targets(dt: float) -> void:
 			auto_combat.select_target(nearest,targets)
 
 func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0) -> bool:
-	if damage<=0 or hurt>0 or hero.vanished(): return false
+	if zone.encounter == null or damage<=0 or hurt>0 or hero.vanished(): return false
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.rng.randf() < progress.stat("dodge"): return false
 	combat.reset_chain()
@@ -977,19 +1027,15 @@ func advance(dt: float) -> void:
 			approaching = false
 	if ((hero.position-$Portal.position)/PROJECT).length()<91:
 		transition.begin(zones[zone.destination], hud.font)
-	elif map_index == 0 and not zone_locked(SHRINE) and ((hero.position - SHRINE_GATE) / PROJECT).length() < 91:
-		transition.begin(zones[SHRINE], hud.font)
+	elif $ShrinePortal.visible and not zone_locked(side_area) and ((hero.position - $ShrinePortal.position) / PROJECT).length() < 91:
+		transition.begin(zones[side_area], hud.font)
 	$Portal.queue_redraw()
-	if map_index == 0:
+	if $ShrinePortal.visible:
 		$ShrinePortal.queue_redraw()
-		$Coordinator.z_index = 1 if hero.position.y < IJICHI.y else -1
-		$Coordinator.flip_h = hero.position.x > IJICHI.x
 	layout()
-	if dialogue and not near_npc(speaker == Npc.VENDOR): dialogue = false
-	$Gojo.flip_h = hero.position.x<GOJO.x
-	$Gojo.z_index = 1 if hero.position.y<GOJO.y else -1
-	$Maki.flip_h = hero.position.x>MAKI.x
-	$Maki.z_index = 1 if hero.position.y<MAKI.y else -1
+	if dialogue and not in_npc_range(speaker): dialogue = false
+	for id in npcs:
+		npcs[id].face_player(hero.position)
 	$Overlay.queue_redraw()
 
 func move_player(dt: float) -> void:
@@ -1018,7 +1064,7 @@ func move_player(dt: float) -> void:
 	hero.attack_speed = progress.stat("attack_speed")
 	var move_bonus := progress.stat("move_speed")
 	if combat.rush > 0.0: move_bonus = minf(move_bonus + progress.stat("rush_speed"), Progress.BUILDS.limits["move_speed"])
-	movement.advance(dt, hero, old, axis, map_index==0, live_targets, selected_target if selected_target >= 0 else strike.victim, roundi(Movement.SPEED * move_bonus))
+	movement.advance(dt, hero, old, axis, not npcs.is_empty(), live_targets, selected_target if selected_target >= 0 else strike.victim, roundi(Movement.SPEED * move_bonus))
 	strike.blocked = strike.pending >= 0 and axis == Vector2.ZERO and hero.position.is_equal_approx(old)
 	strike.follow(hero, targets, auto_combat.focus, constrain)
 	if was_attacking and hero.action < 0 and not hero.connected: combat.reset_chain()
@@ -1063,7 +1109,7 @@ func draw_portal(portal: Node2D) -> void:
 	var view := get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()
 	if not view.grow(270).has_point(portal.position): return
 	var shrine := portal == $ShrinePortal
-	var locked := shrine and zone_locked(SHRINE)
+	var locked := shrine and zone_locked(side_area)
 	var pulse := 0.5+0.5*sin(clock*3.5)
 	portal.modulate = Color("9694a8") if locked else Color.WHITE
 	var cream := Color("fff9ce")
@@ -1086,7 +1132,7 @@ func draw_portal(portal: Node2D) -> void:
 		if j%5==0:
 			portal.draw_line(p-Vector2(6,0),p+Vector2(6,0),light,2)
 			portal.draw_line(p-Vector2(0,9),p+Vector2(0,9),light,2)
-	var title := zones[SHRINE].title if shrine else gate_title
+	var title := zones[side_area].title if shrine else gate_title
 	if locked: title += " · Khóa"
 	var anchor := Vector2(-175,-145)
 	var label_pos: Vector2 = (get_viewport().canvas_transform*(portal.position+Vector2(0,anchor.y)))/hud.scale

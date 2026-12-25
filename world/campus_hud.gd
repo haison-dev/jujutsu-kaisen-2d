@@ -65,6 +65,7 @@ var options := preload("res://world/settings_panel.gd").new()
 var growth := preload("res://world/campus_growth_notice.gd").new()
 var collapsed := false
 var expanded := false
+var station := preload("res://world/station_panel.gd").new()
 var quest_panel := preload("res://world/campus_quest_panel.gd").new()
 var font := FontVariation.new()
 @onready var shop := preload("res://world/campus_shop.gd").new(self)
@@ -229,19 +230,22 @@ func show_bubble() -> bool:
 
 func draw_names(layer: Node2D) -> void:
 	var player: Vector2 = g.hero.position-Vector2(0,209)
-	var teacher: Vector2 = g.GOJO-Vector2(0,g.GOJO_SIZE.y+17)
-	var vendor: Vector2 = g.MAKI-Vector2(0,g.MAKI_SIZE.y+17)
-	if g.map_index == 0 and absf(player.y-vendor.y)<44:
-		var shift := maxf(0,203-absf(player.x-vendor.x))*0.5*signf(player.x-vendor.x)
-		player.x += shift
-		vendor.x -= shift
-	var show_teacher: bool = g.map_index==0 and show_bubble()
-	if show_teacher and absf(player.y-teacher.y)<44:
-		var gap := maxf(0,203-absf(player.x-teacher.x))
-		var shift := gap*0.5*(1 if player.x>=teacher.x else -1)
-		player.x += shift
-		teacher.x -= shift
 	var entities := []
+	for id in g.npcs:
+		if id == g.Npc.TEACHER and not show_bubble(): continue
+		var resident := g.npcs[id]
+		var height := -resident.sprite.offset.y * resident.sprite.scale.y
+		var name_at := resident.feet - Vector2(0, height + 17)
+		if absf(player.y - name_at.y) < 56:
+			var shift := maxf(0, 260 - absf(player.x - name_at.x)) * 0.5
+			if player.x < name_at.x: shift = -shift
+			player.x += shift
+			name_at.x -= shift
+		entities.append([name_at, resident.title])
+		if not resident.role.is_empty():
+			var tag := name_at - Vector2(145, 37)
+			layer.draw_string_outline(font, tag, resident.role, HORIZONTAL_ALIGNMENT_CENTER, 290, 23, 7, INK)
+			layer.draw_string(font, tag, resident.role, HORIZONTAL_ALIGNMENT_CENTER, 290, 23, GOLD)
 	if not g.hero.vanished() and not g.revival.waiting:
 		entities.append([player,"Megumi Fushiguro" if g.megumi else g.player_name])
 		var collection := g.progress.collection
@@ -255,16 +259,6 @@ func draw_names(layer: Node2D) -> void:
 			if item:
 				var side := -1 if slot == "collection_outfit" else 1
 				shop.Art.item(layer, item.icon, player + Vector2(side * 110, -12), 32)
-	if show_teacher: entities.append([teacher,"Gojo Satoru"])
-	if g.map_index == 0:
-		entities.append([vendor,"Maki Zenin"])
-		var coordinator := g.IJICHI - Vector2(0, g.MAKI_SIZE.y + 17)
-		entities.append([coordinator,"Ijichi Kiyotaka"])
-		layer.draw_string_outline(font,coordinator-Vector2(145,37),"Phó bản",HORIZONTAL_ALIGNMENT_CENTER,290,23,7,INK)
-		layer.draw_string(font,coordinator-Vector2(145,37),"Phó bản",HORIZONTAL_ALIGNMENT_CENTER,290,23,GOLD)
-		var tag := vendor-Vector2(145,37)
-		layer.draw_string_outline(font,tag,"Cửa hàng · Đổi ấn",HORIZONTAL_ALIGNMENT_CENTER,290,23,7,INK)
-		layer.draw_string(font,tag,"Cửa hàng · Đổi ấn",HORIZONTAL_ALIGNMENT_CENTER,290,23,GOLD)
 	for entry in entities:
 		var p: Vector2 = entry[0]-Vector2(145,0)
 		layer.draw_string_outline(font,p,entry[1],HORIZONTAL_ALIGNMENT_CENTER,290,31,8,INK)
@@ -461,6 +455,7 @@ func click(p: Vector2) -> bool:
 		return true
 	if g.dialogue:
 		if p.distance_to(close_at())<34: g.dialogue = false
+		elif g.map_index == g.KAWASAKI: station.click(self, p)
 		elif g.speaker == g.Npc.VENDOR: shop.choose_service(p)
 		elif lessons.entry().has_point(p): lessons.toggle()
 		elif g.progress.forest_complete and shrine_button().has_point(p): g.choose_shrine()
@@ -536,17 +531,19 @@ func draw_trial(mid: float, has_frame: bool) -> void:
 		draw_rect(Rect2(mid-110,top+8,220*minf(1,cast.age/cast.wind),4),GOLD)
 
 func draw_nearby_npc(mid: float) -> void:
-	if (g.approaching and g.npc_target == g.Npc.COORDINATOR) or g.in_npc_range(g.Npc.COORDINATOR):
-		paper(Rect2(mid-161,32,322,46), Color("392027"))
-		text("Ijichi Kiyotaka   ·   Phó bản",Vector2(mid,62),18,GOLD)
-	elif (g.approaching and g.npc_target == g.Npc.TEACHER) or g.near_teacher():
+	if (g.approaching and g.npc_target == g.Npc.TEACHER) or g.near_teacher():
 		_gauge(self,Vector2(mid-82,44),224,Color("98c64a"),1,"100 / 100")
 		icon(1,Vector2(mid-94,61),35)
 		text("Lv.100",Vector2(mid-94,110),16,GOLD)
 		text("Gojo Satoru",Vector2(mid+31,96),19,IVORY)
-	elif g.near_vendor() or g.heading_to_shop:
-		paper(Rect2(mid-161,32,322,46), Color("392027"))
-		text("Maki Zenin   ·   Cửa hàng và đổi ấn",Vector2(mid,62),18,GOLD)
+		return
+	for id in g.npcs:
+		if not (g.approaching and g.npc_target == id) and not g.in_npc_range(id): continue
+		var resident := g.npcs[id]
+		paper(Rect2(mid-170,32,340,46), Color("392027"))
+		text(resident.title + "   ·   " + resident.role, Vector2(mid,62),18,GOLD)
+		return
+
 func draw_skill_art() -> void:
 	# Link the four equal sectors behind the medallions.
 	var hub := skill_center(0)
@@ -635,7 +632,7 @@ func _draw() -> void:
 	if enemy: draw_enemy(enemy)
 	if g.map_index == g.Story.JOGO:
 		draw_trial(mid, enemy != null)
-	elif enemy == null and g.map_index == 0:
+	elif enemy == null and not g.npcs.is_empty():
 		draw_nearby_npc(mid)
 	draw_minimap()
 	draw_auto()
@@ -681,7 +678,9 @@ func _draw() -> void:
 	var start := Vector2(mid-502,sz.y-223)
 	paper(Rect2(start,Vector2(766,173)),Color("663928f5"),10)
 	paper(Rect2(start,Vector2(766,47)),Color("482223"),7)
-	if g.speaker == g.Npc.VENDOR:
+	if g.map_index == g.KAWASAKI:
+		station.draw(self, start)
+	elif g.speaker == g.Npc.VENDOR:
 		draw_vendor_choices(start)
 	else:
 		draw_teacher_choices(start)

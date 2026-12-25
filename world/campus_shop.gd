@@ -206,7 +206,7 @@ func draw_window() -> void:
 		draw_exchange(nearby)
 		return
 	frame(p, PANEL, "CỬA HÀNG", close_button())
-	label("Maki Zenin", p + Vector2(58, 116), 23, GOLD)
+	label("Mei Mei" if stage.npcs.has(stage.Npc.MEI_MEI) else "Maki Zenin", p + Vector2(58, 116), 23, GOLD)
 	draw_wallet(p + Vector2(PANEL.x - 218, 90))
 	for index in products.size():
 		var id := products[index]
@@ -235,7 +235,7 @@ func draw_window() -> void:
 		label("%d Yên" % item.buy,buy.get_center()+Vector2(154,7),20,RED)
 	var footer := message if remaining > 0 else FOOTER % Economy.POTION_DELAY
 	if not nearby:
-		footer = "Đang xem hàng  ·  Đến gặp Maki bên phải Gojo ở Cao chuyên Tokyo để mua hàng."
+		footer = "Đang xem hàng  ·  Đến gần Mei Mei để mua hàng." if stage.npcs.has(stage.Npc.MEI_MEI) else "Đang xem hàng  ·  Đến gặp Maki bên phải Gojo ở Cao chuyên Tokyo để mua hàng."
 	centered(footer,Rect2(p+Vector2(20,PANEL.y-86),Vector2(PANEL.x-40,62)),18,GOLD if remaining > 0 else CREAM)
 
 func draw_exchange(nearby: bool) -> void:

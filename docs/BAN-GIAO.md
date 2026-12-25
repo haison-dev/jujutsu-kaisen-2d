@@ -1,7 +1,11 @@
 # Bàn giao · Yuji và Megumi
 
+- **Phố ga Kawasaki** (mã 7) mở cùng Dãy giam cũ sau khi nhận thưởng Eishu. Chạy `./play.ps1`, chọn `M → Thế giới → Phố ga Kawasaki`. Nhân vật đi qua cổng phải Dãy giam cũ. Cổng trái ở ga đưa về bãi săn. Trong ga không có quái, không nhận sát thương, Auto không chọn mục tiêu.
+- Bấm bảng việc săn để nhận hoặc trả việc hạ 100 quái ở Dãy giam cũ (một lần, 2.310.000 EXP và 160 Yên). Máy tiếp tế dùng giao dịch của Maki. Nanami chỉ xuất hiện sau S04. Hai dịch vụ của Nitta và Mei Mei hiện dùng vật thể tương tác, chưa có sprite hai người. Mẫu trong `.codex-attachments/mau-kawasaki` lấy trên web, chỉ để tham khảo. Chưa có S18A để chuyển Nanami sang sổ tay. Chưa triển khai toàn tuyến đi bộ P09 từ trường qua Eishu.
+- Tệp chính gồm `world/zones/kawasaki.tres`, `world/zone_npc.gd`, `world/station_panel.gd`, `world/detention_hunt.tres` và `world/shrine_quests.gd`. Đã qua import và 6 bộ mục 09. Xem `check_station()` và `tools/check_safe_zone.gd` để kiểm tra cổng, điều kiện mở, giao dịch, nạp lại và chống nhận thưởng lặp. Đã xem bản đồ, cảnh ga và các menu với save thử.
+
 - **Dãy giam cũ** mở sau khi nhận thưởng Eishu. Từ trường đi theo `M → Thế giới → Khu phụ → Dãy giam cũ`, dùng Q bật Auto và F6 đổi nhân vật. Cấp gợi ý 15–30. Cổng trái về trường. Khu 6 dùng `world/zones/detention_wing.tres` và `world/detention_wing.tres`, 12 quái cấp 20 hồi riêng sau 24 giây, có Tinh anh, không có boss. S05, S06 và Cống ngầm chưa làm.
-- Đã qua 5 bộ ở mục 09. `check_detention_access` thử khóa, nạp lại save và tách nhiệm vụ. Đo Auto 90 giây cấp 20 với phân bổ luyện cấp, Yuji hạ 44, Megumi hạ 36. Đo 10 phút bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
+- Đã qua kiểm thử bãi săn. `check_detention_access` thử khóa, nạp lại save và tách nhiệm vụ. Đo Auto 90 giây cấp 20 với phân bổ luyện cấp, Yuji hạ 44, Megumi hạ 36. Đo 10 phút bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
 
 - Thanh EXP dưới HUD dùng `world/campus_hud.gd` và `world/hud_art/exp_{frame,fill}.svg`. Mỗi vạch là 10%. `check_hud_art` thử 0%, dưới 0,1%, 3,3%, 99,9% và cấp tối đa. Bốn bộ kiểm thử mục 09 đạt. Đã xem sân trường và Rừng trúc, thử cả cửa sổ 960 × 540. Chạy `./play.ps1` để xem.
 

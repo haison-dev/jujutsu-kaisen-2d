@@ -10,6 +10,7 @@ const LEGACY_EXP_VERSION := 1
 const SECTION := "campus_progress"
 
 var progress := Progress.new()
+var tactics_seen := false
 var _config := ConfigFile.new()
 var _path: String
 var load_error := OK
@@ -32,6 +33,7 @@ func _init(path: String) -> void:
 		load_error = ERR_INVALID_DATA
 		return
 	progress = loaded
+	tactics_seen = _config.get_value(SECTION, "tactics_seen", false) == true
 
 func _decode(loaded: Progress) -> bool:
 	var level = _config.get_value("hunt", "level", 1)
@@ -143,6 +145,7 @@ func checkpoint() -> Error:
 		return load_error
 	_config.set_value("hunt", "level", progress.level)
 	_config.set_value(SECTION, "version", VERSION)
+	_config.set_value(SECTION, "tactics_seen", tactics_seen)
 	_config.set_value(SECTION, "class_id", String(Progress.CLASS_PROFILE.class_id))
 	_config.set_value(SECTION, "gojo_training", progress.tutorial.progress)
 	_config.set_value(SECTION, "bamboo_forest", progress.forest_complete)

@@ -40,8 +40,9 @@ func validation_error() -> String:
 	var seen: Array[StringName] = []
 	for zone in _zones:
 		var definition := zone.encounter
-		if definition == null or definition.id in seen:
-			return "Encounter definitions must be present and have unique IDs."
+		if definition == null: continue
+		if definition.id in seen:
+			return "Encounter definitions must have unique IDs."
 		var error := definition.validation_error()
 		if not error.is_empty():
 			return "%s: %s" % [definition.id, error]
@@ -69,6 +70,9 @@ func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial
 	for zone in _zones:
 		var definition := zone.encounter
 		var group: Array = []
+		if definition == null:
+			_groups.append(group)
+			continue
 		for spawn in definition.spawns:
 			var actor: Target
 			if spawn.kind == Spawn.Kind.TRAINING_POST:
@@ -115,7 +119,7 @@ func activate(index: int) -> Array:
 	_active_definition = _zones[index].encounter
 	_active_targets = _groups[index]
 	elite = null
-	if _active_definition.individual_respawn and not elite_wait.has(_active_definition.id):
+	if _active_definition and _active_definition.individual_respawn and not elite_wait.has(_active_definition.id):
 		schedule_elite()
 	for group_index in _groups.size():
 		for actor: Target in _groups[group_index]:
@@ -126,7 +130,7 @@ func activate(index: int) -> Array:
 
 
 func tick_respawn(dt: float, player_busy: bool) -> bool:
-	if _active_definition.single_wave: return false
+	if not _active_definition or _active_definition.single_wave: return false
 	if _active_definition.individual_respawn:
 		var area := _active_definition.id
 		elite_wait[area] = maxf(0.0,elite_wait[area]-dt)
