@@ -1862,11 +1862,13 @@ func check_story() -> void:
 	assert(not stage.progress.forest_complete)
 	assert(s.step == s.Step.SEARCH and not stage.targets.back().hp and stage.live_targets().size() == 3)
 	assert(not stage.get_node("Gojo").visible and not stage.get_node("Maki").visible)
+	hud.shop.toggle()
 	stage.targets[0].take_hit(100)
 	assert(s.step == s.Step.BOSS and stage.targets.back().hp > 0)
 	assert(stage.director.scene == stage.director.Scene.ENCOUNTER)
 	click_at(stage,stage.director.button(hud).get_center())
-	assert(stage.director.scene == stage.director.Scene.NONE)
+	assert(stage.director.scene == stage.director.Scene.NONE and stage.shop_open)
+	press_in_scene(stage, KEY_ESCAPE)
 	var restored := HuntSave.new(stage.save_path)
 	assert(restored.load_error == OK and restored.progress.story.step == s.Step.BOSS)
 	stage.transfer(0)
@@ -1901,12 +1903,12 @@ func check_story() -> void:
 	assert(boss.hp == 1 and s.step == s.Step.BOSS)
 	boss.pursue(0.1)
 	assert(boss.special.held == 0)
+	stage.safe_time = 0
 	stage.hero.position = boss.position - Vector2(190,0)
 	stage.hud.bag.toggle()
 	stage.advance(0.1)
-	assert(boss.special.held == 0)
+	assert(boss.special.held > 0)
 	stage.hud.bag.toggle()
-	stage.safe_time = 0
 	stage.life = stage.max_life
 	stage.economy.rng.seed = 42
 	stage.progress.inventory[Economy.HP] = 1
@@ -1961,7 +1963,7 @@ func check_story() -> void:
 	assert(restored.progress.yen == stage.progress.yen)
 	DirAccess.remove_absolute(stage.save_path)
 	stage.free()
-	print("OK: Eishu survival, pause, solo auto combat, chapter replay guard and legacy migration")
+	print("OK: Eishu survival during browsing, solo auto combat, chapter replay guard and legacy migration")
 
 func check_special_skills(boss) -> void:
 	var skills = boss.special
@@ -2150,8 +2152,8 @@ func check_jogo() -> void:
 	var age: float=stage.trial.casts[0].age
 	hud.atlas.open_map(true)
 	assert(hud.atlas.link(s.JOGO).end.y<=584 and hud.atlas.link(2).end.y<=584)
-	stage.advance(1.0)
-	assert(stage.trial.casts[0].age==age)
+	stage.advance(0.1)
+	assert(stage.trial.casts[0].age > age)
 	hud.atlas.hide()
 	stage.targets[0].take_hit(900)
 	assert(stage.trial.casts.is_empty() and stage.live_targets().keys()==[1])
@@ -2194,7 +2196,7 @@ func check_jogo() -> void:
 	assert(not stage.revival.waiting and stage.trial.domain==0 and stage.trial.casts.is_empty())
 	assert(stage.trial.phase==phases.ROAD and stage.live_targets().keys()==[0,1])
 	assert(stage.progress.inventory==stock and stage.life==stage.max_life and stage.loot.piles.is_empty())
-	print("OK: Jogo migration, gates, two waves, pause, telegraph lock, domain and free retry")
+	print("OK: Jogo migration, gates, live telegraphs with map open, domain and free retry")
 	stage.toggle_auto()
 	for i in 3600:
 		stage.advance(1.0/60)
@@ -3215,6 +3217,7 @@ func run():
 	check_megumi_practice()
 	check_summon_life()
 	assert(DirAccess.make_dir_absolute(test_dir) == OK)
+	check_live_combat_with_panels()
 	check_spirit_aggro()
 	check_target_lock()
 	check_forest_farm()
@@ -3921,7 +3924,7 @@ func check_equipment(stage) -> void:
 	stage.advance(0.4)
 	assert(panel.rig.head.global_position.distance_to(idle) > 0.1)
 	assert(panel.rig.legs[0].end.global_position.distance_to(foot) < 0.001)
-	assert(stage.hero.clock == hero_clock)
+	assert(stage.hero.clock > hero_clock)
 	var view := Rect2(Vector2.ZERO,stage.hud.size_ui())
 	for side in bag.View.size():
 		assert(view.encloses(bag.side_tab(side).grow(2)))
@@ -4348,6 +4351,55 @@ func check_targeting() -> void:
 	stage.free()
 	print("OK: Tab key, corner button, lock cycle, melee priority, flash cut, Auto, boss and release")
 
+func check_live_combat_with_panels() -> void:
+	var stage := create_test_stage(test_dir + "/live_panels.cfg")
+	var hud := stage.hud
+	var bar := hud.shortcuts
+	stage.hero.position = stage.training_post_position - Vector2(stage.hero.STRIKE_GAP, 0)
+	stage.hero.cooldowns[1] = 2.0
+	var target: CampusGame.Encounters.Target = stage.targets[0]
+	var starting_hp := target.hp
+	click_at(stage, bar.menu(hud, bar.Menu.SHOP).get_center())
+	assert(stage.shop_open)
+	var position_before := stage.hero.position
+	key(KEY_D, true)
+	key(KEY_SPACE, true)
+	stage.advance(1.0 / 60)
+	key(KEY_SPACE, false)
+	key(KEY_D, false)
+	assert(stage.hero.position == position_before and stage.hero.action < 0)
+	assert(stage.hero.cooldown(1) < 2.0)
+	press_in_scene(stage, KEY_ESCAPE)
+	stage.toggle_auto()
+	var was_expanded := hud.expanded
+	click_at(stage, hud.quest_panel.ICON.get_center())
+	assert(hud.expanded != was_expanded and stage.auto_enabled)
+	stage.settings.values.hp = 100
+	stage.life = stage.max_life - 20
+	stage.progress.inventory[Economy.HP] = 1
+	click_at(stage, bar.menu(hud, bar.Menu.SHOP).get_center())
+	stage.advance(1.0 / 60)
+	assert(not stage.progress.inventory.has(Economy.HP))
+	for i in 90: stage.advance(1.0 / 60)
+	assert(stage.shop_open and stage.auto_enabled and target.hp < starting_hp)
+	press_in_scene(stage, KEY_ESCAPE)
+	press_in_scene(stage, KEY_M)
+	assert(hud.atlas.visible and stage.auto_enabled)
+	stage.stop_auto(true)
+	stage.transfer(1)
+	stage.hero.position = stage.targets.back().home - Vector2(128, 0)
+	stage.life = 1
+	stage.safe_time = 0.0
+	hud.atlas.open_map()
+	for i in 240:
+		stage.advance(1.0 / 60)
+		if stage.revival.waiting: break
+	assert(stage.life == 0 and stage.revival.waiting and not hud.atlas.visible)
+	click_at(stage, hud.revival_panel.button(hud, false).get_center())
+	assert(stage.map_index == 0 and not stage.revival.waiting)
+	stage.free()
+	print("OK: quest HUD, live Auto and cooldowns in shop, movement input isolation and defeat with map open")
+
 func check_shortcuts(stage) -> void:
 	var hud = stage.hud
 	var bar = hud.shortcuts
@@ -4400,7 +4452,7 @@ func check_shortcuts(stage) -> void:
 	assert(not hud.bag.open and not hud.atlas.visible and not stage.auto_enabled and stage.hero.action == -1)
 	var before: float = stage.clock
 	stage.advance(1.0/60)
-	assert(stage.clock == before)
+	assert(stage.clock > before)
 	await process_frame
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(not stage.shop_open and not stage.dialogue and not stage.destination.is_finite())
@@ -4958,12 +5010,13 @@ func check_dungeon_panel() -> void:
 	assert(panel.visible and not stage.dialogue)
 	await process_frame
 	var origin := (hud.size_ui() - panel.SIZE) * 0.5
-	var before := [stage.clock, stage.life, stage.energy, stage.progress.yen]
+	var before := stage.clock
+	var balance := stage.progress.yen
 	for i in panel.BANDS.size():
 		click_at(stage, origin + panel.row(i).get_center())
 		stage.advance(1.0/60)
 		assert(panel.visible and panel.selected == i and stage.map_index == 0)
-	assert(before == [stage.clock, stage.life, stage.energy, stage.progress.yen])
+	assert(stage.clock > before and stage.progress.yen == balance)
 	click_at(stage, origin + panel.CLOSE)
 	assert(not panel.visible)
 	panel.open(35)
@@ -4974,7 +5027,7 @@ func check_dungeon_panel() -> void:
 	stage._unhandled_input(event)
 	assert(not panel.visible)
 	stage.free()
-	print("OK: dungeon selection, pause, close and escape without spending or transfer")
+	print("OK: dungeon selection and close without freezing gameplay, spending or transfer")
 
 func check_enemy_effects() -> void:
 	const FX := preload("res://world/enemy_fx.gd")
@@ -5511,7 +5564,7 @@ func check_hud_upgrades() -> void:
 	assert(forge.open and not hud.bag.open and not forge.available())
 	var clock_before := stage.clock
 	stage.advance(0.05)
-	assert(stage.clock == clock_before)
+	assert(stage.clock > clock_before)
 	click_at(stage, forge.cell(1).get_center())
 	assert(forge.selected == "jacket" and progress.gear.levels.is_empty())
 	progress.yen = 10
@@ -5544,7 +5597,7 @@ func check_options_panel() -> void:
 	var before := stage.clock
 	stage.advance(1.0/60)
 	await process_frame
-	assert(stage.clock == before)
+	assert(stage.clock > before)
 	click_at(stage, panel.track(panel.row(at, 1)).get_center())
 	assert(panel.draft.music == 50 and is_equal_approx(stage.settings.music.volume_linear, 0.5))
 	press_in_scene(stage, KEY_ESCAPE)
@@ -5573,7 +5626,7 @@ func check_options_panel() -> void:
 	assert(stage.settings.values.hp == 50 and not stage.settings.values.yen and stage.settings.values.radius == 500)
 	DirAccess.remove_absolute(stage.settings.path)
 	stage.free()
-	print("OK: settings pause, preview, cancel, apply and reload")
+	print("OK: settings with live gameplay, preview, cancel, apply and reload")
 
 func check_gameplay_settings() -> void:
 	var stage = create_test_stage(test_dir + "/gameplay.cfg")

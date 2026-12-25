@@ -60,6 +60,9 @@ func on_defeat(g: CampusGame, boss: bool) -> void:
 		for actor in g.targets:
 			actor.hp = 0
 			actor.queue_redraw()
+	else:
+		return
+	g.hud.reveal_combat_prompt()
 
 func proceed() -> void:
 	if scene == Scene.RESCUE:

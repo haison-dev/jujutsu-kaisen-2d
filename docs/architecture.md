@@ -32,7 +32,7 @@
 - `enemy_field.gd` cung cấp nhân vật, phép chiếu, phông chữ và hàm giới hạn vị trí cho quái. Khi tạo nhóm, `campus_encounters.gd` truyền nhiệm vụ cho quái cốt truyện và mô phỏng cho mục tiêu ở Đường núi. Mô phỏng được đặt lại tại chỗ để các tham chiếu vẫn hợp lệ khi chơi lại.
 
 - Tuyến hai chiều theo `menu_row` có mã khu 0 ↔ 1 ↔ 2 ↔ 3 ↔ 4 ↔ 6 ↔ 5 ↔ 7. Khu đầu và cuối có một cổng. Khu giữa có cổng về ở `gates[0]` và cổng đi tiếp ở `gates[1]`. Khi Roppongi đã mở, người chơi qua được Đền hoang kể cả khi chưa nhận việc phụ. Auto không kích hoạt cổng. Bản đồ và Gojo gọi `CampusGame.walk_to_zone()`. `world/zones/catalog.gd` tìm cổng kế tiếp theo đường ngắn nhất. Khi chạm cổng, game ghi nhớ đích cuối để tiếp tục sau `transfer()`. Di chuyển thủ công hoặc gục sẽ hủy lộ trình. Hồi sinh về trường gọi `transfer(0)` từ mọi khu.
-- `CampusGame.load_residents()` lọc NPC theo khu. `world/zone_npc.gd` quản lý ảnh, bóng, tên, vị trí và vùng bấm. `CampusGame.approach()` lấy đích từ danh sách đang hiện. Gojo, Maki và Ijichi dùng chung `characters/campus_npcs.tres`. Xem [quy chuẩn pixel art](../QUY-CHUAN-CODING.md#pixel-art). `world/dungeon_panel.gd` hiển thị ba nhóm cấp và tạm dừng gameplay khi mở. Chưa có phó bản chơi được, không thay đổi save. Kiểm tra riêng bằng `godot --headless --script res://tools/check_travel.gd`.
+- `CampusGame.load_residents()` lọc NPC theo khu. `world/zone_npc.gd` quản lý ảnh, bóng, tên, vị trí và vùng bấm. `CampusGame.approach()` lấy đích từ danh sách đang hiện. Gojo, Maki và Ijichi dùng chung `characters/campus_npcs.tres`. Xem [quy chuẩn pixel art](../QUY-CHUAN-CODING.md#pixel-art). `world/dungeon_panel.gd` hiển thị ba nhóm cấp trong khi mô phỏng vẫn chạy. Chưa có phó bản chơi được, không thay đổi save. Kiểm tra riêng bằng `godot --headless --script res://tools/check_travel.gd`.
 
 ### Khi thêm khu
 
@@ -52,7 +52,7 @@
 | `world/campus_movement.gd` | Quản lý hướng, hướng nhìn và đích di chuyển. Xử lý phím, đi tới đích, tránh NPC, người rơm và quái đang sống, giới hạn sân, di chuyển khi dùng Đấm áp sát và pose theo quãng đường. |
 | `world/campus_shortcuts.gd` | Dùng cùng tọa độ để vẽ và nhận thao tác trên bảy biểu tượng cạnh bản đồ nhỏ và hai bình thuốc cạnh kỹ năng 4. Cửa hàng có thể mở độc lập với hội thoại. Scene kiểm tra khoảng cách đến Maki khi giao dịch. |
 | `world/game_settings.gd` | Đọc và lưu tùy chọn trong tệp riêng theo đường dẫn save. Quản lý nhạc nền, âm hiệu ứng và kích thước cửa sổ. Auto và bộ lọc nhặt đồ đọc chung các giá trị đã áp dụng. |
-| `world/settings_panel.gd` | Giữ bản nháp Cài đặt và Thiết lập, nghe thử âm lượng, hủy hoặc áp dụng. Scene tạm dừng chiến đấu khi bảng mở. |
+| `world/settings_panel.gd` | Giữ bản nháp Cài đặt và Thiết lập, nghe thử âm lượng, hủy hoặc áp dụng. Khi bảng mở, phím điều khiển chiến đấu bằng tay bị chặn và Auto vẫn chạy. |
 | `world/campus_tutorial.gd` | Giữ trạng thái hội thoại, tiếp cận Gojo và tiến độ bài tập. Tính tiến độ từ đòn trúng trong sân tập, giữ chỉ số bước mà HUD dùng. |
 | `world/campus_auto_combat.gd` | Giữ trạng thái bật/tắt, mục tiêu hiện tại và vị trí trong rotation. Chọn mục tiêu, xác định điểm áp sát và chọn kỹ năng theo chú lực. Scene tiếp tục điều phối thao tác hủy Auto và chọn lại mục tiêu sau hồi sinh. |
 | `world/campus_targeting.gd` | Quản lý dấu chọn dùng chung cho Tab và Auto. Tab duyệt mục tiêu sống trong khung nhìn theo khoảng cách trên mặt đất, dùng thứ tự spawn khi bằng khoảng cách. Chọn thủ công không bật Auto hoặc ngăn hồi sinh. Cận chiến và Đấm áp sát ưu tiên mục tiêu trong tầm. Dấu chọn được xóa khi chuyển bản đồ, nhân vật gục hoặc người chơi bấm Esc. |
@@ -90,14 +90,14 @@
 | `characters/yuji/respawn_effect.gd`, `spirit_art.gd` | Hồn ma dùng vùng ảnh và điểm neo đầu của bộ xương, bay trên bia mộ đến khi người chơi chọn. Tại chỗ, hồn ma nhập lại cơ thể. Di chuyển, tấn công hoặc về trường kết thúc hiệu ứng. Trạng thái chờ chỉ tồn tại trong phiên chơi. |
 | `characters/yuji/cloth_joint.gd` | Nối ống tay và ống quần tại khuỷu tay và đầu gối. Viền nằm dưới hai mảnh vải, nếp gấp ở trên. Cả hai lớp xoay theo đường phân giác của góc gập, không đổi chiều dài xương. |
 | Giày trong `characters/yuji/locomotion.tres` | Vùng ảnh giày ôm sát mép gót, mũi và đáy đế. Điểm xoay nằm trên hàng pixel chia cổ giày và thân giày. Cổ giày nghiêng theo ống quần. Khi nhấc chân, góc đế và khoảng cách tới mũi hoặc gót quyết định độ nâng cổ chân. |
-| `world/campus_character_panel.gd` | Nhân vật dùng một bộ xương độc lập với đồng hồ riêng khi trận đấu tạm dừng. Khung 0 của atlas là ảnh dự phòng. Phần bên phải có Chỉ số và Tiềm năng. |
+| `world/campus_character_panel.gd` | Nhân vật xem trước dùng một bộ xương và đồng hồ riêng. Khung 0 của atlas là ảnh dự phòng. Phần bên phải có Chỉ số và Tiềm năng. |
 | `world/campus_collection.gd` | Quản lý hiển thị ngoại trang, thú cưỡi và danh hiệu. Dùng `visible_item()` khi vẽ, giữ nguyên món đã gắn. Lưu riêng `hidden_cosmetics`, mặc định hiện cả ba với save cũ. |
 
 Đấm áp sát chốt tâm vùng theo vị trí mục tiêu lúc Yuji lao tới. Ở nhịp đấm, `campus_combat.gd` đánh một lần lên mỗi mục tiêu sống trong vùng. Nhánh Xung kích tăng bán kính 25%. Nhánh Tập trung cộng 60% sát thương lên mục tiêu chính trong vùng. Đòn cận chiến dùng khung hit theo hướng nhân vật từ Resource. Auto Combat đọc chi phí chú lực theo cấp kỹ năng và thứ tự kỹ năng từ cùng Resource với combat.
 
 ## Xác minh
 
-Sáu người rơm đứng cùng một hàng ở nửa dưới sân và dùng chung bộ đếm 6 giây, tính lại khi nhân vật đánh hoặc Auto đang theo mục tiêu. Ở Rừng trúc, `bamboo_forest.tres` bật `individual_respawn` với 5 giây cho từng quái thường và 8 giây cho boss. Quái hồi sinh tại điểm gốc với đầy HP kể cả khi Auto đang đánh. Mở giao diện tạm dừng, chờ người chơi hồi sinh và thời gian dừng khi trúng đòn đều tạm ngưng bộ đếm.
+Sáu người rơm đứng cùng một hàng ở nửa dưới sân và dùng chung bộ đếm 6 giây, tính lại khi nhân vật đánh hoặc Auto đang theo mục tiêu. Ở Rừng trúc, `bamboo_forest.tres` bật `individual_respawn` với 5 giây cho từng quái thường và 8 giây cho boss. Quái hồi sinh tại điểm gốc với đầy HP kể cả khi Auto đang đánh. Bộ đếm tiếp tục khi mở bảng giao diện và ngừng trong lúc chờ hồi sinh hoặc dừng hình khi trúng đòn.
 
 `check_campus.gd` kiểm tra tuần tra, quay về điểm gốc, hồi sinh lệch thời điểm, nhặt đồ khi túi đầy, trang bị duy nhất, quay lại mục tiêu sau khi nhặt và phần thưởng nhiệm vụ một lần.
 

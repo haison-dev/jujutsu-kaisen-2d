@@ -357,8 +357,8 @@ func enhance_gear(id: String) -> String:
 	sync_equipment_stats()
 	return result
 
-func use_potion(id: String) -> void:
-	if dialogue or shop_open or hud.atlas.visible or id not in Economy.POTIONS: return
+func use_potion(id: String, automatic := false) -> void:
+	if id not in Economy.POTIONS or (not automatic and (dialogue or shop_open or hud.atlas.visible)): return
 	var health := id == Economy.HP
 	var missing: float = max_life - life if health else progress.max_energy - energy
 	var amount := economy.consume(save, id, missing)
@@ -379,9 +379,9 @@ func auto_potion() -> void:
 	if not auto_enabled or economy.cooldown > 0 or life <= 0: return
 	var options := settings.values
 	if life < max_life and life * 100 <= max_life * options.hp and progress.inventory.get(Economy.HP, 0) > 0:
-		use_potion(Economy.HP)
+		use_potion(Economy.HP, true)
 	elif options.ce > 0 and energy < progress.max_energy and energy * 100 <= progress.max_energy * options.ce and progress.inventory.get(Economy.CE, 0) > 0:
-		use_potion(Economy.CE)
+		use_potion(Economy.CE, true)
 
 func _enter_tree() -> void:
 	# Bind before child _ready callbacks initialize HUD panels.
@@ -692,6 +692,7 @@ func transfer(to := -1) -> void:
 	hero.combo = 0
 	hero.pose(0,0,false)
 	flash = 0.0 if transition.visible else 0.28
+	if hud.atlas.visible: hud.atlas.refresh()
 	$Overlay.queue_redraw()
 
 func in_npc_range(npc: Npc) -> bool:
@@ -716,13 +717,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		cancel_route()
 		if e.keycode == KEY_ESCAPE: return
 	if transition.visible: return
-	if hud.options.open:
-		hud.options.handle(hud, e)
-		return
-	if hud.dungeons.visible:
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: hud.dungeons.visible = false
-		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			hud.dungeons.click(hud, e.position / hud.scale)
+	if revival.waiting:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			hud.revival_panel.click(hud, e.position / hud.scale)
 		return
 	if director.scene != director.Scene.NONE:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER,KEY_SPACE,KEY_ESCAPE]:
@@ -730,9 +727,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and director.button(hud).has_point(e.position/hud.scale):
 			director.proceed()
 		return
-	if revival.waiting:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			hud.revival_panel.click(hud, e.position / hud.scale)
+	if hud.options.open:
+		hud.options.handle(hud, e)
+		return
+	if hud.dungeons.visible:
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: hud.dungeons.visible = false
+		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			hud.dungeons.click(hud, e.position / hud.scale)
 		return
 	if shop_open:
 		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
@@ -821,7 +822,7 @@ func cast(slot: int, automatic:=false) -> void:
 	if hero.action>=0:
 		if slot>0: queued_skill = slot
 		return
-	dialogue = false
+	if not automatic: dialogue = false
 	destination = Vector2.INF
 	var blocked := strike.blocked
 	strike.clear()
@@ -1011,23 +1012,17 @@ func advance(dt: float) -> void:
 			layout()
 			hud.queue_redraw()
 		return
-	hud.refresh(dt)
-	if hud.options.open or hud.forge.open or hud.lessons.open: return
 	hud.growth.tick(dt)
+	hud.refresh(dt)
 	hit_fx.tick(dt)
+	hud.shop.tick(dt)
 	if revival.waiting:
 		if hero.respawn:
 			hero.respawn.advance(hero.rig, dt)
 		layout()
 		return
-	if hud.bag.open:
-		hud.bag.tick(dt)
-		return
-	hud.shop.tick(dt)
-	if hud.atlas.visible:
-		layout()
-		return
-	if hud.dungeons.visible or dialogue or shop_open or director.scene != director.Scene.NONE: return
+	if director.scene != director.Scene.NONE: return
+	if hud.bag.open: hud.bag.tick(dt)
 	economy.cooldown = maxf(0, economy.cooldown - dt)
 	if hit_pause>0:
 		hero.freeze_fx += minf(dt,hit_pause)
@@ -1086,10 +1081,12 @@ func advance(dt: float) -> void:
 
 func move_player(dt: float) -> void:
 	var old: Vector2 = hero.position
-	var axis := input_axis()
-	if axis!=Vector2.ZERO or Input.is_key_pressed(KEY_SPACE): stop_auto()
+	var can_control := not (hud.has_browsing_panel() or hud.atlas.visible or dialogue)
+	var axis := input_axis() if can_control else Vector2.ZERO
+	var attack_pressed := can_control and Input.is_key_pressed(KEY_SPACE)
+	if axis != Vector2.ZERO or attack_pressed: stop_auto()
 	if megumi:
-		megumi.advance(dt,axis)
+		megumi.advance(dt, axis, attack_pressed)
 		return
 	if hero.action<0:
 		if axis!=Vector2.ZERO:
@@ -1102,7 +1099,7 @@ func move_player(dt: float) -> void:
 			cast(queued_skill)
 			queued_skill = 0
 		elif strike.pending > 0: cast(strike.pending)
-		elif Input.is_key_pressed(KEY_SPACE) or strike.pending == 0: cast(0)
+		elif attack_pressed or strike.pending == 0: cast(0)
 		elif auto_enabled:
 			var pickup := auto_pickup()
 			auto_combat.advance(hero, movement, targets, energy, cast, pickup, progress.lessons)

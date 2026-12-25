@@ -198,7 +198,7 @@ func automate() -> void:
 		stage.destination = Vector2.INF
 		cast(slot)
 
-func advance(dt: float, axis: Vector2) -> void:
+func advance(dt: float, axis: Vector2, attack_pressed := false) -> void:
 	sync_player()
 	var casting_toad := advance_timers(dt)
 	if axis != Vector2.ZERO:
@@ -212,7 +212,7 @@ func advance(dt: float, axis: Vector2) -> void:
 				stage.destination = Vector2.INF
 				cast(0)
 			if approaching: approach(target)
-		elif Input.is_key_pressed(KEY_SPACE):
+		elif attack_pressed:
 			cast(0)
 			# Held Space clears the previous approach before each movement tick.
 			if approaching: approach(target)

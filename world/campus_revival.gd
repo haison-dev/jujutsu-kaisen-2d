@@ -9,6 +9,7 @@ var message := ""
 func begin(stage: CampusGame) -> void:
 	waiting = true
 	message = ""
+	stage.hud.reveal_combat_prompt()
 	stage.stop_auto(true)
 	stage.destination = Vector2.INF
 	stage.queued_skill = 0

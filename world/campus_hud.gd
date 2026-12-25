@@ -104,6 +104,10 @@ func request_walk(point: Vector2) -> void:
 	atlas.hide()
 	walk_requested.emit(point)
 
+func reveal_combat_prompt() -> void:
+	atlas.hide()
+	if bag.open: bag.toggle()
+
 func has_browsing_panel() -> bool:
 	return options.open or dungeons.visible or bag.open or g.shop_open or lessons.open or forge.open
 
@@ -557,9 +561,17 @@ func draw_skill_art() -> void:
 
 func _draw() -> void:
 	var sz := size_ui()
-	skill_art.visible = not (options.open or dungeons.visible or g.revival.waiting or bag.open or g.shop_open or lessons.open or forge.open)
+	var has_story_scene := g.director.scene != g.director.Scene.NONE
+	var has_panel := has_browsing_panel()
+	skill_art.visible = not (g.revival.waiting or has_panel)
 	_vitals.visible = skill_art.visible
 	_growth_layer.visible = skill_art.visible
+	if g.revival.waiting:
+		revival_panel.draw(self)
+		return
+	if has_story_scene and (has_panel or g.dialogue):
+		g.director.draw(self)
+		return
 	if options.open:
 		options.draw(self)
 		return
@@ -576,9 +588,6 @@ func _draw() -> void:
 		skill_art.queue_redraw()
 	if dungeons.visible:
 		dungeons.draw(self)
-		return
-	if g.revival.waiting:
-		revival_panel.draw(self)
 		return
 	if bag.open:
 		bag.draw_window()
@@ -653,7 +662,7 @@ func _draw() -> void:
 		if target_hover:
 			text("Đổi mục tiêu", skill_center(0) - Vector2(0, 87), 17)
 		shortcuts.draw_counts(self, _shortcut_hover)
-		if g.director.scene != g.director.Scene.NONE:
+		if has_story_scene:
 			g.director.draw(self)
 		else:
 			shop.draw_notification()

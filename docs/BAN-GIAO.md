@@ -10,9 +10,11 @@
 4. Nanami còn bị làm mịn. `world/zone_npc.gd` dùng `NEAREST`, nhưng `add_station_service()` trong `world/campus.gd` ghi đè bằng `LINEAR_WITH_MIPMAPS`. Thử riêng Nanami với `NEAREST`, giữ cách lọc của bảng việc và máy tiếp tế. Kiểm tra cả `characters/nanami.png.import`.
 5. Mở rộng `check_npc_art()` trong `check_campus.gd` vì hiện chỉ kiểm tra ba NPC sân trường. So ảnh trước và sau ở cả hai hướng, kiểm tra chân khớp bóng dưới 4 đơn vị, tên, vùng bấm và tự đi tới NPC. Chạy import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests), cập nhật bàn giao, commit tiếng Việt. **Chỉ push khi người dùng yêu cầu.**
 
-Trước khi sửa, xem `git status --short` và `git diff`. Có thay đổi chưa commit từ trước trong `world/campus.gd`, `check_campus.gd` và các tệp khác. Giữ nguyên và tách riêng khi commit.
+Trước khi sửa, xem `git status --short` và `git diff`. Giữ riêng mọi thay đổi ngoài phạm vi NPC.
 
 ## Đã hoàn thành
+
+- **Chiến đấu khi mở giao diện**. Auto, hồi chiêu, dùng thuốc tự động và quái vẫn hoạt động khi xem bản đồ, túi đồ, cửa hàng hoặc cài đặt. Phím đi và đánh tay bị chặn khi xem bảng. Hồi sinh và cảnh truyện được ưu tiên hiển thị. Xem `world/campus.gd`, `world/campus_hud.gd` và `check_live_combat_with_panels()` trong `check_campus.gd`. Import và 6 bộ mục 09 đều đạt.
 
 - **Thanh EXP** ở giữa cạnh dưới chỉ hiển thị phần trăm trên một thanh 312 × 20. Xem `world/campus_hud.gd` và `world/hud_art/exp_*.svg`. Giữ nguyên công thức và số EXP trong bảng nhân vật. `check_hud_art()` kiểm tra kích thước, căn giữa, cách hiển thị đầu cấp, sát lên cấp và cấp tối đa. Đã xem sáu mức EXP ở 1280 × 720. Import và 6 bộ mục 09 đạt.
 

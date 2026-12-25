@@ -112,7 +112,6 @@ func _prepare_world() -> void:
 		_caption_widths[size] = widths
 
 func open_map(global_view := false) -> void:
-	g.stop_auto()
 	world = global_view
 	hovered = -1
 	hovered_stop = -1
@@ -151,7 +150,9 @@ func refresh() -> void:
 func _process(dt: float) -> void:
 	if not visible: return
 	if position != (hud.size_ui() - Vector2(1194,650)) * 0.5: refresh()
-	if not world: return
+	if not world:
+		art.queue_redraw()
+		return
 	advance_hover(dt)
 
 func advance_hover(dt: float) -> void:
