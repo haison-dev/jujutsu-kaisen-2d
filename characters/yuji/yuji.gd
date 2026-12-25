@@ -170,7 +170,7 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 			if moving:
 				rig.run(distance / absf(scale.x), projected_axis)
 			else:
-				rig.idle(clock, dt, reaction.kind == ReactionPose.Kind.NONE)
+				rig.idle(clock, dt)
 			reaction.apply(rig, dt, signf(scale.x))
 			if moving:
 				stop_respawn()
@@ -203,7 +203,7 @@ func punch_frame(t: float) -> int:
 
 func pose_skill(dt: float) -> void:
 	if action == 6:
-		rig.idle(clock, dt, false)
+		rig.idle(clock, dt)
 		var charge := smoothstep(0.0, 0.28, elapsed) * (1.0 - smoothstep(0.4, TIMES[action], elapsed))
 		rig.blend_arm(rig.arms[0], -0.75, -0.55, charge)
 		rig.blend_arm(rig.arms[1], 0.68, -0.42, charge)
