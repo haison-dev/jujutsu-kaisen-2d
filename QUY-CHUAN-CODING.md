@@ -40,7 +40,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Điều phối scene, input, chuyển khu | `world/campus.gd` |
 | Màn chuyển cảnh khi qua cổng | `world/zone_transition.gd` |
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/game_settings.gd`, `world/settings_panel.gd`, `world/campus_auto_combat.gd`, `world/ground_loot.gd` |
-| Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*.tres`, `zone.gd`, `catalog.gd` trong cùng thư mục |
+| Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*.tres`, `zone.gd`, `gate.gd`, `catalog.gd` trong cùng thư mục |
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/campus_encounters.gd`, `world/enemy_field.gd` |
 | NPC từng khu và dịch vụ Phố ga Kawasaki | `world/zone_npc.gd`, `world/station_panel.gd`, `world/campus.gd` |
 | Cổng khu phụ, điều phối viên và nhóm cấp phó bản | `world/campus.gd`, `characters/campus_npcs.tres`, `world/dungeon_panel.gd` |

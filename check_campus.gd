@@ -40,19 +40,22 @@ func check_zones() -> void:
 	assert(Catalog.validation_error(CampusGame.YARD, zones).is_empty())
 	assert(zones.is_read_only() and zones[0].destination == 1)
 	for i in range(1, zones.size()):
-		assert(zones[i].destination == (CampusGame.DETENTION_WING if i == CampusGame.KAWASAKI else 0))
+		assert(zones[i].destination == [1, 0, 0, 0, 0, 0, 4, 6][i])
+		for exit in zones[i].gates: assert(zones[exit.destination].gate_to(i) != null)
 	var invalid := zones.duplicate()
 	invalid[1] = zones[1].duplicate()
 	invalid[1].menu_row = zones[0].menu_row
 	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
 	invalid[1].menu_row = zones[1].menu_row
-	invalid[1].destination = zones.size()
+	invalid[1].gates = zones[1].gates.duplicate()
+	invalid[1].gates[0] = zones[1].gates[0].duplicate()
+	invalid[1].gates[0].destination = zones.size()
 	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
-	invalid[1].destination = 0
+	invalid[1].gates[0].destination = 0
 	invalid[1].walk_y = Vector2(1200, 1100)
 	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
 	invalid[1].walk_y = Vector2.ZERO
-	invalid[1].gate = Vector2.ZERO
+	invalid[1].gates[0].at = Vector2.ZERO
 	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
 	assert(Catalog.validation_error(CampusGame.YARD, zones).is_empty())
 	invalid[1] = zones[1].duplicate()
@@ -623,6 +626,7 @@ func check_area_levels(stage) -> void:
 		story.EISHU: [15, 20], story.JOGO: [20, 25], stage.DETENTION_WING: [20]}
 	for area in levels:
 		stage.transfer(area)
+		if area == story.EISHU: stage.replay_eishu()
 		assert(stage.map_index == area)
 		for actor in stage.targets:
 			# Energy vents are objectives, so they have no level and give no EXP.
@@ -650,6 +654,7 @@ func check_level_gap(stage) -> void:
 	]
 	for case in cases:
 		stage.transfer(case[0])
+		if stage.director.passing: stage.replay_eishu()
 		assert(stage.map_index == case[0])
 		var actor = stage.targets.back() if case[1] else stage.targets[0]
 		assert(gain_from_hit(stage, actor, case[2], actor.max_hp) == case[3])
@@ -1033,6 +1038,53 @@ func check_station() -> void:
 	DirAccess.remove_absolute(path)
 	print("OK: Kawasaki gates, protected plaza, resident visibility, hunt, buying, selling and saved tactics")
 
+func check_walking_route() -> void:
+	var path := test_dir + "/walking-route.cfg"
+	var stage := create_test_stage(path)
+	var atlas := stage.hud.atlas
+	stage.training = 3
+	stage.hero.position = stage.zone.gate_to(stage.Story.EISHU).at
+	stage.advance(0.1)
+	assert(not stage.transition.visible and stage.map_index == 0)
+	stage.progress.story.chapter = 1
+	stage.progress.story.step = stage.Story.Step.SEARCH
+	wait_for_area(stage, stage.Story.EISHU, 100)
+	assert(not stage.director.passing and not stage.targets.is_empty())
+	stage.hero.position = stage.zone.gate_to(stage.DETENTION_WING).at
+	stage.advance(0.1)
+	assert(not stage.transition.visible and stage.zone_locked(stage.DETENTION_WING))
+	stage.transfer(0)
+	stage.progress.story.chapter = 2
+	stage.progress.story.step = stage.Story.Step.OFFER
+	var story := stage.progress.story.snapshot()
+	atlas.open_map(true)
+	atlas.go_to(stage.KAWASAKI)
+	assert(stage.route_target == stage.KAWASAKI and stage.map_index == 0)
+	press_in_scene(stage, KEY_W)
+	assert(stage.route_target == -1 and not stage.destination.is_finite())
+	for hz in [30, 60, 120]:
+		for goal in [stage.KAWASAKI, 0]:
+			var visited := [stage.map_index]
+			atlas.open_map(true)
+			atlas.go_to(goal)
+			assert(stage.route_target == goal and not atlas.visible)
+			for i in 26 * hz:
+				stage.advance(1.0 / hz)
+				if stage.map_index != visited.back(): visited.append(stage.map_index)
+				if stage.map_index == stage.Story.EISHU:
+					assert(stage.director.passing and stage.targets.is_empty() and stage.live_targets().is_empty())
+				if stage.map_index == goal and not stage.transition.visible: break
+			assert(visited == ([0, 4, 6, 7] if goal else [7, 6, 4, 0]))
+			assert(stage.route_target == -1 and stage.progress.story.snapshot() == story)
+	stage.transfer(stage.DETENTION_WING)
+	stage.walk_to_zone(stage.KAWASAKI)
+	stage.revival.begin(stage)
+	stage.revival.choose(stage, false)
+	assert(stage.map_index == 0 and stage.life == stage.max_life and stage.route_target == -1)
+	stage.free()
+	if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+	print("OK: locked gates, route cancellation, Tokyo to Kawasaki and back at 30/60/120 Hz, direct village revival")
+
 func check_detention_access() -> void:
 	var path := test_dir + "/detention-access.cfg"
 	var stage := create_test_stage(path)
@@ -1058,7 +1110,11 @@ func check_detention_access() -> void:
 	atlas = stage.hud.atlas
 	atlas.open_map(true)
 	click_at(stage, atlas.position + atlas.link(area).get_center())
-	assert(stage.map_index == area and not atlas.visible)
+	assert(stage.map_index == 0 and not atlas.visible and stage.route_target == area)
+	wait_for_area(stage, stage.Story.EISHU, 360)
+	assert(stage.director.passing and stage.targets.is_empty() and stage.route_target == area)
+	wait_for_area(stage, area, 300)
+	assert(stage.route_target == -1)
 	assert(stage.hud.quest_panel.objectives(stage)[0] == "Tìm quái cấp 20")
 	assert(stage.progress.interact_story(stage.save.checkpoint) == OK)
 	var story := stage.progress.story.snapshot()
@@ -1676,7 +1732,9 @@ func check_story() -> void:
 	stage.hero.position = stage.GOJO + Vector2(150,0)
 	stage.talk()
 	click_at(stage,hud.choice().get_center())
-	assert(stage.map_index == s.ROPPONGI and not stage.progress.forest_complete)
+	assert(stage.map_index == 0 and stage.destination == stage.zone.gate_to(s.ROPPONGI).at)
+	wait_for_area(stage, s.ROPPONGI, 440)
+	assert(not stage.progress.forest_complete)
 	assert(s.step == s.Step.SEARCH and not stage.targets.back().hp and stage.live_targets().size() == 3)
 	assert(not stage.get_node("Gojo").visible and not stage.get_node("Maki").visible)
 	stage.targets[0].take_hit(100)
@@ -1705,7 +1763,8 @@ func check_story() -> void:
 	print("OK: solo Roppongi, staged boss, quest recovery, unlock and payout rollback")
 	stage.talk()
 	stage.choose_training()
-	assert(stage.map_index == s.EISHU)
+	assert(stage.map_index == 0 and stage.destination == stage.zone.gate_to(s.EISHU).at)
+	wait_for_area(stage, s.EISHU, 440)
 	stage.targets[0].take_hit(100)
 	stage.director.proceed()
 	var boss = stage.targets.back()
@@ -1746,11 +1805,17 @@ func check_story() -> void:
 	assert(s.action() == "Đến đường núi" and s.step == s.Step.OFFER)
 	hud.atlas.open_map(true)
 	click_at(stage,hud.atlas.position+hud.atlas.link(s.EISHU).get_center())
-	assert(stage.map_index == s.EISHU and stage.director.replay)
+	wait_for_area(stage, s.EISHU, 440)
+	assert(stage.director.passing and not stage.director.replay and stage.targets.is_empty())
+	assert(hud.quest_panel.click(hud, hud.quest_panel.LIST.end - Vector2(70, 18)))
+	assert(stage.director.replay and not stage.director.passing and not stage.targets.is_empty())
+	stage.targets[0].take_hit(9999)
+	assert(stage.targets.back().hp > 0 and s.step == s.Step.OFFER)
 	stage.transfer()
 	hud.atlas.open_map(true)
 	click_at(stage,hud.atlas.position+hud.atlas.link(s.ROPPONGI).get_center())
-	assert(stage.map_index == s.ROPPONGI and stage.director.replay and not hud.atlas.visible)
+	wait_for_area(stage, s.ROPPONGI, 520)
+	assert(stage.director.replay and not hud.atlas.visible)
 	stage.targets[0].take_hit(999)
 	assert(stage.targets.back().hp > 0)
 	stage.targets.back().take_hit(999)
@@ -1928,7 +1993,8 @@ func check_jogo() -> void:
 	stage.hero.position=stage.GOJO+Vector2(150,0)
 	stage.talk()
 	click_at(stage,hud.choice().get_center())
-	assert(stage.map_index==s.JOGO and stage.hero.position==Vector2(590,1050))
+	wait_for_area(stage, s.JOGO, 440)
+	assert(stage.hero.position==Vector2(590,1050))
 	assert(stage.get_node("Interface/HUD")==hud and stage.live_targets().keys()==[0,1])
 	assert(stage.trial.phase==phases.ROAD and stage.director.scene==stage.director.Scene.NONE)
 	assert(stage.constrain(Vector2.ZERO)==stage.YARD.position and stage.constrain(stage.MAP_SIZE)==Vector2(3324,1550))
@@ -2014,7 +2080,8 @@ func check_jogo() -> void:
 	assert(HuntSave.new(stage.save_path).progress.story.step==s.Step.COMPLETE)
 	stage.talk()
 	click_at(stage,hud.choice().get_center())
-	assert(stage.map_index==s.JOGO and stage.director.replay)
+	wait_for_area(stage, s.JOGO, 440)
+	assert(stage.director.replay)
 	for i in 4: stage.targets[i].take_hit(9999)
 	stage.trial.domain=1.0
 	stage.trial.attack_pattern(stage)
@@ -2024,7 +2091,8 @@ func check_jogo() -> void:
 	assert(stage.get_node("Ground").material==stage.ground_grade)
 	hud.atlas.open_map(true)
 	click_at(stage,hud.atlas.position+hud.atlas.link(s.JOGO).get_center())
-	assert(stage.map_index==s.JOGO and stage.director.replay)
+	wait_for_area(stage, s.JOGO, 440)
+	assert(stage.director.replay)
 	for target in stage.targets: target.take_hit(9999)
 	stage.trial.domain=1.0
 	boss.take_hit(1)
@@ -3029,6 +3097,7 @@ func run():
 	check_sure_hits()
 	check_critical_hits()
 	check_detention_access()
+	check_walking_route()
 	check_station()
 	check_enemy_exp()
 	check_zones()
@@ -3156,7 +3225,7 @@ func run():
 			assert(path[0].is_equal_approx(atlas.landmark_base(stage.zones[i].destination) + offsets[0]))
 			assert(path[-1].is_equal_approx(atlas.landmark_base(i) + offsets[-1]))
 			assert(icon.has_point(atlas.pan + path[-1] / atlas.Trail.SIZE * atlas.AREA.size * atlas.zoom))
-			assert(atlas.trails[i].bridges.size() == (1 if i in [4, 5, stage.KAWASAKI] else 0))
+			assert(atlas.trails[i].bridges.size() == (1 if i in [4, 5, stage.DETENTION_WING, stage.KAWASAKI] else 0))
 		hover_at(stage, atlas.position + atlas.AREA.position + icon.get_center())
 		assert(atlas.hovered == i)
 		atlas.advance_hover(atlas.LIFT_SECONDS * 0.5)

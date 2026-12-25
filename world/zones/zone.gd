@@ -7,8 +7,13 @@ const Encounter := preload("res://world/encounter_definition.gd")
 @export var background: Texture2D
 # Safe zones have no encounter.
 @export var encounter: Encounter
-@export var gate: Vector2
-@export var destination: int
+const Gate := preload("res://world/zones/gate.gd")
+@export var gates: Array[Gate] = []
+# First gate is the way back on the atlas and the local map shortcut.
+var gate: Vector2:
+	get: return gates[0].at
+var destination: int:
+	get: return gates[0].destination
 # Normalized center and painted extent on the world map.
 @export var landmark: Vector2
 @export var landmark_size: Vector2
@@ -20,6 +25,11 @@ const Encounter := preload("res://world/encounter_definition.gd")
 # Zero uses the full shared yard.
 @export var walk_y := Vector2.ZERO
 
+func gate_to(target: int) -> Gate:
+	for exit in gates:
+		if exit and exit.destination == target: return exit
+	return null
+
 func constrain(point: Vector2) -> Vector2:
 	if walk_y != Vector2.ZERO:
 		point.y = clampf(point.y, walk_y.x, walk_y.y)
@@ -28,8 +38,16 @@ func constrain(point: Vector2) -> Vector2:
 func validation_error(yard: Rect2, count: int) -> String:
 	if title.strip_edges().is_empty() or not background:
 		return "Missing title or background."
-	if destination < 0 or destination >= count or destination == area:
-		return "Invalid gate destination."
+	if gates.is_empty(): return "Missing gate."
+	var seen: Array[int] = []
+	for exit in gates:
+		if not exit or exit.destination < 0 or exit.destination >= count or exit.destination == area or exit.destination in seen:
+			return "Invalid gate destination."
+		seen.append(exit.destination)
+		for spot: Vector2 in [exit.at, exit.arrival]:
+			if not yard.has_point(spot) or constrain(spot) != spot: return "Gate outside walking limits."
+		for other in gates:
+			if other and other.at.distance_to(exit.arrival) < 120.0: return "Arrival overlaps gate."
 	var bounds := Rect2(landmark - landmark_size * 0.5, landmark_size)
 	if not landmark_art or not bounds.is_finite() or not bounds.has_area() or not Rect2(0, 0, 1, 1).encloses(bounds):
 		return "Invalid world marker."
@@ -39,6 +57,4 @@ func validation_error(yard: Rect2, count: int) -> String:
 		if not offset.is_finite(): return "Invalid trail offset."
 	if walk_y != Vector2.ZERO and (not walk_y.is_finite() or walk_y.x < yard.position.y or walk_y.y > yard.end.y or walk_y.x >= walk_y.y):
 		return "Invalid walking limits."
-	if not yard.has_point(gate) or constrain(gate) != gate:
-		return "Gate outside walking limits."
 	return ""

@@ -32,10 +32,10 @@ func choose(stage: CampusGame, on_site: bool) -> void:
 		waiting = false
 		if on_site:
 			stage.load_ground()
-			stage.movement.arrive(stage.hero,stage.zone.gate,false)
+			stage.movement.arrive(stage.hero, stage.zone.gates[0])
 			stage.hero.pose(0,0,false)
 		else:
-			stage.transfer()
+			stage.transfer(0)
 		stage.layout()
 		stage.hud.queue_redraw()
 		return
@@ -53,6 +53,6 @@ func choose(stage: CampusGame, on_site: bool) -> void:
 		if stage.hero.respawn:
 			stage.hero.respawn.return_to_body()
 	else:
-		stage.transfer()
+		stage.transfer(0)
 	stage.layout()
 	stage.hud.queue_redraw()

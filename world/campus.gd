@@ -5,7 +5,8 @@ const NPC_ROW_Y := 527.0
 const GOJO := Vector2(1560, NPC_ROW_Y)
 const MAKI := Vector2(2110, NPC_ROW_Y)
 const IJICHI := Vector2(2660, NPC_ROW_Y)
-const SHRINE_GATE := Vector2(680, 880)
+var SHRINE_GATE: Vector2:
+	get: return zones[0].gate_to(SHRINE).at
 # Interaction and nameplate bounds are independent of source texture padding.
 const GOJO_SIZE := Vector2(192,205)
 const MAKI_SIZE := Vector2(214,198)
@@ -26,9 +27,10 @@ const HOUSE_SCALE := 0.62
 const SHRINE := 2
 const DETENTION_WING := 6
 const KAWASAKI := 7
-const STATION_GATE := Vector2(3190, 1050)
-var side_area: int:
-	get: return KAWASAKI if map_index == DETENTION_WING else SHRINE
+var STATION_GATE: Vector2:
+	get: return zones[DETENTION_WING].gate_to(KAWASAKI).at
+var portals: Array[Node2D] = []
+var route_target := -1
 const Zones := preload("res://world/zones/catalog.gd")
 const Story := preload("res://world/main_story.gd")
 const Trial := preload("res://world/jogo/trial.gd")
@@ -91,8 +93,6 @@ var is_farm_zone: bool:
 var transition := preload("res://world/zone_transition.gd").new()
 var zone: Zones.Zone:
 	get: return zones[map_index]
-var gate_title: String:
-	get: return zones[zone.destination].title
 var flash := 0.0
 var queued_skill := 0
 var energy := 100.0
@@ -139,6 +139,27 @@ func reset_hero_tint() -> void:
 
 func refresh_overlay() -> void:
 	$Overlay.queue_redraw()
+
+func cancel_route() -> void:
+	if route_target < 0: return
+	route_target = -1
+	destination = Vector2.INF
+
+func walk_to_zone(goal: int) -> void:
+	var exit := Zones.next_gate(zones, map_index, goal)
+	if not exit or zone_locked(goal) or zone_locked(exit.destination): return
+	dialogue = false
+	strike.clear()
+	walk_to(exit.at)
+	route_target = goal
+
+func request_gate(exit: Zones.Zone.Gate) -> void:
+	if exit.destination == SHRINE:
+		request_shrine()
+	elif zone_locked(exit.destination):
+		hud.shop.notify_player(hud.atlas.route_requirement(exit.destination) + " trước.")
+	else:
+		walk_to_zone(exit.destination)
 
 func walk_to(point: Vector2) -> void:
 	stop_auto()
@@ -415,13 +436,19 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(layout)
 	$Sprite.texture = $Pixels.get_texture()
 	get_window().title = "Jujutsu Kaisen • " + player_name
-	$ShrinePortal.position = SHRINE_GATE
-	for portal: Node2D in [$Portal, $ShrinePortal]:
+	portals.assign([$Portal, $ShrinePortal])
+	for area in zones:
+		while portals.size() < area.gates.size():
+			var extra := Node2D.new()
+			extra.z_index = -1
+			add_child(extra)
+			portals.append(extra)
+	for portal in portals:
 		var base := Node2D.new()
 		base.show_behind_parent = true
 		base.draw.connect(draw_portal_base.bind(base, portal == $ShrinePortal))
 		portal.add_child(base)
-		portal.draw.connect(draw_portal.bind(portal))
+		portal.draw.connect(draw_portal.bind(portal, portals.find(portal)))
 	add_child(loot)
 	encounters.loot_roll.connect(drop_loot)
 	encounters.enemy_defeated.connect(reward_kill)
@@ -593,7 +620,15 @@ func leave_forest_style() -> void:
 		$Sprite.show()
 		hud.skill_art.queue_redraw()
 
-func load_ground() -> void:
+func replay_eishu() -> void:
+	if not director.passing or map_index != Story.EISHU: return
+	cancel_route()
+	load_ground(true)
+	destination = Vector2.INF
+	layout()
+	hud.queue_redraw()
+
+func load_ground(replay_requested := false) -> void:
 	leave_forest_style()
 	hud.growth.clear_hits()
 	hit_fx.clear_hits()
@@ -605,15 +640,18 @@ func load_ground() -> void:
 	ground_grade.set_shader_parameter("bamboo", map_index == 1)
 	for layer in trial_layers: layer.visible = map_index == Story.JOGO
 	if map_index != Story.JOGO: trial.reset()
-	$Portal.position = zone.gate
-	$ShrinePortal.visible = map_index in [0, DETENTION_WING]
-	$ShrinePortal.position = STATION_GATE if map_index == DETENTION_WING else SHRINE_GATE
+	for i in portals.size():
+		portals[i].visible = i < zone.gates.size()
+		if portals[i].visible:
+			portals[i].position = zone.gates[i].at
+			portals[i].queue_redraw()
 	load_residents()
 	stop_auto(true)
 	strike.clear()
-	targets = encounters.activate(map_index)
+	var passing := map_index == Story.EISHU and progress.story.chapter >= progress.quests.HUNT_CHAPTER and not replay_requested
+	targets = encounters.activate(map_index, passing)
 	movement.ground.bodies = targets if map_index != Story.JOGO else []
-	director.enter(self)
+	director.enter(self, passing)
 	if map_index == Story.JOGO:
 		for layer in trial_layers:
 			layer.bind(trial, hero, targets)
@@ -631,6 +669,7 @@ func load_ground() -> void:
 	combat.engaged = 0.0
 
 func zone_locked(area: int) -> bool:
+	if area == Story.JOGO and progress.story.step == Story.Step.REPORT and progress.story.current.area == area: return true
 	if area == DETENTION_WING or area == KAWASAKI: return progress.story.chapter < progress.quests.HUNT_CHAPTER
 	if area == SHRINE: return not progress.quests.accepted(progress.quests.MAIN)
 	return progress.story.has_area(area) and not progress.story.unlocked(area)
@@ -639,16 +678,14 @@ func transfer(to := -1) -> void:
 	if to == -1: to = zone.destination
 	if to < 0 or to >= zones.size() or to == map_index: return
 	if zone_locked(to): return
-	if to == Story.JOGO and progress.story.step == Story.Step.REPORT: return
 	shop_open = false
 	approaching = false
-	var from_shrine := map_index == SHRINE and to == 0
-	var from_station := map_index == KAWASAKI and to == DETENTION_WING
+	var origin := map_index
 	hud.dungeons.visible = false
 	map_index = to
 	load_ground()
-	var entry := STATION_GATE if from_station else (SHRINE_GATE if from_shrine else zone.gate)
-	movement.arrive(hero, entry, from_station or (map_index == 0 and not from_shrine))
+	var entry := zone.gate_to(origin)
+	movement.arrive(hero, entry if entry else zone.gates[0])
 	queued_skill = 0
 	dialogue = false
 	hero.action = -1
@@ -675,6 +712,9 @@ func input_axis() -> Vector2:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if route_target >= 0 and e is InputEventKey and e.pressed and e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT, KEY_ESCAPE]:
+		cancel_route()
+		if e.keycode == KEY_ESCAPE: return
 	if transition.visible: return
 	if hud.options.open:
 		hud.options.handle(hud, e)
@@ -759,16 +799,14 @@ func _unhandled_input(e: InputEvent) -> void:
 		var npc := npc_at(target)
 		if npc >= 0:
 			approach(npc as Npc)
-		elif $ShrinePortal.visible and Rect2($ShrinePortal.position - Vector2(144,202), Vector2(288,266)).has_point(target):
-			if map_index == 0: request_shrine()
-			else: walk_to(STATION_GATE)
-		elif Rect2($Portal.position-Vector2(144,202),Vector2(288,266)).has_point(target):
-			destination = $Portal.position
-			dialogue = false
 		elif npcs.has(Npc.TEACHER) and hud.show_bubble() and Rect2(hud.bubble_position()-Vector2(178,69), Vector2(340,132)).has_point(target):
 			approach(Npc.TEACHER)
 		else:
 			dialogue = false
+			for exit in zone.gates:
+				if Rect2(exit.at - Vector2(144,202), Vector2(288,266)).has_point(target):
+					request_gate(exit)
+					return
 			destination = constrain(target)
 
 func cast(slot: int, automatic:=false) -> void:
@@ -852,6 +890,7 @@ func cycle_target() -> void:
 	hud.queue_redraw()
 
 func stop_auto(clear_lock := false) -> void:
+	cancel_route()
 	if megumi:
 		megumi.approaching = false
 		megumi.queued_slots.clear()
@@ -859,7 +898,8 @@ func stop_auto(clear_lock := false) -> void:
 		destination = Vector2.INF
 
 func toggle_auto() -> void:
-	if zone.encounter == null:
+	cancel_route()
+	if zone.encounter == null or director.passing:
 		hud.shop.notify_player("Khu an toàn · Không có mục tiêu.")
 		return
 	if auto_enabled:
@@ -963,11 +1003,11 @@ func advance(dt: float) -> void:
 		if exp_save_in <= 0: checkpoint()
 	if transition.visible:
 		if transition.advance(dt):
+			var goal := route_target
 			transfer(transition.target.area)
+			if goal >= 0 and goal != map_index: walk_to_zone(goal)
 			layout()
 			hud.queue_redraw()
-			$Portal.queue_redraw()
-			$ShrinePortal.queue_redraw()
 		return
 	hud.refresh(dt)
 	if hud.options.open or hud.forge.open or hud.lessons.open: return
@@ -1025,13 +1065,14 @@ func advance(dt: float) -> void:
 			open_npc(npc_target)
 		else:
 			approaching = false
-	if ((hero.position-$Portal.position)/PROJECT).length()<91:
-		transition.begin(zones[zone.destination], hud.font)
-	elif $ShrinePortal.visible and not zone_locked(side_area) and ((hero.position - $ShrinePortal.position) / PROJECT).length() < 91:
-		transition.begin(zones[side_area], hud.font)
-	$Portal.queue_redraw()
-	if $ShrinePortal.visible:
-		$ShrinePortal.queue_redraw()
+	for i in zone.gates.size():
+		portals[i].queue_redraw()
+		var exit := zone.gates[i]
+		if route_target >= 0 and destination.is_finite() and exit.at != destination: continue
+		if ((hero.position - exit.at) / PROJECT).length() >= 91: continue
+		if not zone_locked(exit.destination):
+			transition.begin(zones[exit.destination], hud.font)
+			break
 	layout()
 	if dialogue and not in_npc_range(speaker): dialogue = false
 	for id in npcs:
@@ -1105,11 +1146,12 @@ static func _make_disc() -> GradientTexture2D:
 	disc.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
 	return disc
 
-func draw_portal(portal: Node2D) -> void:
+func draw_portal(portal: Node2D, index: int) -> void:
+	if index >= zone.gates.size(): return
 	var view := get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()
 	if not view.grow(270).has_point(portal.position): return
-	var shrine := portal == $ShrinePortal
-	var locked := shrine and zone_locked(side_area)
+	var target := zone.gates[index].destination
+	var locked := zone_locked(target)
 	var pulse := 0.5+0.5*sin(clock*3.5)
 	portal.modulate = Color("9694a8") if locked else Color.WHITE
 	var cream := Color("fff9ce")
@@ -1132,11 +1174,11 @@ func draw_portal(portal: Node2D) -> void:
 		if j%5==0:
 			portal.draw_line(p-Vector2(6,0),p+Vector2(6,0),light,2)
 			portal.draw_line(p-Vector2(0,9),p+Vector2(0,9),light,2)
-	var title := zones[side_area].title if shrine else gate_title
+	var title := zones[target].title
 	if locked: title += " · Khóa"
 	var anchor := Vector2(-175,-145)
 	var label_pos: Vector2 = (get_viewport().canvas_transform*(portal.position+Vector2(0,anchor.y)))/hud.scale
-	if label_pos.y<154 and label_pos.x<425:
+	if (label_pos.y < 154 and label_pos.x < 425) or (label_pos.y < 207 and label_pos.x > hud.size_ui().x - 330):
 		anchor.y = 95
 	portal.draw_string_outline(hud.font,anchor,title,HORIZONTAL_ALIGNMENT_CENTER,350,38,9,Color("512925"))
 	portal.draw_string(hud.font,anchor,title,HORIZONTAL_ALIGNMENT_CENTER,350,38,Color("fff8ed"))

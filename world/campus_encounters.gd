@@ -112,18 +112,18 @@ func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
 		enemy_defeated.emit(boss)
 	loot_roll.emit(at, boss, lethal, is_elite)
 
-func activate(index: int) -> Array:
+func activate(index: int, peaceful := false) -> Array:
 	_dead_time.clear()
 	defeated.clear()
 	_respawn_elapsed = 0.0
-	_active_definition = _zones[index].encounter
-	_active_targets = _groups[index]
+	_active_definition = null if peaceful else _zones[index].encounter
+	_active_targets = [] if peaceful else _groups[index]
 	elite = null
 	if _active_definition and _active_definition.individual_respawn and not elite_wait.has(_active_definition.id):
 		schedule_elite()
 	for group_index in _groups.size():
 		for actor: Target in _groups[group_index]:
-			actor.visible = group_index == index
+			actor.visible = not peaceful and group_index == index
 			if actor.visible:
 				actor.reset()
 	return _active_targets

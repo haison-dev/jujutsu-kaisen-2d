@@ -4,6 +4,7 @@ const Story := preload("res://world/main_story.gd")
 enum Scene { NONE, ENCOUNTER, RESCUE, AFTERMATH }
 var scene := Scene.NONE
 var replay := false
+var passing := false
 
 func depart(g: CampusGame) -> void:
 	if not g.dialogue or not g.near_teacher(): return
@@ -22,11 +23,13 @@ func depart(g: CampusGame) -> void:
 		g.hud.shop.notify_player("Đã nhận  ·  " + mission.reward())
 		g.refresh_overlay()
 	else:
-		g.transfer(mission.area)
+		g.walk_to_zone(mission.area)
 
-func enter(g: CampusGame) -> void:
+func enter(g: CampusGame, peaceful := false) -> void:
 	scene = Scene.NONE
 	replay = false
+	passing = peaceful
+	if passing: return
 	if not g.progress.story.has_area(g.map_index): return
 	var s = g.progress.story
 	replay = g.map_index != s.current.area or s.step == Story.Step.COMPLETE
@@ -40,7 +43,7 @@ func enter(g: CampusGame) -> void:
 			actor.queue_redraw()
 
 func on_defeat(g: CampusGame, boss: bool) -> void:
-	if not g.progress.story.has_area(g.map_index): return
+	if passing or not g.progress.story.has_area(g.map_index): return
 	if replay:
 		if not boss and g.targets.back().hp == 0 and not g.encounters.defeated.has(g.targets.size()-1): g.targets.back().reset()
 		return

@@ -1,9 +1,17 @@
-[gd_resource type="Resource" load_steps=6 format=3]
+[gd_resource type="Resource" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
 [ext_resource type="Texture2D" path="res://world/bamboo_stream.png" id="2"]
 [ext_resource type="Resource" path="res://world/bamboo_forest.tres" id="3"]
 [ext_resource type="Texture2D" path="res://world/map/landmarks.png" id="4"]
+
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate0"]
+script = ExtResource("gate")
+destination = 0
+at = Vector2(370, 1002)
+arrival = Vector2(630, 1002)
 
 [sub_resource type="AtlasTexture" id="Landmark"]
 atlas = ExtResource("4")
@@ -16,8 +24,7 @@ area = 1
 title = "Rừng trúc"
 background = ExtResource("2")
 encounter = ExtResource("3")
-gate = Vector2(370, 1002)
-destination = 0
+gates = Array[ExtResource("gate")]([SubResource("Gate0")])
 landmark = Vector2(0.48039216, 0.55786169)
 landmark_size = Vector2(0.05098039, 0.07307331)
 landmark_art = SubResource("Landmark")

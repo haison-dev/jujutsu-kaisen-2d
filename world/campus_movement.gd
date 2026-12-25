@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Gate := preload("res://world/zones/gate.gd")
 const Hero := preload("res://characters/yuji/yuji.gd")
 
 const SPEED := 450.0
@@ -37,10 +38,10 @@ func face_npc(hero: Hero, at: Vector2) -> void:
 	direction = Vector2(facing, 0)
 	hero.scale.x = facing*HERO_SCALE
 
-func arrive(hero: Hero, gate: Vector2, in_campus: bool) -> void:
-	direction = Vector2.LEFT if in_campus else Vector2.RIGHT
-	facing = direction.x
-	hero.position = gate+direction*260
+func arrive(hero: Hero, gate: Gate) -> void:
+	direction = gate.at.direction_to(gate.arrival)
+	facing = -1 if direction.x < 0 else 1
+	hero.position = gate.arrival
 	destination = Vector2.INF
 	hero.heading = Vector2.RIGHT
 	hero.scale = Vector2(facing, 1)*HERO_SCALE

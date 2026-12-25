@@ -1,9 +1,41 @@
-[gd_resource type="Resource" load_steps=6 format=3]
+[gd_resource type="Resource" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
 [ext_resource type="Texture2D" path="res://world/campus_pond.png" id="2"]
 [ext_resource type="Resource" path="res://world/campus_training.tres" id="3"]
 [ext_resource type="Texture2D" path="res://world/map/landmarks.png" id="4"]
+
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate1"]
+script = ExtResource("gate")
+destination = 1
+at = Vector2(2810, 880)
+arrival = Vector2(2550, 880)
+
+[sub_resource type="Resource" id="Gate2"]
+script = ExtResource("gate")
+destination = 2
+at = Vector2(680, 880)
+arrival = Vector2(940, 880)
+
+[sub_resource type="Resource" id="Gate3"]
+script = ExtResource("gate")
+destination = 3
+at = Vector2(3170, 620)
+arrival = Vector2(2910, 620)
+
+[sub_resource type="Resource" id="Gate4"]
+script = ExtResource("gate")
+destination = 4
+at = Vector2(330, 1250)
+arrival = Vector2(590, 1250)
+
+[sub_resource type="Resource" id="Gate5"]
+script = ExtResource("gate")
+destination = 5
+at = Vector2(2240, 1150)
+arrival = Vector2(1980, 1150)
 
 [sub_resource type="AtlasTexture" id="Landmark"]
 atlas = ExtResource("4")
@@ -16,8 +48,7 @@ area = 0
 title = "Cao chuyên Tokyo"
 background = ExtResource("2")
 encounter = ExtResource("3")
-gate = Vector2(2810, 880)
-destination = 1
+gates = Array[ExtResource("gate")]([SubResource("Gate1"), SubResource("Gate2"), SubResource("Gate3"), SubResource("Gate4"), SubResource("Gate5")])
 landmark = Vector2(0.52022059, 0.41800480)
 landmark_size = Vector2(0.10269608, 0.07892815)
 landmark_art = SubResource("Landmark")

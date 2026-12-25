@@ -17,6 +17,20 @@ static func load_zones() -> Array[Zone]:
 	zones.make_read_only()
 	return zones
 
+# Breadth-first search from the destination gives the next gate at the origin.
+static func next_gate(zones: Array[Zone], origin: int, goal: int) -> Zone.Gate:
+	if origin == goal or goal < 0 or goal >= zones.size(): return null
+	var frontier: Array[int] = [goal]
+	var visited := {goal: true}
+	while not frontier.is_empty():
+		var area: int = frontier.pop_front()
+		for exit in zones[area].gates:
+			if exit.destination == origin: return zones[origin].gate_to(area)
+			if visited.has(exit.destination): continue
+			visited[exit.destination] = true
+			frontier.append(exit.destination)
+	return null
+
 static func validation_error(yard: Rect2, zones: Array[Zone]) -> String:
 	if zones.is_empty(): return "Missing zones."
 	var rows: Array[int] = []
@@ -30,4 +44,8 @@ static func validation_error(yard: Rect2, zones: Array[Zone]) -> String:
 		var error := zone.validation_error(yard, zones.size())
 		if not error.is_empty():
 			return "%s: %s" % [zone.title, error]
+	for zone in zones:
+		for exit in zone.gates:
+			if not zones[exit.destination].gate_to(zone.area): return "Missing return gate in zone %d." % exit.destination
+		if zone.area and not next_gate(zones, zone.area, 0): return "No path back to campus."
 	return ""
