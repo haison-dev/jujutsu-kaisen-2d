@@ -6,9 +6,9 @@
 
 [ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
 
-[sub_resource type="Resource" id="Gate6"]
+[sub_resource type="Resource" id="Gate5"]
 script = ExtResource("gate")
-destination = 6
+destination = 5
 at = Vector2(330, 1050)
 arrival = Vector2(590, 1050)
 
@@ -23,11 +23,11 @@ region = 1
 area = 7
 title = "Phố ga Kawasaki"
 background = ExtResource("2")
-gates = Array[ExtResource("gate")]([SubResource("Gate6")])
-landmark = Vector2(0.778, 0.47)
+gates = Array[ExtResource("gate")]([SubResource("Gate5")])
+landmark = Vector2(0.77757353, 0.46991701)
 landmark_size = Vector2(0.065, 0.061)
 landmark_art = SubResource("Landmark")
 stop_name = "Cửa Đông"
-trail_offsets = PackedVector2Array(21, -18, 0, -46, -18, -77, -18, -48, -22, -22)
+trail_offsets = PackedVector2Array(21, -25.836, 0.75, -59.227, -18.5, -90.619, -17.75, -53.01, -22, -22.402)
 menu_row = 7
 walk_y = Vector2(935, 1600)

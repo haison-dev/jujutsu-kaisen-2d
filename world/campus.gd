@@ -5,8 +5,6 @@ const NPC_ROW_Y := 527.0
 const GOJO := Vector2(1560, NPC_ROW_Y)
 const MAKI := Vector2(2110, NPC_ROW_Y)
 const IJICHI := Vector2(2660, NPC_ROW_Y)
-var SHRINE_GATE: Vector2:
-	get: return zones[0].gate_to(SHRINE).at
 # Interaction and nameplate bounds are independent of source texture padding.
 const GOJO_SIZE := Vector2(192,205)
 const MAKI_SIZE := Vector2(214,198)
@@ -27,10 +25,9 @@ const HOUSE_SCALE := 0.62
 const SHRINE := 2
 const DETENTION_WING := 6
 const KAWASAKI := 7
-var STATION_GATE: Vector2:
-	get: return zones[DETENTION_WING].gate_to(KAWASAKI).at
 var portals: Array[Node2D] = []
 var route_target := -1
+var route_replay := false
 const Zones := preload("res://world/zones/catalog.gd")
 const Story := preload("res://world/main_story.gd")
 const Trial := preload("res://world/jogo/trial.gd")
@@ -143,20 +140,25 @@ func refresh_overlay() -> void:
 func cancel_route() -> void:
 	if route_target < 0: return
 	route_target = -1
+	route_replay = false
 	destination = Vector2.INF
 
-func walk_to_zone(goal: int) -> void:
+func walk_to_zone(goal: int, replay := false) -> void:
 	var exit := Zones.next_gate(zones, map_index, goal)
 	if not exit or zone_locked(goal) or zone_locked(exit.destination): return
 	dialogue = false
 	strike.clear()
 	walk_to(exit.at)
 	route_target = goal
+	route_replay = replay
+
+func onward_area() -> int:
+	var next := zone.gates.back() as Zones.Zone.Gate
+	return 0 if zone_locked(next.destination) else next.destination
 
 func request_gate(exit: Zones.Zone.Gate) -> void:
-	if exit.destination == SHRINE:
-		request_shrine()
-	elif zone_locked(exit.destination):
+	if zone_locked(exit.destination):
+		walk_to(exit.at)
 		hud.shop.notify_player(hud.atlas.route_requirement(exit.destination) + " trước.")
 	else:
 		walk_to_zone(exit.destination)
@@ -203,9 +205,10 @@ func approach(npc: Npc) -> void:
 func request_shrine() -> void:
 	if map_index != 0: return
 	dialogue = false
-	walk_to(SHRINE_GATE)
 	if zone_locked(SHRINE):
-		hud.shop.notify_player("Gặp Gojo nhận nhiệm vụ Đền hoang." if progress.forest_complete else "Hoàn thành Rừng trúc rồi gặp Gojo.")
+		hud.shop.notify_player(hud.atlas.route_requirement(SHRINE) + " trước.")
+	else:
+		walk_to_zone(SHRINE)
 
 func take_hunt() -> void:
 	if not dialogue or speaker != Npc.NITTA or not in_npc_range(Npc.NITTA): return
@@ -437,12 +440,6 @@ func _ready() -> void:
 	$Sprite.texture = $Pixels.get_texture()
 	get_window().title = "Jujutsu Kaisen • " + player_name
 	portals.assign([$Portal, $ShrinePortal])
-	for area in zones:
-		while portals.size() < area.gates.size():
-			var extra := Node2D.new()
-			extra.z_index = -1
-			add_child(extra)
-			portals.append(extra)
 	for portal in portals:
 		var base := Node2D.new()
 		base.show_behind_parent = true
@@ -497,7 +494,7 @@ func load_residents() -> void:
 	for resident in residents:
 		var present := resident.area == map_index
 		if present and resident.id == Npc.NANAMI:
-			present = progress.story.chapter > 2 or progress.story.step == Story.Step.COMPLETE
+			present = progress.story.completed(Story.JOGO)
 		resident.sprite.visible = present
 		resident.shadow.visible = present
 		if present:
@@ -620,8 +617,8 @@ func leave_forest_style() -> void:
 		$Sprite.show()
 		hud.skill_art.queue_redraw()
 
-func replay_eishu() -> void:
-	if not director.passing or map_index != Story.EISHU: return
+func replay_story() -> void:
+	if not director.passing: return
 	cancel_route()
 	load_ground(true)
 	destination = Vector2.INF
@@ -638,8 +635,10 @@ func load_ground(replay_requested := false) -> void:
 	ground_grade.set_shader_parameter("map_size", MAP_SIZE)
 	ground_grade.set_shader_parameter("school", map_index == 0)
 	ground_grade.set_shader_parameter("bamboo", map_index == 1)
-	for layer in trial_layers: layer.visible = map_index == Story.JOGO
-	if map_index != Story.JOGO: trial.reset()
+	var passing := progress.story.completed(map_index) and not replay_requested
+	var in_trial := map_index == Story.JOGO and not passing
+	for layer in trial_layers: layer.visible = in_trial
+	if not in_trial: trial.reset()
 	for i in portals.size():
 		portals[i].visible = i < zone.gates.size()
 		if portals[i].visible:
@@ -648,11 +647,10 @@ func load_ground(replay_requested := false) -> void:
 	load_residents()
 	stop_auto(true)
 	strike.clear()
-	var passing := map_index == Story.EISHU and progress.story.chapter >= progress.quests.HUNT_CHAPTER and not replay_requested
 	targets = encounters.activate(map_index, passing)
 	movement.ground.bodies = targets if map_index != Story.JOGO else []
 	director.enter(self, passing)
-	if map_index == Story.JOGO:
+	if in_trial:
 		for layer in trial_layers:
 			layer.bind(trial, hero, targets)
 			layer.queue_redraw()
@@ -670,8 +668,10 @@ func load_ground(replay_requested := false) -> void:
 
 func zone_locked(area: int) -> bool:
 	if area == Story.JOGO and progress.story.step == Story.Step.REPORT and progress.story.current.area == area: return true
-	if area == DETENTION_WING or area == KAWASAKI: return progress.story.chapter < progress.quests.HUNT_CHAPTER
-	if area == SHRINE: return not progress.quests.accepted(progress.quests.MAIN)
+	if area == KAWASAKI: return not progress.story.completed(Story.JOGO)
+	if area == DETENTION_WING: return progress.story.chapter < progress.quests.HUNT_CHAPTER
+	if area == SHRINE:
+		return not progress.story.unlocked(Story.ROPPONGI) and not progress.quests.accepted(progress.quests.MAIN)
 	return progress.story.has_area(area) and not progress.story.unlocked(area)
 
 func transfer(to := -1) -> void:
@@ -683,7 +683,7 @@ func transfer(to := -1) -> void:
 	var origin := map_index
 	hud.dungeons.visible = false
 	map_index = to
-	load_ground()
+	load_ground(route_replay and route_target == to)
 	var entry := zone.gate_to(origin)
 	movement.arrive(hero, entry if entry else zone.gates[0])
 	queued_skill = 0
@@ -947,7 +947,7 @@ func update_targets(dt: float) -> void:
 			inflicted = megumi.pursue_target(curse,dt) if megumi else curse.pursue(dt)
 		curse.animate(dt, curse.boss or view.has_point(curse.position))
 		if receive_damage(inflicted, curse.position, curse.boss, curse.level, curse.hit_curse_weight): return
-	if map_index == Story.JOGO:
+	if map_index == Story.JOGO and not director.passing:
 		var previous := trial.domain
 		var damage := trial.advance(dt,self)
 		if trial.domain != previous: $Ground.queue_redraw()
@@ -968,7 +968,7 @@ func update_targets(dt: float) -> void:
 			auto_combat.select_target(nearest,targets)
 
 func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0) -> bool:
-	if zone.encounter == null or damage<=0 or hurt>0 or hero.vanished(): return false
+	if director.passing or zone.encounter == null or damage<=0 or hurt>0 or hero.vanished(): return false
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.rng.randf() < progress.stat("dodge"): return false
 	combat.reset_chain()
@@ -1005,8 +1005,9 @@ func advance(dt: float) -> void:
 	if transition.visible:
 		if transition.advance(dt):
 			var goal := route_target
+			var replay := route_replay
 			transfer(transition.target.area)
-			if goal >= 0 and goal != map_index: walk_to_zone(goal)
+			if goal >= 0 and goal != map_index: walk_to_zone(goal, replay)
 			layout()
 			hud.queue_redraw()
 		return
@@ -1050,6 +1051,9 @@ func advance(dt: float) -> void:
 	energy = minf(progress.max_energy, energy + dt * progress.stat("energy_regen"))
 	clock += dt
 	flash = maxf(0,flash-dt)
+	# A finishing attack can clear the movement goal after a gate click.
+	if route_target >= 0 and not destination.is_finite() and hero.action < 0:
+		destination = Zones.next_gate(zones, map_index, route_target).at
 	move_player(dt)
 	check_hit()
 	if map_index != 0:
@@ -1070,7 +1074,7 @@ func advance(dt: float) -> void:
 		portals[i].queue_redraw()
 		var exit := zone.gates[i]
 		if route_target >= 0 and destination.is_finite() and exit.at != destination: continue
-		if ((hero.position - exit.at) / PROJECT).length() >= 91: continue
+		if auto_enabled or ((hero.position - exit.at) / PROJECT).length() >= 91: continue
 		if not zone_locked(exit.destination):
 			transition.begin(zones[exit.destination], hud.font)
 			break

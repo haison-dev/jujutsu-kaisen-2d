@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=8 format=3]
+[gd_resource type="Resource" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
 [ext_resource type="Texture2D" path="res://world/bamboo_stream.png" id="2"]
@@ -13,6 +13,12 @@ destination = 0
 at = Vector2(370, 1002)
 arrival = Vector2(630, 1002)
 
+[sub_resource type="Resource" id="Gate2"]
+script = ExtResource("gate")
+destination = 2
+at = Vector2(2220, 1620)
+arrival = Vector2(2220, 1290)
+
 [sub_resource type="AtlasTexture" id="Landmark"]
 atlas = ExtResource("4")
 region = Rect2(62, 485, 450, 381)
@@ -24,10 +30,10 @@ area = 1
 title = "Rừng trúc"
 background = ExtResource("2")
 encounter = ExtResource("3")
-gates = Array[ExtResource("gate")]([SubResource("Gate0")])
-landmark = Vector2(0.48039216, 0.55786169)
+gates = Array[ExtResource("gate")]([SubResource("Gate0"), SubResource("Gate2")])
+landmark = Vector2(0.48039216, 0.55809129)
 landmark_size = Vector2(0.05098039, 0.07307331)
 landmark_art = SubResource("Landmark")
 stop_name = "Bìa rừng"
-trail_offsets = PackedVector2Array(-1, -13, 14.125, -7.5, 43.25, -5, 55.375, -3.5, 50.5, -2, 50.625, -0.5, 45.75, -4, 20.875, -14.5, 6, -14)
-menu_row = 4
+trail_offsets = PackedVector2Array(0, -14.043, 43.125, -10.566, 73.25, -15.088, 77.375, -11.61, 49.5, -3.132, 37.625, -1.655, 33.75, -0.177, 19.875, -2.699, 6, -14.221)
+menu_row = 1

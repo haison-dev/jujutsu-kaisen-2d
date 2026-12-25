@@ -23,7 +23,7 @@ func depart(g: CampusGame) -> void:
 		g.hud.shop.notify_player("Đã nhận  ·  " + mission.reward())
 		g.refresh_overlay()
 	else:
-		g.walk_to_zone(mission.area)
+		g.walk_to_zone(mission.area, s.step == Story.Step.COMPLETE)
 
 func enter(g: CampusGame, peaceful := false) -> void:
 	scene = Scene.NONE

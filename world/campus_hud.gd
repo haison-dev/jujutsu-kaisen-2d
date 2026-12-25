@@ -630,7 +630,7 @@ func _draw() -> void:
 	quest_panel.draw(self)
 	var enemy := framed_target()
 	if enemy: draw_enemy(enemy)
-	if g.map_index == g.Story.JOGO:
+	if g.map_index == g.Story.JOGO and not g.director.passing:
 		draw_trial(mid, enemy != null)
 	elif enemy == null and not g.npcs.is_empty():
 		draw_nearby_npc(mid)

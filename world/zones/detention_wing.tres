@@ -13,9 +13,9 @@ destination = 4
 at = Vector2(330, 1050)
 arrival = Vector2(590, 1050)
 
-[sub_resource type="Resource" id="Gate7"]
+[sub_resource type="Resource" id="Gate5"]
 script = ExtResource("gate")
-destination = 7
+destination = 5
 at = Vector2(3190, 1050)
 arrival = Vector2(2930, 1050)
 
@@ -30,11 +30,11 @@ area = 6
 title = "Dãy giam cũ"
 background = ExtResource("2")
 encounter = ExtResource("3")
-gates = Array[ExtResource("gate")]([SubResource("Gate4"), SubResource("Gate7")])
-landmark = Vector2(0.622, 0.478)
+gates = Array[ExtResource("gate")]([SubResource("Gate4"), SubResource("Gate5")])
+landmark = Vector2(0.63112745, 0.31224066)
 landmark_size = Vector2(0.069, 0.061)
 landmark_art = SubResource("Landmark")
 stop_name = "Chốt kiểm soát"
-trail_offsets = PackedVector2Array(18, -9, 9, 23, -4, 45, -26, 48, -35, 47, -65, 45, -90, 46, -102, 61, -119, 83, -128, 109, -112, 115, -90, 112, -64, 81, -44, 43, -22, -14)
-menu_row = 6
+trail_offsets = PackedVector2Array(8, -10.485, 10.5, -10.35, 0, 2.785, -12.5, 3.921, -4, 2.056, -2.5, 5.192, -13, 9.327, -10.5, 3.463, -14, -12.402)
+menu_row = 5
 walk_y = Vector2(695, 1595)

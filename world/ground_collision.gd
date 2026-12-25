@@ -64,7 +64,9 @@ func move(origin: Vector2, requested: Vector2, campus: bool, goal := Vector2.INF
 			var tangent := normal.orthogonal()
 			if tangent.dot(goal/projection-at) < -0.01:
 				tangent = -tangent
-			if not bounds.has_point((at+tangent*18)*projection):
+			var ahead := (goal / projection - _center).normalized()
+			var side := normal.slide(ahead).normalized()
+			if normal.dot(ahead) < 0 and not bounds.has_point((_center + side * (_radius + SKIN)) * projection):
 				tangent = -tangent
 			slide = tangent*minf(rest.length(),_radius)
 		end = (at+slide).clamp(bounds.position/projection,bounds.end/projection)

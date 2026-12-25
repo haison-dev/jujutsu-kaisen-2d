@@ -46,6 +46,10 @@ func check_safe_zone(stage) -> void:
 		print("Bỏ qua khu an toàn: chưa có khu nào để trống encounter")
 		return
 	stage.progress.story.chapter = HUNT_CHAPTER
+	for step in [stage.Story.Step.OFFER, stage.Story.Step.SEARCH, stage.Story.Step.REPORT]:
+		stage.progress.story.step = step
+		check(stage.zone_locked(area), "Ga mở trước khi nhận thưởng S04")
+	stage.progress.story.step = stage.Story.Step.COMPLETE
 	stage.transfer(area)
 	if not check(stage.map_index == area, "Không vào được khu an toàn"): return
 	check(stage.targets.is_empty(), "Khu an toàn vẫn có quái")

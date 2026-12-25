@@ -54,17 +54,19 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 	if index >= count: return true
 	var q = stage.progress.quests
 	if stage.director.passing:
-		if index == 0: stage.walk_to_zone(stage.DETENTION_WING)
-		else: stage.replay_eishu()
+		if index == 0: stage.walk_to_zone(stage.onward_area())
+		else: stage.replay_story()
 	elif stage.map_index == stage.KAWASAKI:
 		stage.approach([stage.Npc.NITTA, stage.Npc.MEI_MEI, stage.Npc.NANAMI][index])
 	elif stage.map_index == stage.DETENTION_WING:
 		if index == 0 and not q.ready(q.HUNT): walk_to_target(hud, false)
-		else: hud.request_walk(stage.STATION_GATE if index < 2 else stage.zone.gate)
+		elif index == 0: stage.walk_to_zone(stage.KAWASAKI)
+		elif index == 1 and stage.zone_locked(stage.Story.JOGO): stage.walk_to_zone(0)
+		else: stage.walk_to_zone(stage.Story.JOGO if index == 1 else stage.Story.EISHU)
 	elif stage.map_index == stage.SHRINE:
 		var quest = q.ALL[index]
 		if q.paid(quest) or q.ready(quest) or not q.accepted(quest):
-			hud.request_walk(stage.zone.gate)
+			stage.walk_to_zone(0)
 		else:
 			walk_to_target(hud,quest.boss)
 	elif stage.map_index == 0:
@@ -83,11 +85,11 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 				stage.approach_npc(quest == q.SIDE)
 	elif stage.map_index == stage.Story.JOGO:
 		if stage.trial.phase == stage.Trial.Phase.FINISHED:
-			hud.request_walk(stage.zone.gate)
+			stage.walk_to_zone(0)
 		else:
 			walk_to_target(hud,stage.trial.phase == stage.Trial.Phase.BOSS)
 	elif stage.map_index == 1 or stage.director.replay or stage.progress.story.step == stage.Story.Step.REPORT:
-		hud.request_walk(stage.zone.gate)
+		stage.walk_to_zone(0)
 	else:
 		walk_to_target(hud,stage.progress.story.step == stage.Story.Step.BOSS)
 	return true
@@ -157,11 +159,14 @@ func objectives(g: CampusGame) -> Array[String]:
 		if g.npcs.has(g.Npc.NANAMI): services.append("Chiến thuật · Nanami")
 		return services
 	if g.director.passing:
-		return ["Đi tới Dãy giam cũ", "Đấu lại Trại Eishu"]
+		var next := g.onward_area()
+		var action := "Về trường gặp Gojo" if next == 0 else "Đi tới " + g.zones[next].title
+		return [action, "Đấu lại " + g.zone.title]
 	if g.map_index == g.DETENTION_WING:
 		var goal := "Tìm quái cấp %d" % g.zone.encounter.mob_level
 		if quests.accepted(quests.HUNT) and not quests.paid(quests.HUNT): goal = hunt
-		return [goal, "Phố ga Kawasaki · Cổng phải", "Trại Eishu · Cổng trái"]
+		var onward := "Về trường gặp Gojo" if g.zone_locked(g.Story.JOGO) else "Đường núi · Cổng phải"
+		return [goal, onward, "Trại Eishu · Cổng trái"]
 	if g.training < 3:
 		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Đấm áp sát [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
 		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]
@@ -171,7 +176,7 @@ func objectives(g: CampusGame) -> Array[String]:
 		return ["Đã dọn Rừng trúc" if g.progress.forest_complete else "Còn %d điểm quái trong rừng" % g.remaining_spawns(), "Về trường gặp Gojo"]
 	if g.map_index == g.Story.JOGO: return g.trial.objectives(g)
 	if g.progress.story.has_area(g.map_index):
-		if g.director.replay: return ["Ôn lại trận chiến", "Về trường qua cổng trái"]
+		if g.director.replay: return ["Ôn lại trận chiến", "Về trường gặp Gojo"]
 		if s.step == s.Step.SEARCH: return [s.current.search, "Tìm trong tòa nhà" if s.chapter == 0 else "Khám xét khu giam giữ"]
 		if s.step == s.Step.REPORT: return ["Đã hoàn thành  ·  Về trường", "Gặp Gojo nhận thưởng"]
 		if g.map_index == g.Story.EISHU:
@@ -192,11 +197,11 @@ func objectives(g: CampusGame) -> Array[String]:
 			elif q.accepted(quest): rows.append(quest.title + " · " + q.tally(quest))
 			else: rows.append(npc + " · " + quest.title)
 		return rows
-	var main := "Gặp Gojo để mở Đền hoang"
+	var main := "Gặp Gojo nhận việc ở đền"
 	if q.paid(q.MAIN): main = "Đã hoàn thành  ·  " + q.MAIN.title
 	elif q.ready(q.MAIN): main = "Trả nhiệm vụ cho Gojo"
 	elif q.accepted(q.MAIN):
-		main = "Hạ %s  %s" % [q.MAIN.title, q.tally(q.MAIN)] if g.map_index == g.SHRINE else "Cổng tây đến Đền hoang"
+		main = "Hạ %s  %s" % [q.MAIN.title, q.tally(q.MAIN)]
 	var side := "Nhiệm vụ phụ  ·  Gặp Maki"
 	if q.paid(q.SIDE): side = "Đã hoàn thành  ·  " + q.SIDE.title
 	elif q.ready(q.SIDE): side = "Nhận thưởng tại Maki"

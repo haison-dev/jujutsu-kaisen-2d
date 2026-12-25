@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=8 format=3]
+[gd_resource type="Resource" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
 [ext_resource type="Texture2D" path="res://world/jogo/road.png" id="2"]
@@ -7,11 +7,17 @@
 
 [ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
 
-[sub_resource type="Resource" id="Gate0"]
+[sub_resource type="Resource" id="Gate6"]
 script = ExtResource("gate")
-destination = 0
+destination = 6
 at = Vector2(330, 1050)
 arrival = Vector2(590, 1050)
+
+[sub_resource type="Resource" id="Gate7"]
+script = ExtResource("gate")
+destination = 7
+at = Vector2(3190, 1050)
+arrival = Vector2(2930, 1050)
 
 [sub_resource type="AtlasTexture" id="Landmark"]
 atlas = ExtResource("4")
@@ -24,10 +30,10 @@ area = 5
 title = "Đường núi"
 background = ExtResource("2")
 encounter = ExtResource("3")
-gates = Array[ExtResource("gate")]([SubResource("Gate0")])
-landmark = Vector2(0.35906863, 0.31759793)
+gates = Array[ExtResource("gate")]([SubResource("Gate6"), SubResource("Gate7")])
+landmark = Vector2(0.62254902, 0.49170124)
 landmark_size = Vector2(0.06250000, 0.07227301)
 landmark_art = SubResource("Landmark")
 stop_name = "Chân núi"
-trail_offsets = PackedVector2Array(-11, -22, -36.125, -20.5, -35.25, -20, -8.375, -28.5, 24.5, -38, 56.375, -37.5, 56.25, -27, 30.125, -19.5, 5, -10)
-menu_row = 3
+trail_offsets = PackedVector2Array(-15, -11.402, -44.667, -5.141, -56.333, -5.88, -41, -19.619, -23.667, -25.358, -32.333, -39.097, -15, -54.836)
+menu_row = 6

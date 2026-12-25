@@ -45,6 +45,12 @@ func has_area(area: int) -> bool:
 		if mission.area == area: return true
 	return false
 
+func completed(area: int) -> bool:
+	for i in chapters.size():
+		if chapters[i].area == area:
+			return i < chapter or (i == chapter and step == Step.COMPLETE)
+	return false
+
 func unlocked(area: int) -> bool:
 	for i in chapters.size():
 		if chapters[i].area == area: return i < chapter or (i == chapter and step != Step.OFFER)

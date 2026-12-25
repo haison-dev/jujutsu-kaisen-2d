@@ -212,6 +212,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 ## 14 · Đi bộ qua cổng và giới hạn dịch chuyển
 
 - **Mọi khu thường đều đi bộ qua cổng**, kể cả khu an toàn, bãi săn và khu cốt truyện. Bản đồ, bảng nhiệm vụ và NPC không được đưa người chơi thẳng tới khu thường. Nitta Akari chỉ giao việc săn và trao thưởng. Ijichi không có chức năng đi nhanh.
+- Cao chuyên Tokyo chỉ có một cổng bên phải. Các khu nối tiếp theo `menu_row`. Mỗi khu có tối đa hai cổng, cổng về đứng trước cổng đi tiếp. Chọn cạnh theo nền. Khi thêm khu, giữ nguyên mã khu cũ và kiểm tra đường đi cho save cũ. Khu đã mở phải đi tới được kể cả khi người chơi chưa nhận việc phụ trên đường.
+- Auto chiến đấu không được kích hoạt cổng. Bấm cổng hoặc chọn đường đi phải dừng Auto. Đi ngang khu cốt truyện đã nhận thưởng không tự bắt đầu trận đấu lại.
 - Khi chọn điểm đến hoặc nhận nhiệm vụ đi Roppongi, Trại Eishu hay Đường núi, dùng `CampusGame.walk_to_zone()`. Nhân vật tự đi qua từng cổng, giữ đích cuối sau mỗi lần chuyển khu và hủy lộ trình khi người chơi tự di chuyển. Kiểm tra điều kiện mở từng cổng. Chỉ gọi `transfer()` cho hành trình này khi nhân vật đã chạm cổng.
 - **Chỉ cho phép dịch chuyển vào bản đồ riêng của phó bản hoặc hoạt động theo khung giờ** khi người chơi bấm NPC và chọn chức năng tương ứng. Đây là quy tắc cho tính năng sau này. Không thêm lối vào trực tiếp từ bản đồ, phím tắt hay bảng nhiệm vụ.
 - Khi gục và chọn về làng, hủy lộ trình và hồi sinh ngay tại trường như hiện tại. Giữ riêng luồng này trong `world/campus_revival.gd`.

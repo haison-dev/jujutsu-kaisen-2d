@@ -7,9 +7,9 @@
 
 [ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
 
-[sub_resource type="Resource" id="Gate0"]
+[sub_resource type="Resource" id="Gate3"]
 script = ExtResource("gate")
-destination = 0
+destination = 3
 at = Vector2(330, 1050)
 arrival = Vector2(590, 1050)
 
@@ -30,11 +30,11 @@ area = 4
 title = "Trại Eishu"
 background = ExtResource("2")
 encounter = ExtResource("3")
-gates = Array[ExtResource("gate")]([SubResource("Gate0"), SubResource("Gate6")])
-landmark = Vector2(0.35232843, 0.47563757)
+gates = Array[ExtResource("gate")]([SubResource("Gate3"), SubResource("Gate6")])
+landmark = Vector2(0.49632353, 0.20643154)
 landmark_size = Vector2(0.06470588, 0.05909829)
 landmark_art = SubResource("Landmark")
 stop_name = "Trạm gác"
-trail_offsets = PackedVector2Array(-5, -15, -25.75, -8.75, -13.5, -3.5, 6.75, 10.75, 13, 12, 21.25, 5.25, 28.5, -8.5, 23.75, -16.25, 5, -12)
-menu_row = 2
+trail_offsets = PackedVector2Array(16, -11.069, 12, 26.254, 22, 43.577, 28, 42.9, 20, 30.223, 17, 22.546, 0, 3.869, -2, 7.192, -6, -8.485)
+menu_row = 4
 walk_y = Vector2(658, 1595)

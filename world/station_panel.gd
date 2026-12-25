@@ -20,7 +20,7 @@ func click(hud: CampusHUD, point: Vector2) -> void:
 				g.take_hunt()
 			else:
 				g.dialogue = false
-				if not q.paid(q.HUNT): hud.request_walk(g.zone.gate)
+				if not q.paid(q.HUNT): g.walk_to_zone(g.DETENTION_WING)
 		g.Npc.MEI_MEI:
 			g.dialogue = false
 			if primary: hud.shop.toggle()

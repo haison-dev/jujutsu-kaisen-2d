@@ -134,7 +134,7 @@ func reset_view(focus_campus: bool) -> void:
 	zoom = CAMPUS_ZOOM if focus_campus else 1.0
 	pan = Vector2.ZERO
 	if focus_campus:
-		var center := (g.zones[g.Story.EISHU].landmark + g.zones[g.KAWASAKI].landmark) * 0.5 - Vector2(0.01, 0.077)
+		var center := (g.zones[g.SHRINE].landmark + g.zones[g.KAWASAKI].landmark) * 0.5 - Vector2(0.01, 0.077)
 		_set_pan(AREA.size * (Vector2(0.5, 0.5) - center * zoom))
 
 func focus_kawasaki() -> void:
@@ -182,7 +182,7 @@ func go_to(index: int) -> void:
 		hud.request_walk(g.zone.gate)
 	elif g.director.passing:
 		hide()
-		g.walk_to_zone(g.DETENTION_WING)
+		g.walk_to_zone(g.onward_area())
 	elif g.map_index == g.KAWASAKI:
 		hide()
 		g.approach(g.Npc.NITTA)
@@ -478,7 +478,8 @@ func draw_stop(i: int) -> void:
 
 func route_requirement(i: int) -> String:
 	if not g.zone_locked(i): return ""
-	if i in [g.DETENTION_WING, g.KAWASAKI]: return "Nhận thưởng Eishu từ Gojo"
+	if i == g.KAWASAKI: return "Nhận thưởng S04 từ Gojo"
+	if i == g.DETENTION_WING: return "Nhận thưởng Eishu từ Gojo"
 	if i == g.SHRINE:
 		return "Gặp Gojo nhận nhiệm vụ" if g.progress.forest_complete else "Hoàn thành Rừng trúc"
 	if i == g.progress.story.current.area:
@@ -592,7 +593,7 @@ func _draw() -> void:
 	panel(Rect2(949,251,207,333),PAPER,INK)
 	var actor := "Gojo Satoru" if g.map_index==0 else "quái gần nhất"
 	if g.map_index == g.KAWASAKI: actor = "bảng việc săn"
-	if g.director.passing: actor = "Dãy giam cũ"
+	if g.director.passing: actor = g.zones[g.onward_area()].title
 	if world:
 		for region in Zone.REGION_TITLES.size(): draw_region(region)
 	else:
@@ -619,7 +620,8 @@ func _draw() -> void:
 			draw_destination(self, link(i).grow(-4), i)
 		else:
 			panel(link(i).grow(-4), INK, GOLD, 10)
-			label(self, ["Tìm " + actor, "Đến cổng"][i], link(i).get_center(), 17, PAPER)
+			var action := "Đến " if g.director.passing else "Tìm "
+			label(self, [action + actor, "Đến cổng"][i], link(i).get_center(), 17, PAPER)
 	for i in 2:
 		var center := Vector2(59+i*113,612)
 		draw_circle(center,17,INK)

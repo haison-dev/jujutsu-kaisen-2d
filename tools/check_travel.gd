@@ -46,7 +46,7 @@ func create_stage(file_name: String) -> Node:
 	return stage
 
 func has_travel_api(stage) -> bool:
-	var ready := check(stage.get("SHRINE_GATE") is Vector2, "Thiếu stage.SHRINE_GATE kiểu Vector2")
+	var ready := check(stage.zones[1].gate_to(stage.SHRINE) != null, "Thiếu cổng từ rừng tới đền")
 	ready = check(stage.get("IJICHI") is Vector2, "Thiếu stage.IJICHI kiểu Vector2") and ready
 	var panel = stage.hud.get("dungeons")
 	if not check(panel is Object, "Thiếu stage.hud.dungeons"): return false
@@ -91,36 +91,36 @@ func stand_at_gate(stage) -> void:
 	stage.hero.position = stage.SPAWN
 	stage.destination = Vector2.INF
 	step(stage, 1)
-	stage.hero.position = stage.SHRINE_GATE
+	stage.hero.position = stage.zone.gate_to(stage.SHRINE).at
 	for i in 30:
 		step(stage, 1)
-		if stage.map_index != 0: return
+		if stage.map_index != 1: return
 
 func check_locked_gate(stage) -> void:
 	var quests = stage.progress.quests
 	check(not quests.accepted(quests.MAIN), "Save mới không được có sẵn nhiệm vụ đền")
 	stage.transfer(stage.SHRINE)
 	check(stage.map_index == 0, "transfer() đi qua cổng đền đang khóa")
+	stage.transfer(1)
 	stand_at_gate(stage)
-	check(stage.map_index == 0, "Đứng trên cổng đền đang khóa vẫn chuyển khu")
+	check(stage.map_index == 1, "Đứng trên cổng đền đang khóa vẫn chuyển khu")
 
-	var gate: Vector2 = stage.SHRINE_GATE
-	var inward := 1.0 if gate.x < stage.MAP_SIZE.x * 0.5 else -1.0
-	stage.hero.position = stage.constrain(gate + Vector2(510 * inward, 0))
+	var gate: Vector2 = stage.zone.gate_to(stage.SHRINE).at
+	stage.hero.position = stage.zone.gate_to(stage.SHRINE).arrival
 	stage.destination = Vector2.INF
 	click_world(stage, gate - Vector2(0, 55))
 	var closest := INF
 	for i in WALK_FRAMES:
 		step(stage, 1)
-		if stage.map_index != 0: break
+		if stage.map_index != 1: break
 		closest = minf(closest, ground_distance(stage, gate))
 	check(closest < 150, "Bấm cổng đền nhưng Yuji không đi tới cổng")
-	check(stage.map_index == 0, "Bấm và đi tới cổng đền đang khóa vẫn chuyển khu")
+	check(stage.map_index == 1, "Bấm và đi tới cổng đền đang khóa vẫn chuyển khu")
 
 	stage.training = 3
 	check(stage.progress.try_clear_forest(0), "Không tạo được trạng thái đã dọn Rừng trúc")
 	stand_at_gate(stage)
-	check(stage.map_index == 0, "Dọn rừng nhưng chưa nhận nhiệm vụ vẫn qua được cổng đền")
+	check(stage.map_index == 1, "Dọn rừng nhưng chưa nhận nhiệm vụ vẫn qua được cổng đền")
 
 	# Prove that the checks above exercise a working gate.
 	check(stage.progress.interact_quest(quests.MAIN, stage.save.checkpoint) == OK, "Không nhận được nhiệm vụ đền")

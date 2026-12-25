@@ -31,7 +31,7 @@ func choose(stage: CampusGame, on_site: bool) -> void:
 	if stage.map_index == stage.Story.JOGO:
 		waiting = false
 		if on_site:
-			stage.load_ground()
+			stage.load_ground(stage.director.replay)
 			stage.movement.arrive(stage.hero, stage.zone.gates[0])
 			stage.hero.pose(0,0,false)
 		else:
