@@ -52,6 +52,7 @@ func advance(dt: float, hero: Hero, old: Vector2, axis: Vector2, in_campus: bool
 		direction = hero.blink_to_nearest(live_targets.call(), _projection, constrain, facing, preferred)
 	elif hero.action<0:
 		if axis!=Vector2.ZERO:
+			direction = axis
 			hero.position += axis*_projection*stride
 		elif destination.is_finite():
 			var gap := (destination-old)/_projection

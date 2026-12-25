@@ -216,12 +216,15 @@ func advance(dt: float, axis: Vector2) -> void:
 	stage.energy = energy
 	var old := player
 	if action < 0:
+		# Attacks turn Megumi toward the target without telling the movement code.
+		stage.movement.facing = facing
 		stage.movement.advance(dt,stage.hero,old,axis,false,stage.live_targets,focus.index,stage.progress.speed_bonus)
 		stage.hero.position = stage.auto_combat.limit_position(stage.hero.position)
 	player = stage.hero.position
 	moving = old != player
-	if moving:
+	if moving or (action < 0 and axis != Vector2.ZERO):
 		facing = stage.movement.facing
 	actor.modulate = Color(1.5,0.55,0.55) if stage.hurt > 0.40 else Color.WHITE
-	update_actor(dt,player-old)
+	# Undo projection once. Practice already supplies world distance.
+	update_actor(dt, (player - old) / stage.PROJECT)
 	queue_redraw()

@@ -1,17 +1,15 @@
 extends Node2D
 
-# Every state shows one whole drawing from the same sheet, so the face, uniform
-# and proportions never change between standing, running and fighting.
+# The two airborne frames are registered above the same ground line.
+const RUN_ATLAS := preload("res://characters/megumi/run.tres")
 const ATLAS := preload("res://characters/megumi/poses.tres")
 # Portrait on the HUD. The body never uses it.
 const HEAD := preload("res://characters/megumi/head.png")
 const FOOT := Vector2(192,290)
 const SCALE := preload("res://world/campus_movement.gd").HERO_SCALE
-enum { RELAXED, READY, GUARD, HURT, RUN, WINDUP = 8, PUNCH, KNEE, KICK, GATHER, CROSSED, RAISED, CROUCH }
+enum { RELAXED, READY, GUARD, HURT, WINDUP = 8, PUNCH, KNEE, KICK, GATHER, CROSSED, RAISED, CROUCH, RUN }
 const STRIDE := 240.0
 const STRIDE_STEPS := 8
-# Two beats per drawing. The lifted beats push off and glide into the next stride.
-const LIFT := [3, 0, 0, 2, 3, 0, 0, 2]
 const STRIKES := [PUNCH, KNEE, KICK]
 const LUNGE := [22.0, 26.0, 0.0]
 # Hounds, toad, Nue, cursed energy and Mahoraga, in slot order.
@@ -85,11 +83,11 @@ func sample(dt: float, clock: float, delta: Vector2, facing: float, slot: int, a
 	elif slot > 0:
 		seal(slot,age,impact)
 	elif not delta.is_zero_approx():
-		var distance := (delta/Vector2(1,0.7071)).length()
-		phase = fposmod(phase+distance/SCALE/STRIDE,1.0)
-		var step := floori(phase*STRIDE_STEPS)%STRIDE_STEPS
-		@warning_ignore("integer_division")
-		show_pose(RUN+step/2,Vector2(0,-LIFT[step]))
+		phase = fposmod(phase + delta.length() / (SCALE * STRIDE), 1.0)
+		var step := floori(phase * STRIDE_STEPS) % STRIDE_STEPS
+		frame = RUN + step
+		legs.hide()
+		_place(body, RUN_ATLAS.frame_rects[step], Vector2.ZERO)
 	elif reaction.active():
 		phase = 0.0
 		var recoil := 1.0-smoothstep(0.2,1.0,reaction.age/reaction.duration)
@@ -136,7 +134,10 @@ func breathe(clock: float) -> void:
 		Vector2(0,BREATH*(0.5+0.5*sin(clock*4.0))))
 
 func _place(sprite: Sprite2D, region: Rect2i, shift: Vector2) -> void:
-	var factor := ATLAS.frame_scale(frame)
+	var atlas := RUN_ATLAS if frame >= RUN else ATLAS
+	var index := frame - RUN if frame >= RUN else frame
+	var factor := atlas.frame_scale(index)
+	sprite.texture = atlas.texture
 	sprite.region_rect = Rect2(region)
 	sprite.scale = Vector2.ONE*factor
-	sprite.position = (Vector2(region.position)-ATLAS.foot_anchors[frame])*factor+shift
+	sprite.position = (Vector2(region.position)-atlas.foot_anchors[index])*factor+shift

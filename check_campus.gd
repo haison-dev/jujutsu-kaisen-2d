@@ -1936,6 +1936,7 @@ func check_megumi_motion() -> void:
 	root.add_child(yard)
 	yard.set_process(false)
 	var skin := yard.pose
+	assert(skin.RUN_ATLAS.validation_error(8).is_empty())
 	var atlas := skin.ATLAS
 	assert(atlas.validation_error(16).is_empty())
 	# Hard edges, soles (or the crouching palm) on the anchor row, and adults within 10% of Yuji's height.
@@ -1966,14 +1967,16 @@ func check_megumi_motion() -> void:
 			assert(skin.legs.visible and skin.legs.transform == feet)
 			var hem := skin.body.position.y+skin.body.region_rect.size.y*skin.body.scale.y
 			assert(hem >= skin.legs.position.y and hem < skin.legs.position.y+4)
-		# Distance drives the stride. Each drawing holds two of eight beats.
+		# Distance drives the stride. Eight distinct frames alternate through two footfalls.
 		skin.reset()
 		for beat in 16:
 			var travel := skin.STRIDE/8.0*(0.5 if beat == 0 else 1.0)
 			skin.sample(1.0/60,0,Vector2(side*travel*skin.SCALE,0),side,-1,0,0.18)
-			assert(skin.frame == skin.RUN+(beat%8)/2 and not skin.legs.visible)
+			assert(skin.frame == skin.RUN + beat % 8 and not skin.legs.visible)
+			assert(skin.body.texture == skin.RUN_ATLAS.texture)
+			assert(skin.body.region_rect == Rect2(skin.RUN_ATLAS.frame_rects[beat % 8]))
 		skin.sample(1.0/60,0,Vector2.ZERO,side,-1,0,0.18)
-		assert(skin.frame == skin.READY)
+		assert(skin.frame == skin.READY and skin.body.texture == atlas.texture)
 		for action in 3:
 			yard.cast(0)
 			var hp := yard.posts[0].hp
@@ -2677,6 +2680,33 @@ func check_retarget_limits(stage: CampusGame, boss: ForestCurse, mob: ForestCurs
 	mob.reset()
 	boss.reset()
 
+func check_megumi_facing(stage: CampusGame) -> void:
+	var farm := stage.megumi
+	var start: Vector2 = stage.YARD.get_center()
+	stage.hero.position = start
+	# Diagonals turn too. Vertical steps keep the last side.
+	for step in [[Vector2.LEFT, true], [Vector2.UP, true], [Vector2.RIGHT, false], [Vector2.DOWN, false],
+			[Vector2(-1, 1).normalized(), true], [Vector2(1, -1).normalized(), false]]:
+		farm.advance(1.0 / 60, step[0])
+		assert(farm.moving and farm.actor.flip_h == step[1])
+		farm.advance(1.0 / 60, Vector2.ZERO)
+		assert(not farm.moving and farm.actor.flip_h == step[1])
+	# Clicking the ground turns as well.
+	stage.destination = stage.hero.position - Vector2(200, 0)
+	farm.advance(1.0 / 60, Vector2.ZERO)
+	assert(farm.moving and farm.actor.flip_h)
+	stage.destination = Vector2.INF
+	# An attack may turn the other way. Stepping straight up must not undo it.
+	farm.facing = 1.0
+	farm.advance(1.0 / 60, Vector2.UP)
+	assert(farm.moving and not farm.actor.flip_h)
+	# Turn even when the edge of the yard blocks the step.
+	stage.hero.position = stage.constrain(Vector2(stage.YARD.position.x, start.y))
+	farm.advance(1.0 / 60, Vector2.LEFT)
+	assert(farm.actor.flip_h)
+	stage.hero.position = start
+	print("OK: Megumi faces the walking direction by keyboard and click in the forest")
+
 func check_forest_farm() -> void:
 	var path := test_dir + "/megumi-forest.cfg"
 	var stage := create_test_stage(path)
@@ -2689,6 +2719,7 @@ func check_forest_farm() -> void:
 	assert(farm and not stage.get_node("Sprite").visible)
 	assert(not farm.mahoraga.visible and not farm.nue.visible)
 	assert(farm.white_motion.material.shader == preload("res://characters/megumi/white_hound.gdshader"))
+	check_megumi_facing(stage)
 	var mob: Node2D = stage.targets[0]
 	stage.hero.position = mob.position-Vector2(155,0)
 	farm.sync_player()

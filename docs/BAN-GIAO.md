@@ -18,5 +18,5 @@
 
 ## Megumi
 
-- `characters/megumi/motion.gd` dùng 16 tư thế trong `poses.png`, neo chân theo `poses.tres`. Bốn hình chạy phủ tám nhịp theo quãng đường. Khi thay ảnh nguồn, chạy `tools/bake_megumi.gd` rồi import lại.
-- Thử `./play.ps1 -Megumi` hoặc bấm F6 trong Rừng trúc. `check_megumi_motion` kiểm tra tỷ lệ, nhịp chân, ba đòn đánh, năm thế kết ấn và phản ứng trúng đòn.
+- `characters/megumi/motion.gd` dùng tám tư thế chạy trong `run.png`, căn chân và nhịp bật bằng `run.tres`. Đứng, đấm, kết ấn và trúng đòn dùng `poses.tres`. Chỉ chạy `tools/bake_megumi.gd` khi thay ảnh gốc của `poses.png`.
+- Thử `./play.ps1 -Megumi` hoặc F6 ở Rừng trúc. Chạy ngang, dọc, chéo rồi quay đầu và đấm. `check_megumi_motion` và `check_megumi_facing` kiểm tra khung chạy, hướng quay và chuyển về tư thế thủ.
