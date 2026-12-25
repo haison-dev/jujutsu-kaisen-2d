@@ -12,7 +12,7 @@ void fragment() {
 	vec2 dir = delta / max(0.001, d);
 	vec2 uv = SCREEN_UV - dir * SCREEN_PIXEL_SIZE * power * envelope;
 	vec3 col = texture(scene, uv).rgb;
-	col.r += 0.16 * envelope;
+	col += vec3(0.105, 0.115, 0.13) * envelope;
 	col *= 1.0 - 0.36 * (1.0-smoothstep(0.0,0.88,d)) * (1.0-phase);
 	COLOR = vec4(col, 1.0);
 }

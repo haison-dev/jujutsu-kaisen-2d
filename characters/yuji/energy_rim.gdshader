@@ -19,37 +19,16 @@ void fragment() {
 	vec2 p = (UV - 0.5) / TEXTURE_PIXEL_SIZE;
 	vec4 src = texture(TEXTURE, UV);
 	if (abs(p.x) < 160.0 && p.y > -116.0 && p.y < 108.0) {
-		float t = seconds * 8.2;
-		float swirl = sin(p.y*0.103 + t + p.x*0.078) + 0.52*sin(p.y*0.19 - p.x*0.14 + t*1.63);
-		float wick = 0.5 + 0.5*sin(p.x*0.205 + swirl*1.6 + t*0.51);
-		vec2 rise = vec2(swirl*3.5, 3.0 + (16.0+burst*7.0)*wick*wick);
-		float fire = 0.0;
-		float halo = 0.0;
-		float rim = 0.0;
-		float outside = 0.0;
-		for(int i=0; i<8; i++){
-			float angle = float(i)*0.78539816;
-			vec2 dir = vec2(cos(angle),sin(angle));
-			float near_sample = smoothstep(0.95, 0.998, texture(TEXTURE, UV + dir * TEXTURE_PIXEL_SIZE * 3.4).a);
-			rim = max(rim, near_sample);
-			outside += 1.0 - near_sample;
-			vec2 offset = rise * (0.55 + 0.45*dir.y) + dir*(9.0+swirl+burst*4.0);
-			fire += smoothstep(0.95, 0.998, texture(TEXTURE, UV + offset * TEXTURE_PIXEL_SIZE).a);
-			offset += dir*9.0;
-			halo += smoothstep(0.95, 0.998, texture(TEXTURE, UV + offset * TEXTURE_PIXEL_SIZE).a);
-		}
-		fire *= 0.125;
-		float strength = (1.0-smoothstep(135.0,160.0,abs(p.x))) * smoothstep(-110.0,-97.0,p.y) * (1.0-smoothstep(96.0,107.0,p.y));
-		float shell = smoothstep(0.0,0.62,fire);
-		vec3 flame = mix(vec3(0.008,0.025,0.08),vec3(0.10,0.54,0.96),shell);
-		float alpha = max(max(rim, smoothstep(0.08,0.42,fire)*0.93), min(0.45,halo*0.105)) * strength;
-		// Avoid highlighting tiny holes between overlapping parts of the rig.
-		alpha *= smoothstep(0.5, 3.0, outside);
-		float edge = smoothstep(1.0, 3.5, outside) * strength;
-		vec3 tint = vec3(0.22,0.84,1.0);
-		src.rgb = mix(src.rgb, tint, (0.68*edge + 0.085*strength)*src.a*src.a);
-		src.rgb = mix(flame, src.rgb, src.a / max(0.001, src.a + alpha*(1.0-src.a)));
-		src.a += alpha*(1.0-src.a);
+		// The four painted cels carry the flames. Sample only the narrow rim of the fighter.
+		vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x * 3.0, 0.0);
+		vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y * 3.0);
+		vec4 neighbors = vec4(texture(TEXTURE, UV + dx).a, texture(TEXTURE, UV - dx).a,
+			texture(TEXTURE, UV + dy).a, texture(TEXTURE, UV - dy).a);
+		float outside = 1.0 - min(min(neighbors.x, neighbors.y), min(neighbors.z, neighbors.w));
+		float edge = smoothstep(0.16, 0.78, outside) * smoothstep(0.95, 0.998, src.a);
+		float pulse = 0.5 + 0.5 * sin(seconds * 9.0 + p.y * 0.065);
+		vec3 rim = mix(vec3(0.04,0.42,1.0), vec3(0.40,1.0,1.0), pulse);
+		src.rgb = mix(src.rgb, rim, edge * (0.58 + burst * 0.26));
 	}
 	// Keep the trail in the forearm's frame so it turns upward on the uppercut.
 	if (punching && abs(p.x)<225.0 && abs(p.y)<165.0) {
