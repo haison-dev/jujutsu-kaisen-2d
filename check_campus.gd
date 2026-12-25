@@ -693,14 +693,13 @@ func check_punch_audio() -> void:
 	assert(sound.impacts.size() == 3)
 	stage.hero.position = Vector2.ZERO
 	stage.cast(0)
-	assert(sound.wind.stream == preload("res://world/audio/swing.wav"))
-	stage.hero.elapsed = stage.hero.impact_time()
-	stage.check_hit()
-	assert(sound.next_impact == 0)
-	assert(stage.hit_fx.hits.is_empty())
-	stage.hero.action = -1
+	assert(stage.hero.action == -1 and sound.wind.stream == null)
 	var post = stage.targets[0]
 	stage.hero.position = post.position - Vector2(125, 0)
+	stage.cast(0)
+	assert(sound.wind.stream == preload("res://world/audio/swing.wav"))
+	assert(sound.next_impact == 0 and stage.hit_fx.hits.is_empty())
+	stage.hero.action = -1
 	stage.cast(2)
 	assert(sound.wind.stream == preload("res://world/audio/double_wind.wav"))
 	assert(sound.voice.stream == preload("res://world/audio/yuji_counter.wav"))
@@ -723,7 +722,7 @@ func check_punch_audio() -> void:
 	stage.targets[0].take_hit(1)
 	assert(sound.next_impact == 1 and sound.impacts[0].volume_linear == 0)
 	stage.free()
-	print("OK: swing, miss, training post, delayed hit, impact pool and mute")
+	print("OK: swing, no target, training post, delayed hit, impact pool and mute")
 
 func check_skill_audio() -> void:
 	var stage := create_test_stage(test_dir + "/skill_audio.cfg")
@@ -745,14 +744,15 @@ func check_skill_audio() -> void:
 	sound.tick_combat_audio(2, false)
 	hero.action = -1
 	hero.position = Vector2.ZERO
+	var energy := stage.energy
+	stage.cast(3)
+	assert(hero.action == -1 and stage.energy == energy)
+	hero.position = stage.targets[0].position - Vector2(125, 0)
 	stage.cast(3)
 	assert(sound.wind.stream == preload("res://world/audio/flash_wind.wav"))
 	var music_gain := sound.music.volume_linear
-	hero.elapsed = hero.impact_time()
-	stage.check_hit()
 	assert(sound.burst.stream != preload("res://world/audio/flash.wav"))
-	assert(is_equal_approx(sound.music.volume_linear, music_gain))
-	hero.position = stage.targets[0].position - Vector2(125, 0)
+	hero.elapsed = hero.impact_time()
 	stage.check_hit()
 	assert(sound.burst.stream == preload("res://world/audio/flash.wav"))
 	assert(sound.voice.stream == preload("res://world/audio/yuji_strike.wav"))
@@ -779,7 +779,120 @@ func check_skill_audio() -> void:
 	assert(sound.voice.volume_linear == 0 and sound.burst.volume_linear == 0)
 	assert(is_equal_approx(sound.music.volume_linear, 0.25))
 	stage.free()
-	print("OK: Yuji skill sounds, energy gate, voice cooldown, misses, ducking, aura fade and mute")
+	print("OK: Yuji skill sounds, energy gate, voice cooldown, no target, ducking, aura fade and mute")
+
+func check_sure_hits() -> void:
+	var stage := create_test_stage(test_dir + "/sure.cfg")
+	var hero := stage.hero
+	var post = stage.targets[0]
+	for i in range(1, stage.targets.size()): stage.targets[i].hp = 0
+	var spot: Vector2 = post.position
+	# Front, behind, above and overlapping, against a still and a retreating target.
+	for fps in [30, 60, 120]:
+		for slot in [0, 1, 2, 3]:
+			for offset in [Vector2(-420, 0), Vector2(380, 0), Vector2(-60, -180), Vector2(-20, 0)]:
+				for drift in [0.0, 260.0]:
+					post.position = spot
+					post.hp = post.max_hp
+					post.echo_timer = 0.0
+					hero.action = -1
+					hero.cooldowns.fill(0.0)
+					hero.position = stage.constrain(spot + offset)
+					stage.movement.facing = 1.0
+					stage.energy = 100.0
+					stage.cast(slot)
+					var landed := false
+					for tick in fps * 3:
+						if hero.action >= 0 and not hero.connected: post.position.x += drift / fps
+						stage.move_player(1.0 / fps)
+						stage.check_hit()
+						if hero.action >= 0 and hero.connected:
+							landed = true
+							break
+					assert(landed and post.hp < post.max_hp and stage.strike.pending == -1)
+					assert(is_equal_approx(stage.energy, 100.0 - stage.combat.energy_cost(slot, stage.progress)))
+					if slot != 1: assert(stage.strike.in_reach(0, hero.position, post.position))
+	# With nobody in range nothing swings and no energy or cooldown is spent.
+	post.position = spot
+	post.hp = post.max_hp
+	hero.action = -1
+	hero.cooldowns.fill(0.0)
+	stage.energy = 100.0
+	hero.position = spot - Vector2(900, 0)
+	for slot in 4:
+		stage.cast(slot)
+		assert(hero.action == -1 and stage.strike.pending == -1 and stage.energy == 100.0 and hero.cooldown(slot) == 0.0)
+	# Steering away or Escape cancels an attack that is still on its way.
+	hero.position = spot - Vector2(420, 0)
+	stage.cast(2)
+	assert(stage.strike.pending == 2 and stage.destination.is_finite())
+	key(KEY_A, true)
+	stage.move_player(1.0 / 60)
+	key(KEY_A, false)
+	assert(stage.strike.pending == -1 and hero.action == -1)
+	stage.cast(2)
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(stage.strike.pending == -1 and not stage.destination.is_finite())
+	# Fight moving curses by hand. Every finished attack must have connected.
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.transfer(1)
+	hero.position = stage.targets[0].position - Vector2(300, 0)
+	var swings := 0
+	var was_attacking := false
+	var connected := false
+	for tick in 60 * 40:
+		stage.life = stage.max_life
+		stage.energy = 100.0
+		if tick % 7 == 0: stage.cast([0, 2, 0, 1, 3][(tick / 7) % 5])
+		stage.advance(1.0 / 60)
+		var attacking: bool = hero.action >= 0 and hero.action < 6
+		if was_attacking and not attacking:
+			swings += 1
+			assert(connected)
+		connected = hero.connected
+		was_attacking = attacking
+	assert(swings > 12)
+	stage.stop_auto(true)
+	# Megumi follows the same rule without a lock.
+	stage.load_ground()
+	hero.action = -1
+	stage.switch_forest_style()
+	var farm := stage.megumi
+	stage.safe_time = 999.0
+	var mob = stage.targets[0]
+	for i in range(1, stage.targets.size()): stage.targets[i].hp = 0
+	mob.max_hp = 100000
+	for slot in [0, 2, 3, 5]:
+		mob.reset()
+		farm.action = -1
+		farm.cooldowns.fill(0.0)
+		hero.position = mob.position - Vector2(450, 0)
+		stage.energy = 100.0
+		stage.cast(slot)
+		for tick in 60 * 3:
+			mob.position.x += 200.0 / 60
+			farm.advance(1.0 / 60, Vector2.ZERO)
+		assert(mob.hp < mob.max_hp)
+	# The toad cannot pull a boss, but still hurts it.
+	mob.hp = 0
+	var boss = stage.targets.back()
+	boss.reset()
+	farm.action = -1
+	farm.cooldowns.fill(0.0)
+	hero.position = boss.position - Vector2(300, 0)
+	stage.energy = 100.0
+	var at: Vector2 = boss.position
+	stage.cast(2)
+	for tick in 60: farm.advance(1.0 / 60, Vector2.ZERO)
+	assert(boss.hp < boss.max_hp and boss.position == at)
+	boss.hp = 0
+	stage.energy = 50.0
+	farm.action = -1
+	farm.cooldowns.fill(0.0)
+	stage.cast(3)
+	assert(farm.action == -1 and stage.energy == 50.0)
+	stage.free()
+	print("OK: every attack lands for Yuji (%d live swings) and Megumi, none starts without a target" % swings)
 
 func critical_seed(chance: float) -> int:
 	var probe := RandomNumberGenerator.new()
@@ -1113,6 +1226,7 @@ func check_skill_cooldowns() -> void:
 	stage.cast(1)
 	assert(hero.cooldown(1) == 0 and hero.action == -1)
 	stage.energy = 100
+	hero.position = stage.training_post_position - Vector2(hero.STRIKE_GAP, 0)
 	for slot in range(1, 5):
 		stage.cast(slot)
 		assert(hero.action == slot + 2)
@@ -2692,6 +2806,7 @@ func run():
 	check_exp_migration()
 	check_punch_audio()
 	check_skill_audio()
+	check_sure_hits()
 	check_critical_hits()
 	check_enemy_exp()
 	check_zones()
@@ -2731,6 +2846,7 @@ func run():
 		stage.advance(1.0/60)
 		key(old_key,false)
 		assert(stage.hero.action==-1)
+	stage.hero.position = stage.training_post_position - Vector2(130,0)
 	key(KEY_SPACE,true)
 	var combo_frames := {}
 	for frame in 52:
@@ -2967,11 +3083,11 @@ func run():
 	stage._unhandled_input(event)
 	assert(stage.map_index==0 and not stage.dialogue)
 	for i in 160: stage.advance(1.0/60)
+	# A post in range but out of reach is approached before the swing.
 	stage.cast(3)
-	for i in 45:
-		stage.advance(1.0/60)
-		assert(not stage.hero.connected and stage.hit_pause==0)
-	stage.hero.pose(stage.hero.cooldown(3), 0, false)
+	assert(stage.hero.action==-1 and stage.strike.pending==3 and stage.destination.is_finite())
+	stage.strike.clear()
+	stage.destination = Vector2.INF
 	var entry: Vector2 = stage.hero.position
 	var origin: Vector2 = stage.training_post_position-Vector2(130,0)
 	for slot in [1,2,3]:
@@ -3022,7 +3138,7 @@ func run():
 	for i in 48:
 		stage.advance(1.0/60)
 		assert(not stage.get_node("Impact").visible)
-	assert(stage.hero.position==Vector2(1030,510) and not stage.hero.connected)
+	assert(stage.hero.position==Vector2(1030,510) and stage.hero.action==-1)
 	stage.hero.position = origin
 	print("OK: stationary, left and right blink, range and buff")
 	var choice := {0:origin+Vector2(450,0),1:origin-Vector2(315,0),2:origin+Vector2(0,280)}
@@ -5207,19 +5323,23 @@ func check_punch(stage):
 	var sheet := Image.create(1440,630,false,Image.FORMAT_RGBA8)
 	for row in 3:
 		var side := -1 if row==2 else 1
-		stage.hero.position = stage.training_post_position-Vector2(130*side if row>0 else 400,0)
+		stage.hero.position = stage.training_post_position-Vector2(130*side,0)
+		var spot: Vector2 = stage.targets[0].position
+		stage.targets[0].hp = stage.targets[0].max_hp
 		stage.direction = Vector2(side,0)
 		stage.energy = 100
 		stage.hero.pose(stage.hero.cooldown(3), 0, false)
 		stage.cast(3)
 		var frames := {}
-		var ticks := [2,7,11,14,17,25] if row==0 else [2,7,11,14,17,31]
+		var ticks := [2,7,11,14,17,31]
 		for tick in range(1,51):
+			# In the first row the target slips out of reach during the wind-up.
+			if row==0 and tick==5: stage.targets[0].position.x += 90
 			stage.advance(1.0/60)
 			if stage.hero.action==5:
 				frames[stage.hero.frame] = true
 			if tick==17:
-				assert(stage.hero.connected==(row>0))
+				assert(stage.hero.connected)
 				assert(stage.hero.frame==4 and stage.hero.scale.x*side>0)
 			if tick not in ticks or DisplayServer.get_name()=="headless": continue
 			await RenderingServer.frame_post_draw
@@ -5231,9 +5351,10 @@ func check_punch(stage):
 			cell.resize(240,210,Image.INTERPOLATE_NEAREST)
 			sheet.blit_rect(cell,Rect2i(0,0,240,210),Vector2i(ticks.find(tick)*240,row*210))
 		assert(frames.size()==6 and stage.hero.action==-1)
+		stage.targets[0].position = spot
 	if DisplayServer.get_name()!="headless":
 		sheet.save_png(OS.get_environment("TEMP")+"/huntpunchposes.png")
-	print("OK: six punch poses, miss and contact in both directions")
+	print("OK: six punch poses, slipping target and contact in both directions")
 
 func snap(tag):
 	if DisplayServer.get_name()=="headless": return

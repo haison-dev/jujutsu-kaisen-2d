@@ -22,6 +22,7 @@ const RITUAL_RADIUS := 360.0
 const RECOVERY_SECONDS := 5.0
 const COUNTERS := ["Chém","Chém","Lửa","Lửa","Chém"]
 const GOLD := Color("ffda89")
+const PUNCH_REACH := 205.0
 const GATHER_OFFSETS := [Vector2(-135,72), Vector2(135,-146), Vector2(135,72)]
 const LIGHTNING_RADIUS := NueFlight.RADIUS
 const Life := preload("res://characters/megumi/summon_life.gd")
@@ -56,6 +57,7 @@ var action := -1
 var queued_slots: Array[int] = []
 var focus := preload("res://world/campus_targeting.gd").new(Vector2.ONE)
 var approaching := false
+var holds_group := false
 var tracking := false
 var debug_ranges := false
 var target: Post
@@ -304,12 +306,14 @@ func cast(slot: int) -> void:
 		else:
 			target = marked if slot != 0 and has_mark() else nearest_post(player)
 		if not target:
+			approaching = false
 			message = "Nhấn R để dựng lại người rơm"
 			return
-		if slot == 0 and tracking and player.distance_to(target.position) > 205:
+		if slot == 0 and player.distance_to(target.position) > PUNCH_REACH:
 			approaching = true
 			return
-		aim = group_center if not tracking and slot in [3,RITUAL] and group_seconds > 0 else target.position
+		holds_group = not tracking and slot in [3,RITUAL] and group_seconds > 0
+		aim = group_center if holds_group else target.position
 		if aim.x != player.x:
 			facing = signf(aim.x - player.x)
 	approaching = false
@@ -361,8 +365,11 @@ func update_ritual(dt: float) -> void:
 	if ritual_left <= 0:
 		recovery_left = maxf(0,recovery_left - dt)
 		return
-	if focus.index >= 0:
-		ritual_center = ritual_center.move_toward(posts[focus.index].position,dt*680)
+	var prey := posts[focus.index] if focus.index >= 0 else null
+	if not prey and not reaches_any(ritual_center,RITUAL_RADIUS):
+		prey = nearest_post(ritual_center)
+	if prey:
+		ritual_center = ritual_center.move_toward(prey.position,dt*680)
 		mahoraga.follow(ritual_center)
 	ritual_left -= dt
 	var age := RITUAL_SECONDS - ritual_left
@@ -378,7 +385,16 @@ func update_ritual(dt: float) -> void:
 		adapted.clear()
 		message = "Nghi thức kết thúc"
 
+func reaches_any(center: Vector2, radius: float) -> bool:
+	return posts.any(func(post: Post): return post.hp > 0 and center.distance_to(post.position) <= radius)
+
 func resolve_pulse(kind: String) -> void:
+	# Step onto the nearest enemy when everyone left the circle.
+	if not reaches_any(ritual_center,RITUAL_RADIUS):
+		var prey := nearest_post(ritual_center)
+		if prey:
+			ritual_center = prey.position
+			mahoraga.follow(ritual_center)
 	var blocked := kind in adapted
 	if not blocked:
 		adapted.append(kind)
@@ -415,13 +431,19 @@ func gather_posts() -> void:
 func resolve_hit() -> void:
 	match action:
 		0:
-			if player.distance_to(target.position) <= 205:
-				target.take_hit(damage(10))
-			else:
-				message = "Đến gần người rơm để đánh"
+			# The target was in reach when the strike began, so it always lands.
+			if target.hp <= 0:
+				var next := nearest_post(player)
+				if next and player.distance_to(next.position) <= PUNCH_REACH: target = next
+			target.take_hit(damage(10))
 		2:
 			gather_posts()
 		3:
+			if not reaches_any(aim,LIGHTNING_RADIUS):
+				var next := nearest_post(aim)
+				if next:
+					aim = next.position
+					nue.track(aim)
 			for post in posts:
 				if post.hp > 0 and post.position.distance_to(aim) <= LIGHTNING_RADIUS:
 					nue.contacts.append(post.position)
@@ -458,7 +480,7 @@ func update_dog(dt: float) -> void:
 
 func move_player(dt: float) -> void:
 	var origin := player
-	var goal := posts[focus.index].position if approaching else destination
+	var goal := target.position if approaching else destination
 	var axis := Vector2(Input.get_axis("ui_left","ui_right"),Input.get_axis("ui_up","ui_down"))
 	axis += Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	if axis != Vector2.ZERO:
@@ -466,7 +488,7 @@ func move_player(dt: float) -> void:
 		goal = Vector2.INF
 		destination = Vector2.INF
 	elif approaching:
-		axis = posts[focus.index].position - player
+		axis = target.position - player
 		if axis.length() <= 165 + dt*475:
 			player = footing.move(origin,origin+axis.limit_length(maxf(0,axis.length()-165)),true,goal)
 			moving = false
@@ -526,7 +548,10 @@ func advance_timers(dt: float) -> bool:
 func advance_attacks(dt: float, casting_toad: bool) -> void:
 	if action >= 0:
 		var impact := NUE_IMPACT if action == 3 else SummonMotion.WINDUP
-		if tracking and action == 3 and cast_age < impact:
+		if action == 3 and cast_age < impact and not holds_group:
+			if target.hp <= 0:
+				var next := nearest_post(aim)
+				if next: target = next
 			aim = target.position
 			nue.track(aim)
 		var next_age := cast_age + dt

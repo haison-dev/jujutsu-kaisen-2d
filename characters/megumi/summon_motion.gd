@@ -102,11 +102,12 @@ func start_toad(aim: Vector2, side: float, posts: Array[Post], primary: Post = n
 	toad_age = 0
 	starts.clear()
 	anchors.clear()
-	if primary and primary.hp > 0 and not primary.boss:
+	if primary and primary.hp > 0:
 		starts[primary] = primary.position
 	for post in posts:
 		if starts.size() >= 4:
 			break
+		# A boss is struck when aimed at, but never pulled.
 		if post.hp > 0 and not post.boss and post.position.distance_to(aim) <= TOAD_RADIUS:
 			starts[post] = post.position
 
@@ -192,7 +193,7 @@ func draw_toad() -> void:
 			draw_strand(1.0-smoothstep(0.52,0.66,toad_age))
 		fx.burst(self,chest,(toad_age-WINDUP)/0.21,67,TONGUE,9)
 		var turns := smoothstep(0.20,WINDUP+GATHER,toad_age)
-		if turns <= 0:
+		if turns <= 0 or post.boss:
 			continue
 		var tension := smoothstep(WINDUP,WINDUP+GATHER,toad_age)
 		var radius := 52-11*tension+2*sin(toad_age*11)+16*(1-release)

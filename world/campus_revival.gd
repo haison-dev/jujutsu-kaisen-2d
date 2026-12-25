@@ -12,6 +12,7 @@ func begin(stage: CampusGame) -> void:
 	stage.stop_auto(true)
 	stage.destination = Vector2.INF
 	stage.queued_skill = 0
+	stage.strike.clear()
 	stage.approaching = false
 	stage.hurt = 0.0
 	stage.hit_pause = 0.0

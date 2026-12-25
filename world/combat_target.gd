@@ -38,7 +38,6 @@ var echo_control := 0.0
 var selected := false
 var boss := false
 var guards := Vector2.ZERO
-var dodge := 0.0
 var hit_curse_weight := 0.0
 var control_resist := 0.0
 var stun_left := 0.0

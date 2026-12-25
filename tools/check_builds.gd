@@ -424,7 +424,6 @@ func slash(stage: CampusGame, choice: String) -> Array[int]:
 		var target = stage.targets[i]
 		target.max_hp = 100000
 		target.hp = target.max_hp
-		target.dodge = 0.0
 		target.guards = Vector2.ZERO
 		target.position = center + (Vector2.from_angle(i * 1.3) * stage.PROJECT * distances[i] if i < 8 else Vector2(4000, 0))
 	stage.hero.position = center - Vector2(130, 0)

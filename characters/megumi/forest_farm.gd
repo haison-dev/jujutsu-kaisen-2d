@@ -76,6 +76,9 @@ func request(slot: int) -> void:
 	if slot != 4 and focus.index >= 0 and player.distance_to(posts[focus.index].position) > RANGE:
 		stage.hud.shop.notify_player("Mục tiêu ngoài tầm")
 		return
+	if slot != 4 and focus.index < 0 and not nearest_post(player):
+		stage.hud.shop.notify_player("Không có mục tiêu trong tầm")
+		return
 	cast(slot)
 	if action >= 0 or approaching:
 		stage.destination = Vector2.INF
@@ -195,25 +198,17 @@ func automate() -> void:
 func advance(dt: float, axis: Vector2) -> void:
 	sync_player()
 	var casting_toad := advance_timers(dt)
-	if focus.index < 0:
-		approaching = false
 	if axis != Vector2.ZERO:
 		approaching = false
 		stage.destination = Vector2.INF
-	if stage.auto_enabled and action == 3 and target.hp <= 0 and cast_age < NUE_IMPACT:
-		var next := nearest_post(aim)
-		if next and next.position.distance_to(aim) <= LIGHTNING_RADIUS:
-			target = next
 	if action < 0:
 		if stage.auto_enabled:
 			automate()
-		elif approaching and focus.index >= 0:
-			var mob := posts[focus.index]
-			if player.distance_to(mob.position) <= MELEE:
+		elif approaching:
+			if target.hp <= 0 or player.distance_to(target.position) <= MELEE:
 				stage.destination = Vector2.INF
 				cast(0)
-			else:
-				approach(mob)
+			if approaching: approach(target)
 		elif Input.is_key_pressed(KEY_SPACE):
 			cast(0)
 	# Auto can begin a cast after this frame's restraint update.

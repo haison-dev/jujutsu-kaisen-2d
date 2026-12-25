@@ -92,20 +92,22 @@ func try_shield(life: int, progress: Progress) -> void:
 	shield_recovery = progress.stat("shield_cooldown")
 
 
+# The chosen victim is always hit. Without one, fall back to the reach in front.
 # Returns the action that dealt damage, or -1. The scene handles tutorial progress and hit pause.
-func resolve_hit(arts: Hero, targets: Array, hero_position: Vector2, facing: float, attack_bonus := 0, lessons: Lessons = null, progress: Progress = null) -> int:
+func resolve_hit(arts: Hero, targets: Array, hero_position: Vector2, facing: float, attack_bonus := 0, lessons: Lessons = null, progress: Progress = null, victim := -1) -> int:
 	var action: int = arts.action
 	if action < 0 or action >= profile.action_damage.size():
 		return -1
 	if action == 3:
-		return _resolve_slash(arts, targets, attack_bonus, lessons, progress)
+		return _resolve_slash(arts, targets, attack_bonus, lessons, progress, victim)
 	if arts.connected:
 		return -1
 	var age: float = arts.elapsed - arts.impact_time()
 	if age < 0 or age > maxf(profile.melee_hit_window, arts.action_step):
 		return -1
-	var index := -1
+	var index := victim if victim >= 0 and victim < targets.size() and targets[victim].hp > 0 else -1
 	for i in targets.size():
+		if index >= 0 and index == victim: break
 		if targets[i].hp <= 0: continue
 		var gap: Vector2 = targets[i].position - hero_position
 		var local_gap := Vector2(gap.x * facing, gap.y) - profile.melee_center
@@ -118,13 +120,14 @@ func resolve_hit(arts: Hero, targets: Array, hero_position: Vector2, facing: flo
 	arts.connected = true
 	return action if _strike(arts, targets[index], attack_bonus, lessons, progress) else -1
 
-func _resolve_slash(arts: Hero, targets: Array, attack_bonus: int, lessons: Lessons, progress: Progress) -> int:
+func _resolve_slash(arts: Hero, targets: Array, attack_bonus: int, lessons: Lessons, progress: Progress, victim: int) -> int:
 	if arts.cut_resolved or arts.elapsed < arts.CUT_IMPACT: return -1
 	arts.cut_resolved = true
 	var primary: Target = targets[arts.cut_primary] if arts.cut_primary >= 0 and arts.cut_primary < targets.size() else null
 	var affected: Array[Target] = []
 	for target: Target in targets:
 		if target.hp > 0 and arts.cut_contains(target.position): affected.append(target)
+	if affected.is_empty() and victim >= 0 and victim < targets.size() and targets[victim].hp > 0: affected.append(targets[victim])
 	var chain_at_impact := chain
 	for target in affected:
 		if not is_instance_valid(target) or target.hp <= 0: continue
@@ -176,9 +179,6 @@ func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multipli
 	if action < Hero.COMBO_LENGTH: split = progress.class_stat("basic_curse", 0.0)
 	var damage := outgoing(profile.action_damage[action] + skill_bonus, split, multiplier, target, progress)
 	var critical_damage := progress.stat("crit_damage")
-	if target.level > 0 and target.dodge > 0.0 and rng.randf() < maxf(0.0, target.dodge - progress.stat("accuracy")):
-		reset_chain()
-		return false
 	var chance := progress.stat("extra_hit_chance") if target.level > 0 else 0.0
 	var bonus_hit := chance > 0.0 and rng.randf() < chance
 	if action == 3 and bonus_hit:

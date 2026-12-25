@@ -39,6 +39,7 @@ const HuntSave := preload("res://world/hunt_save.gd")
 const Economy := preload("res://world/hunt_economy.gd")
 const Movement := preload("res://world/campus_movement.gd")
 const AutoCombat := preload("res://world/campus_auto_combat.gd")
+const Strike := preload("res://world/campus_strike.gd")
 var max_life := 100
 var hurt := 0.0
 var safe_time := 0.0
@@ -73,6 +74,7 @@ var megumi: ForestFarm
 var forest_delays: Array[float] = []
 var hound_rest: Array[float] = [0.0,0.0]
 var auto_combat := AutoCombat.new(COMBAT_PROFILE, PROJECT)
+var strike := Strike.new(COMBAT_PROFILE, PROJECT)
 var training_post_position: Vector2
 var targets: Array = []
 var map_index := 0
@@ -141,6 +143,7 @@ func open_npc(npc: Npc) -> void:
 	approaching = false
 	destination = Vector2.INF
 	queued_skill = 0
+	strike.clear()
 	speaker = npc
 	dialogue = npc != Npc.COORDINATOR
 	if npc == Npc.COORDINATOR: hud.dungeons.open(level)
@@ -159,6 +162,7 @@ func approach(npc: Npc) -> void:
 		open_npc(npc)
 		return
 	npc_target = npc
+	strike.clear()
 	approaching = true
 	var at := NPC_POSITIONS[npc]
 	destination = at + Vector2(-155 if hero.position.x < at.x else 155, 65)
@@ -517,6 +521,7 @@ func switch_forest_style() -> void:
 		return
 	stop_auto(true)
 	queued_skill = 0
+	strike.clear()
 	destination = Vector2.INF
 	if megumi:
 		leave_forest_style()
@@ -556,6 +561,7 @@ func load_ground() -> void:
 	$Maki.visible = map_index==0
 	$VendorShadow.visible = $Maki.visible
 	stop_auto(true)
+	strike.clear()
 	targets = encounters.activate(map_index)
 	movement.ground.bodies = targets if map_index != Story.JOGO else []
 	director.enter(self)
@@ -683,8 +689,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k==KEY_Q: toggle_auto()
 		elif k==KEY_TAB: cycle_target()
 		elif k==KEY_ESCAPE and (auto_enabled or selected_target >= 0): stop_auto(true)
-		elif k==KEY_ESCAPE and approaching:
+		elif k==KEY_ESCAPE and (approaching or strike.pending >= 0):
 			approaching = false
+			strike.clear()
 			destination = Vector2.INF
 		elif k==KEY_ESCAPE: get_tree().quit()
 		elif k==KEY_F11:
@@ -695,6 +702,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif k in [KEY_1,KEY_2,KEY_3,KEY_4]: cast(k-KEY_1+1)
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		stop_auto()
+		strike.clear()
 		approaching = false
 		var target: Vector2 = get_viewport().canvas_transform.affine_inverse()*e.position
 		if map_index == 0 and Rect2(IJICHI - Vector2(87,244), Vector2(174,265)).has_point(target):
@@ -725,14 +733,29 @@ func cast(slot: int, automatic:=false) -> void:
 		return
 	dialogue = false
 	destination = Vector2.INF
-	var axis := input_axis()
-	if auto_combat.focus.manual and slot != 4 and targets[selected_target].hp > 0:
-		var dx: float = targets[selected_target].position.x - hero.position.x
-		if not is_zero_approx(dx): direction = Vector2(signf(dx), 0)
-	elif axis!=Vector2.ZERO: direction = axis
+	var blocked := strike.blocked
+	strike.clear()
+	var axis := Vector2.ZERO if automatic else input_axis()
+	if axis != Vector2.ZERO: direction = axis
 	var cost := combat.energy_cost(slot, progress)
 	if energy<cost:
 		return
+	if slot != Strike.BUFF_SLOT:
+		var victim := strike.choose(slot, targets, hero.position, signf(axis.x) if axis.x != 0.0 else movement.facing, auto_combat.focus)
+		if victim < 0:
+			hud.shop.notify_player("Không có mục tiêu trong tầm")
+			return
+		var at: Vector2 = targets[victim].position
+		strike.victim = victim
+		if not automatic and not strike.in_reach(slot, hero.position, at):
+			if not blocked:
+				strike.pending = slot
+				destination = strike.landing(hero.position, at, constrain)
+				return
+			if not auto_combat.focus.in_range(at, hero.position, Strike.RANGE):
+				hud.shop.notify_player("Mục tiêu ngoài tầm")
+				return
+		if not is_equal_approx(at.x, hero.position.x): direction = Vector2(signf(at.x - hero.position.x), 0)
 	energy -= cost
 	if slot > 0:
 		hero.cooldowns[slot] = combat.begin_cooldown(slot, progress)
@@ -789,13 +812,14 @@ func toggle_auto() -> void:
 		stop_auto(true)
 		return
 	queued_skill = 0
+	strike.clear()
 	approaching = false
 	destination = Vector2.INF
 	auto_combat.start(targets, hero.position, auto_skip())
 
 func check_hit() -> void:
 	_batch_hit = hero.action == 3
-	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress)
+	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress, strike.victim)
 	if action >= 0: settings.play_confirmed_hit(action)
 	if progress.record_hit(map_index==0, action):
 		checkpoint()
@@ -976,10 +1000,13 @@ func move_player(dt: float) -> void:
 			approaching = false
 			direction = axis
 			destination = Vector2.INF
+			# Steering away from the victim cancels an attack that is still on its way.
+			if strike.pending >= 0 and strike.victim >= 0 and axis.dot(targets[strike.victim].position - hero.position) <= 0.0: strike.clear()
 		if queued_skill>0:
 			cast(queued_skill)
 			queued_skill = 0
-		elif Input.is_key_pressed(KEY_SPACE): cast(0)
+		elif strike.pending > 0: cast(strike.pending)
+		elif Input.is_key_pressed(KEY_SPACE) or strike.pending == 0: cast(0)
 		elif auto_enabled:
 			var pickup := auto_pickup()
 			auto_combat.advance(hero, movement, targets, energy, cast, pickup, progress.lessons)
@@ -987,7 +1014,9 @@ func move_player(dt: float) -> void:
 	hero.attack_speed = progress.stat("attack_speed")
 	var move_bonus := progress.stat("move_speed")
 	if combat.rush > 0.0: move_bonus = minf(move_bonus + progress.stat("rush_speed"), Progress.BUILDS.limits["move_speed"])
-	movement.advance(dt, hero, old, axis, map_index==0, live_targets, selected_target, roundi(Movement.SPEED * move_bonus))
+	movement.advance(dt, hero, old, axis, map_index==0, live_targets, selected_target if selected_target >= 0 else strike.victim, roundi(Movement.SPEED * move_bonus))
+	strike.blocked = strike.pending >= 0 and axis == Vector2.ZERO and hero.position.is_equal_approx(old)
+	strike.follow(hero, targets, auto_combat.focus, constrain)
 	if was_attacking and hero.action < 0 and not hero.connected: combat.reset_chain()
 	if auto_enabled: hero.position = auto_combat.limit_position(hero.position)
 	if zone.walk_y != Vector2.ZERO: hero.position = constrain(hero.position)
