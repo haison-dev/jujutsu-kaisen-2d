@@ -2,6 +2,12 @@ extends Resource
 
 const Encounter := preload("res://world/encounter_definition.gd")
 
+enum Region { TOKYO, KAWASAKI }
+const REGION_TITLES := ["Tokyo", "Kawasaki"]
+# Suggested story levels only. Access is determined by mission progress.
+const REGION_LEVELS := [Vector2i(1, 19), Vector2i(20, 29)]
+
+@export var region := Region.TOKYO
 @export var area: int
 @export var title: String
 @export var background: Texture2D
@@ -36,6 +42,7 @@ func constrain(point: Vector2) -> Vector2:
 	return point
 
 func validation_error(yard: Rect2, count: int) -> String:
+	if region < 0 or region >= REGION_TITLES.size(): return "Unknown region."
 	if title.strip_edges().is_empty() or not background:
 		return "Missing title or background."
 	if gates.is_empty(): return "Missing gate."

@@ -19,14 +19,15 @@ filter_clip = true
 
 [resource]
 script = ExtResource("1")
+region = 1
 area = 7
 title = "Phố ga Kawasaki"
 background = ExtResource("2")
 gates = Array[ExtResource("gate")]([SubResource("Gate6")])
-landmark = Vector2(0.714, 0.555)
+landmark = Vector2(0.778, 0.47)
 landmark_size = Vector2(0.065, 0.061)
 landmark_art = SubResource("Landmark")
 stop_name = "Cửa Đông"
-trail_offsets = PackedVector2Array(27, -27, 53, -82, 56, -121, 46, -92, 30, -54)
+trail_offsets = PackedVector2Array(21, -18, 0, -46, -18, -77, -18, -48, -22, -22)
 menu_row = 7
 walk_y = Vector2(935, 1600)

@@ -1,6 +1,7 @@
 extends Node2D
 
 const Curse := preload("res://world/forest_curse.gd")
+const Zone := preload("res://world/zones/zone.gd")
 const Trail := preload("res://world/map/trail.gd")
 const WORLD := preload("res://world/map/world.png")
 const HEADING := preload("res://world/map/heading.png")
@@ -8,8 +9,12 @@ const PLATE := preload("res://world/map/paper.png")
 const PLATE_FOCUS := preload("res://world/map/paper_focus.png")
 const HEADING_RECT := Rect2(0, 0, 225, 83)
 const OVERVIEW := Rect2(397, 75, 128, 36)
-const CAMPUS := Rect2(538, 75, 136, 36)
-const CAMPUS_ZOOM := 1.95
+const CAMPUS := Rect2(535, 75, 112, 36)
+const EAST := Rect2(657, 75, 130, 36)
+const CAMPUS_ZOOM := 1.84
+const EAST_ZOOM := 2.65
+const REGION_HEADER := 36.0
+const REGION_COLORS := [Color("67162b"), Color("165359")]
 const WORLD_MAX_ZOOM := 3.75
 const ZOOM_STEP := 0.25
 const CAPTION_SMALL := 11
@@ -50,9 +55,28 @@ func _init(owner_hud: CampusHUD) -> void:
 
 func link(index: int) -> Rect2:
 	if not world: return LINKS[index]
-	var row: int = g.zones[index].menu_row
-	var height := 246.0 / g.zones.size()
-	return Rect2(950, 303 + row * height + (29 if row >= 4 else 0), 205, height)
+	var zone := g.zones[index]
+	var height := (327.0 - REGION_HEADER * Zone.REGION_TITLES.size()) / g.zones.size()
+	var top := 254.0 + zone.menu_row * height + REGION_HEADER * (zone.region + 1)
+	return Rect2(950, top, 205, height)
+
+func region_header(region: int) -> Rect2:
+	var first := INF
+	for zone in g.zones:
+		if zone.region == region: first = minf(first, link(zone.area).position.y)
+	return Rect2(955, first - REGION_HEADER + 3, 195, REGION_HEADER - 6)
+
+func draw_region(region: int) -> void:
+	var rect := region_header(region)
+	if not rect.position.is_finite(): return
+	var levels: Vector2i = Zone.REGION_LEVELS[region]
+	var name := String(Zone.REGION_TITLES[region]).to_upper()
+	var tier := "Cấp %d–%d" % [levels.x, levels.y]
+	panel(rect, REGION_COLORS[region], GOLD, 6)
+	var mid := rect.get_center()
+	label(self, name, mid - Vector2(42, 0), 16, PAPER)
+	draw_line(mid + Vector2(14, -8), mid + Vector2(14, 8), GOLD, 1)
+	label(self, tier, mid + Vector2(55, 0), 15, Color("ffe199"))
 
 func _ready() -> void:
 	hide()
@@ -78,7 +102,7 @@ func _prepare_world() -> void:
 			var route: Trail = trails[zone.area]
 			var middle := route.get_stop_position()
 			var end := route.knots[-1]
-			route.bridges.append(Transform2D(middle.angle_to_point(end), Vector2(2.8, 1.25), 0, middle.lerp(end, 0.55)))
+			route.bridges.append(Transform2D(middle.angle_to_point(end), Vector2(2.8, 1.25), 0, middle.lerp(end, 0.44)))
 	# Titles and the HUD font are fixed for the lifetime of this map.
 	for size: int in [CAPTION_SMALL, CAPTION_LARGE]:
 		var widths := PackedFloat32Array()
@@ -98,6 +122,7 @@ func open_map(global_view := false) -> void:
 	lift.fill(0.0)
 	dragging = false
 	reset_view(world)
+	if world and g.zone.region == Zone.Region.KAWASAKI: focus_kawasaki()
 	pressed = Vector2.INF
 	show()
 	refresh()
@@ -109,8 +134,14 @@ func reset_view(focus_campus: bool) -> void:
 	zoom = CAMPUS_ZOOM if focus_campus else 1.0
 	pan = Vector2.ZERO
 	if focus_campus:
-		var center := landmark_base(0) - Vector2(37, 59)
-		_set_pan(AREA.size * (Vector2(0.5, 0.5) - center / Trail.SIZE * zoom))
+		var center := (g.zones[g.Story.EISHU].landmark + g.zones[g.KAWASAKI].landmark) * 0.5 - Vector2(0.01, 0.077)
+		_set_pan(AREA.size * (Vector2(0.5, 0.5) - center * zoom))
+
+func focus_kawasaki() -> void:
+	zoom = EAST_ZOOM
+	var center := g.zones[g.KAWASAKI].landmark - Vector2(0.014, 0.04)
+	_set_pan(AREA.size * (Vector2(0.5, 0.5) - center * zoom))
+	refresh()
 
 func refresh() -> void:
 	position = (hud.size_ui()-Vector2(1194,650))*0.5
@@ -228,6 +259,8 @@ func _handle_press(cursor: Vector2) -> void:
 		hide()
 	elif world and selected_stop > 0 and CONTINUE_BUTTON.has_point(cursor):
 		continue_route()
+	elif world and EAST.has_point(cursor):
+		focus_kawasaki()
 	elif world and (OVERVIEW.has_point(cursor) or CAMPUS.has_point(cursor)):
 		reset_view(CAMPUS.has_point(cursor))
 		refresh()
@@ -461,7 +494,7 @@ func continue_route() -> void:
 func draw_route_choice() -> void:
 	var i := selected_stop if selected_stop > 0 else hovered_stop
 	if i < 0:
-		label(self, "Bấm điểm tròn để chọn chặng    •    Cuộn để thu phóng    •    Kéo để xem", Vector2(655, 612), 17, INK)
+		label(self, "Cấp vùng chỉ để gợi ý    •    Bấm địa điểm để đi bộ    •    Cuộn để thu phóng", Vector2(655, 612), 17, INK)
 		return
 	var target := g.zone.destination if i == g.map_index else i
 	var caption: String = g.zones[i].stop_name + "   →   " + g.zones[target].title
@@ -523,6 +556,10 @@ func zone_title(i: int) -> String:
 	if g.zone_locked(i): return g.zones[i].title + " · Khóa"
 	return g.zones[i].title
 
+func draw_view_button(rect: Rect2, title: String, selected: bool, accent: Color) -> void:
+	panel(rect, accent if selected else PAPER, INK, 10)
+	label(self, title, rect.get_center(), 17, PAPER if selected else INK)
+
 func _draw() -> void:
 	draw_rect(Rect2(-position,hud.size_ui()),Color("100914ad"))
 	panel(Rect2(-5,5,1204,648),INK,INK,22)
@@ -545,23 +582,22 @@ func _draw() -> void:
 	panel(Rect2(32,73,340,40),WINE,GOLD,18)
 	label(self,"Bản đồ thế giới" if world else "%s   •   Khu %d" % [g.zone.title,g.map_index+1],Vector2(202,93),20,PAPER)
 	if world:
-		panel(OVERVIEW, INK if zoom == 1 else PAPER, INK, 10)
-		label(self, "Toàn cảnh", OVERVIEW.get_center(), 17, PAPER if zoom == 1 else INK)
-		panel(CAMPUS, PAPER, INK, 10)
-		label(self, "Cao chuyên", CAMPUS.get_center(), 17, INK)
-		label(self, "Bạn đang ở " + g.zone.title, Vector2(915, 93), 17, INK)
+		draw_view_button(OVERVIEW, "Toàn cảnh", zoom == 1, INK)
+		draw_view_button(CAMPUS, Zone.REGION_TITLES[Zone.Region.TOKYO], zoom == CAMPUS_ZOOM, WINE)
+		draw_view_button(EAST, Zone.REGION_TITLES[Zone.Region.KAWASAKI], zoom == EAST_ZOOM, REGION_COLORS[Zone.Region.KAWASAKI])
+		label(self, "Bạn đang ở " + g.zone.title, Vector2(973, 93), 17, INK)
 	else:
 		label(self, "Nhấn vào sân để di chuyển", Vector2(750, 93), 17, INK)
 	panel(AREA.grow(4),INK,GOLD)
 	panel(Rect2(949,251,207,333),PAPER,INK)
-	label(self,"TUYẾN CHÍNH" if world else "KÝ HIỆU",Vector2(1053,278),17,WINE)
-	draw_line(Vector2(969,299),Vector2(1136,299),GOLD,2)
 	var actor := "Gojo Satoru" if g.map_index==0 else "quái gần nhất"
 	if g.map_index == g.KAWASAKI: actor = "bảng việc săn"
 	if g.director.passing: actor = "Dãy giam cũ"
 	if world:
-		label(self, "KHU PHỤ", Vector2(1053, link(1).position.y - 15), 15, WINE)
+		for region in Zone.REGION_TITLES.size(): draw_region(region)
 	else:
+		label(self, "KÝ HIỆU", Vector2(1053,278),17,WINE)
+		draw_line(Vector2(969,299),Vector2(1136,299),GOLD,2)
 		var symbols := [0, 1, 5, 2] if g.map_index == 0 else [0, 3, 6, 4, 2]
 		var names := ["Bản thân", "NPC", "Người rơm", "Cổng"] if g.map_index == 0 else ["Bản thân", "Nguyền hồn", "Tinh anh", "Boss", "Cổng"]
 		if g.director.passing:

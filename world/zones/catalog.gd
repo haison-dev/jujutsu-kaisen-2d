@@ -34,6 +34,8 @@ static func next_gate(zones: Array[Zone], origin: int, goal: int) -> Zone.Gate:
 static func validation_error(yard: Rect2, zones: Array[Zone]) -> String:
 	if zones.is_empty(): return "Missing zones."
 	var rows: Array[int] = []
+	var regions := PackedInt32Array()
+	regions.resize(zones.size())
 	for i in zones.size():
 		var zone := zones[i]
 		if not zone or zone.area != i:
@@ -41,9 +43,12 @@ static func validation_error(yard: Rect2, zones: Array[Zone]) -> String:
 		if zone.menu_row < 0 or zone.menu_row >= zones.size() or zone.menu_row in rows:
 			return "Invalid or duplicate menu row in zone %d." % i
 		rows.append(zone.menu_row)
+		regions[zone.menu_row] = zone.region
 		var error := zone.validation_error(yard, zones.size())
 		if not error.is_empty():
 			return "%s: %s" % [zone.title, error]
+	for row in range(1, regions.size()):
+		if regions[row] < regions[row - 1]: return "Group map rows by region."
 	for zone in zones:
 		for exit in zone.gates:
 			if not zones[exit.destination].gate_to(zone.area): return "Missing return gate in zone %d." % exit.destination

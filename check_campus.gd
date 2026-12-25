@@ -42,8 +42,14 @@ func check_zones() -> void:
 	for i in range(1, zones.size()):
 		assert(zones[i].destination == [1, 0, 0, 0, 0, 0, 4, 6][i])
 		for exit in zones[i].gates: assert(zones[exit.destination].gate_to(i) != null)
+	assert(zones[CampusGame.DETENTION_WING].region == Catalog.Zone.Region.TOKYO)
+	assert(zones[CampusGame.KAWASAKI].region == Catalog.Zone.Region.KAWASAKI)
+	assert(Catalog.Zone.REGION_LEVELS[Catalog.Zone.Region.KAWASAKI] == Vector2i(20, 29))
 	var invalid := zones.duplicate()
 	invalid[1] = zones[1].duplicate()
+	invalid[1].region = Catalog.Zone.Region.KAWASAKI
+	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
+	invalid[1].region = Catalog.Zone.Region.TOKYO
 	invalid[1].menu_row = zones[0].menu_row
 	assert(not Catalog.validation_error(CampusGame.YARD, invalid).is_empty())
 	invalid[1].menu_row = zones[1].menu_row
@@ -993,6 +999,10 @@ func check_station() -> void:
 	assert(stage.destination == stage.STATION_GATE and not hud.atlas.visible)
 	wait_for_area(stage, station, 180)
 	assert(stage.npcs.size() == 2 and not stage.npcs.has(n.NANAMI))
+	hud.atlas.open_map(true)
+	assert(stage.level < 20 and hud.atlas.zoom == hud.atlas.EAST_ZOOM)
+	assert(Rect2(Vector2.ZERO, hud.atlas.AREA.size).encloses(hud.atlas.caption_rect(station)))
+	hud.atlas.hide()
 	assert(not stage.near_teacher() and not stage.near_vendor() and stage.targets.is_empty())
 	assert(not stage.receive_damage(100, stage.hero.position, true) and stage.life == stage.max_life)
 	stage.toggle_auto()
@@ -3187,7 +3197,16 @@ func run():
 	click_at(stage,atlas.position+atlas.TABS[1].get_center())
 	assert(atlas.world and atlas.zoom == atlas.CAMPUS_ZOOM)
 	var initial_pan: Vector2 = atlas.pan
-	assert(atlas.can_show_heading())
+	var prior_goal: Vector2 = stage.destination
+	var east_header: Rect2 = atlas.region_header(atlas.Zone.Region.KAWASAKI)
+	assert(atlas.link(stage.DETENTION_WING).end.y <= east_header.position.y)
+	assert(east_header.end.y <= atlas.link(stage.KAWASAKI).position.y)
+	click_at(stage, atlas.position + atlas.EAST.get_center())
+	assert(atlas.zoom == atlas.EAST_ZOOM and atlas.pan != initial_pan)
+	assert(stage.map_index == 0 and stage.destination == prior_goal and atlas.visible)
+	assert(Rect2(Vector2.ZERO, atlas.AREA.size).encloses(atlas.caption_rect(stage.KAWASAKI)))
+	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
+	assert(atlas.pan == initial_pan and atlas.can_show_heading())
 	atlas.magnify(5.0, atlas.AREA.size / 2)
 	assert(atlas.zoom == 3.75)
 	atlas.pan += atlas.HEADING_RECT.get_center() - atlas.stop_center(1)
