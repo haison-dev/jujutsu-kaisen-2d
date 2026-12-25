@@ -106,7 +106,7 @@ func check_animation_resources() -> void:
 	assert(ForestCurse.resource_validation_error().is_empty())
 	var invalid_atlas = Hero.ATLAS.duplicate(true)
 	invalid_atlas.frame_rects[0] = Rect2i(-1, 0, 1, 1)
-	assert(not invalid_atlas.validation_error(12).is_empty())
+	assert(not invalid_atlas.validation_error(16).is_empty())
 	var undeclared_bleed = ForestCurse.POSE_ATLAS.duplicate(true)
 	undeclared_bleed.right_bleed_pixels.clear()
 	assert(not undeclared_bleed.validation_error(9).is_empty())
@@ -294,10 +294,16 @@ func check_run_art() -> void:
 
 func check_yuji_skin(actor: Hero) -> void:
 	var rig := actor.rig
-	var sizes: Array[Vector2] = []
-	for part in rig.pieces:
-		sizes.append(part.region_rect.size * part.scale)
-	assert(sizes.size() == 17)
+	var art := rig.painting
+	var seen := {}
+	var pixels := Hero.ATLAS.texture.get_image()
+	for id in Hero.ATLAS.frame_rects.size():
+		var rect := Hero.ATLAS.frame_rects[id]
+		var bounds := pixels.get_region(rect).get_used_rect()
+		var height := bounds.size.y * Hero.ATLAS.frame_scale(id)
+		assert(height >= 175 and height <= 207)
+		var gap := Hero.ATLAS.foot_anchors[id].y - rect.position.y - bounds.end.y
+		assert(gap == (6 if id in [4, 8] else 0))
 	for facing in [-1.0, 1.0]:
 		actor.scale.x = facing
 		for slot in 5:
@@ -314,13 +320,26 @@ func check_yuji_skin(actor: Hero) -> void:
 						first_step = separation
 					else:
 						assert(first_step * separation < 0.0)
-				assert(not rig.guard.visible and not rig.run_cycle.visible)
-				for index in rig.pieces.size():
-					var part := rig.pieces[index]
-					assert(part.is_visible_in_tree() and part.texture == rig.PROFILE.texture)
-					assert((part.region_rect.size * part.scale).is_equal_approx(sizes[index]))
+				# Exactly one whole drawing at a time, never the cut-out parts.
+				var shown := int(rig.guard.visible) + int(rig.run_cycle.visible) + int(art.visible)
+				assert(shown == 1 and not rig.hips.visible and rig.is_visible_in_tree())
+				assert(not rig.run_cycle.visible)
+				if running or actor.action >= 0:
+					assert(running == (art.pose >= art.RUN and art.pose < art.POWER))
+					assert(art.visible and art.texture == Hero.ATLAS.texture)
+					assert(art.scale == rig.guard.scale and art.region_rect == Rect2(Hero.ATLAS.frame_rects[art.pose]))
+					# Soles stay on the ground line, whichever drawing is shown.
+					var sole := art.position.y + (Hero.ATLAS.foot_anchors[art.pose].y - art.region_rect.position.y) * art.scale.y
+					assert(absf(sole) <= 0.5)
+					seen[art.pose] = true
+				else:
+					assert(rig.guard.visible)
 			assert(actor.action == -1 and rig.position == Vector2.ZERO)
-	print("OK: Yuji keeps one atlas and fixed part sizes across both strides, attacks and recovery")
+	for id in range(art.RUN, art.POWER):
+		assert(seen.has(id))
+	for id in [art.GUARD, art.JAB, art.CROSS, art.POWER]:
+		assert(seen.has(id))
+	print("OK: Yuji shows one whole drawing at one scale across both strides, attacks and recovery")
 
 func check_stride_stop(rig: Hero.Locomotion) -> void:
 	for sample in 32:
@@ -333,7 +352,7 @@ func check_stride_stop(rig: Hero.Locomotion) -> void:
 		assert(absf(rig.legs[lead].ankle.x - 42) < 2)
 		assert(absf(rig.legs[1 - lead].ankle.x + 55) < 2)
 		rig.idle(0, 1.0 / 60.0)
-		assert(rig.hips.visible and not rig.guard.visible and rig.run_weight == 0)
+		assert(rig.guard.visible and not rig.hips.visible and rig.run_weight == 0)
 	print("OK: guard stance without crossing feet at 32 stride phases")
 
 func check_locomotion(stage) -> void:
@@ -345,7 +364,7 @@ func check_locomotion(stage) -> void:
 	check_shoes(rig)
 	var far_hand := rig.arms[0].end.get_node("Skin") as Sprite2D
 	var near_hand := rig.arms[1].end.get_node("Skin") as Sprite2D
-	assert(far_hand.texture == near_hand.texture and far_hand.z_index < near_hand.z_index)
+	assert(far_hand.texture != near_hand.texture and far_hand.z_index < near_hand.z_index)
 	assert(far_hand.global_position.distance_to(near_hand.global_position) > 10)
 	for limb in rig.legs + rig.arms:
 		check_cloth_joint(limb)
@@ -377,7 +396,7 @@ func check_locomotion(stage) -> void:
 						assert(-neck.y > 0.90 * rig.PROFILE.spine_length)
 						assert(rig.hips.position.y <= -82.0)
 					if tick == 0:
-						assert(rig.hips.is_visible_in_tree() and not rig.run_cycle.visible)
+						assert(rig.painting.is_visible_in_tree() and not rig.hips.visible)
 						assert(rig.run_weight > 0 and rig.run_weight < 1)
 						if x != 0:
 							assert(signf(actor.global_transform.x.x) == x)
@@ -402,11 +421,11 @@ func check_locomotion(stage) -> void:
 				assert(rig.run_weight > 0 and rig.run_weight < 1)
 				actor.pose(0.15, 0, false)
 				assert(rig.run_weight == 0 and rig.phase == 0 and actor.position == stopped_at)
-				assert(rig.hips.is_visible_in_tree() and not rig.guard.visible)
+				assert(rig.guard.is_visible_in_tree() and not rig.hips.visible)
 				assert(rig.legs[0].end.to_global(sole).distance_to(actor.to_global(idle_foot)) < 0.001)
 	assert(samples > 500 and drift < 0.01)
 	actor.cast(1)
-	assert(rig.is_visible_in_tree() and rig.base_head.is_visible_in_tree())
+	assert(rig.is_visible_in_tree())
 	actor.pose(actor.TIMES[actor.action], 0, false)
 	assert(rig.visible and actor.frame == 0)
 	check_yuji_skin(actor)
@@ -442,16 +461,25 @@ func check_skeletal_combo(stage) -> void:
 				assert(rig.legs[0].end.global_transform.is_equal_approx(front))
 				var tip := actor.to_local(fist.to_global(Vector2(20, 0)))
 				if sample == 40:
-					assert(rig.hips.is_visible_in_tree() and rig.base_head.is_visible_in_tree())
+					assert(rig.painting.is_visible_in_tree() and not rig.hips.visible)
+					var art := rig.painting
+					assert(art.pose == [art.JAB, art.CROSS, art.HOOK][action])
+					var strike := actor.to_local(art.mark(0))
+					if action == 2:
+						assert(strike.y < -130)
+					else:
+						var gap := actor.CONTACT - strike
+						assert(gap.x > 0 and gap.x < 14 and absf(gap.y) < 8)
 					assert(actor.frame == [2, 3, 9][action] and rig.legs[1].end.global_position.y < -18)
 					if action == 2:
 						assert(tip.x > 85 and tip.y < -130)
 					else:
 						assert(tip.distance_to(actor.CONTACT) < (1.0 if action == 0 else 4.0))
 				if action == 2 and sample == 16:
-					assert(tip.y > -100)
+					assert(tip.y > -100 and rig.painting.pose == rig.painting.DIP)
 				if action == 2 and sample == 58:
-					assert(tip.y < -175)
+					assert(tip.y < -175 and rig.painting.pose == rig.painting.FINISH)
+					assert(actor.to_local(rig.painting.mark(0)).y < -175)
 				var hit: int = stage.combat.resolve_hit(actor, [target], actor.position, facing)
 				if hit != -1:
 					assert(hit == action and sample == 40)
@@ -490,8 +518,8 @@ func check_reactions() -> void:
 				assert(rig.legs[0].end.global_transform.is_equal_approx(front))
 				assert(rig.legs[1].end.to_global(toe).distance_to(rear) < 0.001)
 				if frame == 7:
-					assert(rig.hips.is_visible_in_tree() and rig.base_head.is_visible_in_tree())
-					assert(rig.spine.rotation < 0)
+					assert(rig.painting.is_visible_in_tree() and not rig.hips.visible)
+					assert(rig.painting.pose == rig.painting.GUARD and rig.spine.rotation < 0)
 			assert(hero.reaction.kind == Kind.NONE)
 		hero.reaction.hit(-100 * facing, false)
 		hero.pose(0.06, 0, false)
@@ -512,7 +540,7 @@ func check_respawn_effect() -> void:
 	var original := hero.global_transform
 	var skin := hero.rig.head.get_node("Skin") as Sprite2D
 	hero.pose(0.1, 41, true)
-	assert(not hero.rig.stride_skin.active and hero.rig.base_head.is_visible_in_tree())
+	assert(not hero.rig.stride_skin.active and hero.rig.painting.is_visible_in_tree())
 	hero.begin_respawn()
 	var effect := hero.respawn
 	assert(effect.visible and not hero.rig.visible and effect.stone.texture != null)
@@ -686,10 +714,9 @@ func check_npc_art(stage) -> void:
 	var sheet = stage.NPC_ART
 	assert(sheet.validation_error(stage.NPC_POSITIONS.size()).is_empty())
 	assert(not sheet.frame_rects[0].intersects(sheet.frame_rects[1]))
-	var head: Sprite2D = stage.hero.rig.base_head
-	var crown := head.get_rect().get_center()
-	crown.y = head.get_rect().position.y
-	var player_height: float = stage.hero.global_position.y - head.to_global(crown).y
+	var guard := Hero.ATLAS
+	var pose := opaque_rows(guard.texture.get_image(), guard.frame_rects[0])
+	var player_height: float = (pose.y - pose.x + 1) * guard.frame_scale(0) * stage.Movement.HERO_SCALE
 	var source: Image = sheet.texture.get_image()
 	for i in sheet.frame_rects.size():
 		var sprite: Sprite2D = stage.get_node(["Gojo","Maki","Coordinator"][i])
@@ -1214,9 +1241,8 @@ func check_energy_cloak() -> void:
 			hero.pose(hero.impact_time() / hero.attack_speed,0,false)
 			stage.layout()
 			assert(hero.action == action and cloak.get_shader_parameter("punching"))
-			var arm = hero.rig.arms[1 if action == 1 else 0]
 			var tip: Vector2 = cloak.get_shader_parameter("knuckles")
-			assert(tip.is_equal_approx(arm.end.to_global(Vector2(9,0))-sprite.global_position))
+			assert(tip.is_equal_approx(hero.rig.painting.mark(0)-sprite.global_position))
 			assert(tip.x*facing > 55 and cloak.get_shader_parameter("contact") == 0.0)
 			hero.connected = true
 			stage.layout()
@@ -3378,7 +3404,7 @@ func check_equipment(stage) -> void:
 	var panel = bag.character
 	var hero_clock: float = stage.hero.clock
 	assert(panel.rig != null and panel.rig.visible and panel.rig != stage.hero.rig)
-	assert(panel.rig.base_head.is_visible_in_tree() and not panel.rig.guard.visible)
+	assert(panel.rig.guard.is_visible_in_tree() and not panel.rig.hips.visible)
 	var idle: Vector2 = panel.rig.head.global_position
 	var foot: Vector2 = panel.rig.legs[0].end.global_position
 	stage._physics_process(0.4)

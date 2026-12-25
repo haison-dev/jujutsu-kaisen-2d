@@ -1,6 +1,8 @@
 extends Skeleton2D
 
-enum Appearance { RIG, SHEET, STRIDE }
+# PAINTED shows a whole drawing in every state. SHEET swaps to the cut-out parts
+# for attacks, where Megumi needs separate hands for the seals.
+enum Appearance { PAINTED, SHEET, STRIDE }
 
 const PROFILE := preload("res://characters/yuji/locomotion.tres")
 const ClothJoint := preload("res://characters/yuji/cloth_joint.gd")
@@ -31,7 +33,7 @@ var guard := GuardSkin.new()
 var spine: Bone2D
 var head: Bone2D
 var base_head: Sprite2D
-var pieces: Array[Sprite2D] = []
+var painting := preload("res://characters/yuji/painted_pose.gd").new()
 var stride_skin := StrideSkin.new()
 var run_cycle := preload("res://characters/yuji/run_cycle.gd").new()
 var skin_mode: Appearance
@@ -42,12 +44,13 @@ var phase := 0.0
 var run_weight := 0.0
 var last_axis := Vector2.RIGHT
 
-func _init(mode: Appearance = Appearance.RIG) -> void:
+func _init(mode: Appearance = Appearance.PAINTED) -> void:
 	skin_mode = mode
 	name = "Locomotion"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(guard)
 	add_child(run_cycle)
+	add_child(painting)
 	hips = _bone(self, &"hips", 3)
 	spine = _bone(hips, &"torso", 5)
 	head = _bone(spine, &"head", 6)
@@ -78,7 +81,7 @@ func _init(mode: Appearance = Appearance.RIG) -> void:
 		arm.end.position.y = PROFILE.forearm_length
 		arm.cloth = ClothJoint.new(arm.upper, arm.lower, PROFILE.sizes[&"forearm"].x, true)
 		arms.append(arm)
-	if skin_mode != Appearance.RIG:
+	if skin_mode != Appearance.PAINTED:
 		stride_skin.bind(self)
 	idle(0)
 	for node in find_children("*", "Bone2D", true, false):
@@ -87,7 +90,7 @@ func _init(mode: Appearance = Appearance.RIG) -> void:
 func _bone(parent: Node, part: StringName, layer: int, far := false) -> Bone2D:
 	var bone := Bone2D.new()
 	bone.name = ("far_" if far else "") + String(part)
-	if skin_mode != Appearance.RIG and far and PROFILE.regions.has(bone.name):
+	if far and PROFILE.regions.has(bone.name):
 		part = bone.name
 	bone.set_autocalculate_length_and_angle(false)
 	bone.set_bone_angle(PI * 0.5)
@@ -107,7 +110,6 @@ func _bone(parent: Node, part: StringName, layer: int, far := false) -> Bone2D:
 	if far:
 		skin.self_modulate = Color("dbd7e0")
 	bone.add_child(skin)
-	pieces.append(skin)
 	return bone
 
 # Both parts share the ankle row. Only the collar bends with the trouser cuff.
@@ -117,7 +119,6 @@ func _split_shoe(foot: Bone2D) -> Sprite2D:
 	collar.name = "Collar"
 	StrideSkin.set_boot(shoe, collar, false, foot.name == &"far_shoe")
 	foot.add_child(collar)
-	pieces.append(collar)
 	return collar
 
 # Two fixed length links. The forward knee and the ankle rotate independently.
@@ -146,11 +147,12 @@ func blend_arm(arm: Limb, upper: float, lower: float, weight: float) -> void:
 
 func idle(seconds: float, dt := 0.0, resting := true) -> void:
 	run_cycle.hide()
+	painting.hide()
 	run_weight = maxf(0.0, run_weight - 8.0 * dt) if dt > 0 else 0.0
-	stride_skin.set_active(skin_mode != Appearance.RIG and resting and run_weight > 0.0, self)
+	stride_skin.set_active(skin_mode != Appearance.PAINTED and resting and run_weight > 0.0, self)
 	if run_weight > 0:
 		_stride_pose(0.0, last_axis, true)
-		if skin_mode == Appearance.SHEET and resting:
+		if skin_mode == Appearance.PAINTED or skin_mode == Appearance.SHEET and resting:
 			hips.hide()
 			guard.breathe(0.0)
 			guard.show()
@@ -170,10 +172,17 @@ func idle(seconds: float, dt := 0.0, resting := true) -> void:
 	pose_leg(legs[1], Vector2(GUARD_REAR, -PROFILE.sole_depth()), 0.0)
 	pose_arm(arms[0], GUARD_ARMS[0].x, GUARD_ARMS[0].y - 0.06 * breath)
 	pose_arm(arms[1], GUARD_ARMS[1].x, GUARD_ARMS[1].y + 0.05 * breath)
-	guard.visible = resting and skin_mode != Appearance.RIG
+	guard.visible = resting or skin_mode == Appearance.PAINTED
 	hips.visible = not guard.visible
 	if guard.visible:
 		guard.breathe(hips.position.y - GUARD_HIPS.y)
+
+# Replace the guard with a combat drawing until the next idle or run update.
+func paint(id: int, shift := Vector2.ZERO) -> void:
+	guard.hide()
+	run_cycle.hide()
+	hips.hide()
+	painting.display(id, shift)
 
 # Keep the rear leg almost extended through the breathing cycle.
 func _guard_hip(front: bool) -> float:
@@ -189,13 +198,18 @@ func contact_duration(axis: Vector2) -> float:
 # Distance is measured on the ground plane. Axis is the corresponding projected
 # displacement per unit of travel in the rig's local (already mirrored) space.
 func run(distance: float, axis: Vector2) -> void:
-	stride_skin.set_active(skin_mode != Appearance.RIG, self)
+	painting.hide()
+	stride_skin.set_active(skin_mode != Appearance.PAINTED, self)
 	run_weight = minf(1.0, run_weight + distance / 40.0)
 	last_axis = axis
 	phase = fposmod(phase + distance / PROFILE.stride, 1.0)
 	_stride_pose(distance, axis, false)
 	# Retain the bone targets for attacks and hit reactions during a stride.
-	if skin_mode == Appearance.SHEET:
+	if skin_mode == Appearance.PAINTED:
+		# The first drawing is airborne. Phase zero is the next drawing, heel strike.
+		var step := (floori(phase * painting.RUN_FRAMES) + 1) % painting.RUN_FRAMES
+		paint(painting.RUN + step)
+	elif skin_mode == Appearance.SHEET:
 		hips.hide()
 		run_cycle.sample(phase)
 	# Keep the leading foot in front if the player stops halfway through a cycle.

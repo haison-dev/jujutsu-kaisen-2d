@@ -19,16 +19,13 @@ func sync(hero: Hero, actor: Sprite2D) -> void:
 	set_shader_parameter("punching", punching)
 	if not punching: return
 	# Coordinates relative to the centre of the Pixels viewport, including facing.
-	var hand := 1 if hero.action == 1 else 0
 	var origin := actor.global_position
-	var fist: Bone2D = hero.rig.arms[hand].end
-	var guard: Bone2D = hero.rig.arms[1-hand].end
-	var tip := fist.to_global(Vector2(9,0))
-	var elbow: Bone2D = hero.rig.arms[hand].lower
-	var axis := (tip - elbow.global_position).normalized()
+	var art := hero.rig.painting
+	var tip := art.mark(0)
+	var axis := (tip - art.mark(2)).normalized()
 	var phase: float = hero.elapsed / hero.TIMES[hero.action]
 	set_shader_parameter("knuckles", tip - origin)
-	set_shader_parameter("guard_hand", guard.to_global(Vector2(9,0)) - origin)
+	set_shader_parameter("guard_hand", art.mark(1) - origin)
 	set_shader_parameter("axis", axis)
 	set_shader_parameter("drive", smoothstep(.12,.4,phase) * (1.0-smoothstep(.49,.87,phase)))
 	set_shader_parameter("contact", 1.0-smoothstep(.4,.68,phase) if hero.connected else 0.0)

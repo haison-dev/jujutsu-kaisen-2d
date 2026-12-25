@@ -34,7 +34,7 @@ const ECHO_DELAY := 0.17
 var connected := false
 
 static func animation_validation_error() -> String:
-	var error := ATLAS.validation_error(12)
+	var error := ATLAS.validation_error(16)
 	if not error.is_empty():
 		return error
 	for id in [&"jab_arm", &"jab_upper", &"jab_lower"]:
@@ -87,6 +87,7 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
+		rig.paint(rig.painting.GUARD)
 		queue_redraw()
 
 const VANISH := 0.08
@@ -164,6 +165,7 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 			pose_skill(dt)
 		elif action >= 0:
 			ComboPose.apply(rig, action, clock, dt, elapsed, impact_time(), TIMES[action])
+			paint_combo()
 		else:
 			if moving:
 				rig.run(distance / absf(scale.x), projected_axis)
@@ -206,6 +208,8 @@ func pose_skill(dt: float) -> void:
 		rig.blend_arm(rig.arms[0], -0.75, -0.55, charge)
 		rig.blend_arm(rig.arms[1], 0.68, -0.42, charge)
 		rig.head.rotation -= 0.18 * charge
+		var charged: bool = elapsed >= 0.16 and elapsed < TIMES[action] * 0.86
+		rig.paint(rig.painting.POWER if charged else rig.painting.GUARD)
 		return
 	var impact := CUT_IMPACT if action == 3 else impact_time()
 	var punch := 0 if action == 5 else 1
@@ -215,19 +219,50 @@ func pose_skill(dt: float) -> void:
 	if action != 5:
 		var drive := smoothstep(impact * 0.6, impact, elapsed) * (1.0 - smoothstep(impact + 0.06, impact + 0.25, elapsed))
 		rig.position.x += 14.0 * drive
+	match action:
+		3: rig.paint(rush_frame())
+		4:
+			var held := elapsed >= impact * 0.88 and elapsed < impact + 0.17
+			rig.paint(rig.painting.CROSS if held else rig.painting.GUARD)
+		5: paint_strike(rig.painting.JAB, 22.0)
 
-func fist_position(hand: int) -> Vector2:
-	if not rig: return CONTACT
-	return to_local(rig.arms[hand].end.to_global(Vector2(14, 0)))
+func paint_combo() -> void:
+	var art := rig.painting
+	if action < 2:
+		paint_strike(art.JAB if action == 0 else art.CROSS, 22.0 if action == 0 else 6.0)
+		return
+	# Rise through impact and finish the uppercut above the head.
+	var t: float = elapsed / TIMES[action]
+	if t < 0.12 or t >= 0.72:
+		rig.paint(art.GUARD if t < 0.88 else art.STANCE)
+	elif t < 0.34:
+		rig.paint(art.DIP)
+	elif t < 0.48 or t >= 0.63:
+		rig.paint(art.HOOK, Vector2(14, 0))
+	else:
+		rig.paint(art.FINISH, Vector2(14, 0))
+
+# Gather in guard, step into the drawing, hold through contact, then settle.
+func paint_strike(id: int, reach: float) -> void:
+	var t: float = elapsed / TIMES[action]
+	if t >= 0.30 and t < 0.68:
+		var shift := lerpf(reach - 8.0, reach, smoothstep(0.30, 0.40, t))
+		rig.paint(id, Vector2(shift, 0))
+	elif t < 0.86:
+		rig.paint(rig.painting.GUARD, Vector2(-5.0 * smoothstep(0.0, 0.2, t) if t < 0.30 else 0.0, 0))
+	else:
+		rig.paint(rig.painting.STANCE)
+
+func fist_position() -> Vector2:
+	return to_local(rig.painting.mark(0)) if rig else CONTACT
 
 func afterimage(offset: Vector2, tint: Color) -> void:
-	if not rig: return
-	var transform_to_actor := global_transform.affine_inverse()
-	for piece in rig.pieces:
-		var pose_transform := transform_to_actor * piece.global_transform
-		pose_transform.origin += offset
-		draw_set_transform_matrix(pose_transform)
-		draw_texture_rect_region(piece.texture, piece.get_rect(), piece.region_rect, tint)
+	if not rig or not rig.painting.visible: return
+	var art := rig.painting
+	var pose_transform := global_transform.affine_inverse() * art.global_transform
+	pose_transform.origin += offset
+	draw_set_transform_matrix(pose_transform)
+	draw_texture_rect_region(art.texture, art.get_rect(), art.region_rect, tint)
 	draw_set_transform(Vector2.ZERO)
 
 static func idle_offset(seconds: float) -> float:
@@ -241,7 +276,10 @@ func _draw() -> void:
 	if respawn and respawn.visible:
 		return
 	if not rig:
-		var id := 2 if action == 5 else frame
+		var id := frame
+		if action == 2: id = 14
+		if action == 5: id = 2
+		if action == 6: id = 12
 		draw_texture_rect_region(ATLAS.texture, ATLAS.frame_destination(id, Vector2.ZERO), ATLAS.frame_rects[id])
 	if buff > 0 and not vanished():
 		aura(clock)
@@ -251,7 +289,7 @@ func _draw() -> void:
 		4:
 			var age := elapsed - impact_time()
 			if age < 0:
-				wind_up(elapsed / impact_time(), false, fist_position(1))
+				wind_up(elapsed / impact_time(), false, fist_position())
 			else:
 				if age < 0.08:
 					for i in range(3, 0, -1):
@@ -259,7 +297,7 @@ func _draw() -> void:
 				draw_double_hit(age)
 		5:
 			if elapsed < impact_time():
-				wind_up(elapsed / impact_time(), true, fist_position(0))
+				wind_up(elapsed / impact_time(), true, fist_position())
 			elif connected:
 				draw_black_flash(elapsed - impact_time())
 
@@ -462,7 +500,7 @@ func glint(at: Vector2, radius: float) -> void:
 
 func rush_frame() -> int:
 	if elapsed < VANISH: return 1
-	if elapsed < CUT_IMPACT: return 8
+	if elapsed < CUT_IMPACT: return 2
 	if elapsed < CUT_IMPACT + 0.16: return 3
 	if elapsed < CUT_IMPACT + 0.23: return 2
 	if elapsed < RETURN_AT: return 1
@@ -471,7 +509,7 @@ func rush_frame() -> int:
 func draw_rush_punch(offset: Vector2) -> void:
 	var age := elapsed - CUT_IMPACT
 	if elapsed < VANISH:
-		wind_up(elapsed / VANISH, false, fist_position(1))
+		wind_up(elapsed / VANISH, false, fist_position())
 		return
 	var travel := (blink_from - position) / scale
 	var trail := 1.0 - smoothstep(0.0, 0.14, age)
@@ -480,7 +518,7 @@ func draw_rush_punch(offset: Vector2) -> void:
 			afterimage((travel - offset) * (i * 0.26), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
 		SkillFX.rush_trail(self, offset, travel, trail)
 	if age < 0.0:
-		glow(fist_position(1), Vector2(49, 38), Color(SkillFX.ICE, 0.6))
+		glow(fist_position(), Vector2(49, 38), Color(SkillFX.ICE, 0.6))
 		return
 	if not connected or age >= RUSH_BURST: return
 	var phase := age / RUSH_BURST
