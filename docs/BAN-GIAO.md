@@ -1,5 +1,19 @@
 # Bàn giao · Yuji và Megumi
 
+## Làm tiếp ngay · Chỉnh tỉ lệ và nét vẽ Nanami, Ijichi
+
+**Chưa sửa NPC.** Khi người dùng nói “làm bước tiếp”, bắt đầu với Nanami ở Phố ga Kawasaki và Ijichi ở Cao chuyên Tokyo. Mốc `76685b3` chỉ thu gọn thanh EXP. Mục tiêu là để hai NPC đứng cạnh Yuji, Gojo và Maki trông cùng một phong cách pixel nhẹ. Giữ nguyên diện mạo, trang phục, vũ khí và chức năng từng người.
+
+1. Đọc `AGENTS.md`, mục 11–13 của [quy chuẩn](../QUY-CHUAN-CODING.md#pixel-art) và `hub.npcs` trong [storyboard](storyboard/JJK-Storyboard.json). Codex phụ trách hình và tích hợp. Giao Claude kiểm tra độc lập trên bản sao qua tin `GIAO CLAUDE:` trong phiên VS Code.
+2. Xem ảnh **trước khi sửa** ở `.codex-attachments/npc-before-76685b3/` trên máy này. Có `campus.png`, `kawasaki.png` và bản `-clean.png` ẩn HUD. Nếu thiếu ảnh, chụp lại bằng save thử 1280 × 720, đặt Yuji ở (2380, 543) tại trường và (2250, 1015) tại ga sau thưởng S04. Giữ nguyên save người chơi.
+3. So kích thước đầu, vai, độ dài chân, viền và mảng bóng ở tỉ lệ chơi. Chiều cao toàn thân đã gần nhau nhưng hai NPC đầu nhỏ, người mảnh và chân dài. Chỉ phóng to toàn thân sẽ không giải quyết được. Lấy `characters/yuji/fighter.png` và hai ô đầu của `characters/campus_npcs.png` làm chuẩn. Ijichi là ô thứ ba, giữ nguyên Gojo và Maki. Đối chiếu các vùng ảnh và neo chân trong `characters/campus_npcs.tres` và `characters/nanami.tres`.
+4. Nanami còn bị làm mịn. `world/zone_npc.gd` dùng `NEAREST`, nhưng `add_station_service()` trong `world/campus.gd` ghi đè bằng `LINEAR_WITH_MIPMAPS`. Thử riêng Nanami với `NEAREST`, giữ cách lọc của bảng việc và máy tiếp tế. Kiểm tra cả `characters/nanami.png.import`.
+5. Mở rộng `check_npc_art()` trong `check_campus.gd` vì hiện chỉ kiểm tra ba NPC sân trường. So ảnh trước và sau ở cả hai hướng, kiểm tra chân khớp bóng dưới 4 đơn vị, tên, vùng bấm và tự đi tới NPC. Chạy import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests), cập nhật bàn giao, commit tiếng Việt. **Chỉ push khi người dùng yêu cầu.**
+
+Trước khi sửa, xem `git status --short` và `git diff`. Có thay đổi chưa commit từ trước trong `world/campus.gd`, `check_campus.gd` và các tệp khác. Giữ nguyên và tách riêng khi commit.
+
+## Đã hoàn thành
+
 - **Thanh EXP** ở giữa cạnh dưới chỉ hiển thị phần trăm trên một thanh 312 × 20. Xem `world/campus_hud.gd` và `world/hud_art/exp_*.svg`. Giữ nguyên công thức và số EXP trong bảng nhân vật. `check_hud_art()` kiểm tra kích thước, căn giữa, cách hiển thị đầu cấp, sát lên cấp và cấp tối đa. Đã xem sáu mức EXP ở 1280 × 720. Import và 6 bộ mục 09 đạt.
 
 - [Quy chuẩn di chuyển · mục 14](../QUY-CHUAN-CODING.md#travel) áp dụng cho mọi khu thường. Nitta và Ijichi không đưa đi nhanh. Chỉ dịch chuyển qua NPC khi vào bản đồ riêng của phó bản hoặc hoạt động theo giờ sau này. Chưa triển khai hai loại hoạt động này.
