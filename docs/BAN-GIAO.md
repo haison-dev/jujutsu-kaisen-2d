@@ -5,7 +5,9 @@
 - Tệp chính gồm `world/zones/kawasaki.tres`, `world/zone_npc.gd`, `world/station_panel.gd`, `world/detention_hunt.tres` và `world/shrine_quests.gd`. Đã qua import và 6 bộ mục 09. Xem `check_station()` và `tools/check_safe_zone.gd` để kiểm tra cổng, điều kiện mở, giao dịch, nạp lại và chống nhận thưởng lặp. Đã xem bản đồ, cảnh ga và các menu với save thử.
 
 - **Dãy giam cũ** mở sau khi nhận thưởng Eishu. Từ trường đi theo `M → Thế giới → Khu phụ → Dãy giam cũ`, dùng Q bật Auto và F6 đổi nhân vật. Cấp gợi ý 15–30. Cổng trái về trường. Khu 6 dùng `world/zones/detention_wing.tres` và `world/detention_wing.tres`, 12 quái cấp 20 hồi riêng sau 24 giây, có Tinh anh, không có boss. S05, S06 và Cống ngầm chưa làm.
-- Đã qua kiểm thử bãi săn. `check_detention_access` thử khóa, nạp lại save và tách nhiệm vụ. Đo Auto 90 giây cấp 20 với phân bổ luyện cấp, Yuji hạ 44, Megumi hạ 36. Đo 10 phút bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
+- Claude đo Auto 10 phút mỗi lượt, không trang bị, cả hai dùng phân bổ treo máy của Yuji. Ở cấp 15/20/25/30, Yuji đạt 27,0/27,2/27,5/27,4 quái mỗi phút (486/392/396/395 nghìn EXP mỗi phút), Megumi đạt 22,5/23,3/23,1/23,4 (406/336/333/337 nghìn EXP mỗi phút). Không gục trong 16 lượt, gồm 8 lượt đo thêm ở cấp 15.
+- Giữ hồi sinh 24 giây. Yuji đạt mục tiêu 27 quái mỗi phút. Cấp 15 lên 30 ước tính mất 21 giờ với Yuji và 25 giờ với Megumi. Khi cân bằng lớp nhân vật, xem lại vì Megumi đang hạ quái chậm hơn khoảng 15% dù dự kiến treo máy nhanh nhất.
+- Kiểm tra độc lập trên `48dfbe0` đạt cả 6 bộ mục 09. Đo lại cấp 20 trong 10 phút bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật. Yuji đạt 27,9 quái/phút, Megumi đạt 22,0, cả hai không gục.
 
 - Thanh EXP dưới HUD dùng `world/campus_hud.gd` và `world/hud_art/exp_{frame,fill}.svg`. Mỗi vạch là 10%. `check_hud_art` thử 0%, dưới 0,1%, 3,3%, 99,9% và cấp tối đa. Bốn bộ kiểm thử mục 09 đạt. Đã xem sân trường và Rừng trúc, thử cả cửa sổ 960 × 540. Chạy `./play.ps1` để xem.
 
