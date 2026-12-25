@@ -302,22 +302,16 @@ func _draw() -> void:
 				draw_black_flash(elapsed - impact_time())
 
 func aura(time: float) -> void:
-	SkillFX.ignition(self,buff_seconds-buff)
-	var pulse := 0.5 + 0.5*sin(time*5.4)
-	glow(Vector2(0,-89),Vector2(123,139),Color(SkillFX.BLUE,0.48+0.13*pulse))
-	glow(Vector2(0,-6),Vector2(95,22),Color(SkillFX.ICE,0.44))
-	for i in 16:
-		var u := fposmod(time*(0.78+0.18*sin(i*4.7))+i*0.618,1.0)
-		var side := 1 if i%2==0 else -1
-		var x := side*(53+21*sin(i*2.7)+u*12+8*sin(i+u*7))
-		var p := Vector2(x,-u*(162+29*cos(i*9.2)))
-		var tip := p+Vector2(side*4*sin(i+u*6),-8-5*cos(i))
-		var fade := 0.66*sin(PI*u)
-		streak(p,tip,4*fade,Color(SkillFX.BLUE,fade))
-		streak(p.lerp(tip,0.38),tip,2*fade,Color(SkillFX.ICE,fade))
+	SkillFX.ignition(self, buff_seconds - buff)
+	glow(Vector2(0, -96), Vector2(130, 157), Color(SkillFX.BLUE, 0.38 + 0.08 * sin(time * 5.4)))
+	glow(Vector2(0, -7), Vector2(112, 21), Color(SkillFX.ICE, 0.43))
+	for i in 10:
+		var u := fposmod(time * (0.85 + 0.16 * sin(i * 4.7)) + i * 0.618, 1.0)
+		var side := 1 if i % 2 == 0 else -1
+		var from := Vector2(side * (69 + 31 * u + 17 * sin(i + u * 6)), -u * 223)
+		queue_streak(from, from + Vector2(side * 5, -14), 3.2, Color(SkillFX.ICE, sin(PI * u)))
+	draw_streaks()
 
-const NIGHT := Color("10040a")
-const CRIMSON := Color("e00025")
 var freeze_fx := 0.0
 var halo := GradientTexture2D.new()
 
@@ -340,12 +334,6 @@ func _ready() -> void:
 func glow(p: Vector2,size: Vector2,c: Color) -> void:
 	draw_texture_rect(halo,Rect2(p-size,size*2),false,c)
 
-func streak(a: Vector2,b: Vector2,width: float,c: Color) -> void:
-	if width<0.25 or a.distance_squared_to(b)<1: return
-	var side := (b-a).normalized().orthogonal()*width
-	var mid := a.lerp(b,0.36)
-	draw_colored_polygon([a,mid+side,b,mid-side],c)
-
 func queue_streak(a: Vector2, b: Vector2, width: float, color: Color) -> void:
 	if width < 0.25 or a.distance_squared_to(b) < 1: return
 	var normal := (b - a).normalized().orthogonal() * width
@@ -354,29 +342,24 @@ func queue_streak(a: Vector2, b: Vector2, width: float, color: Color) -> void:
 
 func _queue_fx_quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
 	var index := _fx_points.size()
-	_fx_points.append_array([a, b, c, d])
-	_fx_colors.append_array([color, color, color, color])
-	_fx_indices.append_array([index, index + 1, index + 2, index, index + 2, index + 3])
+	_fx_points.append(a)
+	_fx_points.append(b)
+	_fx_points.append(c)
+	_fx_points.append(d)
+	_fx_colors.append(color)
+	_fx_colors.append(color)
+	_fx_colors.append(color)
+	_fx_colors.append(color)
+	# All streaks use the same two triangles. Grow the index buffer only on a new peak.
+	if index / 4 * 6 == _fx_indices.size():
+		_fx_indices.append_array([index, index + 1, index + 2, index, index + 2, index + 3])
 
 func draw_streaks() -> void:
 	if _fx_points.is_empty(): return
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _fx_indices, _fx_points, _fx_colors)
+	var count := _fx_points.size() / 4 * 6
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _fx_indices.slice(0, count), _fx_points, _fx_colors)
 	_fx_points.clear()
 	_fx_colors.clear()
-	_fx_indices.clear()
-
-# A broken pressure front, with the brightest point on its leading edge.
-func wave(at: Vector2,radii: Vector2,angle: float,width: float,c: Color) -> void:
-	if c.a<0.02: return
-	for j in 40:
-		var a := -2.64+j*0.132
-		var b := a+0.14
-		var v := (Vector2.from_angle(a)*radii).rotated(angle)
-		var w := (Vector2.from_angle(b)*radii).rotated(angle)
-		var taper := pow(sin(PI*(j+0.5)/40.0),0.72)
-		draw_line(at+v,at+w,c,maxf(1,width*taper),true)
-		if c.r>0.6 and j%9<=5:
-			draw_line(at+v*1.1,at+w*1.1,Color(HOT,c.a*0.85),2,true)
 
 func sparks(at: Vector2,t: float,reach: float,c: Color,count: int,bias:=0.0) -> void:
 	if t<0 or t>=1: return
@@ -393,110 +376,38 @@ func sparks(at: Vector2,t: float,reach: float,c: Color,count: int,bias:=0.0) -> 
 			_queue_fx_quad(pixel, pixel + Vector2(0, 4), pixel + Vector2(4, 4), pixel + Vector2(4, 0), Color(HOT, 1 - u))
 	draw_streaks()
 
-func wind_up(t: float,black: bool,fist:=Vector2(41,-111)) -> void:
-	var color := CRIMSON if black else SkillFX.ICE
-	if black: SkillFX.compression(self,fist,t)
-	glow(fist,Vector2(70,64)*t,Color(color,0.65*t))
-	for i in 11:
-		var v := Vector2.from_angle(i*2.4+t*1.7)
-		var p := fist+v*(15+100*(1-t))
-		streak(p+v*42,p,4*t,Color(color,t))
-	if t>0.45:
-		wave(fist,Vector2(42,29)*(1.5-t),t*6,4,Color(color,t))
+func wind_up(t: float, black: bool, fist := Vector2(41, -111)) -> void:
+	if black:
+		SkillFX.compression(self, fist, t)
+	else:
+		SkillFX.echo(self, fist, t)
 
 func draw_double_hit(age: float) -> void:
-	var p := Vector2(125,-113)
-	var first := age/ECHO_DELAY
-	if first<1:
-		var force := 1-first
-		glow(p,Vector2(109,87),Color("bb0022",force))
-		for j in 12:
-			var v := Vector2.from_angle(j*TAU/12+0.18)
-			streak(p+v*first*58,p+v*(92+24*sin(j*4.1)),13*force,Color("ff524a",force))
-		sparks(p,first,104,Color("ff1838"),16,0.4)
-		glint(p,68*force)
-		# The second pulse catches up with the physical punch.
-		SkillFX.echo(self,p,first)
-		return
-	var t := (age-ECHO_DELAY)/(TIMES[4]-impact_time()-ECHO_DELAY)
-	if t>=1: return
-	var fade := 1-smoothstep(0.22,1,t)
-	var burst := 1-pow(1-t,3)
-	glow(p,Vector2(216,151),Color("092565",0.72*fade))
-	for i in 11:
-		var v := Vector2.from_angle(sin(i*2.4)*0.81)
-		v.x *= 1.1+0.5*sin(i*7.8)
-		var tip := p+v*(74+burst*87+25*cos(i*5.7))
-		var base := p+v*burst*45
-		streak(base,tip,16*fade,Color(NIGHT,fade))
-		streak(base,tip,8*fade,Color(SkillFX.BLUE,fade))
-		streak(base,tip,3*fade,Color(SkillFX.ICE,fade))
-	for j in 2:
-		var at := p+Vector2(burst*(69+j*87),0)
-		var radius := Vector2(48,136)*(0.36+burst)*(1-j*0.28)
-		wave(at,radius,-0.2,15,Color(NIGHT,fade))
-		wave(at,radius,-0.2,9,Color(SkillFX.BLUE,fade))
-		wave(at,radius,-0.2,3,Color(SkillFX.ICE,fade))
-	sparks(p,t,182,SkillFX.ICE,28,0.6)
-	glow(p,Vector2(110,90),Color(SkillFX.ICE,fade))
-	glint(p,78*fade)
+	if not connected: return
+	var point := Vector2(125, -113)
+	if age < ECHO_DELAY:
+		var phase := age / ECHO_DELAY
+		var strength := 1.0 - phase
+		glow(point, Vector2(98, 79), Color("ff642a", strength))
+		sparks(point, phase, 120, Color("ff8040"), 18, 0.34)
+		glint(point, 82 * strength)
+		SkillFX.echo(self, point, phase)
+	else:
+		var remaining: float = TIMES[action] - impact_time() - ECHO_DELAY
+		SkillFX.release_echo(self, point, (age - ECHO_DELAY) / remaining)
+
+func _flash_phase(age: float) -> float:
+	return (age + freeze_fx) / (TIMES[action] - impact_time() + freeze_fx)
 
 func draw_black_flash(age: float) -> void:
-	var t := (age+freeze_fx)/(TIMES[5]-impact_time()+freeze_fx)
-	if t>=1: return
-	var p := CONTACT
-	var fade := 1-smoothstep(0.24,0.95,t)
-	var burst := 1-pow(1-t,4)
-	var ink := Color("0c0314",fade)
-	var red := Color(CRIMSON,fade)
-	glow(p,Vector2(192,202),Color("380019",0.88*fade))
-	glow(p,Vector2(168,146),Color(CRIMSON,0.64*fade))
-	SkillFX.shock(self,p,t)
-	for j in 3:
-		var radius := Vector2(150,134)*(0.46+burst*0.90+j*0.09)
-		var front := p+Vector2(radius.x*0.87,0)
-		for k in 12:
-			var a := j*TAU/3+t*1.8+k*0.115
-			var b := a+0.13
-			var width := 11*sin(PI*(k+0.5)/12)
-			draw_line(front+Vector2.from_angle(a)*radius,front+Vector2.from_angle(b)*radius,ink,width,true)
-	for i in 8:
-		var v := Vector2.from_angle(i*TAU/8-0.26+0.11*sin(i*4.3))
-		v.x += 0.24
-		var side := v.orthogonal()
-		var span := (185+61*sin(i*3.7))*(0.86+burst*0.56)
-		if v.x<0: span *= 0.32
-		var bolt := PackedVector2Array([p])
-		for j in range(1,9):
-			var kink := (0.44 if v.x<0 else 1.0)*(18+9*cos(i*11.4))*sin(j*2.48+i*7+t*11)
-			bolt.append(p+v*span*j/8.0+side*kink)
-		var fork := PackedVector2Array([bolt[4],bolt[4]+side*32,bolt[4]+side*43+v*44,bolt[4]+side*71+v*48])
-		for edge in [true,false]:
-			var color := red if edge else ink
-			for j in 8:
-				var weight := (1.0-j/9.0)*(24 if edge else 12)
-				draw_line(bolt[j],bolt[j+1],color,weight,true)
-				draw_circle(bolt[j],weight*0.48,color)
-			if v.x>=0: draw_polyline(fork,color,7 if edge else 4,true)
-			streak(p,bolt[3],(19 if edge else 13)*fade,color)
-			streak(bolt[7],bolt[8]+v*44,(8 if edge else 5)*fade,color)
-	sparks(p,t,215,CRIMSON,34,0.4)
-	sparks(p,t,174,NIGHT,24,0.24)
-	streak(p-Vector2(74,0),p+Vector2(298,0),12*fade,red)
-	draw_circle(p,30*fade,red)
-	draw_circle(p,24*fade,ink)
-	if t<0.56:
-		var focus := 1-t/0.56
-		glow(p,Vector2(140,100),Color(CRIMSON,focus))
-		streak(p-Vector2(105,0),p+Vector2(232,0),5*focus,Color("ffe8db",focus))
-		glint(p,110*focus)
-		draw_circle(p,15*focus,Color("fff5ed"))
+	SkillFX.shock(self, CONTACT, _flash_phase(age))
 
 func glint(at: Vector2, radius: float) -> void:
 	for i in 2:
 		var axis := Vector2.from_angle(i*PI/2)*radius*(1.0 if i else 0.55)
 		var edge := axis.orthogonal()*0.11
-		draw_colored_polygon([at-axis,at-edge,at+axis,at+edge],HOT)
+		_queue_fx_quad(at - axis, at - edge, at + axis, at + edge, HOT)
+	draw_streaks()
 
 func rush_frame() -> int:
 	if elapsed < VANISH: return 1
