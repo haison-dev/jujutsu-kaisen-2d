@@ -455,7 +455,7 @@ func check_diagonals(stage):
 			stage.hero.position = stage.SPAWN
 			key(vertical,true)
 			key(horizontal,true)
-			for i in 12: stage._physics_process(1.0/60)
+			for i in 12: stage.advance(1.0/60)
 			var delta: Vector2 = (stage.hero.position-stage.SPAWN)/stage.PROJECT
 			var expected: float = stage.Movement.SPEED * 12.0 / 60.0
 			assert(delta.distance_to(Vector2(x,y).normalized()*expected)<0.01)
@@ -1214,7 +1214,7 @@ func check_energy_cloak() -> void:
 
 func wait_for_area(stage, area: int, frame_limit: int) -> void:
 	for i in frame_limit:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.map_index == area and not stage.transition.visible: break
 	assert(stage.map_index == area and not stage.transition.visible)
 
@@ -1222,7 +1222,7 @@ func wait_for_area(stage, area: int, frame_limit: int) -> void:
 func check_gate_transition(stage) -> void:
 	assert(not stage.transition.visible)
 	for i in 120:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.transition.visible: break
 	assert(stage.transition.visible)
 	var hud = stage.hud
@@ -1235,7 +1235,7 @@ func check_gate_transition(stage) -> void:
 	var arrival: Vector2 = stage.zones[1].gate + Vector2(260, 0)
 	key(KEY_D, true)
 	for i in 50:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if not stage.transition.visible: break
 		assert(stage.map_index == 0 or stage.hero.position == arrival)
 	key(KEY_D, false)
@@ -1243,7 +1243,7 @@ func check_gate_transition(stage) -> void:
 	assert(stage.targets.size() == 13 and stage.live_targets().size() == 13 and stage.targets.back().boss)
 	assert(not stage.get_node("Gojo").visible and stage.get_node("Portal").position == stage.zones[1].gate)
 	# Neither blocked input nor the arrival gate may trigger anything afterwards.
-	for i in 30: stage._physics_process(1.0/60)
+	for i in 30: stage.advance(1.0/60)
 	assert(stage.map_index == 1 and not stage.transition.visible)
 	assert(not hud.bag.open and not hud.atlas.visible and not stage.auto_enabled)
 	assert(stage.hero.action == -1 and stage.queued_skill == 0)
@@ -1382,7 +1382,7 @@ func check_shrine() -> void:
 	stage.economy.rng.seed = 1234
 	stage.toggle_auto()
 	for i in 8500:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.revival.waiting or stage.encounters.defeated.has(stage.targets.size()-1): break
 	assert(stage.encounters.defeated.has(stage.targets.size()-1) and stage.progress.yen > saved.progress.yen)
 	assert(q.paid(q.MAIN) and q.paid(q.SIDE))
@@ -1463,7 +1463,7 @@ func check_story() -> void:
 	assert(boss.special.held == 0)
 	stage.hero.position = boss.position - Vector2(190,0)
 	stage.hud.bag.toggle()
-	stage._physics_process(0.1)
+	stage.advance(0.1)
 	assert(boss.special.held == 0)
 	stage.hud.bag.toggle()
 	stage.safe_time = 0
@@ -1474,7 +1474,7 @@ func check_story() -> void:
 	for i in 1900:
 		if stage.life <= 60 and stage.progress.inventory.has(Economy.HP):
 			stage.use_potion(Economy.HP)
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.revival.waiting or s.step == s.Step.REPORT: break
 	print("Eishu: time ",boss.special.held," hp ",stage.life," step ",s.step)
 	assert(not stage.revival.waiting and s.step == s.Step.REPORT and boss.hp == 0)
@@ -1688,12 +1688,12 @@ func check_jogo() -> void:
 	stage.stop_auto(true)
 	stage.safe_time=0
 	stage.trial.cooldown=0
-	stage._physics_process(0.1)
+	stage.advance(0.1)
 	assert(stage.trial.casts[0].name=="claw")
 	var age: float=stage.trial.casts[0].age
 	hud.atlas.open_map(true)
 	assert(hud.atlas.link(s.JOGO).end.y<=584 and hud.atlas.link(2).end.y<=584)
-	stage._physics_process(1.0)
+	stage.advance(1.0)
 	assert(stage.trial.casts[0].age==age)
 	hud.atlas.hide()
 	stage.targets[0].take_hit(900)
@@ -1708,28 +1708,28 @@ func check_jogo() -> void:
 	var boss = stage.targets.back()
 	stage.hero.position = boss.position-Vector2(545,0)
 	stage.trial.cooldown=0
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.trial.casts[0].name=="jet")
 	var aim: Vector2=stage.trial.casts[0].b
 	stage.hero.position.y-=165
 	for i in 105:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if not stage.trial.casts.is_empty(): assert(stage.trial.casts[0].b==aim)
 		if i%15==0: await process_frame
 	assert(stage.life==stage.max_life)
 	boss.take_hit(9999)
 	assert(boss.hp==1)
 	for i in 156:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if i%15==0: await process_frame
 	assert(stage.trial.domain==1.0 and stage.trial.phase==phases.BOSS)
 	for i in 111:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		await process_frame
 	assert(stage.life<stage.max_life and stage.trial.domain==1.0)
 	stage.life=1
 	for i in 240:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.revival.waiting: break
 	assert(stage.revival.waiting)
 	await process_frame
@@ -1740,7 +1740,7 @@ func check_jogo() -> void:
 	print("OK: Jogo migration, gates, two waves, pause, telegraph lock, domain and free retry")
 	stage.toggle_auto()
 	for i in 3600:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if i%30==0: await process_frame
 		if stage.revival.waiting or s.step==s.Step.REPORT: break
 	print("Jogo Auto: ",stage.trial.phase," HP ",stage.life," targets ",stage.live_targets())
@@ -2592,7 +2592,7 @@ func check_forest_farm() -> void:
 	stage.toggle_auto()
 	var used := {}
 	for i in 5400:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		assert(stage.megumi and stage.auto_enabled and not stage.revival.waiting)
 		if farm.action >= 0 and farm.cast_age >= 0.18 and not used.has(farm.action):
 			assert(farm.pose.frame not in [farm.pose.READY, farm.pose.GUARD])
@@ -2684,6 +2684,7 @@ func run():
 	check_stride_frames()
 	check_enemy_effects()
 	await check_enemy_motion()
+	await check_slow_frames()
 	await check_dungeon_panel()
 	await check_growth()
 	check_exp_format()
@@ -2712,7 +2713,7 @@ func run():
 	check_reactions()
 	check_respawn_effect()
 	await process_frame
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.has_node("Interface/HUD") and not stage.has_node("Field"))
 	await snap("campus")
 	var hud = stage.hud
@@ -2727,33 +2728,33 @@ func run():
 	await check_shortcuts(stage)
 	for old_key in [KEY_J,KEY_ENTER]:
 		key(old_key,true)
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		key(old_key,false)
 		assert(stage.hero.action==-1)
 	key(KEY_SPACE,true)
 	var combo_frames := {}
 	for frame in 52:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.hero.action>=0: combo_frames[stage.hero.action] = true
 		if frame==8:
 			await snap("punch")
 			# Window focus changes during capture can release simulated keys.
 			if not Input.is_key_pressed(KEY_SPACE): key(KEY_SPACE,true)
 	key(KEY_SPACE,false)
-	for frame in 35: stage._physics_process(1.0/60)
+	for frame in 35: stage.advance(1.0/60)
 	assert(combo_frames.keys()==[0,1,2] and stage.hero.action==-1)
 	print("OK: Space combo, release and removed bindings")
 	stage.hero.position = Vector2(1030,510)
 	stage.cast(1)
 	for j in 48:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		assert(stage.hero.position==Vector2(1030,510))
 		if j==10: await snap("static")
 	stage.hero.position = stage.GOJO-Vector2(289,12)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	await snap("house")
 	stage.hero.position = stage.SPAWN
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	var atlas = stage.hud.atlas
 	var mini: Rect2 = stage.hud.minimap()
 	var frame: Rect2 = stage.hud.minimap_frame()
@@ -2890,16 +2891,16 @@ func run():
 	check_diagonals(stage)
 	for side in [-1,1]:
 		stage.destination = stage.hero.position + Vector2(60*side,0)
-		for i in 12: stage._physics_process(1.0/60)
+		for i in 12: stage.advance(1.0/60)
 		for vertical in [-1,1]:
 			var start: Vector2 = stage.hero.position
 			stage.destination = start + Vector2(0,120*vertical)
-			for i in 15: stage._physics_process(1.0/60)
+			for i in 15: stage.advance(1.0/60)
 			assert(signf(stage.hero.scale.x)==side)
 			assert(stage.hero.position.x==start.x and signf(stage.hero.position.y-start.y)==vertical)
 			assert(stage.hero.frame in [4,5,6,7])
 			await snap("move%d_%d" % [side,vertical])
-			for i in 16: stage._physics_process(1.0/60)
+			for i in 16: stage.advance(1.0/60)
 			assert(signf(stage.hero.scale.x)==side and stage.hero.frame==0)
 	var initial := root.canvas_transform
 	var width: float = stage.get_viewport_rect().size.x/initial.x.x
@@ -2907,14 +2908,14 @@ func run():
 	assert(is_equal_approx(width,minf(stage.MAP_SIZE.x,stage.VIEW_HEIGHT*screen.aspect())))
 	assert(absf(stage.YARD.size.x/(stage.VIEW_HEIGHT*16.0/9.0)-1.31)<0.01)
 	stage.destination = stage.constrain(Vector2(stage.hero.position.x,stage.MAP_SIZE.y))
-	for i in 260: stage._physics_process(1.0/60)
+	for i in 260: stage.advance(1.0/60)
 	assert(stage.hero.position.y==stage.YARD.end.y)
 	assert(root.canvas_transform.origin.y<initial.origin.y)
 	await snap("pond")
 	for corner in [Vector2.ZERO,stage.MAP_SIZE]:
 		assert(stage.constrain(corner)==(stage.YARD.position if corner==Vector2.ZERO else Vector2(3324,1550)))
 	stage.destination = stage.zones[0].gate-Vector2(345,0)
-	for i in 370: stage._physics_process(1.0/60)
+	for i in 370: stage.advance(1.0/60)
 	assert(stage.map_index==0 and root.canvas_transform.origin.x<initial.origin.x)
 	await snap("exit")
 	var event := InputEventMouseButton.new()
@@ -2933,7 +2934,7 @@ func run():
 	var arrival: Vector2 = stage.hero.position
 	for y in [stage.YARD.position.y,stage.YARD.end.y]:
 		stage.destination = Vector2(arrival.x+250,y)
-		for i in 300: stage._physics_process(1.0/60)
+		for i in 300: stage.advance(1.0/60)
 		assert(stage.hero.position.y==y)
 		if y==stage.YARD.position.y:
 			assert(root.canvas_transform.origin.y==0)
@@ -2950,14 +2951,14 @@ func run():
 	assert(stage.hero.position.distance_to(stage.zones[0].gate)>200)
 	event.position = root.canvas_transform*(stage.GOJO-Vector2(0,100))
 	stage._unhandled_input(event)
-	for i in 320: stage._physics_process(1.0/60)
+	for i in 320: stage.advance(1.0/60)
 	assert(stage.dialogue and stage.near_teacher())
 	await snap("dialogue")
 	event.position = stage.hud.close_at()*stage.hud.scale
 	stage._unhandled_input(event)
 	assert(not stage.dialogue)
 	stage.hero.position = stage.GOJO+Vector2(145,0)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	await snap("scale")
 	event.position = root.canvas_transform*(stage.GOJO-Vector2(0,100))
 	stage._unhandled_input(event)
@@ -2965,10 +2966,10 @@ func run():
 	event.position = stage.hud.choice().get_center()*stage.hud.scale
 	stage._unhandled_input(event)
 	assert(stage.map_index==0 and not stage.dialogue)
-	for i in 160: stage._physics_process(1.0/60)
+	for i in 160: stage.advance(1.0/60)
 	stage.cast(3)
 	for i in 45:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		assert(not stage.hero.connected and stage.hit_pause==0)
 	stage.hero.pose(stage.hero.cooldown(3), 0, false)
 	var entry: Vector2 = stage.hero.position
@@ -2977,7 +2978,7 @@ func run():
 		event.position = stage.hud.skill_center(slot)*stage.hud.scale
 		stage._unhandled_input(event)
 		for i in 50:
-			stage._physics_process(1.0/60)
+			stage.advance(1.0/60)
 			if slot==1:
 				assert(stage.hero.position==(entry if i<4 else origin))
 				if i==9:
@@ -3007,19 +3008,19 @@ func run():
 	assert(stage.progress.exp == 365000 and HuntSave.new(stage.save_path).progress.exp == 365000)
 	stage.cast(4)
 	for i in 46:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if i==30: await snap("aura")
 	assert(stage.hero.buff>0)
 	stage.hero.pose(stage.hero.cooldown(1), 0, false)
 	stage.hero.position = stage.training_post_position+Vector2(170,260)
 	stage.cast(1)
-	for i in 48: stage._physics_process(1.0/60)
+	for i in 48: stage.advance(1.0/60)
 	assert(stage.hero.position==stage.training_post_position+Vector2(130,0) and stage.hero.scale.x<0)
 	stage.hero.pose(stage.hero.cooldown(1), 0, false)
 	stage.hero.position = Vector2(1030,510)
 	stage.cast(1)
 	for i in 48:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		assert(not stage.get_node("Impact").visible)
 	assert(stage.hero.position==Vector2(1030,510) and not stage.hero.connected)
 	stage.hero.position = origin
@@ -3053,7 +3054,7 @@ func run():
 	resumed.transfer()
 	for actor in resumed.targets:
 		actor.hp = 0
-	resumed._physics_process(1.0/60)
+	resumed.advance(1.0/60)
 	assert(resumed.level == stage.level and resumed.progress.exp == stage.progress.exp)
 	assert(resumed.progress.inventory[resumed.Progress.CHARM] == 2)
 	await check_economy(resumed)
@@ -3338,7 +3339,7 @@ func check_equipment(stage) -> void:
 	assert(panel.rig.guard.is_visible_in_tree() and not panel.rig.hips.visible)
 	var idle: Vector2 = panel.rig.head.global_position
 	var foot: Vector2 = panel.rig.legs[0].end.global_position
-	stage._physics_process(0.4)
+	stage.advance(0.4)
 	assert(panel.rig.head.global_position.distance_to(idle) > 0.1)
 	assert(panel.rig.legs[0].end.global_position.distance_to(foot) < 0.001)
 	assert(stage.hero.clock == hero_clock)
@@ -3462,7 +3463,7 @@ func check_equipment(stage) -> void:
 	hover_at(stage, bag.cell(0).get_center())
 	assert(bag.hovered == "wraps" and not bag.pinned and gear.equipped.is_empty())
 	hover_at(stage, bag.cell(19).get_center())
-	stage._physics_process(0.5)
+	stage.advance(0.5)
 	assert(bag.hovered.is_empty())
 	hover_at(stage, bag.cell(0).get_center())
 	hover_at(stage, Vector2.ZERO)
@@ -3711,7 +3712,7 @@ func check_targeting() -> void:
 	click_at(stage, hud.target_center())
 	assert(stage.selected_target == 1 and posts[1].selected and not posts[0].selected)
 	assert(stage.auto_target == -1 and not stage.auto_enabled)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.hero.position == origin and stage.hero.action == -1 and not stage.destination.is_finite())
 	press_in_scene(stage, KEY_TAB)
 	assert(stage.selected_target == 2)
@@ -3724,14 +3725,14 @@ func check_targeting() -> void:
 	press_in_scene(stage, KEY_TAB)
 	await process_frame
 	stage.cast(0)
-	for i in 24: stage._physics_process(1.0/60)
+	for i in 24: stage.advance(1.0/60)
 	assert(stage.movement.facing == -1 and posts[0].hp == posts[0].max_hp)
 	assert(posts[1].hp == posts[1].max_hp - 11 and stage.selected_target == 1)
 	press_in_scene(stage, KEY_TAB)
 	stage.cast(1)
-	for i in 6: stage._physics_process(1.0/60)
+	for i in 6: stage.advance(1.0/60)
 	assert(stage.hero.cut_primary == 2 and stage.hero.position == posts[2].position + Vector2(130, 0))
-	for i in 42: stage._physics_process(1.0/60)
+	for i in 42: stage.advance(1.0/60)
 	stage.toggle_auto()
 	assert(stage.auto_target == 2)
 	press_in_scene(stage, KEY_TAB)
@@ -3819,7 +3820,7 @@ func check_shortcuts(stage) -> void:
 	for key in [KEY_I, KEY_M, KEY_SPACE, KEY_Q]: press_in_scene(stage, key)
 	assert(not hud.bag.open and not hud.atlas.visible and not stage.auto_enabled and stage.hero.action == -1)
 	var before: float = stage.clock
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.clock == before)
 	await process_frame
 	press_in_scene(stage, KEY_ESCAPE)
@@ -3842,19 +3843,19 @@ func check_economy(stage) -> void:
 	var mob = stage.targets[0]
 	mob.echo_damage = mob.hp
 	mob.echo_timer = 0.01
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(mob.hp == 0 and stage.progress.yen == before)
 	assert(stage.loot.piles.size() == 1 and stage.loot.piles[0].items.get(Economy.YEN, 0) == 10)
 	mob.take_hit(1)
 	assert(stage.loot.piles.size() == 1)
 	stage.hero.position = mob.position
-	for i in 20: stage._physics_process(1.0/60)
+	for i in 20: stage.advance(1.0/60)
 	assert(stage.progress.yen == before + 10 and stage.loot.piles.is_empty())
 	var boss = stage.targets.back()
 	boss.take_hit(999)
 	assert(stage.progress.yen == before + 10)
 	stage.hero.position = boss.position
-	for i in 20: stage._physics_process(1.0/60)
+	for i in 20: stage.advance(1.0/60)
 	assert(HuntSave.new(stage.save_path).progress.yen == before + 60)
 	stage.transfer()
 	stage.targets[0].take_hit(999)
@@ -3963,7 +3964,7 @@ func check_economy(stage) -> void:
 	assert(stage.life == stage.max_life and not items.has(Economy.HP))
 	click_at(stage, shop.quick_button(1).get_center())
 	assert(stage.energy == 10 and items[Economy.CE] == 1)
-	for tick in 181: stage._physics_process(1.0/60)
+	for tick in 181: stage.advance(1.0/60)
 	stage.energy = 10
 	press_in_scene(stage, KEY_C)
 	assert(stage.energy == 45 and not items.has(Economy.CE))
@@ -4120,7 +4121,7 @@ func skill_damage(stage: CampusGame, slot: int, level: int, buffed: bool) -> int
 	stage.auto_combat.select_target(0, stage.targets, true)
 	stage.cast(slot)
 	assert(stage.hero.action == slot + 2)
-	for i in 150: stage._physics_process(1.0 / 60)
+	for i in 150: stage.advance(1.0 / 60)
 	return target.max_hp - target.hp
 
 func check_skill_damage() -> void:
@@ -4238,7 +4239,7 @@ func check_npc_services() -> void:
 	shop.toggle()
 	stage.hero.position = stage.SPAWN
 	click_npc(stage,stage.MAKI)
-	for i in 240: stage._physics_process(1.0/60)
+	for i in 240: stage.advance(1.0/60)
 	assert(stage.dialogue and stage.speaker == stage.Npc.VENDOR and not stage.shop_open)
 	assert(shop.available_services() == 3)
 	click_at(stage,stage.hud.service_button(shop.Service.EXCHANGE).get_center())
@@ -4337,7 +4338,7 @@ func check_revival() -> void:
 	stage.life = 1
 	stage.safe_time = 0
 	mob.windup = 0.01
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.revival.waiting and stage.life == 0 and not stage.auto_enabled)
 	var panel = stage.hud.revival_panel
 	var paid: Vector2 = panel.button(stage.hud, true).get_center()
@@ -4352,7 +4353,7 @@ func check_revival() -> void:
 	assert(stage.map_index == 1 and stage.targets[0] == mob and mob.hp == hp)
 	assert(stage.hero.position == here and stage.safe_time == stage.revival.PROTECTION)
 	assert(HuntSave.new(stage.save_path).progress.inventory[Economy.REVIVE] == 1)
-	for i in 60: stage._physics_process(1.0/60)
+	for i in 60: stage.advance(1.0/60)
 	assert(stage.life == stage.max_life and stage.hero.rig.visible and not stage.hero.respawn.visible)
 	stage.life = 0
 	stage.revival.begin(stage)
@@ -4381,7 +4382,7 @@ func check_dungeon_panel() -> void:
 	var before := [stage.clock, stage.life, stage.energy, stage.progress.yen]
 	for i in panel.BANDS.size():
 		click_at(stage, origin + panel.row(i).get_center())
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		assert(panel.visible and panel.selected == i and stage.map_index == 0)
 	assert(before == [stage.clock, stage.life, stage.energy, stage.progress.yen])
 	click_at(stage, origin + panel.CLOSE)
@@ -4524,6 +4525,35 @@ func check_curse_poses(actor: ForestCurse) -> void:
 			assert(last == actor.SLAM_START + 7)
 			actor.recovery = 0.0
 	actor.reset()
+
+# Several physics ticks can share one slow frame. They must all run but draw once.
+func check_slow_frames() -> void:
+	var stage := create_test_stage(test_dir + "/slow_frames.cfg")
+	var draws := {"overlay": 0, "hud": 0}
+	stage.get_node("Overlay").draw.connect(func(): draws.overlay += 1)
+	stage.hud.draw.connect(func(): draws.hud += 1)
+	await process_frame
+	draws.overlay = 0
+	draws.hud = 0
+	var started := stage.clock
+	stage.set_physics_process(true)
+	for i in 6:
+		OS.delay_msec(50)
+		await process_frame
+	stage.set_physics_process(false)
+	assert(stage.clock - started > 0.15)
+	assert(draws.overlay > 0 and draws.overlay <= 7 and draws.hud > 0 and draws.hud <= 7)
+	await process_frame
+	# At full speed the HUD refreshes every fourth tick, or every tick under a panel.
+	for open in [false, true]:
+		stage.dialogue = open
+		draws.hud = 0
+		for i in 40:
+			stage.hud.refresh(1.0 / 120)
+			await process_frame
+		assert(draws.hud == 40 if open else absi(draws.hud - 10) <= 1)
+	stage.free()
+	print("OK: slow frames run every tick and draw once, HUD refreshes at 30 Hz")
 
 func check_enemy_motion() -> void:
 	var stage := create_test_stage(test_dir + "/motion.cfg")
@@ -4701,10 +4731,10 @@ func check_field_loot() -> void:
 	mob.take_hit(1)
 	assert(stage.loot.piles.size() == 1 and stage.progress.yen == 0)
 	var hp: int = mob.hp
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.auto_combat.collecting and stage.auto_target == 0 and stage.destination == mob.position)
 	for i in 140:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		assert(stage.auto_target == 0)
 		if mob.hp < hp: break
 	assert(mob.hp < hp and stage.progress.yen == 5 and stage.loot.piles.is_empty())
@@ -4713,7 +4743,7 @@ func check_field_loot() -> void:
 	stage.hero.action = -1
 	stage.loot.drop(stage.hero.position + Vector2(300,0), {Economy.YEN: 1})
 	stage.toggle_auto()
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	stage.toggle_auto()
 	assert(not stage.destination.is_finite() and not stage.auto_combat.collecting)
 	print("OK: Auto detour for a half-health drop, resume original enemy, cancel with Q")
@@ -4733,11 +4763,11 @@ func check_field_loot() -> void:
 	while p.used_slots < p.bag_capacity:
 		p.inventory["fill_%d" % p.used_slots] = 1
 	stage.loot.drop(stage.hero.position, {Economy.YEN: 10, Economy.SHARD: 1, "jacket": 1})
-	stage._physics_process(0.3)
+	stage.advance(0.3)
 	assert(p.yen == 15 and p.inventory[Economy.SHARD] == 2 and not p.gear.owned.has("jacket"))
 	assert(not stage.loot.nearest(stage.hero.position, p).is_finite())
 	p.inventory.erase("fill_2")
-	stage._physics_process(0.1)
+	stage.advance(0.1)
 	assert(p.gear.owned.has("jacket") and stage.loot.piles.is_empty() and p.yen == 15)
 	assert(HuntSave.new(stage.save_path).progress.gear.owned == p.gear.owned)
 	DirAccess.remove_absolute(stage.save_path)
@@ -4811,18 +4841,18 @@ func check_loot_settings(stage, anchor: Vector2) -> void:
 	stage.toggle_auto()
 	assert(stage.auto_target == -1)
 	stage.loot.drop(anchor, {Economy.YEN: 5})
-	stage._physics_process(0.3)
+	stage.advance(0.3)
 	assert(progress.yen == 10 and not stage.auto_combat.collecting and stage.hero.position == anchor)
 	stage.toggle_auto()
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(progress.yen == 15 and stage.loot.piles.is_empty())
 	stage.toggle_auto()
 	values.yen = true
 	stage.loot.drop(anchor + Vector2(600, 0), {Economy.YEN: 5})
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(not stage.auto_combat.collecting and stage.hero.position == anchor)
 	stage.loot.drop(anchor + Vector2(300, 0), {Economy.YEN: 5})
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.auto_combat.collecting and stage.destination == anchor + Vector2(300, 0))
 	stage.toggle_auto()
 	stage.loot.clear()
@@ -4876,7 +4906,7 @@ func check_auto_potions(stage, anchor: Vector2) -> void:
 	assert(items[Economy.CE] == 1 and stage.life == 40 and stage.energy == 75)
 	items[Economy.HP] = 1
 	stage.economy.cooldown = 0
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(not items.has(Economy.HP) and items[Economy.CE] == 1 and stage.life >= 80)
 	stage.toggle_auto()
 	print("OK: Auto potion thresholds, HP priority, shared cooldown, rollback and game loop")
@@ -4901,7 +4931,7 @@ func check_hud_upgrades() -> void:
 	var forge := hud.forge
 	assert(forge.open and not hud.bag.open and not forge.available())
 	var clock_before := stage.clock
-	stage._physics_process(0.05)
+	stage.advance(0.05)
 	assert(stage.clock == clock_before)
 	click_at(stage, forge.cell(1).get_center())
 	assert(forge.selected == "jacket" and progress.gear.levels.is_empty())
@@ -4933,7 +4963,7 @@ func check_options_panel() -> void:
 	click_at(stage, bar.menu(hud, bar.Menu.SETTINGS).get_center())
 	assert(panel.open and not panel.gameplay)
 	var before := stage.clock
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	await process_frame
 	assert(stage.clock == before)
 	click_at(stage, panel.track(panel.row(at, 1)).get_center())
@@ -4942,7 +4972,7 @@ func check_options_panel() -> void:
 	assert(not panel.open and stage.settings.values.music == 25)
 	click_at(stage, bar.menu(hud, bar.Menu.GAMEPLAY).get_center())
 	assert(panel.open and panel.gameplay)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	await process_frame
 	var bar_rect := panel.track(panel.row(at, 0))
 	var pointer := InputEventMouseButton.new()
@@ -4988,17 +5018,17 @@ func check_forest(stage):
 	var boss_home: Vector2 = boss.home
 	assert(boss_home == Vector2(3010, 963))
 	stage.hero.position = boss_home-Vector2(360,0)
-	for i in 30: stage._physics_process(1.0/60)
+	for i in 30: stage.advance(1.0/60)
 	await snap("boss")
-	for i in 115: stage._physics_process(1.0/60)
+	for i in 115: stage.advance(1.0/60)
 	assert(boss.moving and boss.position.x<boss_home.x)
 	await snap("walk")
-	for i in 42: stage._physics_process(1.0/60)
+	for i in 42: stage.advance(1.0/60)
 	assert(boss.charging>0 and boss.mark==stage.hero.position)
 	await snap("charge")
 	stage.hero.position.y += 160
 	for i in 35:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		assert(stage.hero.reaction.kind == Hero.ReactionPose.Kind.NONE)
 	assert(boss.recovery>0 and stage.life==stage.max_life)
 	await snap("slam")
@@ -5006,13 +5036,13 @@ func check_forest(stage):
 	stage.hero.position = boss_home-Vector2(128,0)
 	var staggered := false
 	for i in 215:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.hero.reaction.kind == Hero.ReactionPose.Kind.HEAVY:
 			staggered = true
 	assert(staggered and stage.life<stage.max_life)
 	stage.life = 1
 	for i in 240:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		if stage.revival.waiting: break
 	assert(stage.map_index == 1 and stage.revival.waiting and stage.life == 0)
 	var panel = stage.hud.revival_panel
@@ -5024,7 +5054,7 @@ func check_forest(stage):
 	var boss_before: Vector2 = stage.targets.back().position
 	click_at(stage, paid.get_center())
 	for key in [KEY_I, KEY_Q, KEY_M, KEY_SPACE]: press_in_scene(stage, key)
-	for i in 180: stage._physics_process(1.0/60)
+	for i in 180: stage.advance(1.0/60)
 	assert(stage.revival.waiting and stage.life == 0 and not stage.auto_enabled)
 	assert(not stage.hud.bag.open and not stage.hud.atlas.visible and stage.hero.action == -1)
 	assert(stage.hero.position == position_before and stage.targets.back().position == boss_before)
@@ -5043,14 +5073,14 @@ func check_forest(stage):
 	stage.toggle_auto()
 	var saw_respawn := false
 	for i in 7800:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		for index in stage.encounters.defeated:
 			if stage.targets[index].hp > 0: saw_respawn = true
 		if stage.progress.forest_complete or stage.revival.waiting: break
 	print("Forest: ",stage.map_index," remaining ",stage.remaining_spawns()," life ",stage.life," at ",stage.hero.position)
 	assert(stage.map_index == 1 and stage.remaining_spawns() == 0 and saw_respawn)
 	assert(stage.progress.forest_complete and stage.auto_enabled and stage.progress.yen > 0)
-	for i in 180: stage._physics_process(1.0/60)
+	for i in 180: stage.advance(1.0/60)
 	assert(stage.auto_enabled and stage.auto_target >= 0)
 	await snap("resume")
 	stage.toggle_auto()
@@ -5119,10 +5149,10 @@ func check_auto(stage):
 	key(KEY_Q,true)
 	key(KEY_Q,false)
 	assert(stage.auto_target==5)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.destination.is_finite())
 	key(KEY_D,true)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	key(KEY_D,false)
 	assert(stage.auto_target==-1 and not stage.destination.is_finite())
 	stage.hero.position = stage.training_post_position-Vector2(130,260)
@@ -5131,7 +5161,7 @@ func check_auto(stage):
 	var actions := {}
 	var second := false
 	for tick in 5400:
-		stage._physics_process(1.0/60)
+		stage.advance(1.0/60)
 		actions[stage.hero.action] = true
 		if tick==105: await snap("auto")
 		if stage.auto_target>0: second = true
@@ -5148,7 +5178,7 @@ func check_auto(stage):
 	key(KEY_Q,true)
 	key(KEY_Q,false)
 	assert(not stage.auto_enabled)
-	for tick in 450: stage._physics_process(1.0/60)
+	for tick in 450: stage.advance(1.0/60)
 	assert(stage.auto_target==-1 and stage.hero.action==-1 and stage.live_targets().size()==6)
 	stage.hero.position = Vector2(3100,720)
 	var button: Vector2 = stage.hud.auto_center()
@@ -5156,18 +5186,18 @@ func check_auto(stage):
 	assert(not stage.hud.over_auto(stage.hud.skill_center(1)))
 	click_at(stage,button - Vector2(34,0))
 	assert(stage.auto_enabled)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.destination.is_finite())
 	click_at(stage,button + Vector2(34,0))
 	assert(stage.auto_target==-1 and not stage.destination.is_finite())
 	stage.hero.position = stage.training_post_position-Vector2(130,0)
 	stage.energy = 0
 	click_at(stage,button)
-	stage._physics_process(1.0/60)
+	stage.advance(1.0/60)
 	assert(stage.hero.action in [0,1,2])
 	key(KEY_Q,true)
 	key(KEY_Q,false)
-	for tick in 45: stage._physics_process(1.0/60)
+	for tick in 45: stage.advance(1.0/60)
 	assert(stage.auto_target==-1 and stage.hero.action==-1)
 	print("OK: button cancels travel, empty energy fallback and Q stop")
 	print("OK: Auto toggle, movement override, full kit, retarget, stop and reset")
@@ -5185,7 +5215,7 @@ func check_punch(stage):
 		var frames := {}
 		var ticks := [2,7,11,14,17,25] if row==0 else [2,7,11,14,17,31]
 		for tick in range(1,51):
-			stage._physics_process(1.0/60)
+			stage.advance(1.0/60)
 			if stage.hero.action==5:
 				frames[stage.hero.frame] = true
 			if tick==17:

@@ -51,18 +51,18 @@ func tick(dt: float) -> void:
 	exp_time = maxf(0.0, exp_time - dt)
 	level_time = maxf(0.0, level_time - dt)
 
-func draw(hud: CampusHUD) -> void:
+func draw(hud: CampusHUD, layer: CanvasItem) -> void:
 	if hits.is_empty() and exp_time <= 0 and level_time <= 0: return
 	var stage := hud.g
 	var view := hud.get_global_transform_with_canvas().affine_inverse() * stage.get_viewport().canvas_transform
 	var center: Vector2 = view * stage.hero.position
 	for hit in hits:
 		var tint := Color("ffdf38") if hit.critical else Color("ff5145")
-		hud.text(hit.label, view * hit.at, 32 if hit.critical else 25, Color(tint, smoothstep(0, 0.25, hit.time)), 6)
+		hud.text(hit.label, view * hit.at, 32 if hit.critical else 25, Color(tint, smoothstep(0, 0.25, hit.time)), 6, layer)
 	if exp_time > 0:
 		var above: Vector2 = view * (stage.hero.position - Vector2(0, 255))
 		above.y = maxf(28, above.y - (1.4 - exp_time) * 24)
-		hud.text(gain_label(), above, 21, Color("65ff88", smoothstep(0, 0.35, exp_time)), 5)
+		hud.text(gain_label(), above, 21, Color("65ff88", smoothstep(0, 0.35, exp_time)), 5, layer)
 	if level_time <= 0: return
 	var t := 1.0 - level_time / DURATION
 	var gold := Color("ffd268", smoothstep(0,0.2,level_time))
@@ -72,9 +72,9 @@ func draw(hud: CampusHUD) -> void:
 			var a := TAU*i/18.0
 			var at := center + Vector2(cos(a)*(40+26*u),sin(a)*10-u*(96+38*cos(5*a)))
 			var color := Color(gold, sin(PI*u))
-			hud.draw_line(at, at + Vector2(0,9), color, 2)
-			hud.draw_line(at + Vector2(-3,4), at + Vector2(3,4), color, 2)
+			layer.draw_line(at, at + Vector2(0,9), color, 2)
+			layer.draw_line(at + Vector2(-3,4), at + Vector2(3,4), color, 2)
 	var bonus: int = levels * stage.progress.GROWTH.points_per_level
 	var pos := Vector2(hud.size_ui().x * 0.5, 185 - 14 * smoothstep(0,0.16,t))
-	hud.text("Lên cấp %d" % stage.level, pos, 28, gold, 6)
-	hud.text("+%d điểm tiềm năng" % bonus, pos + Vector2(0,28), 19, Color(hud.IVORY, gold.a))
+	hud.text("Lên cấp %d" % stage.level, pos, 28, gold, 6, layer)
+	hud.text("+%d điểm tiềm năng" % bonus, pos + Vector2(0,28), 19, Color(hud.IVORY, gold.a), 4, layer)

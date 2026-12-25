@@ -26,6 +26,7 @@ const ATTACK_INSET := Vector2(138,138)
 const ARC_RADIUS := 162.0
 const ARC_START := -67.5
 const ARC_STEP := 45.0
+const REFRESH_SECONDS := 1.0 / 30.0
 
 func skill_center(slot: int) -> Vector2:
 	var origin := size_ui()-ATTACK_INSET
@@ -44,6 +45,8 @@ func over_skill(slot: int, p: Vector2) -> bool:
 
 var skill_art := Node2D.new()
 var _vitals := Node2D.new()
+var _growth_layer := Node2D.new()
+var _refresh_in := 0.0
 var _last_vitals := Vector4i.ZERO
 var _has_summoner_portrait := false
 var skill_layout := Vector2.ZERO
@@ -75,6 +78,9 @@ func _ready() -> void:
 	_vitals.show_behind_parent = true
 	_vitals.draw.connect(_draw_vitals)
 	add_child(_vitals)
+	_growth_layer.show_behind_parent = true
+	_growth_layer.draw.connect(func(): growth.draw(self, _growth_layer))
+	add_child(_growth_layer)
 	var base := SystemFont.new()
 	base.font_names = PackedStringArray(["Tahoma","Segoe UI","Arial","DejaVu Sans"])
 	base.font_weight = 700
@@ -84,9 +90,21 @@ func _ready() -> void:
 	add_child(atlas)
 	bag.character.attach(self)
 
+# Text and meters read well at 30 Hz. Damage numbers move, so they redraw every frame.
+func refresh(dt: float) -> void:
+	_growth_layer.queue_redraw()
+	_refresh_in -= dt
+	var animated := has_browsing_panel() or g.dialogue or g.revival.waiting or g.director.scene != g.director.Scene.NONE
+	if _refresh_in > dt * 0.5 and not animated: return
+	_refresh_in = REFRESH_SECONDS
+	queue_redraw()
+
 func request_walk(point: Vector2) -> void:
 	atlas.hide()
 	walk_requested.emit(point)
+
+func has_browsing_panel() -> bool:
+	return options.open or dungeons.visible or bag.open or g.shop_open or lessons.open or forge.open
 
 func size_ui() -> Vector2:
 	return get_viewport_rect().size/scale
@@ -537,6 +555,7 @@ func _draw() -> void:
 	var sz := size_ui()
 	skill_art.visible = not (options.open or dungeons.visible or g.revival.waiting or bag.open or g.shop_open or lessons.open or forge.open)
 	_vitals.visible = skill_art.visible
+	_growth_layer.visible = skill_art.visible
 	if options.open:
 		options.draw(self)
 		return
@@ -586,7 +605,6 @@ func _draw() -> void:
 	var name_size := mini(19, floori(19 * 235.0 / font.get_string_size(identity, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x))
 	text(identity,Vector2(218,32),name_size,IVORY)
 	draw_exp_bar()
-	growth.draw(self)
 	if g.save_failed:
 		text("Chưa lưu được tiến độ",Vector2(mid,145),19,SCARLET)
 	quest_panel.draw(self)

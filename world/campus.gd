@@ -65,6 +65,8 @@ var save_failed := false
 var save_retry := 0.0
 var exp_save_in := 0.0
 var _batch_hit := false
+var _pending_ticks := 0
+static var _disc := _make_disc()
 var _checkpoint_after_hit := false
 const ForestFarm := preload("res://characters/megumi/forest_farm.gd")
 var megumi: ForestFarm
@@ -807,7 +809,8 @@ func check_hit() -> void:
 func update_targets(dt: float) -> void:
 	hurt = maxf(0,hurt-dt)
 	safe_time = maxf(0,safe_time-dt)
-	var view := (get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()).grow(420)
+	# Sprites and nameplates extend up from the feet, so look further below the screen.
+	var view := (get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()).grow_individual(260, 60, 260, 420)
 	for actor in targets:
 		actor.tick(dt,hero.position.y)
 		if map_index in [0, Story.JOGO]: continue
@@ -865,7 +868,17 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 		hero.reaction.hit(at.x - hero.position.x, boss, 1.0 - progress.stat("control_resist"))
 	return false
 
-func _physics_process(dt: float) -> void:
+# Godot redraws queued items after every physics tick, so a slow frame would draw
+# the whole scene several times. Run its ticks together and draw once.
+func _physics_process(_dt: float) -> void:
+	_pending_ticks += 1
+
+func _process(_dt: float) -> void:
+	while _pending_ticks > 0:
+		_pending_ticks -= 1
+		advance(1.0 / Engine.physics_ticks_per_second)
+
+func advance(dt: float) -> void:
 	settings.tick_combat_audio(dt, hero.buff > 0 and not megumi and not revival.waiting)
 	if exp_save_in > 0:
 		exp_save_in -= dt
@@ -878,7 +891,7 @@ func _physics_process(dt: float) -> void:
 			$Portal.queue_redraw()
 			$ShrinePortal.queue_redraw()
 		return
-	hud.queue_redraw()
+	hud.refresh(dt)
 	if hud.options.open or hud.forge.open or hud.lessons.open: return
 	hud.growth.tick(dt)
 	hit_fx.tick(dt)
@@ -997,6 +1010,22 @@ func draw_portal_base(portal: Node2D, shrine: bool) -> void:
 	for r in [44,66,78,90]:
 		portal.draw_arc(Vector2.ZERO,r,0,TAU,72,cream,3,true)
 
+# Textured discs share one batch. draw_circle() uploads a polygon for every call.
+func _draw_disc(layer: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	layer.draw_texture_rect(_disc, Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
+
+static func _make_disc() -> GradientTexture2D:
+	var disc := GradientTexture2D.new()
+	disc.width = 256
+	disc.height = 256
+	disc.fill = GradientTexture2D.FILL_RADIAL
+	disc.fill_from = Vector2(0.5, 0.5)
+	disc.fill_to = Vector2(1, 0.5)
+	disc.gradient = Gradient.new()
+	disc.gradient.offsets = PackedFloat32Array([0.98, 1.0])
+	disc.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	return disc
+
 func draw_portal(portal: Node2D) -> void:
 	var view := get_viewport().canvas_transform.affine_inverse() * get_viewport_rect()
 	if not view.grow(270).has_point(portal.position): return
@@ -1009,18 +1038,18 @@ func draw_portal(portal: Node2D) -> void:
 	for j in 8:
 		var a := j*TAU/8+clock*0.5
 		var v := Vector2.from_angle(a)
-		portal.draw_circle(v*54,5,cream)
+		_draw_disc(portal, v*54,5,cream)
 		portal.draw_arc(v*20,18,0,TAU,24,cream,3,true)
 	# Layer translucent columns and tiny sparks over the metal.
 	portal.draw_set_transform(Vector2(0,-58),0,Vector2(0.55,1.35))
 	for i in 18:
-		portal.draw_circle(Vector2.ZERO,144-i*6,Color(cream,0.032+pulse*0.018))
+		_draw_disc(portal, Vector2.ZERO,144-i*6,Color(cream,0.032+pulse*0.018))
 	portal.draw_set_transform(Vector2.ZERO)
 	for j in 58:
 		var t := fmod(clock*(0.37+0.06*(j%5))+j*0.618,1.0)
 		var p := Vector2((79-55*t)*sin(j*13.2+clock),-7-207*t+13*cos(j*9.1))
 		var light := Color(cream,(1-t)*0.95)
-		portal.draw_circle(p,1+j%3,light)
+		_draw_disc(portal, p,1+j%3,light)
 		if j%5==0:
 			portal.draw_line(p-Vector2(6,0),p+Vector2(6,0),light,2)
 			portal.draw_line(p-Vector2(0,9),p+Vector2(0,9),light,2)

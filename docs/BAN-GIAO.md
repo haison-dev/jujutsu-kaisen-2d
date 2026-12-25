@@ -1,5 +1,7 @@
 # Bàn giao · Yuji và Megumi
 
+- `world/campus.gd` gom các nhịp vật lý và gọi `advance(dt)` trong `_process()`. HUD thường cập nhật ở 30 Hz. Số sát thương vẽ mỗi khung trên lớp riêng. `check_slow_frames` kiểm tra nhịp vẽ khi máy chậm.
+
 - Hiệu ứng Yuji 1–4 dùng 16 khung trong `characters/yuji/skill_bursts.png`. `skill_fx.gd` đặt điểm neo, `painted_skills.gd` kế thừa `yuji.gd` và vẽ điểm chạm lên `SkillForeground` trong `world/campus.tscn`. `energy_rim.gdshader` giữ viền sáng khi cường hóa. Giữ nguyên nhịp đánh, sát thương và hồi chiêu.
 - `yuji.gd` dùng chung cách vẽ cho cả bốn chiêu, gộp tia và tái sử dụng chỉ số tam giác. So với `a3b952e`, 64 cặp ảnh ở hai hướng giống nhau từng pixel. Đo riêng `aura()` trên 300 khung, CPU trung vị giảm từ 0,097 xuống 0,044 ms/lần.
 - `locomotion.gd` chỉ dùng hình vẽ liền. `yuji.gd` và `combo_pose.gd` gọi `idle()` với hai tham số. Đã dọn bộ chạy cũ, ảnh tay và shader áo ghép rời. Kiểm tra bằng `check_locomotion` và `check_megumi_motion`.

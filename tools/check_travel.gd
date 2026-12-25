@@ -67,7 +67,7 @@ func click_world(stage, target: Vector2) -> void:
 		stage._unhandled_input(event)
 
 func step(stage, frames: int) -> void:
-	for i in frames: stage._physics_process(FRAME)
+	for i in frames: stage.advance(FRAME)
 
 func check_bands(stage) -> void:
 	for entry in BANDS:
