@@ -1,5 +1,7 @@
 # Bàn giao · Yuji và Megumi
 
+- [Quy chuẩn di chuyển · mục 14](../QUY-CHUAN-CODING.md#travel) áp dụng cho mọi khu thường. Nitta và Ijichi không đưa đi nhanh. Chỉ dịch chuyển qua NPC khi vào bản đồ riêng của phó bản hoặc hoạt động theo giờ sau này. Chưa triển khai hai loại hoạt động này.
+
 - **P09 · Đi bộ hai chiều** theo tuyến Cao chuyên Tokyo ↔ Trại Eishu ↔ Dãy giam cũ ↔ Phố ga Kawasaki. Từ trường, bấm cổng dưới bên trái để đến Eishu hoặc chọn khu cuối bằng `M → Thế giới`. WASD, phím mũi tên hoặc Esc hủy lộ trình. Nhận nhiệm vụ từ Gojo cũng tự đi tới cổng Roppongi, Eishu hoặc Đường núi. Gục rồi về làng vẫn hồi sinh ngay ở trường.
 - Sau khi nhận thưởng Eishu, cổng giữa song sắt mở sang khu 6. Đi ngang không có quái. Bấm “Đấu lại Trại Eishu” ở dòng thứ hai bảng nhiệm vụ để gọi lại quái và đánh Finger Bearer. Lộ trình chỉ tồn tại trong phiên chơi, không đổi cấu trúc save.
 - Xem `world/zones/gate.gd`, `catalog.gd`, `world/campus.gd`, `campus_map.gd` và `story_director.gd`. Đã qua import và cả 6 bộ mục 09 trên bản tách riêng, gồm `check_walking_route()` ở 30/60/120 Hz và `check_story()`. Đã xem bản đồ và đi qua các cổng bằng save thử.

@@ -20,6 +20,7 @@
 | 11 | [Pixel art và căn vị trí NPC](#pixel-art) |
 | 12 | [Mọi thiết kế phải bám sát Jujutsu Kaisen](#jjk-design) |
 | 13 | [Chất lượng nhân vật, hoạt ảnh và hiệu ứng theo mẫu Yuji](#yuji-art) |
+| 14 | [Đi bộ qua cổng và giới hạn dịch chuyển](#travel) |
 
 <a id="ask"></a>
 ## 01 · Xác nhận yêu cầu mơ hồ
@@ -66,7 +67,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Thang EXP, phân bổ EXP và hiển thị số rút gọn | `world/growth.tres`, `world/growth_rules.gd`, `world/hunt_progress.gd`, `world/exp_format.gd` |
 | Chỉ số class, phát triển tiềm năng và hệ số kháng của quái | `world/build_rules.tres`, `world/build_rules.gd`, `world/hunt_progress.gd`, `world/campus_combat.gd` |
 
-- Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD.
+- Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD. Áp dụng [quy tắc di chuyển](#travel) khi nối khu, làm bản đồ hoặc thêm chức năng NPC.
 - Đặt dữ liệu cân bằng trong tài nguyên hiện có. Giữ trạng thái từng lượt chơi ngoài tài nguyên dùng chung.
 - HUD hiển thị và phát yêu cầu. Module nghiệp vụ quyết định điều kiện, chi phí và phần thưởng.
 
@@ -206,3 +207,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 - Xem trực tiếp trong Godot ở tỉ lệ chơi, cả tốc độ thật và quay chậm. Với nhân vật điều khiển được, thử chạy ngang, dọc, chéo, đảo hướng, thả phím và chuyển sang đánh. Kiểm tra cả trái lẫn phải ở 30, 60 và 120 FPS.
 - Thử kỹ năng trên mục tiêu đứng yên và di chuyển. Với hiệu ứng kéo dài, xem ít nhất hai vòng sau khi kích hoạt và kiểm tra lúc hết hiệu lực. Thử nhiều hiệu ứng cùng lúc để phát hiện che khuất hoặc giật khung hình.
 - Chạy [kiểm thử tự động](#tests) và đối chiếu hình ảnh. Ghi kết quả vào bàn giao, kèm ảnh so sánh hoặc clip cho phần chuyển động. Nếu còn lỗi hình hoặc chưa xem được trong game, ghi rõ phần chưa đạt.
+
+<a id="travel"></a>
+## 14 · Đi bộ qua cổng và giới hạn dịch chuyển
+
+- **Mọi khu thường đều đi bộ qua cổng**, kể cả khu an toàn, bãi săn và khu cốt truyện. Bản đồ, bảng nhiệm vụ và NPC không được đưa người chơi thẳng tới khu thường. Nitta Akari chỉ giao việc săn và trao thưởng. Ijichi không có chức năng đi nhanh.
+- Khi chọn điểm đến hoặc nhận nhiệm vụ đi Roppongi, Trại Eishu hay Đường núi, dùng `CampusGame.walk_to_zone()`. Nhân vật tự đi qua từng cổng, giữ đích cuối sau mỗi lần chuyển khu và hủy lộ trình khi người chơi tự di chuyển. Kiểm tra điều kiện mở từng cổng. Chỉ gọi `transfer()` cho hành trình này khi nhân vật đã chạm cổng.
+- **Chỉ cho phép dịch chuyển vào bản đồ riêng của phó bản hoặc hoạt động theo khung giờ** khi người chơi bấm NPC và chọn chức năng tương ứng. Đây là quy tắc cho tính năng sau này. Không thêm lối vào trực tiếp từ bản đồ, phím tắt hay bảng nhiệm vụ.
+- Khi gục và chọn về làng, hủy lộ trình và hồi sinh ngay tại trường như hiện tại. Giữ riêng luồng này trong `world/campus_revival.gd`.
+- Khi thay đổi đường đi, kiểm tra hai chiều, cổng khóa, hủy giữa đường và hồi sinh. Tham khảo `check_walking_route()` và `check_story()` trong [check_campus.gd](check_campus.gd).
