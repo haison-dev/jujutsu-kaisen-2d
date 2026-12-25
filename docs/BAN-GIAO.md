@@ -7,6 +7,7 @@
 
 - **P09 · Đi bộ hai chiều** theo tuyến Cao chuyên Tokyo ↔ Trại Eishu ↔ Dãy giam cũ ↔ Phố ga Kawasaki. Từ trường, bấm cổng dưới bên trái để đến Eishu hoặc chọn khu cuối bằng `M → Thế giới`. WASD, phím mũi tên hoặc Esc hủy lộ trình. Nhận nhiệm vụ từ Gojo cũng tự đi tới cổng Roppongi, Eishu hoặc Đường núi. Gục rồi về làng vẫn hồi sinh ngay ở trường.
 - Sau khi nhận thưởng Eishu, cổng giữa song sắt mở sang khu 6. Đi ngang không có quái. Bấm “Đấu lại Trại Eishu” ở dòng thứ hai bảng nhiệm vụ để gọi lại quái và đánh Finger Bearer. Lộ trình chỉ tồn tại trong phiên chơi, không đổi cấu trúc save.
+- `check_world_map_walks()` kiểm tra 28 lượt từ trường tới 7 khu đã mở bằng danh sách, tên, hình địa điểm và chặng “Đi tiếp”. Khi bấm, nhân vật phải giữ nguyên vị trí và mã khu. Mỗi chặng phải đi tới cổng rồi mới chuyển cảnh và xuất hiện đúng điểm bên kia. `check_story()` và `check_jogo()` kiểm tra đường đi sau khi nhận nhiệm vụ từ Gojo.
 - Claude thử trên bản sao, 18 lượt khứ hồi giữa khu 6 và 7 đều đạt. Auto không tự qua cổng trong 120 phút với Megumi và 30 phút với Yuji. Megumi tới gần nhất 146 px, cổng kích hoạt dưới 91 px. Giữ quái cuối ở (2960, 1080). Thử lại nếu dời cổng phải hoặc tăng tầm lùi của Megumi.
 - Xem `world/zones/gate.gd`, `catalog.gd`, `world/campus.gd`, `campus_map.gd` và `story_director.gd`. Đã qua import và cả 6 bộ mục 09 trên bản tách riêng, gồm `check_walking_route()` ở 30/60/120 Hz và `check_story()`. Đã xem bản đồ và đi qua các cổng bằng save thử.
 

@@ -1048,6 +1048,59 @@ func check_station() -> void:
 	DirAccess.remove_absolute(path)
 	print("OK: Kawasaki gates, protected plaza, resident visibility, hunt, buying, selling and saved tactics")
 
+# Verify the actual mouse paths, including intermediate gates on multi-zone walks.
+func check_world_map_walks() -> void:
+	var path := test_dir + "/world-map-walks.cfg"
+	var stage := create_test_stage(path)
+	var atlas := stage.hud.atlas
+	stage.training = 3
+	stage.progress.forest_complete = true
+	stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
+	stage.progress.story.chapter = 2
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	for area in range(1, stage.zones.size()):
+		assert(not stage.zone_locked(area))
+		for source in ["list", "caption", "landmark", "stop"]:
+			stage.transfer(0)
+			stage.hero.position = stage.SPAWN
+			stage.layout()
+			atlas.open_map(true)
+			var origin := atlas.position + atlas.AREA.position
+			match source:
+				"list": click_at(stage, atlas.position + atlas.link(area).get_center())
+				"caption": click_at(stage, origin + atlas.caption_rect(area).get_center())
+				"landmark": click_at(stage, origin + atlas.landmark_rect(area).get_center())
+				"stop":
+					click_at(stage, origin + atlas.stop_center(area))
+					assert(atlas.selected_stop == area and stage.map_index == 0)
+					click_at(stage, atlas.position + atlas.CONTINUE_BUTTON.get_center())
+			var context := "%s via %s" % [stage.zones[area].title, source]
+			assert(not atlas.visible and not stage.transition.visible, context)
+			assert(stage.map_index == 0 and stage.hero.position == stage.SPAWN, context)
+			assert(stage.destination == stage.Zones.next_gate(stage.zones, 0, area).at, context)
+			check_walk_until_arrival(stage, area, context)
+	stage.free()
+	if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+	print("OK: all unlocked destinations require walking from campus via list, caption, landmark and route stop")
+
+func check_walk_until_arrival(stage: CampusGame, goal: int, context: String) -> void:
+	var tick := 1.0 / 60
+	var max_stride: float = stage.Movement.SPEED * (1.0 + stage.Progress.BUILDS.limits["move_speed"]) * tick + 1.0
+	for frame in 30 * 60:
+		var origin := stage.map_index
+		var feet := stage.hero.position
+		var crossing := stage.transition.visible
+		stage.advance(tick)
+		if stage.map_index != origin:
+			assert(crossing and stage.transition.target.area == stage.map_index, context)
+			var gate := stage.zones[origin].gate_to(stage.map_index)
+			assert(gate != null and ((feet - gate.at) / stage.PROJECT).length() < 91, context)
+			assert(stage.hero.position == stage.zone.gate_to(origin).arrival, context)
+		else:
+			assert(((stage.hero.position - feet) / stage.PROJECT).length() <= max_stride, context)
+		if stage.map_index == goal and not stage.transition.visible: return
+	assert(false, "Did not reach " + context)
+
 func check_walking_route() -> void:
 	var path := test_dir + "/walking-route.cfg"
 	var stage := create_test_stage(path)
@@ -2003,6 +2056,7 @@ func check_jogo() -> void:
 	stage.hero.position=stage.GOJO+Vector2(150,0)
 	stage.talk()
 	click_at(stage,hud.choice().get_center())
+	assert(stage.map_index == 0 and stage.destination == stage.zone.gate_to(s.JOGO).at)
 	wait_for_area(stage, s.JOGO, 440)
 	assert(stage.hero.position==Vector2(590,1050))
 	assert(stage.get_node("Interface/HUD")==hud and stage.live_targets().keys()==[0,1])
@@ -3107,6 +3161,7 @@ func run():
 	check_sure_hits()
 	check_critical_hits()
 	check_detention_access()
+	check_world_map_walks()
 	check_walking_route()
 	check_station()
 	check_enemy_exp()
