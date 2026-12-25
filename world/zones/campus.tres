@@ -22,20 +22,20 @@ arrival = Vector2(940, 880)
 [sub_resource type="Resource" id="Gate3"]
 script = ExtResource("gate")
 destination = 3
-at = Vector2(3170, 620)
-arrival = Vector2(2910, 620)
+at = Vector2(2160, 1630)
+arrival = Vector2(2160, 1250)
 
 [sub_resource type="Resource" id="Gate4"]
 script = ExtResource("gate")
 destination = 4
-at = Vector2(330, 1250)
-arrival = Vector2(590, 1250)
+at = Vector2(1320, 1630)
+arrival = Vector2(1320, 1250)
 
 [sub_resource type="Resource" id="Gate5"]
 script = ExtResource("gate")
 destination = 5
-at = Vector2(2240, 1150)
-arrival = Vector2(1980, 1150)
+at = Vector2(330, 1250)
+arrival = Vector2(590, 1250)
 
 [sub_resource type="AtlasTexture" id="Landmark"]
 atlas = ExtResource("4")

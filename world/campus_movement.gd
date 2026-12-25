@@ -40,10 +40,13 @@ func face_npc(hero: Hero, at: Vector2) -> void:
 
 func arrive(hero: Hero, gate: Gate) -> void:
 	direction = gate.at.direction_to(gate.arrival)
-	facing = -1 if direction.x < 0 else 1
+	if is_zero_approx(direction.x):
+		facing = -1 if gate.arrival.x > _yard.get_center().x else 1
+	else:
+		facing = signf(direction.x)
 	hero.position = gate.arrival
 	destination = Vector2.INF
-	hero.heading = Vector2.RIGHT
+	hero.heading = Vector2(direction.x * facing, direction.y)
 	hero.scale = Vector2(facing, 1)*HERO_SCALE
 
 func advance(dt: float, hero: Hero, old: Vector2, axis: Vector2, in_campus: bool, live_targets: Callable, preferred := -1, speed_bonus := 0) -> void:

@@ -392,7 +392,7 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 		var at := r.position + exit.at / g.MAP_SIZE * r.size
 		mark(node, at, 2, 6 if mini else 13)
 		if not mini:
-			var caption := at - Vector2(0, 33)
+			var caption := at + Vector2(0, 33 if exit.bottom_edge else -33)
 			caption.x = clampf(caption.x, r.position.x + 95, r.end.x - 95)
 			label(node, zone_title(exit.destination), caption, 18, Color.WHITE, 5)
 	for actor in g.targets:

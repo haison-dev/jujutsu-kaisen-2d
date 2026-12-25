@@ -4,3 +4,6 @@ extends Resource
 @export var destination: int
 @export var at: Vector2
 @export var arrival: Vector2
+
+var bottom_edge: bool:
+	get: return arrival.y < at.y

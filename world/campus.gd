@@ -804,7 +804,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			dialogue = false
 			for exit in zone.gates:
-				if Rect2(exit.at - Vector2(144,202), Vector2(288,266)).has_point(target):
+				var bounds := Rect2(-175, -144, 350, 254) if exit.bottom_edge else Rect2(-144, -202, 288, 312)
+				if bounds.has_point(target - exit.at):
 					request_gate(exit)
 					return
 			destination = constrain(target)
@@ -1176,12 +1177,34 @@ func draw_portal(portal: Node2D, index: int) -> void:
 			portal.draw_line(p-Vector2(0,9),p+Vector2(0,9),light,2)
 	var title := zones[target].title
 	if locked: title += " · Khóa"
-	var anchor := Vector2(-175,-145)
+	var anchor := Vector2(-175, -95 if zone.gates[index].bottom_edge else -145)
 	var label_pos: Vector2 = (get_viewport().canvas_transform*(portal.position+Vector2(0,anchor.y)))/hud.scale
 	if (label_pos.y < 154 and label_pos.x < 425) or (label_pos.y < 207 and label_pos.x > hud.size_ui().x - 330):
 		anchor.y = 95
+	if gate_label_obscured(title, portal.position + Vector2(0, anchor.y)):
+		if anchor.y > 0 or gate_label_obscured(title, portal.position + Vector2(0, 95)): return
+		anchor.y = 95
 	portal.draw_string_outline(hud.font,anchor,title,HORIZONTAL_ALIGNMENT_CENTER,350,38,9,Color("512925"))
 	portal.draw_string(hud.font,anchor,title,HORIZONTAL_ALIGNMENT_CENTER,350,38,Color("fff8ed"))
+
+func gate_label_obscured(title: String, baseline: Vector2) -> bool:
+	var canvas := get_viewport().canvas_transform
+	var size := hud.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 38)
+	var bounds := Rect2(baseline - Vector2(size.x * 0.5, size.y), size).grow(10)
+	var box := Rect2((canvas * bounds.position) / hud.scale, bounds.size * canvas.get_scale() / hud.scale)
+	if box.intersects(hud.exp_bar()): return true
+	if hud.expanded and box.intersects(hud.quest_panel.PANEL): return true
+	var social := hud.quest_panel.PANEL
+	social.position += hud.quest_panel.social_offset(hud)
+	if hud.quest_panel.social_open and box.intersects(social): return true
+	if box.intersects(Rect2(hud.auto_center() - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
+	for slot in 5:
+		var center := hud.skill_center(slot)
+		if center.distance_to(center.clamp(box.position, box.end)) < hud.skill_radius(slot) + 7: return true
+		if box.intersects(hud.key_rect(slot)): return true
+	for i in 2:
+		if box.intersects(hud.shortcuts.potion(hud, i)): return true
+	return false
 
 func draw_teacher() -> void:
 	if flash>0: $Overlay.draw_rect(Rect2(Vector2.ZERO,MAP_SIZE),Color(0.76,0.98,1,flash*2))

@@ -1049,6 +1049,44 @@ func check_station() -> void:
 	print("OK: Kawasaki gates, protected plaza, resident visibility, hunt, buying, selling and saved tactics")
 
 # Verify the actual mouse paths, including intermediate gates on multi-zone walks.
+func check_vertical_gates() -> void:
+	var path := test_dir + "/vertical-gates.cfg"
+	var stage := create_test_stage(path)
+	stage.training = 3
+	stage.progress.story.chapter = 2
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	for area in [stage.Story.EISHU, stage.Story.ROPPONGI]:
+		var gate := stage.zone.gate_to(area)
+		assert(gate.bottom_edge)
+		stage.hero.position = gate.arrival
+		stage.layout()
+		click_at(stage, (root.canvas_transform * gate.at) / stage.hud.scale)
+		assert(stage.route_target == area and stage.map_index == 0)
+		wait_for_area(stage, area, 360)
+		stage.walk_to_zone(0)
+		wait_for_area(stage, 0, 360)
+		assert(stage.hero.position == gate.arrival and stage.movement.direction == Vector2.UP)
+		assert(stage.hero.heading == Vector2.UP)
+		assert(signf(stage.hero.scale.x) == signf(stage.YARD.get_center().x - gate.arrival.x))
+	stage.transfer(stage.DETENTION_WING)
+	stage.walk_to_zone(stage.Story.EISHU)
+	wait_for_area(stage, stage.Story.EISHU, 360)
+	assert(stage.movement.direction == Vector2.DOWN and stage.hero.heading == Vector2.DOWN)
+	stage.transfer(0)
+	for i in stage.targets.size():
+		var post = stage.targets[i]
+		stage.hero.position = post.position - Vector2(0, 200)
+		stage.toggle_auto()
+		assert(stage.auto_target == i)
+		for tick in 120:
+			stage.advance(1.0 / 60)
+			assert(stage.map_index == 0 and not stage.transition.visible)
+		assert(post.hp < post.max_hp)
+		stage.stop_auto(true)
+	stage.free()
+	if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+	print("OK: vertical gates, arrival headings and Auto at all six training posts")
+
 func check_world_map_walks() -> void:
 	var path := test_dir + "/world-map-walks.cfg"
 	var stage := create_test_stage(path)
@@ -3161,6 +3199,7 @@ func run():
 	check_sure_hits()
 	check_critical_hits()
 	check_detention_access()
+	check_vertical_gates()
 	check_world_map_walks()
 	check_walking_route()
 	check_station()
