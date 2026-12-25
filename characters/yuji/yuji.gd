@@ -12,7 +12,6 @@ var reaction := ReactionPose.new()
 const COMBO_LENGTH := 3
 var rig: Locomotion
 # Same jab and knuckles as the first Space attack, with the flash just beyond them.
-const JAB_SHIFT := Vector2(14,0)
 const CONTACT := Vector2(116,-114)
 const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
 const SCARLET := Color("ff222e")
@@ -86,9 +85,8 @@ func cast(slot: int) -> void:
 		cut_resolved = false
 		cut_offsets.clear()
 	if rig:
-		rig.visible = action < COMBO_LENGTH
-		if not rig.visible:
-			rig.idle(clock)
+		rig.position = Vector2.ZERO
+		rig.show()
 		queue_redraw()
 
 const VANISH := 0.08
@@ -161,11 +159,12 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 		action = -1
 		elapsed = 0
 	if rig:
-		if not respawn or not respawn.visible:
-			rig.visible = action < COMBO_LENGTH
-		if action >= 0 and action < COMBO_LENGTH:
+		rig.position = Vector2.ZERO
+		if action >= COMBO_LENGTH:
+			pose_skill(dt)
+		elif action >= 0:
 			ComboPose.apply(rig, action, clock, dt, elapsed, impact_time(), TIMES[action])
-		elif action < 0:
+		else:
 			if moving:
 				rig.run(distance / absf(scale.x), projected_axis)
 			else:
@@ -200,90 +199,69 @@ func punch_frame(t: float) -> int:
 	if t<0.86: return 1
 	return 0
 
-func draw_punch(t: float) -> void:
-	# Use the original guard, idle and jab artwork for both facing directions.
-	var drive := smoothstep(0.24,0.40,t)
-	var recover := smoothstep(0.55,0.73,t)
-	var shift := Vector2(roundf(lerpf(-5,JAB_SHIFT.x,drive)*(1-recover)),0)
-	if connected and elapsed>=impact_time():
-		draw_black_flash(elapsed-impact_time())
-	match frame:
-		0:
-			if t<0.4: wind_up(t/0.4,true,Vector2(41,-91))
-			sprite(0,Vector2.ZERO,Color.WHITE)
-		1,2:
-			shift.x *= smoothstep(0.10,0.24,t) if frame==1 else 1.0
-			if t<0.4: wind_up(t/0.4,true,Vector2(54,-95)+shift)
-			sprite(1,shift.round(),Color.WHITE)
-		3,5:
-			# Draw the forearm behind the chin, pivoting from the sleeve into extension.
-			var bend := lerpf(0.66,0.0,drive) if frame==3 else lerpf(0.15,0.78,recover)
-			var pivot: Vector2 = ATLAS.pivots[&"jab_elbow"]
-			var foot: Vector2 = ATLAS.foot_anchors[2]
-			var size := ATLAS.frame_scale(2)
-			var elbow := (pivot-foot)*size+shift
-			if t<0.4: wind_up(t/0.4,true,elbow+Vector2(28,0).rotated(bend))
-			draw_set_transform(elbow.round(),bend)
-			var arm := Rect2(ATLAS.part_rects[&"jab_arm"])
-			draw_texture_rect_region(ATLAS.texture,Rect2((arm.position-pivot)*size,arm.size*size),arm)
-			draw_set_transform(Vector2.ZERO)
-			# Only exclude the extended sleeve. Keep the full width below the belt.
-			var upper := Rect2(ATLAS.part_rects[&"jab_upper"])
-			var lower := Rect2(ATLAS.part_rects[&"jab_lower"])
-			var origin := ((upper.position-foot)*size).round()+shift
-			draw_texture_rect_region(ATLAS.texture,Rect2(origin,upper.size*size),upper)
-			origin.x += (lower.position.x-upper.position.x)*size
-			origin.y += (lower.position.y-upper.position.y)*size
-			draw_texture_rect_region(ATLAS.texture,Rect2(origin,lower.size*size),lower)
-		4:
-			sprite(2,JAB_SHIFT,Color.WHITE)
+func pose_skill(dt: float) -> void:
+	if action == 6:
+		rig.idle(clock, dt, false)
+		var charge := smoothstep(0.0, 0.28, elapsed) * (1.0 - smoothstep(0.4, TIMES[action], elapsed))
+		rig.blend_arm(rig.arms[0], -0.75, -0.55, charge)
+		rig.blend_arm(rig.arms[1], 0.68, -0.42, charge)
+		rig.head.rotation -= 0.18 * charge
+		return
+	var impact := CUT_IMPACT if action == 3 else impact_time()
+	var punch := 0 if action == 5 else 1
+	ComboPose.apply(rig, punch, clock, dt, elapsed, impact, TIMES[action])
+	if action == 3 and elapsed >= VANISH and elapsed < CUT_IMPACT:
+		rig.position = (blink_from - position) / scale * (1.0 - smoothstep(VANISH, CUT_IMPACT, elapsed))
+	if action != 5:
+		var drive := smoothstep(impact * 0.6, impact, elapsed) * (1.0 - smoothstep(impact + 0.06, impact + 0.25, elapsed))
+		rig.position.x += 14.0 * drive
 
-func sprite(id: int, offset: Vector2, tint: Color) -> void:
-	var src := Rect2(ATLAS.frame_rects[id])
-	var size := ATLAS.frame_scale(id)
-	var origin: Vector2 = (src.position-ATLAS.foot_anchors[id])*size
-	draw_texture_rect_region(ATLAS.texture,Rect2(origin.round()+offset,src.size*size),src,tint)
+func fist_position(hand: int) -> Vector2:
+	if not rig: return CONTACT
+	return to_local(rig.arms[hand].end.to_global(Vector2(14, 0)))
+
+func afterimage(offset: Vector2, tint: Color) -> void:
+	if not rig: return
+	var transform_to_actor := global_transform.affine_inverse()
+	for piece in rig.pieces:
+		var pose_transform := transform_to_actor * piece.global_transform
+		pose_transform.origin += offset
+		draw_set_transform_matrix(pose_transform)
+		draw_texture_rect_region(piece.texture, piece.get_rect(), piece.region_rect, tint)
+	draw_set_transform(Vector2.ZERO)
 
 static func idle_offset(seconds: float) -> float:
 	return roundf(1.5 * sin(seconds * 4))
 
 func _draw() -> void:
-	var rush_offset := Vector2.ZERO
-	if action == 3 and elapsed >= VANISH and elapsed < CUT_IMPACT:
-		rush_offset = (blink_from - position) / scale * (1.0 - smoothstep(VANISH, CUT_IMPACT, elapsed))
-	draw_set_transform(rush_offset, 0, Vector2(1, 0.18))
-	draw_circle(Vector2.ZERO,76,Color("100c2e75"))
+	var offset := rig.position if rig else Vector2.ZERO
+	draw_set_transform(offset, 0, Vector2(1, 0.18))
+	draw_circle(Vector2.ZERO, 76, Color("100c2e75"))
 	draw_set_transform(Vector2.ZERO)
 	if respawn and respawn.visible:
 		return
-	var t: float = elapsed/TIMES[action] if action>=0 else 0.0
-	if buff>0 and not vanished():
+	if not rig:
+		var id := 2 if action == 5 else frame
+		draw_texture_rect_region(ATLAS.texture, ATLAS.frame_destination(id, Vector2.ZERO), ATLAS.frame_rects[id])
+	if buff > 0 and not vanished():
 		aura(clock)
-	if action==3:
-		draw_rush_punch(rush_offset)
-		return
-	if rig and rig.visible:
-		return
-	if action==5:
-		draw_punch(t)
-		return
-	var offset := Vector2.ZERO
-	if frame==0: offset.y = idle_offset(clock)
-	if frame in [2,3,10]: offset.x = 14
-	if action==4:
-		var wind := smoothstep(0,0.34,t)
-		var drive := smoothstep(0.34,0.41,t)
-		offset.x = roundf((-13*wind+30*drive)*(1-smoothstep(0.48,0.80,t)))
-		if t<0.39: wind_up(t/0.39,false)
-		if t>0.39 and t<0.54:
-			var tint := SCARLET
-			for j in range(1,4):
-				sprite(frame,offset-Vector2(j*15,0),Color(tint,(0.54-t)*(1.55-j*0.31)))
-	sprite(frame,offset,Color.WHITE)
-	if action==4:
-		var age := elapsed-impact_time()
-		if age>=0: draw_double_hit(age)
-		return
+	match action:
+		3:
+			draw_rush_punch(offset)
+		4:
+			var age := elapsed - impact_time()
+			if age < 0:
+				wind_up(elapsed / impact_time(), false, fist_position(1))
+			else:
+				if age < 0.08:
+					for i in range(3, 0, -1):
+						afterimage(Vector2.LEFT * i * 15, Color(SCARLET, (0.08 - age) * (3.0 - i * 0.6)))
+				draw_double_hit(age)
+		5:
+			if elapsed < impact_time():
+				wind_up(elapsed / impact_time(), true, fist_position(0))
+			elif connected:
+				draw_black_flash(elapsed - impact_time())
 
 func aura(time: float) -> void:
 	SkillFX.ignition(self,buff_seconds-buff)
@@ -493,24 +471,16 @@ func rush_frame() -> int:
 func draw_rush_punch(offset: Vector2) -> void:
 	var age := elapsed - CUT_IMPACT
 	if elapsed < VANISH:
-		sprite(frame, Vector2.ZERO, Color.WHITE)
-		wind_up(elapsed / VANISH, false, Vector2(53, -97))
+		wind_up(elapsed / VANISH, false, fist_position(1))
 		return
 	var travel := (blink_from - position) / scale
 	var trail := 1.0 - smoothstep(0.0, 0.14, age)
 	if trail > 0.0 and travel.length_squared() > 400.0:
 		for i in range(3, 0, -1):
-			var ghost := offset.lerp(travel, i * 0.26)
-			sprite(8, ghost.round(), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
+			afterimage((travel - offset) * (i * 0.26), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
 		SkillFX.rush_trail(self, offset, travel, trail)
-	var shift := offset
-	if frame == 3:
-		shift.x = 18.0 - 5.0 * smoothstep(0.0, 0.16, age)
-	elif frame == 2:
-		shift.x = 12.0 * (1.0 - smoothstep(0.16, 0.23, age))
-	sprite(frame, shift.round(), Color.WHITE)
 	if age < 0.0:
-		glow(offset + Vector2(62, -62), Vector2(49, 38), Color(SkillFX.ICE, 0.6))
+		glow(fist_position(1), Vector2(49, 38), Color(SkillFX.ICE, 0.6))
 		return
 	if not connected or age >= RUSH_BURST: return
 	var phase := age / RUSH_BURST

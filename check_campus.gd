@@ -181,8 +181,10 @@ func check_guard_art(rig: Hero.Locomotion) -> void:
 	rig.idle(0)
 	print("OK: skill guard art, original scale and anchor, breathing seams and planted shoes")
 
-func check_run_art(actor: Hero) -> void:
-	var rig := actor.rig
+func check_run_art() -> void:
+	var rig := Hero.Locomotion.new(Hero.Locomotion.Appearance.SHEET)
+	root.add_child(rig)
+	check_guard_art(rig)
 	var cycle := rig.run_cycle
 	var sheet := cycle.texture.get_image()
 	assert(sheet.get_size() == Vector2i(256 * 8,232))
@@ -228,30 +230,29 @@ func check_run_art(actor: Hero) -> void:
 				samples += 1
 		assert(samples > 300 and covered >= 0.95*samples and error/(3*samples) < 0.16)
 	for facing in [-1.0, 1.0]:
-		actor.scale.x = facing
-		actor.pose(0,0,false)
+		rig.scale.x = facing
+		rig.idle(0)
 		for i in 16:
-			actor.pose(0.08,rig.PROFILE.stride/8, true)
+			rig.run(rig.PROFILE.stride/8, Vector2.RIGHT)
 			assert(cycle.is_visible_in_tree() and not rig.hips.visible and not rig.guard.visible)
 			assert(cycle.frame == (i+1)%8)
 			assert(cycle.position == Vector2(-128,-216))
 			assert(signf(cycle.global_transform.x.x) == facing)
-		actor.pose(0.016,0,false)
+		rig.idle(0, 0.016)
 		assert(not cycle.visible and rig.guard.is_visible_in_tree())
-		actor.pose(0.08,40,true)
-		actor.cast(0)
-		actor.pose(0.016,0,false)
+		rig.run(40, Vector2.RIGHT)
+		Hero.ComboPose.apply(rig, 0, 0, 0.016, 0.016, 0.124, 0.31)
 		assert(not cycle.visible and rig.base_head.is_visible_in_tree())
-		actor.pose(0.5,0,false)
+		rig.idle(0)
 	print("OK: eight running frames, loop, mirrored stride, stop and attack transition")
 	# Exercise the original skeletal renderer as a fallback.
-	rig.use_run_sprites = false
+	rig.skin_mode = Hero.Locomotion.Appearance.STRIDE
 	var stride := rig.stride_skin
 	assert(not stride.active and rig.guard.is_visible_in_tree())
 	assert(stride.replacements.size() == 13)
 	for facing in [-1.0, 1.0]:
-		actor.scale.x = facing
-		actor.pose(0.1, 41, true)
+		rig.scale.x = facing
+		rig.run(41, Vector2.RIGHT)
 		assert(stride.active and not rig.guard.visible)
 		for base in stride.replacements:
 			var layer := stride.replacements[base]
@@ -269,27 +270,57 @@ func check_run_art(actor: Hero) -> void:
 		var jacket := rig.spine.get_node("Stride/Skin") as Polygon2D
 		assert(rig.spine.rotation + jacket.rotation > deg_to_rad(5))
 		assert(absf(rig.spine.rotation + rig.head.rotation) < deg_to_rad(5))
-		actor.pose(0.02, 0, false)
+		rig.idle(0, 0.02)
 		assert(stride.active)
-		actor.pose(0.15, 0, false)
+		rig.idle(0, 0.15)
 		assert(not stride.active and rig.guard.is_visible_in_tree())
 	for action in 3:
-		actor.pose(0.1, 41, true)
-		actor.combo = action
-		actor.cast(0)
-		actor.pose(0.01, 0, false)
+		rig.run(41, Vector2.RIGHT)
+		var duration: float = Hero.TIMES[action]
+		var impact := duration * 0.4
+		Hero.ComboPose.apply(rig, action, 0, 0.01, 0.01, impact, duration)
 		assert(not stride.active and rig.base_head.is_visible_in_tree())
 		for base in stride.replacements:
 			assert(base.visible and not stride.replacements[base].visible)
 		for leg in rig.legs:
 			assert(leg.end.get_node("Skin").texture == rig.PROFILE.texture)
 			assert(leg.collar.texture == rig.PROFILE.texture)
-		actor.pose(actor.impact_time() - actor.elapsed, 0, false)
+		Hero.ComboPose.apply(rig, action, 0, impact - 0.01, impact, impact, duration)
 		assert(not stride.active)
-		actor.pose(actor.TIMES[action], 0, false)
+		rig.idle(0)
 		assert(rig.guard.is_visible_in_tree())
-	rig.use_run_sprites = true
+	rig.free()
 	print("OK: separate running skin, original idle and three combat poses")
+
+func check_yuji_skin(actor: Hero) -> void:
+	var rig := actor.rig
+	var sizes: Array[Vector2] = []
+	for part in rig.pieces:
+		sizes.append(part.region_rect.size * part.scale)
+	assert(sizes.size() == 17)
+	for facing in [-1.0, 1.0]:
+		actor.scale.x = facing
+		for slot in 5:
+			actor.pose(0, 0, false)
+			var first_step := 0.0
+			for tick in 48:
+				if tick == 16:
+					actor.cast(slot)
+				var running := tick < 16
+				actor.pose(1.0 / 40, rig.PROFILE.stride / 16 if running else 0.0, running)
+				if tick == 6 or tick == 14:
+					var separation := rig.legs[0].end.global_position.x - rig.legs[1].end.global_position.x
+					if tick == 6:
+						first_step = separation
+					else:
+						assert(first_step * separation < 0.0)
+				assert(not rig.guard.visible and not rig.run_cycle.visible)
+				for index in rig.pieces.size():
+					var part := rig.pieces[index]
+					assert(part.is_visible_in_tree() and part.texture == rig.PROFILE.texture)
+					assert((part.region_rect.size * part.scale).is_equal_approx(sizes[index]))
+			assert(actor.action == -1 and rig.position == Vector2.ZERO)
+	print("OK: Yuji keeps one atlas and fixed part sizes across both strides, attacks and recovery")
 
 func check_stride_stop(rig: Hero.Locomotion) -> void:
 	for sample in 32:
@@ -302,7 +333,7 @@ func check_stride_stop(rig: Hero.Locomotion) -> void:
 		assert(absf(rig.legs[lead].ankle.x - 42) < 2)
 		assert(absf(rig.legs[1 - lead].ankle.x + 55) < 2)
 		rig.idle(0, 1.0 / 60.0)
-		assert(rig.guard.visible and not rig.hips.visible and rig.run_weight == 0)
+		assert(rig.hips.visible and not rig.guard.visible and rig.run_weight == 0)
 	print("OK: guard stance without crossing feet at 32 stride phases")
 
 func check_locomotion(stage) -> void:
@@ -310,11 +341,11 @@ func check_locomotion(stage) -> void:
 	root.add_child(actor)
 	var rig := actor.rig
 	assert(rig != null and rig.get_bone_count() == 15 and rig.visible)
-	check_guard_art(rig)
+	check_run_art()
 	check_shoes(rig)
 	var far_hand := rig.arms[0].end.get_node("Skin") as Sprite2D
 	var near_hand := rig.arms[1].end.get_node("Skin") as Sprite2D
-	assert(far_hand.texture != near_hand.texture and far_hand.z_index < near_hand.z_index)
+	assert(far_hand.texture == near_hand.texture and far_hand.z_index < near_hand.z_index)
 	assert(far_hand.global_position.distance_to(near_hand.global_position) > 10)
 	for limb in rig.legs + rig.arms:
 		check_cloth_joint(limb)
@@ -346,7 +377,7 @@ func check_locomotion(stage) -> void:
 						assert(-neck.y > 0.90 * rig.PROFILE.spine_length)
 						assert(rig.hips.position.y <= -82.0)
 					if tick == 0:
-						assert(rig.run_cycle.is_visible_in_tree() and not rig.hips.visible)
+						assert(rig.hips.is_visible_in_tree() and not rig.run_cycle.visible)
 						assert(rig.run_weight > 0 and rig.run_weight < 1)
 						if x != 0:
 							assert(signf(actor.global_transform.x.x) == x)
@@ -371,14 +402,14 @@ func check_locomotion(stage) -> void:
 				assert(rig.run_weight > 0 and rig.run_weight < 1)
 				actor.pose(0.15, 0, false)
 				assert(rig.run_weight == 0 and rig.phase == 0 and actor.position == stopped_at)
-				assert(rig.guard.is_visible_in_tree() and not rig.hips.visible)
+				assert(rig.hips.is_visible_in_tree() and not rig.guard.visible)
 				assert(rig.legs[0].end.to_global(sole).distance_to(actor.to_global(idle_foot)) < 0.001)
 	assert(samples > 500 and drift < 0.01)
 	actor.cast(1)
-	assert(not rig.visible)
+	assert(rig.is_visible_in_tree() and rig.base_head.is_visible_in_tree())
 	actor.pose(actor.TIMES[actor.action], 0, false)
 	assert(rig.visible and actor.frame == 0)
-	check_run_art(actor)
+	check_yuji_skin(actor)
 	check_stride_stop(rig)
 	actor.free()
 	print("OK: 15 bones, idle, eight directions at 30/60/120 Hz, %d planted samples, max drift %.6f px, combat switch" % [samples,drift])
@@ -481,7 +512,7 @@ func check_respawn_effect() -> void:
 	var original := hero.global_transform
 	var skin := hero.rig.head.get_node("Skin") as Sprite2D
 	hero.pose(0.1, 41, true)
-	assert(hero.rig.stride_skin.active and not hero.rig.base_head.visible)
+	assert(not hero.rig.stride_skin.active and hero.rig.base_head.is_visible_in_tree())
 	hero.begin_respawn()
 	var effect := hero.respawn
 	assert(effect.visible and not hero.rig.visible and effect.stone.texture != null)
@@ -655,9 +686,10 @@ func check_npc_art(stage) -> void:
 	var sheet = stage.NPC_ART
 	assert(sheet.validation_error(stage.NPC_POSITIONS.size()).is_empty())
 	assert(not sheet.frame_rects[0].intersects(sheet.frame_rects[1]))
-	var guard := Hero.ATLAS
-	var pose := opaque_rows(guard.texture.get_image(), guard.frame_rects[0])
-	var player_height: float = (pose.y - pose.x + 1) * guard.frame_scale(0) * stage.Movement.HERO_SCALE
+	var head: Sprite2D = stage.hero.rig.base_head
+	var crown := head.get_rect().get_center()
+	crown.y = head.get_rect().position.y
+	var player_height: float = stage.hero.global_position.y - head.to_global(crown).y
 	var source: Image = sheet.texture.get_image()
 	for i in sheet.frame_rects.size():
 		var sprite: Sprite2D = stage.get_node(["Gojo","Maki","Coordinator"][i])
@@ -1830,7 +1862,7 @@ func check_megumi_motion() -> void:
 	yard.set_process(false)
 	var skin := yard.pose
 	var rig := skin.rig
-	var original := Hero.Locomotion.new()
+	var original := Hero.Locomotion.new(Hero.Locomotion.Appearance.SHEET)
 	root.add_child(original)
 	assert(original.base_head.texture != rig.base_head.texture and rig.base_head.texture == skin.HEAD)
 	assert(original.run_cycle.material == null and original.guard.upper.material == null)
@@ -3346,7 +3378,7 @@ func check_equipment(stage) -> void:
 	var panel = bag.character
 	var hero_clock: float = stage.hero.clock
 	assert(panel.rig != null and panel.rig.visible and panel.rig != stage.hero.rig)
-	assert(panel.rig.guard.is_visible_in_tree() and not panel.rig.hips.visible)
+	assert(panel.rig.base_head.is_visible_in_tree() and not panel.rig.guard.visible)
 	var idle: Vector2 = panel.rig.head.global_position
 	var foot: Vector2 = panel.rig.legs[0].end.global_position
 	stage._physics_process(0.4)
