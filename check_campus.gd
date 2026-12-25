@@ -3630,7 +3630,9 @@ func check_hud_art(stage) -> void:
 	const Art := preload("res://world/hud_art.gd")
 	const Gear := preload("res://world/hunt_equipment.gd")
 	var hud: CampusHUD = stage.hud
+	assert(hud.exp_bar().size.x <= 320 and hud.exp_bar().size.y <= 20)
 	assert(Rect2(Vector2.ZERO, hud.exp_bar().size).encloses(hud.EXP_TRACK))
+	assert(hud.EXP_TRACK.get_center() == hud.exp_bar().size * 0.5)
 	assert(hud.EXP_FILL.get_size() == hud.EXP_TRACK.size * 2)
 	assert(is_equal_approx(hud.exp_bar().get_center().x, hud.size_ui().x * 0.5))
 	var progress = stage.progress

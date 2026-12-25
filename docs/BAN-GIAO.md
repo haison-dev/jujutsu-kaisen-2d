@@ -1,5 +1,7 @@
 # Bàn giao · Yuji và Megumi
 
+- **Thanh EXP** ở giữa cạnh dưới chỉ hiển thị phần trăm trên một thanh 312 × 20. Xem `world/campus_hud.gd` và `world/hud_art/exp_*.svg`. Giữ nguyên công thức và số EXP trong bảng nhân vật. `check_hud_art()` kiểm tra kích thước, căn giữa, cách hiển thị đầu cấp, sát lên cấp và cấp tối đa. Đã xem sáu mức EXP ở 1280 × 720. Import và 6 bộ mục 09 đạt.
+
 - [Quy chuẩn di chuyển · mục 14](../QUY-CHUAN-CODING.md#travel) áp dụng cho mọi khu thường. Nitta và Ijichi không đưa đi nhanh. Chỉ dịch chuyển qua NPC khi vào bản đồ riêng của phó bản hoặc hoạt động theo giờ sau này. Chưa triển khai hai loại hoạt động này.
 
 - **P09 · Một tuyến đi bộ hai chiều**. Trường chỉ có cổng phải. Mở `M → Thế giới` và chọn đích. Cao chuyên Tokyo ↔ Rừng trúc ↔ Đền hoang ↔ Roppongi ↔ Trại Eishu ↔ Dãy giam cũ ↔ Đường núi ↔ Phố ga Kawasaki. Khu giữa có hai cổng, khu cuối có một. WASD, phím mũi tên hoặc Esc hủy lộ trình. Gục rồi về làng vẫn về thẳng trường.

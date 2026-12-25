@@ -1,36 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1064" height="88" viewBox="0 0 532 44">
+<svg xmlns="http://www.w3.org/2000/svg" width="624" height="40" viewBox="0 0 312 20">
   <defs>
     <linearGradient id="gold" x2="0" y2="1">
-      <stop stop-color="#fff0b0"/>
-      <stop offset=".4" stop-color="#e6a452"/>
-      <stop offset=".65" stop-color="#a85c34"/>
-      <stop offset="1" stop-color="#ffdc86"/>
-    </linearGradient>
-    <linearGradient id="ink" x2="0" y2="1">
-      <stop stop-color="#442333"/>
-      <stop offset=".54" stop-color="#261727"/>
-      <stop offset="1" stop-color="#160f1b"/>
+      <stop stop-color="#ffe3a1"/>
+      <stop offset=".55" stop-color="#b76a34"/>
+      <stop offset="1" stop-color="#f2bd6d"/>
     </linearGradient>
     <linearGradient id="track" x2="0" y2="1">
-      <stop stop-color="#080b17"/>
-      <stop offset=".6" stop-color="#222233"/>
-      <stop offset="1" stop-color="#383342"/>
+      <stop stop-color="#120f1d"/>
+      <stop offset="1" stop-color="#372338"/>
     </linearGradient>
   </defs>
-  <!-- Raised nameplate and the two tapered shoulders above the gauge. -->
-  <path d="M11 28L60 21 80 2H452L472 21 521 28 513 41H19Z" fill="#24101d" stroke="#24101d" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M14 27L62 20 80 2H452L470 20 518 27Z" fill="url(#gold)"/>
-  <path d="M31 27L67 21 82 4H450L465 21 501 27Z" fill="url(#ink)"/>
-  <path d="M70 24L84 5H147L137 24ZM462 24L448 5H385L395 24Z" fill="#5c2f2c"/>
-  <path d="M149 5L139 24M383 5L393 24" stroke="#d29852" stroke-width="1.5"/>
-  <path d="M86 6H144M388 6H446M185 3H347" stroke="#ffe5a0" opacity=".6"/>
-  <path d="M83 16L87 12 91 16 87 20ZM449 16L445 12 441 16 445 20Z" fill="url(#gold)"/>
-  <!-- Recessed track. Usable span runs from x=16 to x=516. -->
-  <path d="M5 32L14 24H518L527 32 518 40H14Z" stroke="#2c1222" stroke-width="3" fill="url(#gold)"/>
-  <path d="M10 32L16 26H516L522 32 516 38H16Z" fill="#130d1b"/>
-  <path d="M16 28H516V36H16Z" fill="url(#track)"/>
-  <path d="M18 25H514" stroke="#ffeab0"/>
-  <path d="M1 32L10 23 19 32 10 41ZM531 32L522 23 513 32 522 41Z" fill="url(#gold)" stroke="#341522" stroke-width="1.5"/>
-  <path d="M5 32L10 27 15 32 10 37ZM527 32L522 27 517 32 522 37Z" fill="#492133"/>
-  <path d="M7 32L10 29 13 32 10 35ZM525 32L522 29 519 32 522 35Z" fill="#ffcd70"/>
+  <path d="M0 10L5 0H307L312 10 307 20H5Z" fill="#261122"/>
+  <path d="M1.5 10L6 1H306L310.5 10 306 19H6Z" fill="url(#gold)"/>
+  <path d="M3 10L6.5 2.5H305.5L309 10 305.5 17.5H6.5Z" fill="url(#track)"/>
 </svg>
