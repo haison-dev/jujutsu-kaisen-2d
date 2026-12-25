@@ -2316,6 +2316,20 @@ func check_megumi_practice() -> void:
 		assert(yard.pose.frame >= yard.pose.RUN)
 		yard._process(1.0 / fps)
 		assert(yard.player == stopped and yard.pose.frame == yard.pose.READY)
+		yard.reset_yard()
+		yard.cast(4)
+		assert(yard.flames.hframes * yard.flames.vframes == 8)
+		for tick in 2 * fps:
+			if tick == fps:
+				yard.destination = yard.player + Vector2.LEFT * 140
+			yard._process(1.0 / fps)
+			assert(yard.flames.visible and yard.flames.position == yard.player)
+			assert(is_equal_approx(yard.flow.get_shader_parameter("seconds"), (tick + 1.0) / fps))
+		yard.cooldowns[4] = 0.2
+		yard._process(0.05)
+		assert(yard.flames.self_modulate.a > 0.0 and yard.flames.self_modulate.a < 1.0)
+		yard._process(0.16)
+		assert(not yard.flames.visible and yard.actor.material == null)
 	yard.reset_yard()
 	for slot in [1,2,2,3]:
 		yard.cast(slot)
@@ -2355,7 +2369,7 @@ func check_megumi_practice() -> void:
 	assert(yard.posts[0].hp == 172 and yard.actor.material == yard.aura)
 	yard.reset_yard()
 	assert(yard.posts[0].hp == 200 and yard.energy == 100 and yard.cooldowns.max() == 0)
-	assert(yard.actor.material == null and yard.marked == null)
+	assert(not yard.flames.visible and yard.actor.material == null and yard.marked == null)
 	yard.energy = 24
 	yard.cast(4)
 	assert(yard.action == -1 and yard.cooldowns[4] == 0)

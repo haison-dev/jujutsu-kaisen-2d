@@ -100,16 +100,40 @@ func emerge(canvas: CanvasItem, at: Vector2, t: float, size: float) -> void:
 	var frame := 1 if t < 0.28 else (2 if t < 0.65 else 3)
 	paint(canvas, frame, at, Vector2(span, span * (0.55 + 0.25 * sin(PI * t))), fade * smoothstep(0.0, 0.22, t))
 
-func cloak(canvas: CanvasItem, at: Vector2, age: float) -> void:
-	var ignition := 1.0 - smoothstep(0.12, 0.72, age)
-	var breath := sin(6.7 * age)
-	var height := 271.0 + 82.0 * ignition + 14.0 * breath
-	var width := 200.0 + 80.0 * ignition - 6.0 * breath
-	paint(canvas, 0, at, Vector2(width + 18, 176), 0.98)
-	paint(canvas, 2, at, Vector2(width, height), 0.90)
-	paint(canvas, 1, at, Vector2(-width * 1.14, height * (1.1 + breath * 0.22)), 0.65)
+const EMBERS := 14
+const JADE := Color("00e7b9")
+var ember_points := PackedVector2Array()
+var ember_colors := PackedColorArray()
+var ember_indices := PackedInt32Array()
+
+func cloak(canvas: CanvasItem, at: Vector2, age: float, fade: float) -> void:
+	paint(canvas, 0, at, Vector2(212, 162), 0.9 * fade)
 	if age < 0.5:
-		paint(canvas, 3, at, Vector2(215 + age * 600, height), 1.0 - age * 2)
+		paint(canvas, 3, at, Vector2(215 + age * 600, 328), 1.0 - age * 2)
+	# Only the player needs these buffers. Reuse one batch for the whole minute.
+	if ember_indices.is_empty():
+		ember_points.resize(EMBERS * 4)
+		ember_colors.resize(EMBERS * 4)
+		for i in EMBERS:
+			var n := i * 4
+			ember_indices.append_array([n, n+1, n+2, n, n+2, n+3])
+	for i in EMBERS:
+		var u := fposmod(age * (1.1 + 0.26 * sin(i * 3.7)) + i * 0.618, 1.0)
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var center := at + Vector2(side * (61 + 49 * u + 19 * sin(i + 7 * u)), -235 * u)
+		var ray := Vector2(side * (2 + 4 * cos(i + 7 * u)), -8 - 4 * sin(i * 2.3))
+		var edge := ray.orthogonal().normalized() * 2.4
+		var alpha := fade * sin(PI * u)
+		var n := i * 4
+		ember_points[n] = center - ray * 1.7
+		ember_points[n+1] = center + edge
+		ember_points[n+2] = center + ray
+		ember_points[n+3] = center - edge
+		ember_colors[n] = Color(INK, 0)
+		ember_colors[n+1] = Color(JADE, alpha)
+		ember_colors[n+2] = Color(ICE, alpha)
+		ember_colors[n+3] = Color(JADE, alpha)
+	RenderingServer.canvas_item_add_triangle_array(canvas.get_canvas_item(), ember_indices, ember_points, ember_colors)
 
 func bind_splash(canvas: CanvasItem, at: Vector2, t: float, width: float) -> void:
 	if t < 0 or t >= 1: return

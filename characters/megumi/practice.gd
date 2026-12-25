@@ -77,6 +77,8 @@ var group_center := Vector2.ZERO
 var group_seconds := 0.0
 var pursuit := 0.0
 var aura := ShaderMaterial.new()
+var flames := Sprite2D.new()
+var flow := ShaderMaterial.new()
 var actor := Sprite2D.new()
 var pose := Motion.new()
 var font := SystemFont.new()
@@ -137,6 +139,14 @@ func setup_actor() -> void:
 	actor.texture_filter = TEXTURE_FILTER_NEAREST
 	actor.texture = pixels.get_texture()
 	aura.shader = preload("res://characters/yuji/energy_rim.gdshader")
+	flames.texture = preload("res://characters/megumi/shadow_aura.png")
+	flames.texture_filter = TEXTURE_FILTER_LINEAR
+	flames.hframes = 4
+	flames.vframes = 2
+	flames.offset = Vector2(0, -167)
+	flow.shader = preload("res://characters/megumi/shadow_aura.gdshader")
+	flames.material = flow
+	add_child(flames)
 	add_child(actor)
 
 func reset_yard() -> void:
@@ -600,9 +610,15 @@ func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
 	actor.flip_h = facing < 0
 	# Let both hounds pass behind the hand seal during their initial rush.
 	actor.z_index = 3 if action == 1 else 0
-	actor.material = aura if cooldowns[4] > 0 else null
+	flames.visible = cooldowns[4] > 0
+	actor.material = aura if flames.visible else null
 	if actor.material:
 		var age := delays[4] - cooldowns[4]
+		flames.position = player
+		flames.scale = Vector2(0.58, 0.62) * (1.0 + 0.24 * (1.0 - smoothstep(0.12, 0.65, age)))
+		flames.self_modulate.a = smoothstep(0.0, 0.36, cooldowns[4])
+		flow.set_shader_parameter("seconds", age)
+		aura.set_shader_parameter("rim_base", Color(0.0, 0.63, 0.54, flames.self_modulate.a))
 		aura.set_shader_parameter("seconds",age)
 		aura.set_shader_parameter("burst",1.0-smoothstep(0.18,0.76,age))
 
@@ -611,7 +627,7 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO,75,Color("12112470"))
 	draw_set_transform(Vector2.ZERO)
 	if cooldowns[4] > 0:
-		shadow_fx.cloak(self, player, delays[4] - cooldowns[4])
+		shadow_fx.cloak(self, player, delays[4] - cooldowns[4], flames.self_modulate.a)
 	elif action > 0:
 		shadow_fx.emerge(self, player, cast_age / 0.4, 99)
 	if focus.manual:

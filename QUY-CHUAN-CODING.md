@@ -53,7 +53,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
 | Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
 | Megumi trong Rừng trúc, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
-| Vệt bóng, tia điện và va chạm dùng chung cho thức thần | `characters/megumi/shadow_fx.gd` |
+| Hào quang Megumi, vệt bóng, tia điện và va chạm của thức thần | `characters/megumi/shadow_aura.gdshader`, `characters/megumi/shadow_fx.gd` |
 | Máu, trạng thái thu bóng và tư thế chờ của thức thần | `characters/megumi/summon_life.gd` |
 | Chuyển động Ngọc Khuyển và hiệu ứng gom, trói của Cóc | `characters/megumi/summon_motion.gd`, `characters/megumi/dog_toad.tres` |
 | Đường bay của Nue và quỹ đạo tia sét | `characters/megumi/nue_flight.gd`, `characters/megumi/nue.png` |
