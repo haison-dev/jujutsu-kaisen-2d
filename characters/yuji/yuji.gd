@@ -47,7 +47,7 @@ static func animation_validation_error() -> String:
 	error = Locomotion.GuardSkin.validation_error()
 	if error.is_empty():
 		error = Locomotion.PROFILE.validation_error()
-	return error if not error.is_empty() else Locomotion.StrideSkin.PROFILE.validation_error()
+	return error
 
 func impact_time() -> float:
 	return TIMES[action]*0.4
