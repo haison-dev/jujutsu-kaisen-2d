@@ -862,6 +862,23 @@ func check_sure_hits() -> void:
 	var mob = stage.targets[0]
 	for i in range(1, stage.targets.size()): stage.targets[i].hp = 0
 	mob.max_hp = 100000
+	# Exercise the scene input path. Holding Space cancels Auto on every tick.
+	var previous_position: Vector2 = mob.position
+	for fps in [30, 60, 120]:
+		mob.reset()
+		mob.position = stage.YARD.get_center()
+		hero.position = mob.position - Vector2(600, 0)
+		farm.action = -1
+		farm.cooldowns.fill(0.0)
+		var hits := 0
+		key(KEY_SPACE, true)
+		for tick in fps * 4:
+			var hp: int = mob.hp
+			stage.move_player(1.0 / fps)
+			if mob.hp < hp: hits += 1
+		key(KEY_SPACE, false)
+		assert(hits >= 2 and hero.position.distance_to(mob.position) <= farm.PUNCH_REACH)
+	mob.position = previous_position
 	for slot in [0, 2, 3, 5]:
 		mob.reset()
 		farm.action = -1
@@ -2275,6 +2292,17 @@ func check_megumi_practice() -> void:
 	var yard := preload("res://characters/megumi/practice.tscn").instantiate()
 	root.add_child(yard)
 	yard.set_process(false)
+	# Fractional coordinates used to move slightly on the first stationary tick.
+	for fps in [30, 60, 120]:
+		yard.player = Vector2(736.99, 726.53)
+		key(KEY_S, true)
+		yard._process(1.0 / fps)
+		key(KEY_S, false)
+		var stopped: Vector2 = yard.player
+		assert(yard.pose.frame >= yard.pose.RUN)
+		yard._process(1.0 / fps)
+		assert(yard.player == stopped and yard.pose.frame == yard.pose.READY)
+	yard.reset_yard()
 	for slot in [1,2,2,3]:
 		yard.cast(slot)
 	assert(yard.queued_slots == [2,3])

@@ -502,6 +502,9 @@ func move_player(dt: float) -> void:
 			destination = Vector2.INF
 			axis = Vector2.ZERO
 	moving = axis != Vector2.ZERO
+	# A completed click can still have a final step that needs collision checks.
+	if not moving and player == origin:
+		return
 	if axis.x != 0:
 		facing = signf(axis.x)
 	var requested := (player + axis.normalized()*475*dt).clamp(Vector2(90,435),Vector2(1830,865))

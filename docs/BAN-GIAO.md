@@ -18,6 +18,7 @@
 
 ## Megumi
 
+- `forest_farm.gd` bắt đầu áp sát ngay khi giữ Space. `practice.gd` bỏ bước tính va chạm lúc đứng yên. `check_sure_hits` và `check_megumi_practice` thử giữ Space từ 600 px và thả S ở 30/60/120 FPS.
 - `shadow_fx.gd` dùng `shadow_bursts.png` và `toad_splash.png` cho vết vuốt, nước khi Cóc trói, sét tím của Nue, hào quang và đường chém của Ma Hư La. Thử phím 1–5, nhấn R để đặt lại sân tập. `check_summon_motion` kiểm tra khung và điểm neo.
 - `characters/megumi/motion.gd` dùng tám tư thế chạy trong `run.png`, căn chân và nhịp bật bằng `run.tres`. Đứng, đấm, kết ấn và trúng đòn dùng `poses.tres`. Chỉ chạy `tools/bake_megumi.gd` khi thay ảnh gốc của `poses.png`.
 - Thử `./play.ps1 -Megumi` hoặc F6 ở Rừng trúc. Chạy ngang, dọc, chéo rồi quay đầu và đấm. `check_megumi_motion` và `check_megumi_facing` kiểm tra khung chạy, hướng quay và chuyển về tư thế thủ.

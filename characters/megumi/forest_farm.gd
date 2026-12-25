@@ -211,6 +211,8 @@ func advance(dt: float, axis: Vector2) -> void:
 			if approaching: approach(target)
 		elif Input.is_key_pressed(KEY_SPACE):
 			cast(0)
+			# Held Space clears the previous approach before each movement tick.
+			if approaching: approach(target)
 	# Auto can begin a cast after this frame's restraint update.
 	advance_attacks(dt,casting_toad)
 	stage.energy = energy
