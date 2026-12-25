@@ -6,11 +6,18 @@ Mọi thiết kế mới hoặc vẽ lại đều phải tuân thủ [mục 12 �
 
 # Phân công giữa Codex và Claude Code
 
-- Mỗi nhiệm vụ phát triển đều chia cho cả hai ngay từ đầu. Codex phụ trách phác thảo, kiến trúc, mã chính và tích hợp. Claude Code phụ trách phần phụ và kiểm thử. Với việc nhỏ, một bên thực hiện, bên kia rà soát độc lập.
+- Ngay khi bắt đầu một chức năng, Codex phân công theo phạm vi. Codex vẽ, thiết kế và viết mã giao diện, rồi tích hợp giao diện với game. Claude Code phát triển cơ chế và nội dung game theo phần được giao, đồng thời kiểm thử phần đó.
 - Codex giao việc qua phiên Claude Code trong VS Code để người dùng theo dõi. Nêu rõ phạm vi, tệp được sửa và tiêu chí kiểm tra. Không mở Terminal riêng để giao việc.
-- Claude chỉ sửa các tệp được giao cho từng nhiệm vụ, ví dụ bộ kiểm thử, tài liệu hoặc mô-đun phụ. Nếu phát hiện lỗi trong mã chính, Claude gửi cách tái hiện để Codex sửa rồi kiểm thử lại.
+- Mỗi bên chỉ sửa các tệp được giao. Khi phát hiện lỗi ngoài phạm vi, gửi cách tái hiện cho bên phụ trách tệp đó.
 - Mỗi tệp chỉ có một bên sửa tại một thời điểm. Claude báo kết quả và phần chưa kiểm tra. Codex xác minh trước khi báo hoàn thành.
 - Nếu mất kết nối, Codex báo người dùng và tiếp tục phần của mình. Chỉ làm thay phần Claude khi người dùng đồng ý.
+
+# Commit, push và bàn giao
+
+- Sau khi hoàn thành và kiểm thử từng chức năng, Codex cập nhật `docs/BAN-GIAO.md` và tạo commit cục bộ với thông điệp tiếng Việt. Chỉ đưa các thay đổi thuộc chức năng đó và phần bàn giao vào commit.
+- Chỉ push code khi người dùng yêu cầu rõ cho lần push đó.
+- Viết `docs/BAN-GIAO.md` ngắn gọn để phiên mới có thể tiếp tục ngay. Ghi chức năng đã xong, các tệp chính, cách chạy và kết quả kiểm thử, cùng việc còn dang dở hoặc đang bị chặn. Dẫn tới tệp nguồn khi cần chi tiết.
+- Khi bắt đầu phiên mới, đọc `docs/BAN-GIAO.md` nếu đã có.
 
 # Chạy thử sau khi thay đổi cơ chế game
 
