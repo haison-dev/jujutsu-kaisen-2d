@@ -167,6 +167,7 @@ func tongue_point(mouth: Vector2, chest: Vector2, fraction: float) -> Vector2:
 	return mouth.lerp(chest,t)+bend*(4*t*(1-t))
 
 func draw_toad() -> void:
+	fx.emerge(self, center - Vector2(toad_side * 184, 0), toad_age / 0.54, 121)
 	var flight := smoothstep(0,WINDUP,toad_age)
 	var at := center - Vector2(toad_side*(222-38*flight),80 + 155*flight + 6*sin(toad_age*15))
 	var fade := smoothstep(0,0.055,toad_age)*(1.0 - smoothstep(0.60,0.82,toad_age))
@@ -191,7 +192,10 @@ func draw_toad() -> void:
 			for i in strand.size():
 				strand[i] = tongue_point(mouth,chest,i/24.0)
 			draw_strand(1.0-smoothstep(0.52,0.66,toad_age))
-		fx.burst(self,chest,(toad_age-WINDUP)/0.21,67,TONGUE,9)
+		var pulse := (toad_age - WINDUP) / GATHER
+		fx.bind_splash(self, post.position, (toad_age - WINDUP) / 0.55, 185 if post.boss else 162)
+		if pulse >= 0 and pulse < 1:
+			fx.burst(self, chest, pulse, 86, TONGUE, 9)
 		var turns := smoothstep(0.20,WINDUP+GATHER,toad_age)
 		if turns <= 0 or post.boss:
 			continue
@@ -226,16 +230,8 @@ func draw_dog() -> void:
 	draw_frame(dog_frame,body,dog_side,dog_alpha)
 	if bite_age < 0.26:
 		var t := bite_age/0.26
-		draw_set_transform(bite_at,0,Vector2(bite_side,1)*bite_scale)
-		for i in 2:
-			var sign_y := 2*i-1
-			var a := Vector2(-78+t*98,sign_y*(64-32*t))
-			var b := Vector2(44+42*t,-sign_y*32)
-			fx.sweep(self,a,b,sign_y*13,23,Color(fx.INK,1-t))
-			fx.sweep(self,a,b,sign_y*13,12,Color(fx.BLUE,1-t))
-			fx.sweep(self,a,b,sign_y*13,5,Color(fx.ICE,1-t))
-		fx.burst(self,Vector2.ZERO,t,115,fx.BLUE)
-		draw_set_transform(Vector2.ZERO)
+		fx.claws(self, bite_at, t, bite_side, bite_scale)
+		fx.burst(self, bite_at, t, 132 * bite_scale, fx.BLUE, 11)
 
 func _draw() -> void:
 	if dog_frame >= 0:

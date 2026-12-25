@@ -2006,7 +2006,7 @@ func check_megumi_motion() -> void:
 			yard._process(0.5)
 			assert(skin.frame == skin.READY and not skin.reaction.active())
 	yard.free()
-	print("Megumi motion OK: one sheet for stance, eight beats, three strikes, five seals and recoil")
+	print("Megumi motion OK: eight running poses, return to stance, three strikes, five seals and recoil")
 
 func check_megumi_lock() -> void:
 	var yard := preload("res://characters/megumi/practice.gd").new()
@@ -2176,6 +2176,14 @@ func check_summon_motion() -> void:
 	yard.set_process(false)
 	var motion := yard.summons
 	assert(motion.ATLAS.validation_error(16).is_empty())
+	var fx := motion.fx
+	var bounds := Rect2(Vector2.ZERO, fx.SHEET.get_size())
+	assert(fx.CELLS.size() == 16 and fx.PIVOTS.size() == 16)
+	assert(fx.SPLASH.get_size() == Vector2(1254,1254))
+	for i in fx.CELLS.size():
+		assert(bounds.encloses(fx.CELLS[i]) and fx.CELLS[i].has_point(fx.PIVOTS[i]))
+		for j in i:
+			assert(not fx.CELLS[i].intersects(fx.CELLS[j]))
 	for i in 16:
 		for j in i:
 			assert(not motion.ATLAS.frame_rects[i].intersects(motion.ATLAS.frame_rects[j]))

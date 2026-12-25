@@ -9,6 +9,7 @@ const SummonMotion := preload("res://characters/megumi/summon_motion.gd")
 var summons := SummonMotion.new()
 var mahoraga := Mahoraga.new()
 const SCHOOL := preload("res://world/campus_pond.png")
+var shadow_fx := preload("res://characters/megumi/shadow_fx.gd").new()
 const Motion := preload("res://characters/megumi/motion.gd")
 const NueFlight := preload("res://characters/megumi/nue_flight.gd")
 var nue := NueFlight.new()
@@ -594,6 +595,8 @@ func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
 	pose.sample(dt,elapsed,delta,facing,action,cast_age,impact)
 	actor.position = player - Vector2(0,98)
 	actor.flip_h = facing < 0
+	# Let both hounds pass behind the hand seal during their initial rush.
+	actor.z_index = 3 if action == 1 else 0
 	actor.material = aura if cooldowns[4] > 0 else null
 	if actor.material:
 		var age := delays[4] - cooldowns[4]
@@ -604,6 +607,10 @@ func _draw() -> void:
 	draw_set_transform(player,0,Vector2(1,0.2))
 	draw_circle(Vector2.ZERO,75,Color("12112470"))
 	draw_set_transform(Vector2.ZERO)
+	if cooldowns[4] > 0:
+		shadow_fx.cloak(self, player, delays[4] - cooldowns[4])
+	elif action > 0:
+		shadow_fx.emerge(self, player, cast_age / 0.4, 99)
 	if focus.manual:
 		draw_set_transform(posts[focus.index].position,0,Vector2(1,0.27))
 		draw_arc(Vector2.ZERO,69,0,TAU,56,Color(GOLD,0.32+0.12*sin(elapsed*5)),12,true)
@@ -619,7 +626,7 @@ func _draw() -> void:
 	if action == 3 and cast_age >= NUE_IMPACT:
 		var fade := 1.0-smoothstep(NUE_IMPACT,NueFlight.DURATION,cast_age)
 		draw_set_transform(aim,0,Vector2(1,0.31))
-		draw_arc(Vector2.ZERO,25+125*(1-fade),0,TAU,64,Color(CYAN,fade),7,true)
+		draw_arc(Vector2.ZERO,25+125*(1-fade),0,TAU,64,Color(NueFlight.VIOLET,fade),5,true)
 
 func caption(value: String, at: Vector2, size: int, color := Color.WHITE) -> void:
 	at.x -= font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x*0.5

@@ -8,8 +8,8 @@ const RELEASE := 0.28
 const IMPACT := 0.60
 const DURATION := IMPACT + 0.22
 const RADIUS := 280.0
-const CYAN := Color("73ebff")
-const DEEP := Color("1f67ee")
+const VIOLET := Color("c495ff")
+const DEEP := Color("6720bb")
 var fx := preload("res://characters/megumi/shadow_fx.gd").new()
 var age := 0.0
 var side := 1.0
@@ -78,16 +78,16 @@ func draw_bolt() -> void:
 		var tip := branch+reach*0.45+normal*(1-2*(i%2))*reach.length()*0.6
 		fx.lightning(self,branch,tip,age*40+i,alpha*0.87)
 	draw_polyline(trail,Color(DEEP,0.36*alpha),18,true)
-	draw_polyline(trail,Color(CYAN,0.86*alpha),8,true)
+	draw_polyline(trail,Color(VIOLET,0.86*alpha),8,true)
 	draw_polyline(trail,Color(Color.WHITE,alpha),3,true)
-	draw_circle(trail[-1],16,Color(CYAN,0.34*alpha),true,-1,true)
-	draw_circle(trail[-1],8,Color(Color.WHITE,alpha),true,-1,true)
+	fx.paint(self, 8, trail[-1], Vector2.ONE * 126, alpha, age * 7.0)
 
 func draw_discharge() -> void:
 	var t := (age-IMPACT)/(DURATION-IMPACT)
 	var alpha := 1.0-smoothstep(0.32,1,t)
 	var core := target-Vector2(0,85)
-	fx.burst(self,core,t,177,CYAN,21)
+	fx.discharge(self, target, t)
+	fx.burst(self, core, t, 190, VIOLET, 12)
 	for i in contacts.size():
 		var tip := contacts[i] - Vector2(0,82)
 		var delta := tip-core
@@ -95,7 +95,7 @@ func draw_discharge() -> void:
 			var junction := core.lerp(tip,0.5)+delta.orthogonal()*0.24
 			fx.lightning(self,core,junction,age*53+i,alpha)
 			fx.lightning(self,junction,tip,age*59+i,alpha)
-			fx.burst(self,tip,t,78,CYAN,8)
+			fx.burst(self,tip,t,78,VIOLET,8)
 		var arc := Vector2(47*sin(i*12+age*18),40)
 		fx.lightning(self,tip,tip+arc,age*53,alpha)
 		fx.lightning(self,tip+arc,contacts[i],age*57,alpha)
@@ -110,19 +110,14 @@ func _draw() -> void:
 		var tail := bird_at(maxf(0,age-0.13-i*0.025))+Vector2(-side*82,-38+i*19)
 		var end := bird_at(age)+Vector2(-side*33,-42+i*22)
 		fx.sweep(self,tail,end,-side*(12+i*6),9,Color(DEEP,alpha*0.6))
-		fx.sweep(self,tail,end,-side*(12+i*6),4,Color(CYAN,alpha))
+		fx.sweep(self,tail,end,-side*(12+i*6),4,Color(VIOLET,alpha))
 	draw_set_transform(bird_at(age),side*tilt,Vector2(side,1)*0.6)
 	draw_texture_rect_region(SHEET,Rect2(source-MASKS[frame],Vector2(443,443)),Rect2(source,Vector2(443,443)),Color(1,1,1,alpha))
 	draw_set_transform(Vector2.ZERO)
 	if age < RELEASE:
 		var charge := smoothstep(0.055,RELEASE,age)
 		var at := bird_at(age)+Vector2(0,16)
-		for i in 5:
-			var spark := Vector2.from_angle(age*12+i*TAU/5)*(64-26*charge)
-			fx.lightning(self,at,at+spark,age*42+i,charge)
-		draw_circle(at,24*charge,Color(DEEP,0.48*alpha))
-		draw_circle(at,16*charge,Color(CYAN,alpha))
-		draw_circle(at,9*charge,Color(Color.WHITE,alpha))
+		fx.paint(self, 8, at, Vector2.ONE * (55 + 142 * charge), charge, age * 4.5)
 	else:
 		draw_bolt()
 		if age >= IMPACT:

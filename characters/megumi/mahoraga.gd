@@ -102,12 +102,6 @@ func _draw() -> void:
 				fx.sweep(self,gem-Vector2(17,0),gem+Vector2(17,0),0,6,Color("ffdc72",shine))
 				fx.sweep(self,gem-Vector2(0,16),gem+Vector2(0,16),0,4,Color(Color.WHITE,shine))
 	if slash > 0:
-		var travel := smoothstep(-0.08,0.19,swing)
-		for i in 3:
-			var a := Vector2(-26+120*travel,-398+94*travel+i*16)
-			var b := Vector2(271+45*travel,-278+191*travel+i*10)
-			var bow := -95.0+i*23
-			fx.sweep(self,a,b,bow,48-i*14,Color("743920",0.64*slash))
-			fx.sweep(self,a,b,bow,39-i*12,Color("ffbd47",0.96*slash))
-			fx.sweep(self,a,b,bow,24-i*8,Color("fffde6",slash))
-		fx.burst(self,Vector2(192,-193),swing/0.29,184,Color("ffc358"),23)
+		var progress := clampf((swing + 0.08) / 0.37, 0.0, 1.0)
+		fx.blade_arc(self, Vector2(177, -208), progress)
+		fx.burst(self, Vector2(192, -193), swing / 0.29, 202, Color("ffc358"), 18)
