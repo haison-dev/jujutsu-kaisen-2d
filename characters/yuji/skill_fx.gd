@@ -6,19 +6,43 @@ const BLUE := Color("1160c6")
 const WHITE := Color("fff4df")
 const INK := Color("14071f")
 
-# Thin, foreshortened streaks converge toward the point of the first slash.
-static func tunnel(h, at: Vector2, phase: float) -> void:
-	var fade := sin(PI*phase) * (1.0-smoothstep(.38,.84,phase))
-	if fade < .01: return
-	for i in 28:
-		var u := fposmod(i*.618+phase*1.65,1.0)
-		var axis := Vector2.from_angle(i*2.4)*Vector2(1.45,.73)
-		var tip := at+axis*(62+295*(1-u)*(1-u))
-		var tail := tip+axis*(24+118*(1-u))
-		var alpha := fade*sin(PI*u)
-		h.queue_streak(tail,tip,5*alpha,Color(INK,alpha))
-		h.queue_streak(tail.lerp(tip,.19),tip,2*alpha,Color("ff99ad",alpha))
-	h.draw_streaks()
+static func rush_trail(hero, offset: Vector2, start: Vector2, fade: float) -> void:
+	var path := (start - offset).limit_length(310.0)
+	for i in 9:
+		var tip := offset + Vector2(14 - i * 3, -46 - i * 10)
+		var tail := tip + path * (0.65 + 0.3 * sin(i * 7.3))
+		hero.queue_streak(tail, tip, 5 * fade, Color(BLUE, fade * 0.72))
+		hero.queue_streak(tail.lerp(tip, 0.25), tip, 1.5 * fade, Color(ICE, fade))
+	hero.draw_streaks()
+
+static func punch_impact(hero, fist: Vector2, phase: float) -> void:
+	var fade := 1.0 - phase
+	var surge := 1.0 - fade * fade * fade
+	var wrap := 1.0 - smoothstep(0.24, 0.48, phase)
+	if wrap > 0.0:
+		for side: int in [-1, 1]:
+			var last := fist
+			for j in range(1, 18):
+				var u := j / 17.0
+				var bend := sin(u * 10.0 - phase * 18.0) * 4.0
+				var height := side * (16 + bend) * smoothstep(0, 0.2, u)
+				var tip := fist + Vector2(-67 * u, height)
+				var width := wrap * (1.0 - u * 0.96)
+				hero.draw_line(last, tip, Color(BLUE, wrap), 14 * width, true)
+				hero.draw_line(last, tip, Color(ICE, wrap), 6 * width, true)
+				last = tip
+	var radii := Vector2(16, 32) + Vector2(69, 96) * surge
+	hero.wave(fist, radii, 0, 7 * fade, Color(BLUE, fade))
+	hero.wave(fist, radii * 0.94, 0, 3 * fade, Color(ICE, fade))
+	for i in 16:
+		var dir := Vector2.from_angle(i * 2.4) + Vector2.RIGHT * 0.35
+		var tip := fist + dir * (36 + surge * (132 + 38 * cos(i * 4.7)))
+		var tail := tip - dir * 65 * fade
+		hero.queue_streak(tail, tip, 8 * fade, Color(BLUE, fade))
+		hero.queue_streak(tail.lerp(tip, 0.2), tip, 3 * fade, Color(ICE, fade))
+	hero.draw_streaks()
+	hero.glow(fist, Vector2(112, 82) * fade, Color(ICE, fade))
+	hero.draw_circle(fist, 19 * fade * fade, Color(WHITE, fade))
 
 # The delayed pulse winds around the forearm, then releases as a blue pressure wave.
 static func echo(h, p: Vector2, u: float) -> void:

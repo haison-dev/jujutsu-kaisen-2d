@@ -65,7 +65,7 @@ reset_yen = Vector2i(100, 10)
 branch_level = 5
 branches = Dictionary[String, Dictionary]({
 "brawler": {
-"flash_cut": {"a": {"label": "Chém rộng", "note": "Tăng 25% bán kính chém.", "radius_bonus": 0.25},
+"flash_cut": {"a": {"label": "Xung kích", "note": "Tăng 25% bán kính tác động của cú đấm.", "radius_bonus": 0.25},
 "b": {"label": "Tập trung", "note": "Tăng 60% sát thương lên mục tiêu chính trong vùng.", "primary_bonus": 0.60}},
 "double_hit": {"a": {"label": "Dội mạnh", "note": "Nhịp chú lực trễ mạnh hơn.", "echo_bonus": 0.35},
 "b": {"label": "Làm chậm", "note": "Nhịp trễ làm chậm mục tiêu.", "slow": 0.30, "seconds": 1.5}},

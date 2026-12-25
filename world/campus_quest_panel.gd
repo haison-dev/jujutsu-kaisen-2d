@@ -140,7 +140,7 @@ func draw_objectives(hud: CampusHUD) -> void:
 
 func objectives(g: CampusGame) -> Array[String]:
 	if g.training < 3:
-		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Dùng Ảnh Trảm [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
+		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Đấm áp sát [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
 		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]
 	var q = g.progress.quests
 	var s = g.progress.story

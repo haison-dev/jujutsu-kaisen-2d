@@ -678,11 +678,11 @@ func draw_teacher_choices(start: Vector2) -> void:
 			elif q.accepted(q.MAIN): caption = "Phụ  ·  Đến Đền hoang"
 			shop.button(shrine_button(),caption)
 	elif g.training == 2:
-		text("Ảnh Trảm tốt lắm, Yuji.",start+Vector2(393,95),23)
+		text("Cú đấm tốt lắm, Yuji.",start+Vector2(393,95),23)
 		text("Giờ áp sát người rơm rồi tung Hắc Thiểm [3].",start+Vector2(393,134),21,IVORY)
 	else:
 		text("Yuji, luyện tập với dãy người rơm dưới sân nhé.",start+Vector2(393,95),23)
-		text("Dùng Ảnh Trảm [1] rồi tung Hắc Thiểm [3].",start+Vector2(393,134),21,IVORY)
+		text("Đấm áp sát [1] rồi tung Hắc Thiểm [3].",start+Vector2(393,134),21,IVORY)
 	var btn := choice()
 	shop.button(lessons.entry(),"Học kỹ năng",true)
 	paper(btn,Color("a56837"),10,IVORY)

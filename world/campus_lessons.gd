@@ -5,8 +5,8 @@ const GROWTH := preload("res://world/growth.tres")
 const MAX_LEVEL := GROWTH.MAX_SKILL_LEVEL
 const LEGACY_RANK_TWO_IDS := ["flash_cut", "double_hit", "black_flash", "energy_buff"]
 const LESSONS := {
-	"flash_cut": {"title": "Ảnh Trảm", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo", "power": 4, "extra": 2},
-	"double_hit": {"title": "Kính Đình Quyền", "step": 2, "min_character_level": 0, "goal": "Ảnh Trảm người rơm", "power": 3, "extra": 2},
+	"flash_cut": {"title": "Đấm áp sát", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo", "power": 4, "extra": 2},
+	"double_hit": {"title": "Kính Đình Quyền", "step": 2, "min_character_level": 0, "goal": "Đấm áp sát người rơm", "power": 3, "extra": 2},
 	"black_flash": {"title": "Hắc Thiểm", "step": 3, "min_character_level": 0, "goal": "Hoàn thành bài tập", "power": 8, "extra": 4},
 	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Dọn sạch Rừng trúc", "power": 10, "extra": 5},
 }

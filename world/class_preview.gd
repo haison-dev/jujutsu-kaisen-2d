@@ -71,5 +71,5 @@ func draw_scroll() -> void:
 	line("Áp sát nhanh, ra đòn liên tiếp.", 1336, 530, 450, 25, INK, HORIZONTAL_ALIGNMENT_LEFT)
 	line("Hắc Thiểm gây sát thương lớn.", 1336, 567, 450, 25, INK, HORIZONTAL_ALIGNMENT_LEFT)
 	line("Lối chơi", 1336, 631, 440, 30, WINE, HORIZONTAL_ALIGNMENT_LEFT)
-	line("Bật cường hóa, dùng Ảnh Trảm", 1336, 675, 450, 25, INK, HORIZONTAL_ALIGNMENT_LEFT)
-	line("để tiếp cận rồi nối chuỗi đấm.", 1336, 712, 450, 25, INK, HORIZONTAL_ALIGNMENT_LEFT)
+	line("Bật cường hóa, dùng Đấm áp sát", 1336, 675, 450, 25, INK, HORIZONTAL_ALIGNMENT_LEFT)
+	line("rồi nối tiếp bằng chuỗi đấm.", 1336, 712, 450, 25, INK, HORIZONTAL_ALIGNMENT_LEFT)

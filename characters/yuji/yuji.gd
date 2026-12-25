@@ -17,12 +17,6 @@ const CONTACT := Vector2(116,-114)
 const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
 const SCARLET := Color("ff222e")
 const HOT := Color("ff9886")
-const BLADE_SEGMENTS := 40
-const BLADE_WIDTHS := [31.0, 23.0, 12.0, 3.0]
-const BLADE_OFFSETS := [0.0, -2.0, -10.0, -16.0]
-static var _blade_triangles := _build_blade_triangles()
-var _blade_points := PackedVector2Array()
-var _fx_color := PackedColorArray([Color.WHITE])
 var _fx_points := PackedVector2Array()
 var _fx_colors := PackedColorArray()
 var _fx_indices := PackedInt32Array()
@@ -100,10 +94,10 @@ func cast(slot: int) -> void:
 const VANISH := 0.08
 const RETURN_AT := 0.60
 const CUT_IMPACT := VANISH + 0.055
+const RUSH_CONTACT := Vector2(130, -113)
+const RUSH_BURST := 0.34
 const SLASH_RADIUS := 255.0
 const CUT_LIMIT := 4
-const CUT_STEP := 0.056
-const CUT_LIFE := RETURN_AT-VANISH-(CUT_LIMIT-1)*CUT_STEP
 var cut_offsets: Array[Vector2] = []
 var cut_center := Vector2.ZERO
 var cut_projection := Vector2.ONE
@@ -190,7 +184,8 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 		if action==6 and t>=0.4 and elapsed-dt<TIMES[action]*0.4: buff = buff_seconds
 		frame = [2,3,9,8,3,10,11][action]
 		if t<0.3 or t>0.82: frame = 1
-		if action==3: frame = 1 if elapsed<VANISH else 0
+		if action == 3:
+			frame = rush_frame()
 		if action==4: frame = 3 if t>=0.37 and t<0.68 else 1
 		if action==5: frame = punch_frame(t)
 	queue_redraw()
@@ -253,7 +248,10 @@ static func idle_offset(seconds: float) -> float:
 	return roundf(1.5 * sin(seconds * 4))
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO,0,Vector2(1,0.18))
+	var rush_offset := Vector2.ZERO
+	if action == 3 and elapsed >= VANISH and elapsed < CUT_IMPACT:
+		rush_offset = (blink_from - position) / scale * (1.0 - smoothstep(VANISH, CUT_IMPACT, elapsed))
+	draw_set_transform(rush_offset, 0, Vector2(1, 0.18))
 	draw_circle(Vector2.ZERO,76,Color("100c2e75"))
 	draw_set_transform(Vector2.ZERO)
 	if respawn and respawn.visible:
@@ -262,7 +260,7 @@ func _draw() -> void:
 	if buff>0 and not vanished():
 		aura(clock)
 	if action==3:
-		draw_flash_cut()
+		draw_rush_punch(rush_offset)
 		return
 	if rig and rig.visible:
 		return
@@ -308,7 +306,6 @@ var freeze_fx := 0.0
 var halo := GradientTexture2D.new()
 
 func _ready() -> void:
-	_blade_points.resize(BLADE_SEGMENTS * 2)
 	var error := Locomotion.PROFILE.validation_error()
 	if error.is_empty():
 		rig = Locomotion.new()
@@ -485,111 +482,39 @@ func glint(at: Vector2, radius: float) -> void:
 		var edge := axis.orthogonal()*0.11
 		draw_colored_polygon([at-axis,at-edge,at+axis,at+edge],HOT)
 
-# The crescent has a fixed triangle layout. Only the vertex positions move.
-static func _build_blade_triangles() -> PackedInt32Array:
-	var indices := PackedInt32Array([0, 1, BLADE_SEGMENTS * 2 - 1])
-	for i in range(1, BLADE_SEGMENTS - 1):
-		var opposite := BLADE_SEGMENTS * 2 - i
-		indices.append_array([i, i + 1, opposite, i + 1, opposite - 1, opposite])
-	indices.append_array([BLADE_SEGMENTS - 1, BLADE_SEGMENTS, BLADE_SEGMENTS + 1])
-	return indices
+func rush_frame() -> int:
+	if elapsed < VANISH: return 1
+	if elapsed < CUT_IMPACT: return 8
+	if elapsed < CUT_IMPACT + 0.16: return 3
+	if elapsed < CUT_IMPACT + 0.23: return 2
+	if elapsed < RETURN_AT: return 1
+	return 0
 
-# Sweep a tapered crescent along a curved path, then peel the tail away.
-func blade_sweep(at: Vector2, angle: float, reach: float, bend: float, u: float) -> void:
-	if u<=0.01 or u>=0.99: return
-	var head := smoothstep(0,0.36,u)
-	var tail := smoothstep(0.43,1,u)
-	var fade := 1-smoothstep(0.45,0.83,u)
-	if fade<=0.01: return
-	var dir := Vector2.from_angle(angle)
-	var side := dir.orthogonal()
-	var path := PackedVector2Array()
-	for i in BLADE_SEGMENTS + 1:
-		var t := lerpf(tail,head,float(i)/BLADE_SEGMENTS)*2-1
-		path.append(at+dir*t*reach+side*bend*t*t)
-	for j in range(2,39,3):
-		var size := sin(PI*j/40.0)
-		var lift := side*size*(27+14*sin(j*7+u*4))
-		var tip := path[j]+lift*1.4
-		queue_streak(path[j-2]+lift*0.48,tip+dir*(53+42*sin(j*2.8)),8*size*fade,Color(NIGHT,fade))
-		queue_streak(tip,tip-dir*89,3*fade,Color(SCARLET,fade))
-	draw_streaks()
-	glow(path[20],Vector2(236,110),Color(CRIMSON,0.39*fade))
-	var colors := [NIGHT, CRIMSON, SCARLET, Color("ffe4cc")]
-	_blade_points[0] = path[0]
-	_blade_points[BLADE_SEGMENTS] = path[BLADE_SEGMENTS]
-	for layer in BLADE_WIDTHS.size():
-		var outer: Vector2 = side * (BLADE_OFFSETS[layer] + BLADE_WIDTHS[layer]) * fade
-		var inner: Vector2 = side * (BLADE_OFFSETS[layer] - BLADE_WIDTHS[layer]) * fade
-		for k in range(1, BLADE_SEGMENTS):
-			var taper := sin(PI*k/BLADE_SEGMENTS)*(1+0.11*sin(k*2.5+layer+u*6))
-			_blade_points[k] = path[k] + outer * taper
-			_blade_points[BLADE_SEGMENTS * 2 - k] = path[k] + inner * taper
-		_fx_color[0] = Color(colors[layer], fade)
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _blade_triangles, _blade_points, _fx_color)
-	for i in [-1,1]:
-		var echo := PackedVector2Array()
-		for j in range(4,38):
-			echo.append(path[j]+side*i*(40+u*52)*fade*sin(j*PI/40.0))
-		draw_polyline(echo,Color(SCARLET,fade*0.72),2,true)
-	if head<1:
-		glow(path[40],Vector2(75,58),Color(SCARLET,0.76))
-		glint(path[40],44)
-
-func draw_speed_wake(center: Vector2, phase: float) -> void:
-	var start := (blink_from-position)/scale
-	var fade := 1-smoothstep(0.08,0.46,phase)
-	if fade<=0: return
-	if start.length()>20:
-		for i in range(1,5):
-			sprite(8,start*i/5.0,Color(1,0.07,0.08,fade*(0.64-i*0.10)))
-	else:
-		start = Vector2(-247,0)
-	for i in 7:
-		var offset := Vector2(0,(i-3)*29)
-		var a := center+start*(0.8+0.33*sin(i*3.6))+offset
-		var b := center+Vector2(175,0)+offset*0.23
-		var line := PackedVector2Array()
-		for j in 17:
-			var v := j/16.0
-			line.append(a.lerp(b,v)+Vector2(0,sin(PI*v)*(16*sin(i*4.5+j*2.4+phase*22)+offset.y*0.4)))
-		draw_polyline(line,Color(NIGHT,fade),9,true)
-		draw_polyline(line,Color(SCARLET,fade),5,true)
-		streak(a,line[11],6*fade,Color(HOT,fade))
-
-func draw_flash_cut() -> void:
-	var center := Vector2(0,-88)
-	if not vanished():
-		var strength := elapsed/VANISH if elapsed<VANISH else 1.0-(elapsed-RETURN_AT)/(TIMES[3]-RETURN_AT)
-		sprite(frame,Vector2.ZERO,Color.WHITE)
-		glow(center,Vector2(95,156),Color(SCARLET,strength*0.76))
-		wave(Vector2.ZERO,Vector2(145,35)*(1.25-strength*0.7),0,5,Color(SCARLET,strength))
-		for j in range(4,0,-1):
-			draw_circle(center,(22+j*14)*strength,Color(SCARLET,0.13*strength))
-		if strength>0.01:
-			glint(center,134*strength)
-			streak(center-Vector2(225,0),center+Vector2(225,0),12*strength,Color(SCARLET,strength))
+func draw_rush_punch(offset: Vector2) -> void:
+	var age := elapsed - CUT_IMPACT
+	if elapsed < VANISH:
+		sprite(frame, Vector2.ZERO, Color.WHITE)
+		wind_up(elapsed / VANISH, false, Vector2(53, -97))
 		return
-	var phase := (elapsed-VANISH)/(RETURN_AT-VANISH)
-	var focus := center + (cut_center - position) / scale
-	glow(focus,Vector2(345,236),Color("41000f",0.68*sin(PI*phase)))
-	SkillFX.tunnel(self,focus,phase)
-	draw_speed_wake(center,phase)
-	for i in cut_offsets.size():
-		var age := elapsed-VANISH-i*CUT_STEP
-		if age<=0 or age>=CUT_LIFE: continue
-		var target := center+cut_offsets[i]/scale
-		sparks(target,age/CUT_LIFE,186,SCARLET,19)
-		if i>0: blade_sweep(target,0.65 if i%2 else -0.65,148,48,age/CUT_LIFE)
-	blade_sweep(focus,-0.56,352,86,phase/0.71)
-	blade_sweep(focus,PI+0.48,338,-84,(phase-0.17)/0.69)
-	blade_sweep(focus,-0.11,395,-69,(phase-0.47)/0.53)
-	if phase>0.35:
-		var burst := (phase-0.35)/0.65
-		glow(focus,Vector2(234,164),Color(CRIMSON,0.8*(1-burst)))
-		sparks(focus,burst,316,SCARLET,41)
-		sparks(focus,burst,245,NIGHT,22)
-		if burst<0.6:
-			var light := sin(PI*burst/0.6)
-			glint(focus,119*light)
-			streak(focus-Vector2(145,0),focus+Vector2(216,0),6*light,Color("fff0dc",light))
+	var travel := (blink_from - position) / scale
+	var trail := 1.0 - smoothstep(0.0, 0.14, age)
+	if trail > 0.0 and travel.length_squared() > 400.0:
+		for i in range(3, 0, -1):
+			var ghost := offset.lerp(travel, i * 0.26)
+			sprite(8, ghost.round(), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
+		SkillFX.rush_trail(self, offset, travel, trail)
+	var shift := offset
+	if frame == 3:
+		shift.x = 18.0 - 5.0 * smoothstep(0.0, 0.16, age)
+	elif frame == 2:
+		shift.x = 12.0 * (1.0 - smoothstep(0.16, 0.23, age))
+	sprite(frame, shift.round(), Color.WHITE)
+	if age < 0.0:
+		glow(offset + Vector2(62, -62), Vector2(49, 38), Color(SkillFX.ICE, 0.6))
+		return
+	if not connected or age >= RUSH_BURST: return
+	var phase := age / RUSH_BURST
+	SkillFX.punch_impact(self, RUSH_CONTACT, phase)
+	for hit in cut_offsets:
+		var target := hit / scale + Vector2(0, -96)
+		sparks(target, phase, 94, SkillFX.ICE, 12, 0.42)

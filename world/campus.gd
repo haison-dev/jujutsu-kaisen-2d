@@ -438,9 +438,10 @@ func update_impact() -> void:
 	var power: float
 	match hero.action:
 		3:
-			age = (hero.elapsed-hero.VANISH-0.17)/0.34
-			at = hero.cut_center - Vector2(0, 88)
-			extent = Vector2(790,455)
+			if not hero.connected: return
+			age = (hero.elapsed - hero.CUT_IMPACT) / hero.RUSH_BURST
+			at = hero.position + hero.RUSH_CONTACT * hero.scale
+			extent = Vector2(540, 395)
 			power = 9
 		4:
 			age = (hero.elapsed-hero.impact_time()-hero.ECHO_DELAY)/0.176

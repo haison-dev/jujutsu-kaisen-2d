@@ -46,13 +46,13 @@
 | --- | --- |
 | `world/campus.gd` | Điều phối input, chuyển map và thứ tự cập nhật mục tiêu, di chuyển, hit, camera trong mỗi tick. Các thuộc tính và phương thức mà HUD và bản đồ sử dụng vẫn được cung cấp tại scene. |
 | `world/ground_collision.gd` | Quét đường đi giữa hai vị trí chân trong mặt phẳng đã chia cho PROJECT. Bán kính tiếp xúc của NPC, người rơm, quái thường và boss lần lượt là 97, 80, 64 và 88. Đi phím trượt theo tiếp tuyến, bấm đất và Auto chọn đường vòng. Khi bị kéo, quái dừng trước chân người chơi. |
-| `world/campus_movement.gd` | Quản lý hướng, hướng nhìn và đích di chuyển. Xử lý phím, đi tới đích, tránh NPC, người rơm và quái đang sống, giới hạn sân, dịch chuyển Ảnh Trảm và pose theo quãng đường. |
+| `world/campus_movement.gd` | Quản lý hướng, hướng nhìn và đích di chuyển. Xử lý phím, đi tới đích, tránh NPC, người rơm và quái đang sống, giới hạn sân, di chuyển khi dùng Đấm áp sát và pose theo quãng đường. |
 | `world/campus_shortcuts.gd` | Dùng cùng tọa độ để vẽ và nhận thao tác trên bảy biểu tượng cạnh bản đồ nhỏ và hai bình thuốc cạnh kỹ năng 4. Cửa hàng có thể mở độc lập với hội thoại. Scene kiểm tra khoảng cách đến Maki khi giao dịch. |
 | `world/game_settings.gd` | Đọc và lưu tùy chọn trong tệp riêng theo đường dẫn save. Quản lý nhạc nền, âm hiệu ứng và kích thước cửa sổ. Auto và bộ lọc nhặt đồ đọc chung các giá trị đã áp dụng. |
 | `world/settings_panel.gd` | Giữ bản nháp Cài đặt và Thiết lập, nghe thử âm lượng, hủy hoặc áp dụng. Scene tạm dừng chiến đấu khi bảng mở. |
 | `world/campus_tutorial.gd` | Giữ trạng thái hội thoại, tiếp cận Gojo và tiến độ bài tập. Tính tiến độ từ đòn trúng trong sân tập, giữ chỉ số bước mà HUD dùng. |
 | `world/campus_auto_combat.gd` | Giữ trạng thái bật/tắt, mục tiêu hiện tại và vị trí trong rotation. Chọn mục tiêu, xác định điểm áp sát và chọn kỹ năng theo chú lực. Scene tiếp tục điều phối thao tác hủy Auto và chọn lại mục tiêu sau hồi sinh. |
-| `world/campus_targeting.gd` | Quản lý dấu chọn dùng chung cho Tab và Auto. Tab duyệt mục tiêu sống trong khung nhìn theo khoảng cách trên mặt đất, dùng thứ tự spawn khi bằng khoảng cách. Chọn thủ công không bật Auto hoặc ngăn hồi sinh. Cận chiến và Ảnh Trảm ưu tiên mục tiêu trong tầm. Dấu chọn được xóa khi chuyển bản đồ, nhân vật gục hoặc người chơi bấm Esc. |
+| `world/campus_targeting.gd` | Quản lý dấu chọn dùng chung cho Tab và Auto. Tab duyệt mục tiêu sống trong khung nhìn theo khoảng cách trên mặt đất, dùng thứ tự spawn khi bằng khoảng cách. Chọn thủ công không bật Auto hoặc ngăn hồi sinh. Cận chiến và Đấm áp sát ưu tiên mục tiêu trong tầm. Dấu chọn được xóa khi chuyển bản đồ, nhân vật gục hoặc người chơi bấm Esc. |
 | `world/campus_combat.gd` | Chọn mục tiêu khi đòn trúng, tính sát thương và hẹn đòn kép. Scene nhận mã hành động đã trúng để cập nhật tutorial và hit pause. |
 | `world/combat_profile.gd`, `world/campus_combat.tres` | Schema và dữ liệu chiến đấu. Slot phím ánh xạ tới ID kỹ năng, rotation tham chiếu các ID đó. Sát thương theo thứ tự action của `yuji.gd`. Schema được kiểm tra trước khi scene khởi tạo gameplay. |
 | `world/encounter_definition.gd`, `world/encounter_spawn.gd` | Schema cho encounter và điểm spawn. ID của người rơm hướng dẫn được dùng để xác định đích di chuyển. Thứ tự trong danh sách spawn quyết định thứ tự mục tiêu. |
@@ -90,7 +90,7 @@
 | `world/campus_character_panel.gd` | Nhân vật dùng một bộ xương độc lập với đồng hồ riêng khi trận đấu tạm dừng. Khung 0 của atlas là ảnh dự phòng. Phần bên phải có Chỉ số và Tiềm năng. |
 | `world/campus_collection.gd` | Quản lý hiển thị ngoại trang, thú cưỡi và danh hiệu. Dùng `visible_item()` khi vẽ, giữ nguyên món đã gắn. Lưu riêng `hidden_cosmetics`, mặc định hiện cả ba với save cũ. |
 
-Ảnh Trảm chốt tâm vùng theo vị trí mục tiêu lúc Yuji dịch chuyển. Ở nhịp chém, `campus_combat.gd` đánh một lần lên mỗi mục tiêu sống trong vùng. Nhánh Chém rộng tăng bán kính 25%. Nhánh Tập trung cộng 60% sát thương lên mục tiêu chính trong vùng. Đòn cận chiến dùng khung hit theo hướng nhân vật từ Resource. Auto Combat đọc chi phí chú lực theo cấp kỹ năng và thứ tự kỹ năng từ cùng Resource với combat.
+Đấm áp sát chốt tâm vùng theo vị trí mục tiêu lúc Yuji lao tới. Ở nhịp đấm, `campus_combat.gd` đánh một lần lên mỗi mục tiêu sống trong vùng. Nhánh Xung kích tăng bán kính 25%. Nhánh Tập trung cộng 60% sát thương lên mục tiêu chính trong vùng. Đòn cận chiến dùng khung hit theo hướng nhân vật từ Resource. Auto Combat đọc chi phí chú lực theo cấp kỹ năng và thứ tự kỹ năng từ cùng Resource với combat.
 
 ## Xác minh
 
@@ -106,7 +106,7 @@ Nghiệm thu tích hợp đã chạy `godot --headless --import` và `godot --he
 
 Yuji dùng bộ kỹ năng và rotation của class Brawler (Võ đấu sư) trong `campus_combat.tres`. Class khai báo danh sách nhân vật tương thích. Bấm biểu tượng nhiệm vụ dưới thanh HP để xem mục tiêu và số mảnh bùa trong túi.
 
-1. Nhận bài tập từ Gojo. Đánh trúng người rơm bằng Ảnh Trảm rồi Hắc Thiểm để nhận 365.000 EXP.
+1. Nhận bài tập từ Gojo. Đánh trúng người rơm bằng Đấm áp sát rồi Hắc Thiểm để nhận 365.000 EXP.
 2. Qua cổng hoặc nói chuyện với Gojo để vào rừng. Hạ quái ở đủ 12 điểm thường và điểm boss trong một lượt vào rừng để nhận 1.460.000 EXP và 2 mảnh bùa trúc. Mỗi phần thưởng nhiệm vụ chỉ cấp một lần.
 3. Mỗi lần đổi bước nhiệm vụ, game ghi cấp vào `[hunt]` và ghi class, tiến độ, EXP, túi đồ vào `[campus_progress]` phiên bản 2. Save cũ giữ giáp và các khóa khác. Mở lại game bắt đầu ở sân trường với tiến độ đã lưu. Trong một lượt vào rừng, `campus_encounters.gd` ghi nhận từng điểm đã hạ. Quái hồi sinh vẫn được tính là đã hạ tại điểm đó. Auto ưu tiên những điểm chưa hoàn thành khi chọn mục tiêu kế tiếp.
 

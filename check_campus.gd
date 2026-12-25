@@ -2991,13 +2991,15 @@ func run():
 			stage._physics_process(1.0/60)
 			if slot==1:
 				assert(stage.hero.position==(entry if i<4 else origin))
-				if i==9: await snap("blink")
+				if i==9:
+					assert(stage.hero.frame == 3 and stage.get_node("Impact").visible)
+					await snap("blink")
 				if i==1: key(KEY_D,true)
 				if i==3: await snap("flash")
 				if i==26: await snap("finish")
 				if i==18:
 					assert(stage.hero.vanished() and stage.hero.connected)
-					await snap("slash")
+					await snap("rush_punch")
 				if i==37:
 					assert(not stage.hero.vanished())
 					key(KEY_D,false)
@@ -3027,7 +3029,9 @@ func run():
 	stage.hero.pose(stage.hero.cooldown(1), 0, false)
 	stage.hero.position = Vector2(1030,510)
 	stage.cast(1)
-	for i in 48: stage._physics_process(1.0/60)
+	for i in 48:
+		stage._physics_process(1.0/60)
+		assert(not stage.get_node("Impact").visible)
 	assert(stage.hero.position==Vector2(1030,510) and not stage.hero.connected)
 	stage.hero.position = origin
 	print("OK: stationary, left and right blink, range and buff")
