@@ -50,7 +50,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_forge.gd` |
 | Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |
 | Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
-| Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/head.png`, `characters/megumi/uniform.gdshader` |
+| Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
 | Megumi trong Rừng trúc, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
 | Vệt bóng, tia điện và va chạm dùng chung cho thức thần | `characters/megumi/shadow_fx.gd` |
 | Máu, trạng thái thu bóng và tư thế chờ của thức thần | `characters/megumi/summon_life.gd` |

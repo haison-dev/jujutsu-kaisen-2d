@@ -276,7 +276,7 @@ Nobara và Panda làm theo cùng khuôn khi có bộ chiêu. Hai nhánh của m�
 <a id="m01"></a>
 ## M01 · Megumi Fushiguro
 
-**Chuyển động trong game** · Megumi dùng chung dáng thủ và 8 khung chạy của Yuji. Ba cú đấm luân phiên chạm mục tiêu ở giây 0,18. Năm chiêu dùng tư thế tay riêng. [Đầu pixel của Megumi](../../characters/megumi/head.png) · [Đối chiếu dáng đứng, chạy và chiến đấu](megumi-motion-comparison.png)
+**Chuyển động trong game** · Megumi dùng [bảng 16 tư thế](megumi-poses.png) cho mọi trạng thái. Đấm, lên gối và đá luân phiên chạm mục tiêu ở giây 0,18. Ngọc Khuyển và Ma Hư La bắt chéo tay, Cóc chạm đất, Nue giơ hai tay, Chú lực tụ tay trước ngực. [Đối chiếu dáng cũ](megumi-motion-comparison.png)
 
 **Bản phác thảo ban đầu** · [Xem thử 10 chuyển động](megumi-animation.html) · [Bảng 16 tư thế](megumi-poses.png) · [Lệnh ImageGen](megumi-poses-prompt.txt)
 

@@ -1,31 +1,55 @@
 extends Node2D
 
-const Rig := preload("res://characters/yuji/locomotion.gd")
-const Combo := preload("res://characters/yuji/combo_pose.gd")
+# Every state shows one whole drawing from the same sheet, so the face, uniform
+# and proportions never change between standing, running and fighting.
+const ATLAS := preload("res://characters/megumi/poses.tres")
+# Portrait on the HUD. The body never uses it.
 const HEAD := preload("res://characters/megumi/head.png")
-const SIGNS := preload("res://characters/megumi/hand_seals.png")
-# Wrist contacts relative to the shoulder midpoint, far arm first.
-const WRISTS := [
-	[Vector2(38,18),Vector2(33,9)],
-	[Vector2(41,26),Vector2(17,26)],
-	[Vector2(40,16),Vector2(34,16)],
-	[Vector2(39,18),Vector2(28,13)],
-	[Vector2(45,19),Vector2(16,19)],
-]
-const UNIFORM := preload("res://characters/megumi/uniform.gdshader")
-const CHINS := [Vector2(178,93),Vector2(171,98),Vector2(170,100),Vector2(167,93),
-	Vector2(178,94),Vector2(172,98),Vector2(166,102),Vector2(174,96)]
-const GUARD_CHIN := Vector2(240,151)
 const FOOT := Vector2(192,290)
 const SCALE := preload("res://world/campus_movement.gd").HERO_SCALE
-const Reaction := preload("res://characters/yuji/reaction_pose.gd")
+enum { RELAXED, READY, GUARD, HURT, RUN, WINDUP = 8, PUNCH, KNEE, KICK, GATHER, CROSSED, RAISED, CROUCH }
+const STRIDE := 240.0
+const STRIDE_STEPS := 8
+# Two beats per drawing. The lifted beats push off and glide into the next stride.
+const LIFT := [3, 0, 0, 2, 3, 0, 0, 2]
+const STRIKES := [PUNCH, KNEE, KICK]
+const LUNGE := [22.0, 26.0, 0.0]
+# Hounds, toad, Nue, cursed energy and Mahoraga, in slot order.
+const SEALS := [CROSSED, CROUCH, RAISED, GATHER, CROSSED]
+const HOLD := 0.13
+# Rows of the ready drawing between the jacket hem and the knees.
+const BELT := 198
+const BREATH := 2.0
+
+# Never changes movement, combat clocks or hit immunity.
+class Reaction:
+	const DURATIONS := [0.30, 0.46]
+	var age := INF
+	var duration := 0.0
+	var from_front := true
+	var _source_x := 0.0
+
+	func hit(source_x: float, heavy: bool) -> void:
+		_source_x = source_x
+		duration = DURATIONS[int(heavy)]
+		age = 0.0
+
+	func active() -> bool:
+		return age < duration
+
+	func clear() -> void:
+		age = INF
+
+	func advance(dt: float, facing: float) -> void:
+		if active():
+			age += dt
+			from_front = _source_x * facing >= 0
+
 var reaction := Reaction.new()
-var rig := Rig.new(Rig.Appearance.SHEET)
-var running_head := Sprite2D.new()
-var running_cloth := ShaderMaterial.new()
-var hands: Array[Sprite2D] = []
-var fists: Array[Sprite2D] = []
-var last_step := -1
+var body := Sprite2D.new()
+var legs := Sprite2D.new()
+var frame := READY
+var phase := 0.0
 var combo := -1
 var last_hit := -INF
 
@@ -33,58 +57,20 @@ func _init() -> void:
 	position = FOOT
 	scale = Vector2.ONE*SCALE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(rig)
-	var collar := ShaderMaterial.new()
-	collar.shader = UNIFORM
-	collar.set_shader_parameter("waist",rig.PROFILE.pivots[&"torso"])
-	var shoes := ShaderMaterial.new()
-	shoes.shader = UNIFORM
-	shoes.set_shader_parameter("boot_line",0.0)
-	rig.spine.get_node("Skin").material = collar
-	for leg in rig.legs:
-		leg.end.get_node("Skin").material = shoes
-		leg.collar.material = shoes
-	# The stride and idle paintings have different source scales.
-	var upper := ShaderMaterial.new()
-	upper.shader = UNIFORM
-	upper.set_shader_parameter("chin",GUARD_CHIN)
-	upper.set_shader_parameter("unit",1.0/rig.guard.scale.x)
-	rig.guard.upper.material = upper
-	rig.guard.shoes.material = shoes
-	var idle_head := Sprite2D.new()
-	rig.guard.upper.add_child(idle_head)
-	fit_head(idle_head,GUARD_CHIN,1.0/rig.guard.scale.x)
-	running_cloth.shader = UNIFORM
-	running_cloth.set_shader_parameter("boot_line",130.0)
-	rig.run_cycle.material = running_cloth
-	rig.run_cycle.add_child(running_head)
-	fit_head(running_head,CHINS[0],1.0)
-	fit_head(rig.base_head,Vector2(4,8),1.0)
-	for i in 2:
-		var wrist := rig.arms[i].end
-		fists.append(wrist.get_node("Skin"))
-		var hand := Sprite2D.new()
-		hand.texture = SIGNS
-		hand.region_enabled = true
-		hand.region_rect = Rect2(0,64*i,64,64)
-		hand.z_index = 10+i
-		hand.hide()
-		wrist.add_child(hand)
-		hands.append(hand)
-
-func fit_head(sprite: Sprite2D, chin: Vector2, factor: float) -> void:
-	sprite.texture = HEAD
-	sprite.region_enabled = false
-	sprite.centered = false
-	sprite.offset = -HEAD.get_size()*Vector2(0.55,0.92)
-	sprite.scale = Vector2.ONE*(80.0*factor/HEAD.get_width())
-	sprite.position = chin
+	for sprite in [legs,body]:
+		sprite.texture = ATLAS.texture
+		sprite.region_enabled = true
+		sprite.region_filter_clip_enabled = true
+		sprite.centered = false
+		add_child(sprite)
+	show_pose(READY)
 
 func reset() -> void:
 	reaction.clear()
 	combo = -1
 	last_hit = -INF
-	rig.idle(0)
+	phase = 0.0
+	show_pose(READY)
 
 func strike(clock: float) -> void:
 	combo = (combo+1)%3 if clock-last_hit <= 0.85 else 0
@@ -93,70 +79,64 @@ func strike(clock: float) -> void:
 func sample(dt: float, clock: float, delta: Vector2, facing: float, slot: int, age: float, impact: float) -> void:
 	if slot >= 0:
 		reaction.clear()
+	reaction.advance(dt,facing)
 	if slot == 0:
-		Combo.apply(rig,maxi(combo,0),clock,dt,age,impact,impact+0.22)
+		attack(age,impact)
 	elif slot > 0:
-		seal(slot,clock,age,impact)
+		seal(slot,age,impact)
 	elif not delta.is_zero_approx():
 		var distance := (delta/Vector2(1,0.7071)).length()
-		rig.run(distance/SCALE,delta*Vector2(facing,1)/distance)
-		var step := rig.run_cycle.frame
-		if step != last_step:
-			last_step = step
-			running_head.position = CHINS[step]
-			running_cloth.set_shader_parameter("chin",CHINS[step]+Vector2(step*rig.run_cycle.get_rect().size.x,0))
+		phase = fposmod(phase+distance/SCALE/STRIDE,1.0)
+		var step := floori(phase*STRIDE_STEPS)%STRIDE_STEPS
+		@warning_ignore("integer_division")
+		show_pose(RUN+step/2,Vector2(0,-LIFT[step]))
+	elif reaction.active():
+		phase = 0.0
+		var recoil := 1.0-smoothstep(0.2,1.0,reaction.age/reaction.duration)
+		if recoil < 0.15:
+			show_pose(READY)
+		elif reaction.from_front:
+			show_pose(HURT,Vector2(-8*recoil,0))
+		else:
+			show_pose(GUARD,Vector2(8*recoil,0))
 	else:
-		rig.idle(clock,dt,reaction.kind == Reaction.Kind.NONE)
-	if slot < 0:
-		reaction.apply(rig,dt,facing)
+		phase = 0.0
+		breathe(clock)
+
+func attack(age: float, impact: float) -> void:
+	var step := maxi(combo,0)
+	if age < impact-0.06:
+		show_pose(KNEE if step == 2 else WINDUP)
+	elif age < impact+HOLD:
+		var drive := smoothstep(impact-0.06,impact,age)
+		show_pose(STRIKES[step],Vector2(lerpf(LUNGE[step]*0.6,LUNGE[step],drive),0))
 	else:
-		align_rear_leg()
-	var sign_pose := slot > 0 and age >= 0.045 and age < impact+0.15
-	for i in 2:
-		hands[i].visible = sign_pose
-		fists[i].visible = not sign_pose and not rig.stride_skin.active
+		show_pose(GUARD)
 
-func align_rear_leg() -> void:
-	# Keep the rear thigh under the belt during punches and seals.
-	# Preserve the ankle and heel angle so the planted toe stays fixed.
-	var leg := rig.legs[1]
-	var tilt := leg.upper.rotation + leg.lower.rotation + leg.end.rotation
-	var gap := leg.ankle-rig.hips.position-leg.upper.position
-	var reach := rig.PROFILE.thigh_length+rig.PROFILE.shin_length-0.1
-	var room := sqrt(maxf(0.0,reach*reach-gap.y*gap.y))+gap.x
-	leg.upper.position.x += clampf(room,0.0,10.0)
-	rig.pose_leg(leg,leg.ankle,tilt)
+func seal(slot: int, age: float, impact: float) -> void:
+	if age < minf(0.10,impact*0.5):
+		show_pose(GATHER)
+	elif age < impact+HOLD:
+		show_pose(SEALS[slot-1])
+	else:
+		show_pose(GUARD)
 
-func seal(slot: int, clock: float, age: float, impact: float) -> void:
-	# Hold the feet at the shared guard contacts while the torso shifts.
-	rig.idle(clock,0,false)
-	var hold := 1.0-smoothstep(impact+0.025,impact+0.22,age)
-	var prepare := smoothstep(0,0.09,age)*hold
-	var reach := smoothstep(0.075,impact,age)*hold
-	var low := slot == 2
-	var high := slot == 3
-	rig.hips.position.y += 5*prepare+(23 if low else 0)*reach
-	rig.spine.rotation += (0.52 if low else (-0.30 if high else 0.10))*reach
-	rig.head.rotation -= (0.38 if low else (-0.16 if high else 0.06))*reach
-	for i in 2:
-		var leg := rig.legs[i]
-		rig.pose_leg(leg,leg.ankle,0.0)
-		var arm := rig.arms[i]
-		var side := 1.0 if i == 0 else -1.0
-		rig.blend_arm(arm,-0.48+0.46*side,-2.33-0.46*side,prepare)
-		pose_wrist(i,slot,reach)
-		var frame := roundi(3*reach)
-		hands[i].region_rect = Rect2(64*frame,64*(2*(slot-1)+i),64,64)
+func show_pose(id: int, shift := Vector2.ZERO) -> void:
+	frame = id
+	legs.hide()
+	_place(body,ATLAS.frame_rects[id],shift)
 
-func pose_wrist(i: int, slot: int, weight: float) -> void:
-	var arm := rig.arms[i]
-	var shoulder := Vector2(arm.upper.position.x,0).rotated(rig.spine.rotation)
-	var offset: Vector2 = WRISTS[slot-1][i]-shoulder
-	var upper := rig.PROFILE.upper_arm_length
-	var lower := rig.PROFILE.forearm_length
-	var distance := clampf(offset.length(),absf(upper-lower)+0.01,upper+lower)
-	var direction := offset.angle()-PI/2
-	var bend := acos(clampf((distance*distance-upper*upper-lower*lower)/(2*upper*lower),-1,1))
-	var angle := direction+atan2(lower*sin(bend),upper+lower*cos(bend))
-	rig.blend_arm(arm,angle,angle-bend,weight)
-	arm.end.rotation = -(rig.spine.rotation+arm.upper.rotation+arm.lower.rotation)
+# Lower the jacket over the still legs. It overlaps the trousers, never a gap.
+func breathe(clock: float) -> void:
+	frame = READY
+	var whole := ATLAS.frame_rects[READY]
+	legs.show()
+	_place(legs,Rect2i(whole.position.x,BELT,whole.size.x,whole.end.y-BELT),Vector2.ZERO)
+	_place(body,Rect2i(whole.position.x,whole.position.y,whole.size.x,BELT+2-whole.position.y),
+		Vector2(0,BREATH*(0.5+0.5*sin(clock*4.0))))
+
+func _place(sprite: Sprite2D, region: Rect2i, shift: Vector2) -> void:
+	var factor := ATLAS.frame_scale(frame)
+	sprite.region_rect = Rect2(region)
+	sprite.scale = Vector2.ONE*factor
+	sprite.position = (Vector2(region.position)-ATLAS.foot_anchors[frame])*factor+shift
