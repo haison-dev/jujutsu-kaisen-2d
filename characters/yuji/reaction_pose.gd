@@ -37,8 +37,7 @@ func apply(rig: Rig, dt: float, facing: float) -> void:
 	rig.blend_arm(rig.arms[0], -0.72, -2.70, recoil)
 	rig.blend_arm(rig.arms[1], 0.05, -2.38, maxf(brace, recoil))
 	if rig.run_weight == 0.0:
-		rig.paint(rig.painting.GUARD if maxf(brace, recoil) > 0.2 else rig.painting.STANCE,
-			Vector2(-9 * side * recoil * force, 0))
+		rig.paint(rig.painting.GUARD if maxf(brace, recoil) > 0.2 else rig.painting.STANCE)
 
 func _bend(rig: Rig, offset: Vector2, lean: float, nod: float, heel: float) -> void:
 	rig.spine.rotation += lean

@@ -1,10 +1,10 @@
 # Bàn giao · Yuji và Megumi
 
-## Bản thử · Dáng nghỉ Yuji
+## Đã xong · Dáng nghỉ, chạy và chiến đấu của Yuji
 
-- `characters/yuji/idle.tscn` gắn 15 xương vào một lưới dùng `idle.png`. `guard_skin.gd` giữ chân trụ khi Yuji thở, nâng tay và dồn trọng tâm trong 4,8 giây. `locomotion.gd` đổi qua lại với khung chạy và đánh cũ. Nét tóc và áo khác nhẹ lúc đổi dáng.
-- Chạy `./play.ps1`, đứng yên một vòng rồi chạy, thả phím và đánh gần mục tiêu. Codex dùng save riêng để quay `.codex-attachments/yuji-idle/Yuji-idle.mp4` và GIF cùng tên. Chờ duyệt dáng nghỉ trước khi mở rộng sang động tác khác.
-- Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_guard_art()` trong `check_campus.gd` kiểm tra trọng số, vòng lặp và hai hướng. Độ lệch mắt cá tối đa dưới 0,001 px.
+- `characters/yuji/idle.tscn` và `guard_skin.gd` giữ dáng nghỉ 4,8 giây. `action_skin.gd` dùng chung `idle.png`, gắn lưới vào 15 xương chạy và đánh. `locomotion.gd` nội suy tám tư thế tay, nhún khi tiếp đất và hãm khi dừng. `combo_pose.gd`, `painted_pose.gd` và `yuji.gd` điều khiển đòn, dư ảnh và điểm hiệu ứng. Không đổi tốc độ, tầm, sát thương hay mốc trúng.
+- Chạy `./play.ps1`, dùng WASD rồi thả phím, đánh người rơm bằng Space và phím 1–4. Codex quay bằng save riêng ở 1280 × 720, 60 FPS. Xem `.codex-attachments/yuji-action/Yuji-can-canh.mp4`, `Yuji-game.mp4` và `Yuji-so-sanh.mp4` trên máy.
+- Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_campus.gd` kiểm tra hai lưới, 96 mẫu chạy, 32 pha dừng, 8 hướng ở 30/60/120 FPS, combo và hồi chiêu. Độ lệch chân trụ dưới 0,001 px. Chờ người dùng đánh giá nhịp chạy mới.
 
 ## Đã xong · Nanami và Ijichi
 

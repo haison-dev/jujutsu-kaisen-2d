@@ -1,41 +1,71 @@
-extends Sprite2D
+extends Polygon2D
 
-# One whole drawing per combat pose. The bones keep the timing underneath,
-# so sleeves and trousers never separate at the joints.
-const ATLAS := preload("res://characters/yuji/animation_atlas.tres")
+const ActionSkin := preload("res://characters/yuji/action_skin.gd")
 enum { STANCE, GUARD, JAB, CROSS, RUN, POWER = 12, DIP, HOOK, FINISH }
 const RUN_FRAMES := 8
-# Striking hand, the other hand, and the joint behind the strike.
-# Coordinates are pixels in fighter.png.
-const MARKS := {
-	STANCE: [Vector2(264, 211), Vector2(144, 220), Vector2(240, 225)],
-	GUARD: [Vector2(603, 202), Vector2(558, 192), Vector2(588, 236)],
-	JAB: [Vector2(992, 173), Vector2(853, 203), Vector2(945, 173)],
-	CROSS: [Vector2(1368, 174), Vector2(1368, 174), Vector2(1290, 172)],
-	POWER: [Vector2(255, 1309), Vector2(95, 1307), Vector2(231, 1281)],
-	DIP: [Vector2(594, 1279), Vector2(496, 1317), Vector2(573, 1312)],
-	HOOK: [Vector2(983, 1207), Vector2(876, 1301), Vector2(955, 1253)],
-	FINISH: [Vector2(1347, 1131), Vector2(1238, 1287), Vector2(1306, 1196)],
-}
 
 var pose := STANCE
+var _is_rear_strike := false
+var _front_elbow: Bone2D
+var _rear_elbow: Bone2D
+var _front: Bone2D
+var _rear: Bone2D
+var _trails: Array[Polygon2D] = []
 
 func _init() -> void:
-	name = "PaintedPose"
-	texture = ATLAS.texture
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	region_enabled = true
-	region_filter_clip_enabled = true
-	centered = false
+	name = "ActionSkin"
 	hide()
 
-func display(id: int, shift := Vector2.ZERO) -> void:
+func bind(rig: Skeleton2D, bones: Array[Bone2D]) -> void:
+	_front_elbow = bones[7]
+	_rear_elbow = bones[4]
+	_front = bones[8]
+	_rear = bones[5]
+	ActionSkin.new().bind(self, rig, bones)
+
+func display(id: int) -> void:
 	pose = id
-	region_rect = Rect2(ATLAS.frame_rects[id])
-	scale = Vector2.ONE * ATLAS.frame_scale(id)
-	position = ((region_rect.position - ATLAS.foot_anchors[id]) * scale).round() + shift.round()
 	show()
 
-# Global position of a mark: 0 strike, 1 other hand, 2 joint.
+# The leading knuckles, the guarding hand and the active elbow drive the aura.
 func mark(index: int) -> Vector2:
-	return to_global(MARKS[pose][index] - region_rect.position)
+	var hand := _rear if _is_rear_strike else _front
+	if index == 1:
+		hand = _front if _is_rear_strike else _rear
+	if index == 2:
+		return _rear_elbow.global_position if _is_rear_strike else _front_elbow.global_position
+	return hand.to_global(Vector2(12, 0))
+
+func clear_trails() -> void:
+	for copy in _trails:
+		copy.hide()
+
+func prepare_attack(action: int) -> void:
+	_is_rear_strike = action in [1, 3, 4]
+	clear_trails()
+	if action not in [3, 4] or not _trails.is_empty():
+		return
+	# Only the rush and double hit need afterimages. Reuse the three meshes.
+	for layer in 3:
+		var copy := Polygon2D.new()
+		copy.hide()
+		copy.texture = texture
+		copy.texture_filter = texture_filter
+		copy.polygon = polygon
+		copy.uv = uv
+		copy.polygons = polygons
+		copy.vertex_colors = vertex_colors
+		copy.show_behind_parent = true
+		copy.material = ShaderMaterial.new()
+		copy.material.shader = preload("res://characters/yuji/action_trail.gdshader")
+		add_child(copy)
+		copy.skeleton = copy.get_path_to(get_node(skeleton))
+		for i in get_bone_count():
+			copy.add_bone(get_bone_path(i), get_bone_weights(i))
+		_trails.append(copy)
+
+func show_trail(index: int, shift: Vector2, tint: Color) -> void:
+	var ghost := _trails[index - 1]
+	ghost.self_modulate = tint
+	ghost.material.set_shader_parameter("shift", shift)
+	ghost.show()

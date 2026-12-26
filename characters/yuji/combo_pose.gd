@@ -64,9 +64,10 @@ static func _uppercut(rig: Rig, strike: float, release: float) -> void:
 		0.64 * rise * settle, stance)
 	var lead := rig.arms[0]
 	var guard := rig.arms[1]
-	lead.upper.position.x += lerpf(-5.0, 3.0, swing) * stance
+	var finish := smoothstep(0.0, 0.24, release) * (1.0 - smoothstep(0.36, 0.82, release))
+	lead.upper.position += Vector2(lerpf(-5.0, 3.0, swing) * stance + 4.0 * finish, -5.0 * finish)
 	guard.upper.position.x += 3.0 * stance
-	rig.blend_arm(lead, lerpf(-0.30, -1.81, swing), lerpf(-1.86, -3.02, curl),
+	rig.blend_arm(lead, lerpf(-0.30, -1.81, swing) - 0.45 * finish, lerpf(-1.86, -3.02, curl),
 		dip * (1.0 - smoothstep(0.32, 0.89, release)))
 	rig.blend_arm(guard, 0.27, -2.43, stance)
 

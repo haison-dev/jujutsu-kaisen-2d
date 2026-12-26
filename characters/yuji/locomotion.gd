@@ -11,7 +11,7 @@ const GUARD_LEAN := 0.22
 const GUARD_HEAD := -0.21
 const RUN_LEAN := deg_to_rad(19.0)
 # Absolute upper arm and forearm angles, shared by idle and stride transitions.
-const GUARD_ARMS := [Vector2(-0.40, -1.74), Vector2(1.08, -0.53)]
+const GUARD_ARMS := [Vector2(-0.25, -2.15), Vector2(1.37, 0.03)]
 
 class Limb:
 	var upper: Bone2D
@@ -78,6 +78,14 @@ func _init() -> void:
 	for node in hips.find_children("*", "Bone2D", true, false):
 		node.rest = node.transform
 
+func _ready() -> void:
+	painting.bind(self, [
+		hips, spine, head,
+		arms[1].upper, arms[1].lower, arms[1].end,
+		arms[0].upper, arms[0].lower, arms[0].end,
+		legs[1].upper, legs[1].lower, legs[1].end,
+		legs[0].upper, legs[0].lower, legs[0].end])
+
 func _bone(parent: Node, part: StringName, layer: int, far := false) -> Bone2D:
 	var bone := Bone2D.new()
 	bone.name = ("far_" if far else "") + String(part)
@@ -141,13 +149,14 @@ func blend_arm(arm: Limb, upper: float, lower: float, weight: float) -> void:
 	pose_arm(arm, lerpf(start, upper, weight), lerpf(start + arm.lower.rotation, lower, weight))
 
 func idle(seconds: float, dt := 0.0) -> void:
-	painting.hide()
 	run_weight = maxf(0.0, run_weight - 8.0 * dt) if dt > 0 else 0.0
-	guard.show()
-	guard.breathe(seconds)
 	if run_weight > 0:
+		paint(painting.STANCE)
 		_stride_pose(0.0, last_axis, true)
 		return
+	painting.hide()
+	guard.show()
+	guard.breathe(seconds)
 	phase = 0.0
 	var breath := sin(seconds * 4.0)
 	hips.position = GUARD_HIPS + Vector2.DOWN * breath * 1.35
@@ -158,16 +167,16 @@ func idle(seconds: float, dt := 0.0) -> void:
 		legs[i].planted = false
 		legs[i].follow_shin = 0.0
 		legs[i].upper.position.x = side * PROFILE.hip_width * 0.5
-		arms[i].upper.position.x = side * PROFILE.shoulder_width * 0.5
+		arms[i].upper.position = Vector2(side * PROFILE.shoulder_width * 0.5, 11.0 - PROFILE.spine_length)
 	pose_leg(legs[0], Vector2(GUARD_FRONT, -PROFILE.sole_depth()), 0.0)
 	pose_leg(legs[1], Vector2(GUARD_REAR, -PROFILE.sole_depth()), 0.0)
 	pose_arm(arms[0], GUARD_ARMS[0].x, GUARD_ARMS[0].y - 0.06 * breath)
 	pose_arm(arms[1], GUARD_ARMS[1].x, GUARD_ARMS[1].y + 0.05 * breath)
 
-# Replace the guard with a combat drawing until the next idle or run update.
-func paint(id: int, shift := Vector2.ZERO) -> void:
+# The action mesh follows these bones continuously, including between key poses.
+func paint(id: int) -> void:
 	guard.hide()
-	painting.display(id, shift)
+	painting.display(id)
 
 # Keep the rear leg almost extended through the breathing cycle.
 func _guard_hip(front: bool) -> float:
@@ -187,21 +196,46 @@ func run(distance: float, axis: Vector2) -> void:
 	last_axis = axis
 	phase = fposmod(phase + distance / PROFILE.stride, 1.0)
 	_stride_pose(distance, axis, false)
-	# The first drawing is airborne. Phase zero is the next drawing, heel strike.
+	# Keep the eight existing phase IDs for effects and pose checks.
 	var step := (floori(phase * painting.RUN_FRAMES) + 1) % painting.RUN_FRAMES
 	paint(painting.RUN + step)
 	# Keep the leading foot in front if the player stops halfway through a cycle.
 	near_foot_leads = legs[1].ankle.x > legs[0].ankle.x
 
+# One arm across eight running poses, from landing to the next flight.
+# Shoulder offsets in pixels, then upper arm and forearm angles from vertical.
+# The elbow leads the change of direction. The fist follows through on the next beat.
+const ARM_KEYS: Array[Vector4] = [
+	Vector4(-14, 1, 1.20, 0.16), Vector4(-6, 3, 0.48, -0.62),
+	Vector4(6, 1, -0.39, -1.51), Vector4(14, -2, -0.81, -2.12),
+	Vector4(12, -3, -0.52, -2.47), Vector4(2, 0, 0.35, -2.05),
+	Vector4(-11, 2, 1.29, -0.96), Vector4(-19, -2, 1.63, 0.05),
+]
+
+func _swing_arm(i: int, t: float, weight: float) -> void:
+	var frame := t * ARM_KEYS.size()
+	var key := floori(frame)
+	var swing := ARM_KEYS[key].cubic_interpolate(ARM_KEYS[(key + 1) % ARM_KEYS.size()],
+		ARM_KEYS[key - 1], ARM_KEYS[(key + 2) % ARM_KEYS.size()], frame - key)
+	var arm := arms[i]
+	var rest := arm.upper.rest.origin
+	var shoulder := Vector2(rest.x * 0.66 + swing.x, rest.y + swing.y)
+	arm.upper.position = rest.lerp(shoulder, weight)
+	pose_arm(arm, lerpf(GUARD_ARMS[i].x, swing.z, weight), lerpf(GUARD_ARMS[i].y, swing.w, weight))
+	arm.end.rotation += weight * 0.16 * sin(TAU * (t - 0.11))
+
 func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
 	var weight := smoothstep(0.0, 1.0, run_weight)
 	var contact := contact_duration(axis)
 	var contact_reach := PROFILE.stride * contact * 0.5
-	var bounce := cos(TAU * 2.0 * (phase - contact * 0.5))
-	# Lead with the shoulders. The chin follows only part of the torso pitch.
-	hips.position = GUARD_HIPS.lerp(Vector2(0, -87.5 + bounce * 2.5), weight)
-	spine.rotation = lerpf(GUARD_LEAN, RUN_LEAN + bounce * 0.013, weight)
-	head.rotation = lerpf(GUARD_HEAD, 0.065 - spine.rotation, weight)
+	# Compress just after landing and rebound into flight. The head follows
+	# the shoulder pitch a little later while the eyes remain on the target.
+	var beat := 2.0 * TAU * (phase - contact * 0.39)
+	var drop := 3.85 * cos(beat) + 0.58 * cos(2.0 * beat - 0.54)
+	hips.position = GUARD_HIPS.lerp(Vector2(-1.7 * sin(beat), -87.6 + drop), weight)
+	spine.rotation = lerpf(GUARD_LEAN, RUN_LEAN + 0.021 * cos(beat - 0.48), weight)
+	var nod := 0.056 + 0.052 * cos(beat - 1.32) + 0.016 * sin(TAU * phase)
+	head.rotation = lerpf(GUARD_HEAD, nod - spine.rotation, weight)
 	var tilts := Vector2.ZERO
 	for i in 2:
 		var t := fposmod(phase + 0.5 * i, 1.0)
@@ -229,9 +263,9 @@ func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
 		foot.x -= lift * (12.0 + 3.0 * drag) + depth * midair * (1.0 + 42.0 * drag)
 		foot.x -= axis.x * 4.0 * smoothstep(0.64, 0.82, swing) * (1.0 - smoothstep(0.90, 1.0, swing))
 		# Clear the ground on both sides of flight without pushing the hips down.
-		var clearance := 10.0 * pow(sin(TAU * swing), 2)
-		foot.y -= clearance + lift * (22.0 + 9.0 * drag - 4.0 * depth)
-		var tilt := sin(PI * swing) * (0.56 + 1.08 * drag)
+		var clearance := 12.0 * pow(sin(TAU * swing), 2)
+		foot.y -= clearance + lift * (29.0 + 11.0 * drag - 6.0 * depth)
+		var tilt := sin(PI * swing) * (0.62 + 1.21 * drag)
 		# Follow the shin on the backswing, then level the sole before landing.
 		leg.follow_shin = 0.84 * weight * smoothstep(0.08, 0.32, swing) * (1.0 - smoothstep(0.38, 0.68, swing))
 		# Preserve the contact point through changes of direction. Release the
@@ -251,13 +285,6 @@ func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
 		var reach := PROFILE.thigh_length + PROFILE.shin_length - 0.5
 		var dx := foot.x - leg.upper.position.x - hips.position.x
 		hips.position.y = maxf(hips.position.y, foot.y - sqrt(maxf(0, reach * reach - dx * dx)))
-		# Drive the opposite fist forward during flight, before the foot lands.
-		var swing_arm := cos(TAU * (t + 0.075))
-		arms[i].upper.position.x = lerpf(side * PROFILE.shoulder_width * 0.5,
-			side * PROFILE.shoulder_width * 0.35 - 9.0 * swing_arm, weight)
-		# Fold the elbow through the middle so the fist clears the rising knee.
-		var forearm := -1.36 + 0.99 * cos(TAU * (t + 0.045)) + 0.09 * swing_arm * swing_arm
-		pose_arm(arms[i], lerpf(GUARD_ARMS[i].x, 0.39 + 0.95 * swing_arm, weight),
-			lerpf(GUARD_ARMS[i].y, forearm, weight))
+		_swing_arm(i, t, weight)
 	for i in 2:
 		pose_leg(legs[i], legs[i].ankle, tilts[i])

@@ -84,6 +84,7 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
+		rig.painting.prepare_attack(action)
 		rig.paint(rig.painting.GUARD)
 		queue_redraw()
 
@@ -158,6 +159,7 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 		elapsed = 0
 	if rig:
 		rig.position = Vector2.ZERO
+		rig.painting.clear_trails()
 		if action >= COMBO_LENGTH:
 			pose_skill(dt)
 		elif action >= 0:
@@ -202,9 +204,10 @@ func pose_skill(dt: float) -> void:
 	if action == 6:
 		rig.idle(clock, dt)
 		var charge := smoothstep(0.0, 0.28, elapsed) * (1.0 - smoothstep(0.4, TIMES[action], elapsed))
-		rig.blend_arm(rig.arms[0], -0.75, -0.55, charge)
-		rig.blend_arm(rig.arms[1], 0.68, -0.42, charge)
-		rig.head.rotation -= 0.18 * charge
+		rig.spine.rotation = lerpf(rig.spine.rotation, 0.02, charge)
+		rig.blend_arm(rig.arms[0], -0.92, -0.52, charge)
+		rig.blend_arm(rig.arms[1], 0.84, 0.15, charge)
+		rig.head.rotation = lerpf(rig.head.rotation, -0.12, charge)
 		var charged: bool = elapsed >= 0.16 and elapsed < TIMES[action] * 0.86
 		rig.paint(rig.painting.POWER if charged else rig.painting.GUARD)
 		return
@@ -221,12 +224,12 @@ func pose_skill(dt: float) -> void:
 		4:
 			var held := elapsed >= impact * 0.88 and elapsed < impact + 0.17
 			rig.paint(rig.painting.CROSS if held else rig.painting.GUARD)
-		5: paint_strike(rig.painting.JAB, 22.0)
+		5: paint_strike(rig.painting.JAB)
 
 func paint_combo() -> void:
 	var art := rig.painting
 	if action < 2:
-		paint_strike(art.JAB if action == 0 else art.CROSS, 22.0 if action == 0 else 6.0)
+		paint_strike(art.JAB if action == 0 else art.CROSS)
 		return
 	# Rise through impact and finish the uppercut above the head.
 	var t: float = elapsed / TIMES[action]
@@ -235,32 +238,22 @@ func paint_combo() -> void:
 	elif t < 0.34:
 		rig.paint(art.DIP)
 	elif t < 0.48 or t >= 0.63:
-		rig.paint(art.HOOK, Vector2(14, 0))
+		rig.paint(art.HOOK)
 	else:
-		rig.paint(art.FINISH, Vector2(14, 0))
+		rig.paint(art.FINISH)
 
-# Gather in guard, step into the drawing, hold through contact, then settle.
-func paint_strike(id: int, reach: float) -> void:
+# Pose IDs label the phases. The actual reach comes from the arm and shoulder bones.
+func paint_strike(id: int) -> void:
 	var t: float = elapsed / TIMES[action]
 	if t >= 0.30 and t < 0.68:
-		var shift := lerpf(reach - 8.0, reach, smoothstep(0.30, 0.40, t))
-		rig.paint(id, Vector2(shift, 0))
+		rig.paint(id)
 	elif t < 0.86:
-		rig.paint(rig.painting.GUARD, Vector2(-5.0 * smoothstep(0.0, 0.2, t) if t < 0.30 else 0.0, 0))
+		rig.paint(rig.painting.GUARD)
 	else:
 		rig.paint(rig.painting.STANCE)
 
 func fist_position() -> Vector2:
 	return to_local(rig.painting.mark(0)) if rig else CONTACT
-
-func afterimage(offset: Vector2, tint: Color) -> void:
-	if not rig or not rig.painting.visible: return
-	var art := rig.painting
-	var pose_transform := global_transform.affine_inverse() * art.global_transform
-	pose_transform.origin += offset
-	draw_set_transform_matrix(pose_transform)
-	draw_texture_rect_region(art.texture, art.get_rect(), art.region_rect, tint)
-	draw_set_transform(Vector2.ZERO)
 
 static func idle_offset(seconds: float) -> float:
 	return roundf(1.5 * sin(seconds * 4))
@@ -288,9 +281,9 @@ func _draw() -> void:
 			if age < 0:
 				wind_up(elapsed / impact_time(), false, fist_position())
 			else:
-				if age < 0.08:
+				if rig and age < 0.08:
 					for i in range(3, 0, -1):
-						afterimage(Vector2.LEFT * i * 15, Color(SCARLET, (0.08 - age) * (3.0 - i * 0.6)))
+						rig.painting.show_trail(i, Vector2.LEFT * i * 15, Color(SCARLET, (0.08 - age) * (3.0 - i * 0.6)))
 				draw_double_hit(age)
 		5:
 			if elapsed < impact_time():
@@ -421,9 +414,9 @@ func draw_rush_punch(offset: Vector2) -> void:
 		return
 	var travel := (blink_from - position) / scale
 	var trail := 1.0 - smoothstep(0.0, 0.14, age)
-	if trail > 0.0 and travel.length_squared() > 400.0:
+	if rig and trail > 0.0 and travel.length_squared() > 400.0:
 		for i in range(3, 0, -1):
-			afterimage((travel - offset) * (i * 0.26), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
+			rig.painting.show_trail(i, (travel - offset) * (i * 0.26), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
 		SkillFX.rush_trail(self, offset, travel, trail)
 	if age < 0.0:
 		glow(fist_position(), Vector2(49, 38), Color(SkillFX.ICE, 0.6))

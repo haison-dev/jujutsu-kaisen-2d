@@ -154,28 +154,40 @@ func check_shoes(rig: Hero.Locomotion) -> void:
 	rig.idle(0)
 	print("OK: heel, toe, collar seam and ankle alignment over 480 stride samples")
 
+func check_skin_weights(skin: Polygon2D, skeleton: Skeleton2D) -> void:
+	assert(skeleton.get_bone_count() == 15 and skin.get_bone_count() == 15)
+	assert(skin.get_node(skin.skeleton) == skeleton)
+	assert(skin.polygon.size() == skin.uv.size() and not skin.polygons.is_empty())
+	var joints := {}
+	var blended := 0
+	var sums := PackedFloat32Array()
+	sums.resize(skin.polygon.size())
+	for i in skin.get_bone_count():
+		var bone := skeleton.get_node(skin.get_bone_path(i)) as Bone2D
+		assert(bone and not joints.has(bone))
+		joints[bone] = true
+		var weights := skin.get_bone_weights(i)
+		assert(weights.size() == sums.size() and Array(weights).max() > 0.0)
+		for j in sums.size():
+			assert(weights[j] >= 0.0 and weights[j] <= 1.0)
+			if weights[j] > 0.0 and weights[j] < 1.0:
+				blended += 1
+			sums[j] += weights[j]
+	for total in sums:
+		assert(absf(total - 1.0) < 0.001)
+	assert(blended > 0)
+
 func check_guard_art(rig: Hero.Locomotion) -> void:
 	var guard := rig.guard
 	var skin := guard.skin
 	assert(guard.visible and not rig.hips.visible and not rig.painting.visible)
-	assert(guard.skeleton.get_bone_count() == 15 and skin.get_bone_count() == 15)
-	assert(skin.get_node(skin.skeleton) == guard.skeleton)
+	check_skin_weights(skin, guard.skeleton)
 	assert(skin.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)
 	var pixels := skin.texture.get_image()
 	assert(pixels.has_mipmaps())
 	var rows := opaque_rows(pixels, Rect2i(Vector2i.ZERO, pixels.get_size()))
 	assert(absf((rows.y - rows.x + 1) * guard.scale.y - 196.0) < 1.0)
 	assert(absf(guard.position.y + (rows.y + 1) * guard.scale.y) < 0.5)
-	var sums := PackedFloat32Array()
-	sums.resize(skin.polygon.size())
-	for i in skin.get_bone_count():
-		assert(guard.skeleton.get_node(skin.get_bone_path(i)) is Bone2D)
-		var weights := skin.get_bone_weights(i)
-		assert(weights.size() == sums.size() and Array(weights).max() > 0.0)
-		for j in sums.size():
-			sums[j] += weights[j]
-	for total in sums:
-		assert(absf(total - 1.0) < 0.001)
 	var initial := rig.transform
 	var drift := 0.0
 	for facing in [-1.0, 1.0]:
@@ -200,6 +212,9 @@ func check_guard_art(rig: Hero.Locomotion) -> void:
 func check_yuji_skin(actor: Hero) -> void:
 	var rig := actor.rig
 	var art := rig.painting
+	check_skin_weights(art, rig)
+	assert(art.texture == rig.guard.skin.texture)
+	assert(art.texture_filter == rig.guard.skin.texture_filter)
 	var seen := {}
 	var pixels := Hero.ATLAS.texture.get_image()
 	for id in Hero.ATLAS.frame_rects.size():
@@ -225,16 +240,12 @@ func check_yuji_skin(actor: Hero) -> void:
 						first_step = separation
 					else:
 						assert(first_step * separation < 0.0)
-				# Exactly one whole drawing at a time, never the cut-out parts.
+				# The active skin is the only one visible, including the landing and recovery.
 				var shown := int(rig.guard.visible) + int(art.visible)
 				assert(shown == 1 and not rig.hips.visible and rig.is_visible_in_tree())
 				if running or actor.action >= 0:
 					assert(running == (art.pose >= art.RUN and art.pose < art.POWER))
-					assert(art.visible and art.texture == Hero.ATLAS.texture)
-					assert(art.scale == Vector2.ONE * Hero.ATLAS.frame_scale(art.pose) and art.region_rect == Rect2(Hero.ATLAS.frame_rects[art.pose]))
-					# Soles stay on the ground line, whichever drawing is shown.
-					var sole := art.position.y + (Hero.ATLAS.foot_anchors[art.pose].y - art.region_rect.position.y) * art.scale.y
-					assert(absf(sole) <= 0.5)
+					assert(art.visible and art.position == Vector2.ZERO)
 					seen[art.pose] = true
 				else:
 					assert(rig.guard.visible)
@@ -243,7 +254,29 @@ func check_yuji_skin(actor: Hero) -> void:
 		assert(seen.has(id))
 	for id in [art.GUARD, art.JAB, art.CROSS, art.POWER]:
 		assert(seen.has(id))
-	print("OK: Yuji switches between the idle mesh and whole drawings for strides and attacks")
+	print("OK: Yuji switches between two weighted skins for idle, strides and attacks")
+
+func check_run_cycle(rig: Hero.Locomotion) -> void:
+	# Sample between key poses. The planted foot must not force the upper
+	# body to freeze, even on two frames carrying the same phase ID.
+	rig.idle(0.0)
+	rig.run(rig.PROFILE.stride, Vector2.RIGHT)
+	var start := rig.arms[1].end.global_position
+	var hand := start
+	var head_pitch := Vector2(INF, -INF)
+	var phases := {}
+	for tick in 96:
+		rig.run(rig.PROFILE.stride / 96.0, Vector2.RIGHT)
+		phases[rig.painting.pose] = true
+		var next := rig.arms[1].end.global_position
+		assert(next.distance_to(hand) > 0.01 and next.distance_to(hand) < 12.0)
+		hand = next
+		var nod := rig.spine.rotation + rig.head.rotation
+		head_pitch = Vector2(minf(head_pitch.x, nod), maxf(head_pitch.y, nod))
+	assert(phases.size() == 8 and hand.distance_to(start) < 0.01)
+	assert(head_pitch.y - head_pitch.x > 0.08)
+	rig.idle(0.0)
+	print("OK: 96 running samples, continuous wrist path, head motion and cycle wrap")
 
 func check_stride_stop(rig: Hero.Locomotion) -> void:
 	for sample in 32:
@@ -253,6 +286,7 @@ func check_stride_stop(rig: Hero.Locomotion) -> void:
 		for tick in 7:
 			rig.idle(0, 1.0 / 60.0)
 			assert(rig.legs[lead].ankle.x >= rig.legs[1 - lead].ankle.x)
+		assert(rig.painting.visible and not rig.guard.visible)
 		assert(absf(rig.legs[lead].ankle.x - 42) < 2)
 		assert(absf(rig.legs[1 - lead].ankle.x + 55) < 2)
 		rig.idle(0, 1.0 / 60.0)
@@ -266,6 +300,7 @@ func check_locomotion(stage) -> void:
 	assert(rig != null and rig.get_bone_count() == 15 and rig.visible)
 	check_guard_art(rig)
 	check_shoes(rig)
+	check_run_cycle(rig)
 	var far_hand := rig.arms[0].end.get_node("Skin") as Sprite2D
 	var near_hand := rig.arms[1].end.get_node("Skin") as Sprite2D
 	assert(far_hand.texture != near_hand.texture and far_hand.z_index < near_hand.z_index)
@@ -369,6 +404,7 @@ func check_skeletal_combo(stage) -> void:
 					var art := rig.painting
 					assert(art.pose == [art.JAB, art.CROSS, art.HOOK][action])
 					var strike := actor.to_local(art.mark(0))
+					assert(art.mark(0).distance_to(fist.to_global(Vector2(12, 0))) < 0.001)
 					if action == 2:
 						assert(strike.y < -130)
 					else:
@@ -390,6 +426,7 @@ func check_skeletal_combo(stage) -> void:
 					hits += 1
 			assert(hits == 1 and hp - target.hp == [10, 12, 15][action])
 			assert(actor.action == -1 and actor.frame == 0)
+			assert(rig.arms[0].upper.position == rig.arms[0].upper.rest.origin)
 		actor.pose(0.1, 50, true)
 		actor.cast(0)
 		actor.pose(1.0 / 60, 0, false)
