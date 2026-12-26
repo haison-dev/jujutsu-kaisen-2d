@@ -1,5 +1,11 @@
 # Bàn giao · Yuji và Megumi
 
+## Bản thử · Dáng nghỉ Yuji
+
+- `characters/yuji/idle.tscn` gắn 15 xương vào một lưới dùng `idle.png`. `guard_skin.gd` giữ chân trụ khi Yuji thở, nâng tay và dồn trọng tâm trong 4,8 giây. `locomotion.gd` đổi qua lại với khung chạy và đánh cũ. Nét tóc và áo khác nhẹ lúc đổi dáng.
+- Chạy `./play.ps1`, đứng yên một vòng rồi chạy, thả phím và đánh gần mục tiêu. Codex dùng save riêng để quay `.codex-attachments/yuji-idle/Yuji-idle.mp4` và GIF cùng tên. Chờ duyệt dáng nghỉ trước khi mở rộng sang động tác khác.
+- Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_guard_art()` trong `check_campus.gd` kiểm tra trọng số, vòng lặp và hai hướng. Độ lệch mắt cá tối đa dưới 0,001 px.
+
 ## Đã xong · Nanami và Ijichi
 
 - Chỉnh tỉ lệ đầu, vai, chân và nét pixel ở `characters/campus_npcs.png` (ô Ijichi) và `characters/nanami.png`. Hai atlas `.tres` cùng tỉ lệ 0,244. Gojo và Maki giữ nguyên từng pixel. Nanami dùng Nearest, không mipmap. Bảng việc và máy tiếp tế giữ lọc cũ trong `world/campus.gd`.

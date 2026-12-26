@@ -44,10 +44,7 @@ static func animation_validation_error() -> String:
 		return "Missing jab elbow pivot."
 	if not Rect2(ATLAS.part_rects[&"jab_arm"]).has_point(ATLAS.pivots[&"jab_elbow"]):
 		return "The jab elbow pivot must be inside the arm sprite part."
-	error = Locomotion.GuardSkin.validation_error()
-	if error.is_empty():
-		error = Locomotion.PROFILE.validation_error()
-	return error
+	return Locomotion.PROFILE.validation_error()
 
 func impact_time() -> float:
 	return TIMES[action]*0.4

@@ -10,7 +10,6 @@ frame_rects = Array[Rect2i]([Rect2i(0, 0, 362, 362), Rect2i(362, 0, 362, 362), R
 foot_anchors = PackedVector2Array(199, 351, 520, 351, 863, 351, 1210, 351, 181, 713, 543, 713, 905, 713, 1267, 713, 181, 1075, 543, 1075, 905, 1075, 1267, 1075, 181, 1437, 543, 1437, 905, 1437, 1267, 1437)
 scale = 0.635
 part_rects = Dictionary[StringName, Rect2i]({
-&"guard_legs": Rect2i(0, 236, 362, 68),
 &"jab_arm": Rect2i(944, 145, 80, 55),
 &"jab_lower": Rect2i(724, 208, 362, 154),
 &"jab_upper": Rect2i(724, 0, 226, 208)

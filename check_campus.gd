@@ -156,29 +156,46 @@ func check_shoes(rig: Hero.Locomotion) -> void:
 
 func check_guard_art(rig: Hero.Locomotion) -> void:
 	var guard := rig.guard
-	var frame := Rect2(Hero.ATLAS.frame_rects[0])
-	var factor := Hero.ATLAS.frame_scale(0)
-	var origin := ((frame.position - Hero.ATLAS.foot_anchors[0]) * factor).round()
-	assert(guard.visible and not rig.hips.visible)
-	assert(guard.position == origin and guard.scale == Vector2.ONE * factor)
-	var row := frame.position.y
-	for piece in [guard.upper, guard.legs, guard.shoes]:
-		assert(piece.texture == Hero.ATLAS.texture and piece.region_enabled)
-		assert(piece.region_rect.position == Vector2(frame.position.x, row))
-		assert(piece.region_rect.size.x == frame.size.x and piece.scale == Vector2.ONE)
-		assert(piece.position == piece.region_rect.position - frame.position)
-		row = piece.region_rect.end.y
-	assert(row == frame.end.y)
-	var feet := guard.shoes.global_transform
-	for tick in 64:
-		rig.idle(tick * PI / 128.0)
-		assert(guard.shoes.global_transform == feet)
-		assert(is_equal_approx(guard.upper.position.y + guard.upper.region_rect.size.y, guard.legs.position.y))
-		assert(is_equal_approx(guard.legs.position.y + guard.legs.region_rect.size.y * guard.legs.scale.y, guard.shoes.position.y))
-		if tick == 16: assert(guard.upper.position.y > 0)
-		if tick == 48: assert(guard.upper.position.y < 0)
-	rig.idle(0)
-	print("OK: skill guard art, original scale and anchor, breathing seams and planted shoes")
+	var skin := guard.skin
+	assert(guard.visible and not rig.hips.visible and not rig.painting.visible)
+	assert(guard.skeleton.get_bone_count() == 15 and skin.get_bone_count() == 15)
+	assert(skin.get_node(skin.skeleton) == guard.skeleton)
+	assert(skin.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)
+	var pixels := skin.texture.get_image()
+	assert(pixels.has_mipmaps())
+	var rows := opaque_rows(pixels, Rect2i(Vector2i.ZERO, pixels.get_size()))
+	assert(absf((rows.y - rows.x + 1) * guard.scale.y - 196.0) < 1.0)
+	assert(absf(guard.position.y + (rows.y + 1) * guard.scale.y) < 0.5)
+	var sums := PackedFloat32Array()
+	sums.resize(skin.polygon.size())
+	for i in skin.get_bone_count():
+		assert(guard.skeleton.get_node(skin.get_bone_path(i)) is Bone2D)
+		var weights := skin.get_bone_weights(i)
+		assert(weights.size() == sums.size() and Array(weights).max() > 0.0)
+		for j in sums.size():
+			sums[j] += weights[j]
+	for total in sums:
+		assert(absf(total - 1.0) < 0.001)
+	var initial := rig.transform
+	var drift := 0.0
+	for facing in [-1.0, 1.0]:
+		rig.scale.x = facing
+		rig.idle(0.0)
+		var rear := guard.shoe.global_position
+		var front := guard.far_shoe.global_position
+		var fist := guard.far_fist.global_position
+		for tick in range(1, 289):
+			rig.idle(tick * guard.CYCLE / 288.0)
+			drift = maxf(drift, guard.shoe.global_position.distance_to(rear))
+			drift = maxf(drift, guard.far_shoe.global_position.distance_to(front))
+			assert(is_zero_approx(guard.shoe.rotation + guard.shin.rotation + guard.thigh.rotation))
+			assert(is_zero_approx(guard.far_shoe.rotation + guard.far_shin.rotation + guard.far_thigh.rotation))
+			if tick == 72 or tick == 216:
+				assert(absf(guard.far_forearm.rotation_degrees) > 10.0)
+		assert(guard.far_fist.global_position.distance_to(fist) < 0.001)
+	rig.transform = initial
+	assert(drift < 0.001)
+	print("OK: Yuji idle mesh weights, both directions, loop and foot drift ", drift)
 
 func check_yuji_skin(actor: Hero) -> void:
 	var rig := actor.rig
@@ -214,7 +231,7 @@ func check_yuji_skin(actor: Hero) -> void:
 				if running or actor.action >= 0:
 					assert(running == (art.pose >= art.RUN and art.pose < art.POWER))
 					assert(art.visible and art.texture == Hero.ATLAS.texture)
-					assert(art.scale == rig.guard.scale and art.region_rect == Rect2(Hero.ATLAS.frame_rects[art.pose]))
+					assert(art.scale == Vector2.ONE * Hero.ATLAS.frame_scale(art.pose) and art.region_rect == Rect2(Hero.ATLAS.frame_rects[art.pose]))
 					# Soles stay on the ground line, whichever drawing is shown.
 					var sole := art.position.y + (Hero.ATLAS.foot_anchors[art.pose].y - art.region_rect.position.y) * art.scale.y
 					assert(absf(sole) <= 0.5)
@@ -226,7 +243,7 @@ func check_yuji_skin(actor: Hero) -> void:
 		assert(seen.has(id))
 	for id in [art.GUARD, art.JAB, art.CROSS, art.POWER]:
 		assert(seen.has(id))
-	print("OK: Yuji shows one whole drawing at one scale across both strides, attacks and recovery")
+	print("OK: Yuji switches between the idle mesh and whole drawings for strides and attacks")
 
 func check_stride_stop(rig: Hero.Locomotion) -> void:
 	for sample in 32:
@@ -605,9 +622,7 @@ func check_npc_art(stage: CampusGame) -> void:
 	for i in sheet.frame_rects.size():
 		for j in i:
 			assert(not sheet.frame_rects[i].intersects(sheet.frame_rects[j]))
-	var guard := Hero.ATLAS
-	var pose := opaque_rows(guard.texture.get_image(), guard.frame_rects[0])
-	var player_height: float = (pose.y - pose.x + 1) * guard.frame_scale(0) * stage.Movement.HERO_SCALE
+	var player_height := Hero.Locomotion.GuardSkin.HEIGHT * stage.Movement.HERO_SCALE
 	var source := sheet.texture.get_image()
 	for i in stage.NPC_POSITIONS.size():
 		var npc := stage.npcs[i]

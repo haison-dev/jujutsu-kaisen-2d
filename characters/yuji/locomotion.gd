@@ -3,6 +3,7 @@ extends Skeleton2D
 const PROFILE := preload("res://characters/yuji/locomotion.tres")
 const ClothJoint := preload("res://characters/yuji/cloth_joint.gd")
 const GuardSkin := preload("res://characters/yuji/guard_skin.gd")
+const IDLE_SCENE := preload("res://characters/yuji/idle.tscn")
 const GUARD_FRONT := 42.0
 const GUARD_REAR := -55.0
 const GUARD_HIPS := Vector2(-3, -83)
@@ -23,7 +24,7 @@ class Limb:
 	var planted := false
 
 var hips: Bone2D
-var guard := GuardSkin.new()
+var guard: GuardSkin = IDLE_SCENE.instantiate()
 var spine: Bone2D
 var head: Bone2D
 var base_head: Sprite2D
@@ -40,7 +41,7 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(guard)
 	add_child(painting)
-	# The bones only drive foot contact and hit timing. Whole drawings are shown.
+	# Keep stride and combat bones independent of the visible idle skeleton.
 	hips = _bone(self, &"hips", 3)
 	hips.hide()
 	spine = _bone(hips, &"torso", 5)
@@ -73,7 +74,8 @@ func _init() -> void:
 		arm.cloth = ClothJoint.new(arm.upper, arm.lower, PROFILE.sizes[&"forearm"].x, true)
 		arms.append(arm)
 	idle(0)
-	for node in find_children("*", "Bone2D", true, false):
+	hips.rest = hips.transform
+	for node in hips.find_children("*", "Bone2D", true, false):
 		node.rest = node.transform
 
 func _bone(parent: Node, part: StringName, layer: int, far := false) -> Bone2D:
@@ -142,9 +144,9 @@ func idle(seconds: float, dt := 0.0) -> void:
 	painting.hide()
 	run_weight = maxf(0.0, run_weight - 8.0 * dt) if dt > 0 else 0.0
 	guard.show()
+	guard.breathe(seconds)
 	if run_weight > 0:
 		_stride_pose(0.0, last_axis, true)
-		guard.breathe(0.0)
 		return
 	phase = 0.0
 	var breath := sin(seconds * 4.0)
@@ -161,7 +163,6 @@ func idle(seconds: float, dt := 0.0) -> void:
 	pose_leg(legs[1], Vector2(GUARD_REAR, -PROFILE.sole_depth()), 0.0)
 	pose_arm(arms[0], GUARD_ARMS[0].x, GUARD_ARMS[0].y - 0.06 * breath)
 	pose_arm(arms[1], GUARD_ARMS[1].x, GUARD_ARMS[1].y + 0.05 * breath)
-	guard.breathe(hips.position.y - GUARD_HIPS.y)
 
 # Replace the guard with a combat drawing until the next idle or run update.
 func paint(id: int, shift := Vector2.ZERO) -> void:
