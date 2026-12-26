@@ -22,6 +22,7 @@
 | 13 | [Chất lượng nhân vật, hoạt ảnh và hiệu ứng theo mẫu Yuji](#yuji-art) |
 | 14 | [Đi bộ qua cổng và giới hạn dịch chuyển](#travel) |
 | 15 | [Quy trình vẽ nhân vật có chuyển động](#figure-art) |
+| 16 | [Vẽ bản đồ không viền, màu dịu](#map-art) |
 
 <a id="ask"></a>
 ## 01 · Xác nhận yêu cầu mơ hồ
@@ -182,6 +183,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 
 - Áp dụng [quy chuẩn Jujutsu Kaisen](#jjk-design) trước khi phác thảo.
 - Tra [storyboard](docs/storyboard/JJK-Storyboard.json) và ảnh mẫu. Phác thảo đúng tóc, mặt, trang phục, phụ kiện, dáng đứng và hướng nhìn. So trực tiếp với Gojo, Maki và Yuji ở kích thước chơi.
+- Dùng cho nhân vật, NPC, quái và vật phẩm. Nền bản đồ theo [mục 16](#map-art), không có viền.
 - Dùng PNG nền trong, viền tối liền nét, cụm pixel rõ, 3–5 sắc độ mỗi chất liệu và cùng hướng sáng. Giữ độ dày nét, tỉ lệ đầu và thân nhất quán. Không dựng nhân vật bằng ô vuông trong mã, chữ ASCII hay hình khối tạm.
 - NPC sân trường dùng [atlas chung](characters/campus_npcs.tres), khung không chồng nhau, lọc Nearest, tỉ lệ đồng nhất. Chiều cao phần hiện hình của người trưởng thành chênh dưới 10% so với Yuji. Không kéo dãn riêng từng trục.
 - Đặt neo ở giữa hai đế giày, sai số dọc dưới 4 đơn vị thế giới. Dùng `ZoneNpc.bind()` để đặt hình và bóng. NPC sân trường dùng `NPC_ROW_Y` và `NPC_POSITIONS`. Tên, vùng bấm, bản đồ và đích đi lấy từ cùng tọa độ. Không vẽ sẵn bóng hay tên vào ảnh.
@@ -275,3 +277,35 @@ Thư mục `art/` là kết quả cắt nên không đưa vào git. Lưu tranh g
 - Cho người dùng xem bản thử chuyển động được, dáng gốc trước, các dáng nghỉ và chiến đấu sau. Chỉ đưa vào game khi người dùng duyệt.
 - Khi tích hợp, chuyển mọi nơi đang dùng bộ cũ gồm trong trận, chọn lớp, bảng Nhân vật, hồi sinh và hào quang. Xóa bộ cũ trong cùng lần sửa, rồi tìm lại tên tệp cũ để chắc không còn nơi nào gọi.
 - Bổ sung kiểm thử tương đương `check_proportions()`, `check_guard()`, `check_run_cycle()`, `check_locomotion()`, `check_skeletal_combo()`, `check_skill_poses()` và `check_reactions()` trong [check_campus.gd](check_campus.gd). Xem lại trong cửa sổ game thật theo [mục 13](#yuji-art).
+
+<a id="map-art"></a>
+## 16 · Vẽ bản đồ không viền, màu dịu
+
+**Không vẽ viền quanh vật thể và không dùng màu nền quá rực khiến nhân vật bị chìm.** Hai yêu cầu này áp dụng cho mọi nền khu, kể cả nhà, cây, đá, hàng rào, đèn, cổng và đồ đạc. Bối cảnh vẫn theo [mục 12](#jjk-design).
+
+**Không viền**
+
+- Không vẽ đường viền quanh vật thể, dù là nét đen, nét tối cùng màu hay nét sáng ở mép.
+- Tách vật bằng mảng sáng tối và chênh lệch độ đậm nhạt với phần phía sau. Hai mảng màu chạm thẳng vào nhau.
+- Khe gạch, vân gỗ, tán lá và vết nứt chỉ đậm hơn màu quanh nó một chút, không thành nét liền.
+- Không lấy nét vẽ của Yuji hay ảnh có viền làm mẫu cho nền.
+
+**Màu dịu**
+
+Claude đề xuất các mốc dưới đây để so sánh trên thang 0–1. Người dùng chưa duyệt các con số này. Khi đánh giá, ưu tiên khả năng nhìn rõ nhân vật ở kích thước chơi.
+
+| Vùng | Mốc tham khảo |
+|---|---|
+| Mặt đất đi được | Độ rực trung bình tối đa 0,35, và 90% số điểm ảnh dưới 0,50. Độ sáng trung vị từ 0,40 đến 0,70, khu ban đêm từ 0,35. |
+| Cả ảnh nền | Độ rực trung bình tối đa 0,40, và 90% số điểm ảnh dưới 0,65. |
+
+- Độ rực là S trong HSV (`Color.s`), độ sáng là `Color.get_luminance()`. Theo phép đo của Claude, Yuji có độ rực trung bình 0,43 và độ sáng trung vị 0,24.
+- Màu nhấn như hoa, đèn, biển hiệu đặt ở rìa, ngoài lối đi. Ánh đèn hắt xuống mặt đất phải mờ.
+- Mặt đất ít hoa văn và ít tương phản. Vật ở xa nhạt hơn vật ở gần. Khu tối diễn tả bằng tông màu và ánh sáng, không hạ cả nền xuống tối ngang bộ đồ Yuji.
+
+**Kiểm tra trước khi đưa vào game**
+
+- Phóng ảnh 200% và soát mép từng vật để chắc không còn viền.
+- Đo độ rực và độ sáng theo bảng trên.
+- Trong Godot, đặt Yuji và một quái của khu ở chỗ sáng nhất, tối nhất và nhiều màu nhất, xem ở tỉ lệ chơi. Với khu an toàn, dùng NPC trong khu. Xem thêm bản xám. Bóng dáng vẫn phải tách khỏi nền.
+- Cho người dùng xem một khu mẫu và chờ duyệt trước khi vẽ các khu còn lại.

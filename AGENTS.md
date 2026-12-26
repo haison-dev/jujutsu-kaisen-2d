@@ -6,6 +6,8 @@ Mọi thiết kế mới hoặc vẽ lại đều phải tuân thủ [mục 12 �
 
 Khi vẽ mới hoặc vẽ lại nhân vật điều khiển được, làm theo [mục 15 · Quy trình vẽ nhân vật có chuyển động](QUY-CHUAN-CODING.md#figure-art).
 
+Khi vẽ mới hoặc vẽ lại bản đồ, làm theo [mục 16 · Vẽ bản đồ không viền, màu dịu](QUY-CHUAN-CODING.md#map-art). Không vẽ viền quanh vật thể trong nền. Dùng màu dịu để nhân vật nổi bật.
+
 # Phân công giữa Codex và Claude Code
 
 - Ngay khi bắt đầu một chức năng, Codex phân công theo phạm vi. Codex vẽ, thiết kế và viết mã giao diện, rồi tích hợp giao diện với game. Claude Code phát triển cơ chế và nội dung game theo phần được giao, đồng thời kiểm thử phần đó.

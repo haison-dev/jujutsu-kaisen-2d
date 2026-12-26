@@ -1,5 +1,22 @@
 # Bàn giao
 
+## Việc kế tiếp · Vẽ lại tám nền khu
+
+- Theo [mục 16](../QUY-CHUAN-CODING.md#map-art), **không vẽ viền quanh vật thể và không dùng màu nền quá rực khiến nhân vật bị chìm**. Claude nhận thấy cả tám nền còn viền tối. Chưa thay ảnh nào.
+- Làm **một khu mẫu**, xem cùng nhân vật ở tỉ lệ chơi trong Godot và chờ người dùng duyệt trước khi vẽ bảy khu còn lại. Đề xuất Rừng trúc vì có mặt đất rực nhất. Đối chiếu [storyboard](storyboard/JJK-Storyboard.json) và [cấu hình khu](../world/zones/) trước khi vẽ.
+- Bảng ghi số đo mặt đất do Claude cung cấp. Các ngưỡng trong mục 16 mới là đề xuất, người dùng chưa duyệt.
+
+| Khu | Ảnh nền trong `world/` | Độ rực trung bình | Độ sáng trung vị |
+|---|---|---:|---:|
+| Rừng trúc | `bamboo_stream.png` | 0,85 | 0,61 |
+| Đường núi | `jogo/road.png` | 0,65 | 0,17 |
+| Dãy giam cũ | `detention_wing.png` | 0,50 | 0,36 |
+| Trại Eishu | `eishu.png` | 0,46 | 0,36 |
+| Đền hoang | `abandoned_shrine.png` | 0,41 | 0,34 |
+| Phố ga Kawasaki | `kawasaki.png` | 0,41 | 0,38 |
+| Roppongi | `roppongi.png` | 0,39 | 0,43 |
+| Cao chuyên Tokyo | `campus_pond.png` | 0,22 | 0,71 |
+
 ## Đã xong · HUD và thành thục kỹ năng
 
 - [HUD](../world/campus_hud.gd) và các cửa sổ dùng chung [khung giao diện](../world/hud_look.gd), chữ Fira Sans Condensed và icon kỹ năng cũ. Mở Kỹ năng, Cửa hàng, Túi đồ và Nhân vật từ dải nút góc phải. Cửa hàng cho xem từ xa, mua khi ở gần người bán.
