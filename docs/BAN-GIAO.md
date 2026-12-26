@@ -7,12 +7,11 @@
 - `--headless --script tools/check_s05.gd` dùng khu tạm. Auto cấp 22, không trang bị, không chiêu 3 phá xong hai cụm sau 16,4 giây với Yuji và 69 giây với Megumi, chưa tính đi tới cầu thang. Chưa chỉnh cân bằng.
 - Tiếp theo cần gắn rạp phim (8), cống (9), cổng, NPC, HUD, thử lại và đổi Megumi vào game. Giữ dấu vết, mục tiêu và cầu thang trong `walk_y`. Xem [kiến trúc](architecture.md) và [kế hoạch](storyboard/s05-s06-plan.md#p03).
 
-## Đã xong · Dáng nghỉ, chạy và chiến đấu của Yuji
+## Đã xong · Yuji dùng chung 15 xương và một lưới
 
-- `characters/yuji/idle.tscn` và `guard_skin.gd` giữ dáng nghỉ 4,8 giây. `action_skin.gd` dùng chung `idle.png`, gắn lưới vào 15 xương chạy và đánh. `locomotion.gd` nội suy tám tư thế tay, nhún khi tiếp đất và hãm khi dừng. `combo_pose.gd`, `painted_pose.gd` và `yuji.gd` điều khiển đòn, dư ảnh và điểm hiệu ứng. Không đổi tốc độ, tầm, sát thương hay mốc trúng.
-- `Locomotion.match_guard()` nối đầu và hai cổ tay theo nhịp nghỉ khi chạy, dừng, lấy đà và thu tay. Đòn tại chỗ dùng lưới chân theo hình nghỉ, xoay quanh mũi giày sau. Dáng chạy cần hai chân tách riêng để bắt chéo.
-- Chạy `./play.ps1`, dùng WASD rồi thả phím, đánh người rơm bằng Space và phím 1–4. Xem `.codex-attachments/yuji-smooth/Yuji-15-xuong.mp4` (so khung xương, chạy và đánh chậm) và `Yuji-trong-game.mp4` (save riêng, 60 FPS).
-- Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_guard_transition()` trong `check_campus.gd` đo đầu và cổ tay khi bắt đầu đấm ở 48 thời điểm, hai hướng, lệch dưới 0,001 đơn vị. Đã thử 8 hướng chạy ở 30/60/120 FPS, 32 pha dừng, combo và kỹ năng.
+- `characters/yuji/locomotion.gd` điều khiển nghỉ 4,8 giây, chạy, đánh và trúng đòn. `action_skin.gd` gắn `idle.png` một lần, chia trọng số hai bên khuỷu và gối. `painted_pose.gd` giữ nguyên lưới cả khi hai chân bắt chéo. Khi dừng, chân dẫn ở trước, chân sau đạp mũi giày khi đánh. Không đổi tốc độ, tầm hay sát thương.
+- Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_campus.gd` kiểm tra lưới, 48 pha thở hai hướng khi ra đòn, 32 pha dừng, 8 hướng chạy ở 30/60/120 FPS. Độ trượt chân trụ lớn nhất 0,000546 px.
+- Thử bằng `./play.ps1`, WASD, Space và phím 1–4. Clip cục bộ tại `.codex-attachments/rig-review/` gồm `Yuji-15-xuong.mp4` (hình cạnh xương) và `Yuji-record.mp4` (trong game, save thử, 60 FPS).
 
 ## Đã xong · Nanami và Ijichi
 

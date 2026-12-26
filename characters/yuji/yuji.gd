@@ -84,8 +84,6 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
-		if rig.guard.visible:
-			rig.match_guard(1.0)
 		rig.painting.prepare_attack(action)
 		rig.paint(rig.painting.GUARD)
 		queue_redraw()
@@ -177,13 +175,8 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 				stop_respawn()
 			elif respawn and respawn.visible:
 				respawn.advance(rig, dt)
-		if action >= 0 and rig.run_weight == 0.0:
-			var fraction: float = elapsed / TIMES[action]
-			var windup := 1.0 - smoothstep(0.0, 0.18, fraction)
-			var recovery := smoothstep(0.75, 1.0, fraction)
-			rig.match_guard(windup + recovery)
 	if action<0:
-		# Retain legacy frame IDs for fallback and callers that inspect movement.
+		# Retain the phase IDs for callers that inspect movement.
 		step = fmod(step+distance/40,4) if moving else 0.0
 		frame = 4+int(step) if moving else 0
 	else:
@@ -272,12 +265,6 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if respawn and respawn.visible:
 		return
-	if not rig:
-		var id := frame
-		if action == 2: id = 14
-		if action == 5: id = 2
-		if action == 6: id = 12
-		draw_texture_rect_region(ATLAS.texture, ATLAS.frame_destination(id, Vector2.ZERO), ATLAS.frame_rects[id])
 	if buff > 0 and not vanished():
 		aura(clock)
 	match action:
@@ -314,11 +301,9 @@ var halo := GradientTexture2D.new()
 
 func _ready() -> void:
 	var error := Locomotion.PROFILE.validation_error()
-	if error.is_empty():
-		rig = Locomotion.new()
-		add_child(rig)
-	else:
-		push_warning("Using legacy locomotion: " + error)
+	assert(error.is_empty(), error)
+	rig = Locomotion.new()
+	add_child(rig)
 	halo.width = 128
 	halo.height = 128
 	halo.fill = GradientTexture2D.FILL_RADIAL

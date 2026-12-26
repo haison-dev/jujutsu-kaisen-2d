@@ -50,7 +50,7 @@ func _bend(rig: Rig, offset: Vector2, lean: float, nod: float, heel: float) -> v
 	var toe := rig.stance_toe()
 	for leg in rig.legs:
 		var angle := leg.upper.rotation + leg.lower.rotation + leg.end.rotation
-		var lift := heel * planted if leg == rig.legs[1] and not leg.planted else 0.0
+		var lift := heel * planted if leg == rig.rear_leg() and not leg.planted else 0.0
 		var ankle := leg.ankle + toe.rotated(angle) - toe.rotated(angle + lift)
 		leg.follow_shin = 0.0
 		rig.pose_leg(leg, ankle, angle + lift)

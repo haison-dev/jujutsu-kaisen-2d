@@ -42,7 +42,7 @@ sizes = Dictionary[StringName, Vector2]({
 &"far_fist": Vector2(27, 24),
 &"thigh": Vector2(51, 65),
 &"shin": Vector2(33, 46),
-&"shoe": Vector2(34.3, 23.75)
+&"shoe": Vector2(42, 23.75)
 })
 corrections = Dictionary[StringName, float]({
 &"upper_arm": -0.27,

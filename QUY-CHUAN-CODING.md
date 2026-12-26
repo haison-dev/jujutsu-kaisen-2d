@@ -48,8 +48,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `world/enemy_motion.gd`, `world/enemy_fx.gd` |
 | Va chạm mặt đất, trượt và vòng qua vật cản | `world/ground_collision.gd`, `world/campus_movement.gd`, `world/zones/zone.gd` |
 | Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/campus_movement.gd`, `world/campus_combat.gd`, `world/campus_auto_combat.gd` |
-| Dáng nghỉ của Yuji | `characters/yuji/idle.tscn`, `characters/yuji/guard_skin.gd`, `characters/yuji/locomotion.gd` |
-| Dáng chạy, đòn đánh và dư ảnh của Yuji | `characters/yuji/action_skin.gd`, `painted_pose.gd`, `combo_pose.gd`, `action_trail.gdshader` trong cùng thư mục |
+| Bộ xương chung của Yuji khi nghỉ, chạy, đánh và trúng đòn | `characters/yuji/locomotion.gd`, `action_skin.gd`, `idle.png`, `painted_pose.gd`, `combo_pose.gd`, `reaction_pose.gd`, `action_trail.gdshader` trong cùng thư mục |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
 | HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd` |
 | Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_forge.gd` |
@@ -200,7 +199,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 
 | Hạng mục | Tiêu chí đạt khi xem trong game |
 |---|---|
-| Nét vẽ | Đặt nhân vật cạnh [Yuji](characters/yuji/fighter.png) ở đúng kích thước chơi. Giữ nét pixel nhẹ, viền liền, mảng sáng tối rõ. Trau chuốt hướng mặt, dáng tóc, bàn tay, nếp áo và giày. Không để lộ khớp ghép, viền nền hoặc mảnh ảnh từ ô bên cạnh. |
+| Khớp chuyển động | Mỗi nhân vật dùng skeleton giữ chung bộ xương và lưới khi nghỉ, chạy, đánh và trúng đòn. Cho phần vải hai bên khớp phủ lên nhau và chia trọng số ở nếp gập. Kiểm tra lúc gập sâu, đổi chân trụ, dừng giữa bước và ra đòn ngay. |
+| Nét vẽ | Đặt nhân vật cạnh [Yuji](characters/yuji/idle.png) ở đúng kích thước chơi. Giữ nét pixel nhẹ, viền liền, mảng sáng tối rõ. Trau chuốt hướng mặt, dáng tóc, bàn tay, nếp áo và giày. Không để lộ khớp ghép, viền nền hoặc mảnh ảnh từ ô bên cạnh. |
 | Đứng và chạy | Giữ tỉ lệ đầu, thân và tay chân nhất quán. Khi thở, chân trụ đứng yên. Với nhân vật chạy hai chân như Yuji, vẽ đủ **8 tư thế riêng** cho một chu kỳ, luân phiên chân trụ, đạp đất, bật lên và tiếp đất. Không lặp 4 hình thành 8 nhịp. Tính nhịp theo [quãng đường di chuyển](characters/yuji/locomotion.gd). |
 | Ra đòn | Vẽ rõ lấy đà, chạm mục tiêu và thu đòn. Neo điểm chạm vào [tay, chân](characters/yuji/painted_pose.gd), vũ khí hoặc thức thần ở cả hai hướng. Cú lóe va chạm phải trùng nhịp gây sát thương. Khi chuyển từ chạy sang đánh rồi về thủ, giữ nguyên nét vẽ và kích thước nhân vật, tránh trượt chân. |
 | Kỹ năng | Mỗi chiêu có hình dáng và nhịp riêng, đọc được lúc tụ lực, phát chiêu, va chạm và tan biến. Đặt vệt dài sau nhân vật, điểm chạm trước mục tiêu khi cần. Không để ánh sáng che mất động tác hoặc dấu hiệu cảnh báo. Xem [các khung hiệu ứng](characters/yuji/skill_bursts.png) và [cách tách lớp](characters/yuji/painted_skills.gd). |

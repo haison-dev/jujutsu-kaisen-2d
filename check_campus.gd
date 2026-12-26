@@ -114,17 +114,28 @@ func check_animation_resources() -> void:
 	assert(not invalid_timing.validation_error().is_empty())
 	print("OK: animation resources and invalid atlas/cooldown validation")
 
-func check_cloth_joint(limb: Hero.Locomotion.Limb) -> void:
-	var seam := limb.cloth.fabric
-	var border := limb.cloth.outline
-	assert(seam.global_position.distance_to(limb.lower.global_position) < 0.001)
-	assert(border.global_position.distance_to(seam.global_position) < 0.001)
-	assert(border.global_transform.x.distance_to(seam.global_transform.x) < 0.001)
-	assert(border.global_transform.y.distance_to(seam.global_transform.y) < 0.001)
-	assert(is_equal_approx(border.rotation, limb.lower.rotation * 0.5))
+func check_joint(limb: Hero.Locomotion.Limb) -> void:
+	var elbow := limb.upper.to_global(Vector2.DOWN * limb.upper.get_length())
+	var wrist := limb.lower.to_global(Vector2.DOWN * limb.lower.get_length())
+	assert(elbow.distance_to(limb.lower.global_position) < 0.001)
+	assert(wrist.distance_to(limb.end.global_position) < 0.001)
 
 func check_shoes(rig: Hero.Locomotion) -> void:
-	# Measure the sprite edges, independently of the IK target and sole_depth().
+	# Measure the sole vertices of the rendered mesh, independent of the IK targets.
+	var skin := rig.painting
+	var soles := {}
+	for leg in rig.legs:
+		var points := PackedVector2Array()
+		var weights := PackedFloat32Array()
+		for index in skin.get_bone_count():
+			if skin.get_bone_path(index) == rig.get_path_to(leg.end):
+				weights = skin.get_bone_weights(index)
+		assert(not weights.is_empty())
+		for i in weights.size():
+			if weights[i] == 1.0 and skin.uv[i].y == 1307.0:
+				points.append(leg.end.get_skeleton_rest().affine_inverse() * skin.polygon[i])
+		assert(points.size() == 2)
+		soles[leg.end] = points
 	var head_range := Vector2(INF, -INF)
 	var flight := 0
 	for tick in 480:
@@ -139,20 +150,15 @@ func check_shoes(rig: Hero.Locomotion) -> void:
 				var reach := rig.arms[0].end.global_position.x - rig.arms[1].end.global_position.x
 				assert(absf(step) > rig.PROFILE.stride * rig.PROFILE.contact and step * reach < 0)
 		for leg in rig.legs:
-			var shoe := leg.end.get_node("Skin") as Sprite2D
-			var collar := leg.collar
-			assert(collar.region_rect.end.y == shoe.region_rect.position.y)
-			for x in [shoe.offset.x, shoe.offset.x + shoe.region_rect.size.x]:
-				var seam := collar.to_global(Vector2(x, collar.offset.y + collar.region_rect.size.y))
-				assert(seam.distance_to(shoe.to_global(Vector2(x, shoe.offset.y))) < 0.001)
-				var edge := shoe.to_global(Vector2(x, shoe.offset.y + shoe.region_rect.size.y))
+			for vertex: Vector2 in soles[leg.end]:
+				var edge := leg.end.to_global(vertex)
 				var height := -rig.to_local(edge).y
 				assert(height >= -0.001 and (not leg.planted or height < 0.001))
 			if leg.follow_shin > 0.75:
 				assert(absf(leg.end.rotation) < 0.4)
 	assert(flight > 120 and head_range.y - head_range.x < 10)
 	rig.idle(0)
-	print("OK: heel, toe, collar seam and ankle alignment over 480 stride samples")
+	print("OK: skinned heel, toe and ankle alignment over 480 stride samples")
 
 func check_skin_weights(skin: Polygon2D, skeleton: Skeleton2D) -> void:
 	assert(skeleton.get_bone_count() == 15 and skin.get_bone_count() == 15)
@@ -178,33 +184,42 @@ func check_skin_weights(skin: Polygon2D, skeleton: Skeleton2D) -> void:
 	assert(blended > 0)
 
 func check_guard_art(rig: Hero.Locomotion) -> void:
-	var guard := rig.guard
-	var skin := guard.skin
-	assert(guard.visible and not rig.hips.visible and not rig.painting.visible)
-	check_skin_weights(skin, guard.skeleton)
+	var skin := rig.painting
+	assert(skin.is_visible_in_tree() and rig.find_children("*", "Skeleton2D", true, false).is_empty())
+	assert(rig.find_children("*", "Sprite2D", true, false).is_empty())
+	check_skin_weights(skin, rig)
 	assert(skin.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS)
-	var pixels := skin.texture.get_image()
-	assert(pixels.has_mipmaps())
-	var rows := opaque_rows(pixels, Rect2i(Vector2i.ZERO, pixels.get_size()))
-	assert(absf((rows.y - rows.x + 1) * guard.scale.y - 196.0) < 1.0)
-	assert(absf(guard.position.y + (rows.y + 1) * guard.scale.y) < 0.5)
+	assert(skin.texture.get_image().has_mipmaps())
+	# Both sides of every elbow and knee must share vertices with mixed weights.
+	for limb in rig.arms + rig.legs:
+		var upper := PackedFloat32Array()
+		var lower := PackedFloat32Array()
+		for index in skin.get_bone_count():
+			var bone := rig.get_node(skin.get_bone_path(index))
+			if bone == limb.upper: upper = skin.get_bone_weights(index)
+			if bone == limb.lower: lower = skin.get_bone_weights(index)
+		var shared := 0
+		for j in upper.size():
+			if upper[j] > 0.0 and lower[j] > 0.0:
+				shared += 1
+		assert(shared >= 8)
 	var initial := rig.transform
 	var drift := 0.0
 	for facing in [-1.0, 1.0]:
 		rig.scale.x = facing
 		rig.idle(0.0)
-		var rear := guard.shoe.global_position
-		var front := guard.far_shoe.global_position
-		var fist := guard.far_fist.global_position
+		var rear := rig.legs[1].end.global_position
+		var front := rig.legs[0].end.global_position
+		var fist := rig.arms[0].end.global_position
 		for tick in range(1, 289):
-			rig.idle(tick * guard.CYCLE / 288.0)
-			drift = maxf(drift, guard.shoe.global_position.distance_to(rear))
-			drift = maxf(drift, guard.far_shoe.global_position.distance_to(front))
-			assert(is_zero_approx(guard.shoe.rotation + guard.shin.rotation + guard.thigh.rotation))
-			assert(is_zero_approx(guard.far_shoe.rotation + guard.far_shin.rotation + guard.far_thigh.rotation))
+			rig.idle(tick * rig.CYCLE / 288.0)
+			drift = maxf(drift, rig.legs[1].end.global_position.distance_to(rear))
+			drift = maxf(drift, rig.legs[0].end.global_position.distance_to(front))
+			for leg in rig.legs:
+				assert(is_zero_approx(leg.end.rotation + leg.lower.rotation + leg.upper.rotation))
 			if tick == 72 or tick == 216:
-				assert(absf(guard.far_forearm.rotation_degrees) > 10.0)
-		assert(guard.far_fist.global_position.distance_to(fist) < 0.001)
+				assert(rig.arms[0].end.global_position.distance_to(fist) > 5.0)
+		assert(rig.arms[0].end.global_position.distance_to(fist) < 0.001)
 	rig.transform = initial
 	assert(drift < 0.001)
 	print("OK: Yuji idle mesh weights, both directions, loop and foot drift ", drift)
@@ -213,8 +228,9 @@ func check_yuji_skin(actor: Hero) -> void:
 	var rig := actor.rig
 	var art := rig.painting
 	check_skin_weights(art, rig)
-	assert(art.texture == rig.guard.skin.texture)
-	assert(art.texture_filter == rig.guard.skin.texture_filter)
+	var faces := art.polygons.duplicate(true)
+	var points := art.polygon
+	var uvs := art.uv
 	var seen := {}
 	var pixels := Hero.ATLAS.texture.get_image()
 	for id in Hero.ATLAS.frame_rects.size():
@@ -240,47 +256,43 @@ func check_yuji_skin(actor: Hero) -> void:
 						first_step = separation
 					else:
 						assert(first_step * separation < 0.0)
-				# The active skin is the only one visible, including the landing and recovery.
-				var shown := int(rig.guard.visible) + int(art.visible)
-				assert(shown == 1 and not rig.hips.visible and rig.is_visible_in_tree())
+				assert(rig.painting == art and art.is_visible_in_tree())
+				assert(art.polygons == faces and art.polygon == points and art.uv == uvs)
 				if running or actor.action >= 0:
 					assert(running == (art.pose >= art.RUN and art.pose < art.POWER))
 					assert(art.visible and art.position == Vector2.ZERO)
 					seen[art.pose] = true
 				else:
-					assert(rig.guard.visible)
+					assert(art.pose == art.STANCE)
 			assert(actor.action == -1 and rig.position == Vector2.ZERO)
 	for id in range(art.RUN, art.POWER):
 		assert(seen.has(id))
 	for id in [art.GUARD, art.JAB, art.CROSS, art.POWER]:
 		assert(seen.has(id))
-	print("OK: Yuji switches between two weighted skins for idle, strides and attacks")
+	print("OK: Yuji keeps a single mesh for idle, strides and attacks")
 
 func check_guard_transition() -> void:
 	var actor := Hero.new()
 	root.add_child(actor)
 	var rig := actor.rig
-	var guard := rig.guard
 	var drift := 0.0
 	for facing in [-1.0, 1.0]:
 		actor.scale.x = facing
 		for tick in 48:
-			actor.clock = guard.CYCLE * tick / 48.0
+			actor.clock = rig.CYCLE * tick / 48.0
 			actor.pose(0.0, 0.0, false)
-			var neck := guard.head.to_global(Vector2(21, -1))
-			var front := guard.far_fist.to_global(Vector2(6, 12))
-			var rear := guard.fist.global_position
+			var origins := PackedVector2Array()
+			for i in rig.get_bone_count():
+				origins.append(rig.get_bone(i).global_position)
 			actor.cast(0)
 			actor.pose(0.0, 0.0, false)
-			assert(rig.painting.visible and not guard.visible)
-			drift = maxf(drift, neck.distance_to(rig.head.global_position))
-			drift = maxf(drift, front.distance_to(rig.arms[0].end.global_position))
-			drift = maxf(drift, rear.distance_to(rig.arms[1].end.global_position))
+			for i in rig.get_bone_count():
+				drift = maxf(drift, origins[i].distance_to(rig.get_bone(i).global_position))
 			actor.pose(actor.TIMES[actor.action], 0.0, false)
-			assert(guard.visible and not rig.painting.visible)
+			assert(rig.painting.is_visible_in_tree())
 	assert(drift < 0.001)
 	actor.free()
-	print("OK: switching skins at 48 breathing phases in both directions, head and wrist drift ", drift)
+	print("OK: starting attacks at 48 breathing phases in both directions, joint drift ", drift)
 
 func check_run_cycle(rig: Hero.Locomotion) -> void:
 	# Sample between key poses. The planted foot must not force the upper
@@ -312,11 +324,15 @@ func check_stride_stop(rig: Hero.Locomotion) -> void:
 		for tick in 7:
 			rig.idle(0, 1.0 / 60.0)
 			assert(rig.legs[lead].ankle.x >= rig.legs[1 - lead].ankle.x)
-		assert(rig.painting.visible and not rig.guard.visible)
+		assert(rig.painting.visible)
 		assert(absf(rig.legs[lead].ankle.x - 42) < 2)
 		assert(absf(rig.legs[1 - lead].ankle.x + 55) < 2)
 		rig.idle(0, 1.0 / 60.0)
-		assert(rig.guard.visible and not rig.hips.visible and rig.run_weight == 0)
+		assert(rig.painting.visible and rig.run_weight == 0)
+		assert(rig.legs[lead].ankle.x == rig.GUARD_FRONT and rig.rear_leg() == rig.legs[1 - lead])
+		var planted := rig.legs[lead].end.global_position
+		rig.idle(0.7)
+		assert(rig.legs[lead].end.global_position.distance_to(planted) < 0.001)
 	print("OK: guard stance without crossing feet at 32 stride phases")
 
 func check_locomotion(stage) -> void:
@@ -328,12 +344,9 @@ func check_locomotion(stage) -> void:
 	check_guard_transition()
 	check_shoes(rig)
 	check_run_cycle(rig)
-	var far_hand := rig.arms[0].end.get_node("Skin") as Sprite2D
-	var near_hand := rig.arms[1].end.get_node("Skin") as Sprite2D
-	assert(far_hand.texture != near_hand.texture and far_hand.z_index < near_hand.z_index)
-	assert(far_hand.global_position.distance_to(near_hand.global_position) > 10)
+	assert(rig.arms[0].end.global_position.distance_to(rig.arms[1].end.global_position) > 10)
 	for limb in rig.legs + rig.arms:
-		check_cloth_joint(limb)
+		check_joint(limb)
 	var sole := Vector2(0, rig.PROFILE.sole_depth())
 	var idle_foot := rig.legs[0].end.to_global(sole)
 	var idle_head := rig.head.global_position
@@ -362,14 +375,14 @@ func check_locomotion(stage) -> void:
 						assert(-neck.y > 0.90 * rig.PROFILE.spine_length)
 						assert(rig.hips.position.y <= -82.0)
 					if tick == 0:
-						assert(rig.painting.is_visible_in_tree() and not rig.hips.visible)
+						assert(rig.painting.is_visible_in_tree())
 						assert(rig.run_weight > 0 and rig.run_weight < 1)
 						if x != 0:
 							assert(signf(actor.global_transform.x.x) == x)
 					for i in 2:
 						var leg := rig.legs[i]
-						check_cloth_joint(leg)
-						check_cloth_joint(rig.arms[i])
+						check_joint(leg)
+						check_joint(rig.arms[i])
 						assert(is_equal_approx(leg.lower.position.length(),rig.PROFILE.thigh_length))
 						assert(is_equal_approx(leg.end.position.length(),rig.PROFILE.shin_length))
 						if not leg.planted:
@@ -387,8 +400,8 @@ func check_locomotion(stage) -> void:
 				assert(rig.run_weight > 0 and rig.run_weight < 1)
 				actor.pose(0.15, 0, false)
 				assert(rig.run_weight == 0 and rig.phase == 0 and actor.position == stopped_at)
-				assert(rig.guard.is_visible_in_tree() and not rig.hips.visible)
-				assert(rig.legs[0].end.to_global(sole).distance_to(actor.to_global(idle_foot)) < 0.001)
+				assert(rig.painting.is_visible_in_tree())
+				assert(rig.legs[1 if rig.near_foot_leads else 0].end.to_global(sole).distance_to(actor.to_global(idle_foot)) < 0.001)
 	assert(samples > 500 and drift < 0.01)
 	actor.cast(1)
 	assert(rig.is_visible_in_tree())
@@ -427,7 +440,7 @@ func check_skeletal_combo(stage) -> void:
 				assert(rig.legs[0].end.global_transform.is_equal_approx(front))
 				var tip := actor.to_local(fist.to_global(Vector2(20, 0)))
 				if sample == 40:
-					assert(rig.painting.is_visible_in_tree() and not rig.hips.visible)
+					assert(rig.painting.is_visible_in_tree())
 					var art := rig.painting
 					assert(art.pose == [art.JAB, art.CROSS, art.HOOK][action])
 					var strike := actor.to_local(art.mark(0))
@@ -488,7 +501,7 @@ func check_reactions() -> void:
 				assert(rig.legs[0].end.global_transform.is_equal_approx(front))
 				assert(rig.legs[1].end.to_global(toe).distance_to(rear) < 0.001)
 				if frame == 7:
-					assert(rig.painting.is_visible_in_tree() and not rig.hips.visible)
+					assert(rig.painting.is_visible_in_tree())
 					assert(rig.painting.pose == rig.painting.GUARD and rig.spine.rotation < 0)
 			assert(hero.reaction.kind == Kind.NONE)
 		hero.reaction.hit(-100 * facing, false)
@@ -508,22 +521,22 @@ func check_respawn_effect() -> void:
 	root.add_child(hero)
 	hero.scale.x = -1
 	var original := hero.global_transform
-	var skin := hero.rig.head.get_node("Skin") as Sprite2D
+	var profile := hero.rig.PROFILE
 	hero.pose(0.1, 41, true)
 	assert(hero.rig.painting.is_visible_in_tree())
 	hero.begin_respawn()
 	var effect := hero.respawn
 	assert(effect.visible and not hero.rig.visible and effect.stone.texture != null)
-	assert(effect.head.texture == skin.texture and effect.head.region_rect == skin.region_rect)
+	assert(effect.head.region_rect == Rect2(profile.regions[&"head"]))
 	assert(effect.head.texture == hero.rig.PROFILE.texture and effect.head.texture != Hero.ATLAS.texture)
-	assert(effect.head.offset == skin.offset and effect.head.scale == skin.scale)
+	assert(effect.head.offset == effect.head.region_rect.position - profile.pivots[&"head"])
 	var start := effect.head.global_position
 	hero.pose(0.80, 0, false)
 	assert(effect.head.is_visible_in_tree() and effect.robe.is_visible_in_tree())
 	assert(effect.head.global_position.y < start.y - 65 and not hero.rig.visible)
 	hero.pose(0.54, 0, false)
 	assert(hero.rig.visible and not effect.spirit.visible)
-	assert(effect.head.global_position.distance_to(skin.global_position) < 0.001)
+	assert(effect.head.global_position.distance_to(hero.rig.head.global_position) < 0.001)
 	hero.pose(0.30, 0, false)
 	assert(not effect.visible and hero.rig.visible and hero.global_transform == original)
 	hero.begin_respawn()
@@ -688,7 +701,7 @@ func check_npc_art(stage: CampusGame) -> void:
 	for i in sheet.frame_rects.size():
 		for j in i:
 			assert(not sheet.frame_rects[i].intersects(sheet.frame_rects[j]))
-	var player_height := Hero.Locomotion.GuardSkin.HEIGHT * stage.Movement.HERO_SCALE
+	var player_height := Hero.Locomotion.HEIGHT * stage.Movement.HERO_SCALE
 	var source := sheet.texture.get_image()
 	for i in stage.NPC_POSITIONS.size():
 		var npc := stage.npcs[i]
@@ -4035,7 +4048,7 @@ func check_equipment(stage) -> void:
 	var panel = bag.character
 	var hero_clock: float = stage.hero.clock
 	assert(panel.rig != null and panel.rig.visible and panel.rig != stage.hero.rig)
-	assert(panel.rig.guard.is_visible_in_tree() and not panel.rig.hips.visible)
+	assert(panel.rig.painting.is_visible_in_tree())
 	var idle: Vector2 = panel.rig.head.global_position
 	var foot: Vector2 = panel.rig.legs[0].end.global_position
 	stage.advance(0.4)

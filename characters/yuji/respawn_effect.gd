@@ -22,9 +22,15 @@ func _init(rig: Rig) -> void:
 	add_child(spirit)
 	robe = _piece(spirit, Art.texture(Art.SPIRIT), 2.85)
 	robe.offset.y = robe.texture.get_height() * 0.5 - 2.0
-	# Use the actual character's head, including its atlas crop and neck pivot.
-	head = rig.base_head.duplicate() as Sprite2D
-	head.show()
+	# The translucent spirit is an effect, independent of the skinned body.
+	head = Sprite2D.new()
+	head.texture = rig.PROFILE.texture
+	head.region_enabled = true
+	head.region_rect = Rect2(rig.PROFILE.regions[&"head"])
+	head.region_filter_clip_enabled = true
+	head.centered = false
+	head.offset = head.region_rect.position - rig.PROFILE.pivots[&"head"]
+	head.scale = rig.PROFILE.sizes[&"head"] / head.region_rect.size
 	head.name = "Head"
 	head.self_modulate = Color(0.88, 1.0, 1.0, 0.94)
 	spirit.add_child(head)

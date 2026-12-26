@@ -1,35 +1,33 @@
 extends Skeleton2D
 
 const PROFILE := preload("res://characters/yuji/locomotion.tres")
-const ClothJoint := preload("res://characters/yuji/cloth_joint.gd")
-const GuardSkin := preload("res://characters/yuji/guard_skin.gd")
-const IDLE_SCENE := preload("res://characters/yuji/idle.tscn")
+const HEIGHT := 196.0
+const CYCLE := 4.8
 const GUARD_FRONT := 42.0
 const GUARD_REAR := -55.0
 const GUARD_HIPS := Vector2(-3, -83)
 const GUARD_LEAN := 0.22
-const GUARD_HEAD := -0.21
 const RUN_LEAN := deg_to_rad(19.0)
-# Absolute upper arm and forearm angles, shared by idle and stride transitions.
-const GUARD_ARMS := [Vector2(-0.25, -2.15), Vector2(1.37, 0.03)]
+# Absolute arm angles from vertical, then the local wrist angle.
+const GUARD_ARMS := [Vector3(-0.16, -2.07, 0.79), Vector3(1.45, 0.35, 0.80)]
 
 class Limb:
 	var upper: Bone2D
 	var lower: Bone2D
 	var end: Bone2D
-	var cloth: ClothJoint
-	var collar: Sprite2D
 	var follow_shin := 0.0
 	var ankle := Vector2.ZERO
 	var planted := false
 
 var hips: Bone2D
-var guard: GuardSkin = IDLE_SCENE.instantiate()
 var spine: Bone2D
 var head: Bone2D
-var base_head: Sprite2D
 var painting := preload("res://characters/yuji/painted_pose.gd").new()
 var near_foot_leads := false
+var _start_near := false
+var _breath := 0.0
+var _block := 0.0
+var _lean := 0.0
 var legs: Array[Limb] = []
 var arms: Array[Limb] = []
 var phase := 0.0
@@ -39,39 +37,31 @@ var last_axis := Vector2.RIGHT
 func _init() -> void:
 	name = "Locomotion"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(guard)
 	add_child(painting)
-	# Keep stride and combat bones independent of the visible idle skeleton.
-	hips = _bone(self, &"hips", 3)
-	hips.hide()
-	spine = _bone(hips, &"torso", 5)
-	head = _bone(spine, &"head", 6)
-	head.position = Vector2(5, -PROFILE.spine_length)
-	base_head = head.get_node("Skin")
+	hips = _bone(self, &"hips")
+	spine = _bone(hips, &"torso")
+	head = _bone(spine, &"head")
 	for side in [1, -1]:
 		var far: bool = side == 1
 		var leg := Limb.new()
-		leg.upper = _bone(hips, &"thigh", 2 if far else 4, far)
-		leg.lower = _bone(leg.upper, &"shin", 2 if far else 4, far)
-		leg.end = _bone(leg.lower, &"shoe", 2 if far else 4, far)
-		leg.collar = _split_shoe(leg.end)
+		leg.upper = _bone(hips, &"thigh", far)
+		leg.lower = _bone(leg.upper, &"shin", far)
+		leg.end = _bone(leg.lower, &"shoe", far)
 		leg.upper.position.x = side * PROFILE.hip_width * 0.5
 		leg.upper.set_length(PROFILE.thigh_length)
 		leg.lower.set_length(PROFILE.shin_length)
 		leg.lower.position.y = PROFILE.thigh_length
 		leg.end.position.y = PROFILE.shin_length
-		leg.cloth = ClothJoint.new(leg.upper, leg.lower, PROFILE.sizes[&"shin"].x, false)
 		legs.append(leg)
 		var arm := Limb.new()
-		arm.upper = _bone(spine, &"upper_arm", 1 if far else 7, far)
-		arm.lower = _bone(arm.upper, &"forearm", 1 if far else 8, far)
-		arm.end = _bone(arm.lower, &"fist", 1 if far else 9, far)
+		arm.upper = _bone(spine, &"upper_arm", far)
+		arm.lower = _bone(arm.upper, &"forearm", far)
+		arm.end = _bone(arm.lower, &"fist", far)
 		arm.upper.position = Vector2(side * PROFILE.shoulder_width * 0.5, -PROFILE.spine_length + 11)
 		arm.upper.set_length(PROFILE.upper_arm_length)
 		arm.lower.set_length(PROFILE.forearm_length)
 		arm.lower.position.y = PROFILE.upper_arm_length
 		arm.end.position.y = PROFILE.forearm_length
-		arm.cloth = ClothJoint.new(arm.upper, arm.lower, PROFILE.sizes[&"forearm"].x, true)
 		arms.append(arm)
 	idle(0)
 	hips.rest = hips.transform
@@ -86,7 +76,7 @@ func _ready() -> void:
 		legs[1].upper, legs[1].lower, legs[1].end,
 		legs[0].upper, legs[0].lower, legs[0].end])
 
-func _bone(parent: Node, part: StringName, layer: int, far := false) -> Bone2D:
+func _bone(parent: Node, part: StringName, far := false) -> Bone2D:
 	var bone := Bone2D.new()
 	bone.name = ("far_" if far else "") + String(part)
 	if far and PROFILE.regions.has(bone.name):
@@ -95,34 +85,7 @@ func _bone(parent: Node, part: StringName, layer: int, far := false) -> Bone2D:
 	bone.set_bone_angle(PI * 0.5)
 	bone.set_length(PROFILE.sizes[part].y * 0.72)
 	parent.add_child(bone)
-	var skin := Sprite2D.new()
-	skin.name = "Skin"
-	skin.texture = PROFILE.texture_for(part)
-	skin.region_enabled = true
-	skin.region_rect = Rect2(PROFILE.regions[part])
-	skin.region_filter_clip_enabled = true
-	skin.centered = false
-	skin.offset = skin.region_rect.position - PROFILE.pivots[part]
-	skin.scale = PROFILE.sizes[part] / skin.region_rect.size
-	skin.rotation = PROFILE.corrections.get(part, 0.0)
-	skin.z_index = layer
-	if far:
-		skin.self_modulate = Color("dbd7e0")
-	bone.add_child(skin)
 	return bone
-
-# Both parts share the ankle row. Only the collar bends with the trouser cuff.
-func _split_shoe(foot: Bone2D) -> Sprite2D:
-	var shoe := foot.get_node("Skin") as Sprite2D
-	var collar := shoe.duplicate() as Sprite2D
-	collar.name = "Collar"
-	var rect := shoe.region_rect
-	var split := PROFILE.pivots[&"shoe"].y - rect.position.y
-	collar.region_rect = Rect2(rect.position, Vector2(rect.size.x, split))
-	shoe.region_rect = rect.grow_side(SIDE_TOP, -split)
-	shoe.offset.y = 0.0
-	foot.add_child(collar)
-	return collar
 
 # Two fixed length links. The forward knee and the ankle rotate independently.
 func pose_leg(leg: Limb, target: Vector2, tilt: float) -> void:
@@ -134,80 +97,71 @@ func pose_leg(leg: Limb, target: Vector2, tilt: float) -> void:
 	var bend := acos(clampf((d*d - a*a - b*b) / (2.0*a*b), -1.0, 1.0))
 	leg.upper.rotation = v.angle() - PI * 0.5 - atan2(b * sin(bend), a + b * cos(bend))
 	leg.lower.rotation = bend
-	leg.cloth.bend(bend)
 	leg.end.rotation = lerp_angle(tilt - leg.upper.rotation - bend, 0.0, leg.follow_shin)
-	leg.collar.skew = clampf(-leg.end.rotation, -0.70, 0.70)
 
 func pose_arm(arm: Limb, upper: float, lower: float) -> void:
 	arm.upper.rotation = upper - spine.rotation
 	arm.lower.rotation = lower - upper
-	arm.cloth.bend(arm.lower.rotation)
 	arm.end.rotation = PI * 0.5
 
 func blend_arm(arm: Limb, upper: float, lower: float, weight: float) -> void:
+	var wrist := arm.end.rotation
 	var start := arm.upper.rotation + spine.rotation
 	pose_arm(arm, lerpf(start, upper, weight), lerpf(start + arm.lower.rotation, lower, weight))
+	arm.end.rotation = lerpf(wrist, arm.end.rotation, weight)
 
-# Match the same texture landmarks on the two meshes. Solve in rig space so
-# mirroring, viewport scale and actor translation never change the elbow side.
-func match_guard(weight: float) -> void:
-	if weight <= 0.0 or not guard.is_node_ready():
+# Sample the original 4.8 s guard directly on the same bones as every action.
+func _guard_arm(i: int) -> Vector3:
+	if i == 0:
+		return GUARD_ARMS[0] + Vector3(-0.10, -0.25, 0.06) * _block + Vector3(0.13, 0.39, -0.17) * _lean
+	return GUARD_ARMS[1] + Vector3(0.01, -0.11, 0.07) * _block + Vector3(0.12, -0.12, 0.03) * _lean
+
+func _guard_body(weight: float, beat: float) -> void:
+	var shift := Vector2(0.9 * _lean, 0.65 * _breath + 0.6 * _lean)
+	hips.position = GUARD_HIPS + shift
+	spine.rotation = GUARD_LEAN + deg_to_rad(-1.9 * _block + 3.6 * _lean + 0.7 * _breath)
+	head.position = Vector2(-1.38, -55.91 - 2.85 * _breath).lerp(Vector2(5, -PROFILE.spine_length), weight)
+	head.rotation = -GUARD_LEAN + deg_to_rad(3.5 * _block - 3.3 * _lean + 0.9 * _breath)
+	if weight <= 0.0:
 		return
-	var neck := spine.to_local(guard.head.to_global(Vector2(21, -1)))
-	head.position = head.position.lerp(neck, weight)
-	var pitch := guard.torso.rotation + guard.head.rotation
-	head.rotation = lerp_angle(head.rotation, pitch - spine.rotation, weight)
-	_match_hand(arms[0], guard.far_fist, Vector2(6, 12), -1.28, weight)
-	_match_hand(arms[1], guard.fist, Vector2.ZERO, 1.15, weight)
-
-func _match_hand(arm: Limb, source: Bone2D, offset: Vector2, wrist_angle: float, weight: float) -> void:
-	var target := to_local(source.to_global(offset)) - to_local(arm.upper.global_position)
-	var a := PROFILE.upper_arm_length
-	var b := PROFILE.forearm_length
-	var d := target.length()
-	var bend := acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
-	var upper := target.angle() + bend
-	var lower := (target - Vector2.from_angle(upper) * a).angle()
-	var twist := arm.end.rotation
-	blend_arm(arm, upper - PI * 0.5, lower - PI * 0.5, weight)
-	var angle := to_local(source.to_global(Vector2.RIGHT)) - to_local(source.global_position)
-	arm.end.rotation = lerp_angle(twist, wrist_angle + angle.angle() - lower + PI * 0.5, weight)
+	var drop := 3.85 * cos(beat) + 0.58 * cos(2.0 * beat - 0.54)
+	hips.position = hips.position.lerp(Vector2(-1.7 * sin(beat), -87.6 + drop), weight)
+	spine.rotation = lerpf(spine.rotation, RUN_LEAN + 0.021 * cos(beat - 0.48), weight)
+	var nod := 0.056 + 0.052 * cos(beat - 1.32) + 0.016 * sin(TAU * phase)
+	head.rotation = lerpf(head.rotation, nod - spine.rotation, weight)
 
 func idle(seconds: float, dt := 0.0) -> void:
-	head.position = Vector2(5, -PROFILE.spine_length)
-	guard.breathe(seconds)
+	var t := fposmod(seconds, CYCLE)
+	_breath = 0.5 - 0.5 * cos(t * TAU * 2.0 / CYCLE)
+	_block = smoothstep(0.42, 1.18, t) - smoothstep(1.53, 2.29, t)
+	_lean = smoothstep(2.50, 3.18, t) - smoothstep(3.68, 4.54, t)
 	run_weight = maxf(0.0, run_weight - 8.0 * dt) if dt > 0 else 0.0
+	paint(painting.STANCE)
 	if run_weight > 0:
-		paint(painting.STANCE)
 		_stride_pose(0.0, last_axis, true)
 		return
-	painting.hide()
-	guard.show()
 	phase = 0.0
-	var breath := sin(seconds * 4.0)
-	hips.position = GUARD_HIPS + Vector2.DOWN * breath * 1.35
-	spine.rotation = GUARD_LEAN + 0.018 * breath
-	head.rotation = GUARD_HEAD + 0.025 * sin(seconds * 4.0 - 0.6)
+	_guard_body(0.0, 0.0)
 	for i in 2:
-		var side := 1.0 if i == 0 else -1.0
-		legs[i].planted = false
-		legs[i].follow_shin = 0.0
-		legs[i].upper.position.x = side * PROFILE.hip_width * 0.5
-		arms[i].upper.position = Vector2(side * PROFILE.shoulder_width * 0.5, 11.0 - PROFILE.spine_length)
-	pose_leg(legs[0], Vector2(GUARD_FRONT, -PROFILE.sole_depth()), 0.0)
-	pose_leg(legs[1], Vector2(GUARD_REAR, -PROFILE.sole_depth()), 0.0)
-	pose_arm(arms[0], GUARD_ARMS[0].x, GUARD_ARMS[0].y - 0.06 * breath)
-	pose_arm(arms[1], GUARD_ARMS[1].x, GUARD_ARMS[1].y + 0.05 * breath)
+		var front := (i == 0) != near_foot_leads
+		var leg := legs[i]
+		leg.planted = false
+		leg.follow_shin = 0.0
+		leg.upper.position.x = _guard_hip(front)
+		pose_leg(leg, Vector2(GUARD_FRONT if front else GUARD_REAR, -PROFILE.sole_depth()), 0.0)
+		arms[i].upper.position = Vector2((0.5 - i) * PROFILE.shoulder_width, 11.0 - PROFILE.spine_length)
+		var angles := _guard_arm(i)
+		pose_arm(arms[i], angles.x, angles.y)
+		arms[i].end.rotation = angles.z
 
-# The action mesh follows these bones continuously, including between key poses.
 func paint(id: int) -> void:
-	guard.hide()
-	painting.display(id, run_weight > 0.0)
+	painting.display(id)
 
-# At rest the rear shoe points towards the camera. Its outer toe is at
-# x=246 on the drawing, closer to the ankle than the side-on running toe.
+func rear_leg() -> Limb:
+	return legs[0] if near_foot_leads else legs[1]
+
 func stance_toe() -> Vector2:
-	return Vector2((246.0 - GuardSkin.FOOT_ANCHOR.x) * GuardSkin.SOURCE_SCALE - GUARD_REAR, PROFILE.sole_depth())
+	return PROFILE.toe_tip()
 
 # Keep the rear leg almost extended through the breathing cycle.
 func _guard_hip(front: bool) -> float:
@@ -215,7 +169,7 @@ func _guard_hip(front: bool) -> float:
 		return PROFILE.hip_width * 0.5
 	var reach := PROFILE.thigh_length + PROFILE.shin_length - 0.2
 	var rise := -hips.position.y - PROFILE.sole_depth()
-	return GUARD_REAR - GUARD_HIPS.x + sqrt(maxf(0.0, reach * reach - rise * rise))
+	return GUARD_REAR - hips.position.x + sqrt(maxf(0.0, reach * reach - rise * rise))
 
 func contact_duration(axis: Vector2) -> float:
 	return lerpf(PROFILE.contact, 0.16, absf(axis.y) / 0.707)
@@ -223,6 +177,9 @@ func contact_duration(axis: Vector2) -> float:
 # Distance is measured on the ground plane. Axis is the corresponding projected
 # displacement per unit of travel in the rig's local (already mirrored) space.
 func run(distance: float, axis: Vector2) -> void:
+	if run_weight == 0.0:
+		_start_near = near_foot_leads
+		phase = 0.5 if _start_near else 0.0
 	run_weight = minf(1.0, run_weight + distance / 40.0)
 	last_axis = axis
 	phase = fposmod(phase + distance / PROFILE.stride, 1.0)
@@ -252,28 +209,24 @@ func _swing_arm(i: int, t: float, weight: float) -> void:
 	var rest := arm.upper.rest.origin
 	var shoulder := Vector2(rest.x * 0.66 + swing.x, rest.y + swing.y)
 	arm.upper.position = rest.lerp(shoulder, weight)
-	pose_arm(arm, lerpf(GUARD_ARMS[i].x, swing.z, weight), lerpf(GUARD_ARMS[i].y, swing.w, weight))
-	arm.end.rotation += weight * 0.16 * sin(TAU * (t - 0.11))
+	var guard := _guard_arm(i)
+	pose_arm(arm, lerpf(guard.x, swing.z, weight), lerpf(guard.y, swing.w, weight))
+	arm.end.rotation = lerpf(guard.z, PI * 0.5 + 0.16 * sin(TAU * (t - 0.11)), weight)
 
 func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
-	head.position = head.rest.origin
 	var weight := smoothstep(0.0, 1.0, run_weight)
 	var contact := contact_duration(axis)
 	var contact_reach := PROFILE.stride * contact * 0.5
 	# Compress just after landing and rebound into flight. The head follows
 	# the shoulder pitch a little later while the eyes remain on the target.
 	var beat := 2.0 * TAU * (phase - contact * 0.39)
-	var drop := 3.85 * cos(beat) + 0.58 * cos(2.0 * beat - 0.54)
-	hips.position = GUARD_HIPS.lerp(Vector2(-1.7 * sin(beat), -87.6 + drop), weight)
-	spine.rotation = lerpf(GUARD_LEAN, RUN_LEAN + 0.021 * cos(beat - 0.48), weight)
-	var nod := 0.056 + 0.052 * cos(beat - 1.32) + 0.016 * sin(TAU * phase)
-	head.rotation = lerpf(GUARD_HEAD, nod - spine.rotation, weight)
+	_guard_body(weight, beat)
 	var tilts := Vector2.ZERO
 	for i in 2:
 		var t := fposmod(phase + 0.5 * i, 1.0)
 		var leg := legs[i]
 		var side := 1.0 if i == 0 else -1.0
-		var front := (i == 0) != (stopping and near_foot_leads)
+		var front := (i == 0) != (near_foot_leads if stopping else _start_near)
 		var running_hip := side * PROFILE.hip_width * (0.53 - 0.24 * axis.x)
 		leg.upper.position.x = lerpf(_guard_hip(front), running_hip, weight)
 		# During contact this is exactly the negative displacement of the root.
@@ -302,14 +255,14 @@ func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
 		leg.follow_shin = 0.84 * weight * smoothstep(0.08, 0.32, swing) * (1.0 - smoothstep(0.38, 0.68, swing))
 		# Preserve the contact point through changes of direction. Release the
 		# lock before the next stride when a large displacement skips the swing.
-		if stopping or (swing > 0.0 and weight < 1.0):
+		if stopping or (weight < 1.0 and (swing > 0.0 or not is_zero_approx(axis.y))):
 			var rest_foot := Vector2(GUARD_FRONT if front else GUARD_REAR, -PROFILE.sole_depth())
 			foot = rest_foot.lerp(foot, weight)
 			tilt *= weight
 		elif leg.planted and t < contact and distance < PROFILE.stride * 0.5:
 			foot = leg.ankle - axis * distance
 		foot.y -= PROFILE.sole_lift(tilt)
-		leg.planted = not stopping and t < contact
+		leg.planted = not stopping and t < contact and (weight == 1.0 or is_zero_approx(axis.y))
 		leg.ankle = foot
 		tilts[i] = tilt
 		# In the oblique view a downhill foot needs more reach. Lower the hips
@@ -320,4 +273,3 @@ func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
 		_swing_arm(i, t, weight)
 	for i in 2:
 		pose_leg(legs[i], legs[i].ankle, tilts[i])
-	match_guard(1.0 - weight)
