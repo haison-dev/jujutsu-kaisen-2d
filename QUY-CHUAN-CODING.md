@@ -21,6 +21,7 @@
 | 12 | [Mọi thiết kế phải bám sát Jujutsu Kaisen](#jjk-design) |
 | 13 | [Chất lượng nhân vật, hoạt ảnh và hiệu ứng theo mẫu Yuji](#yuji-art) |
 | 14 | [Đi bộ qua cổng và giới hạn dịch chuyển](#travel) |
+| 15 | [Quy trình vẽ nhân vật có chuyển động](#figure-art) |
 
 <a id="ask"></a>
 ## 01 · Xác nhận yêu cầu mơ hồ
@@ -48,7 +49,8 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `world/enemy_motion.gd`, `world/enemy_fx.gd` |
 | Va chạm mặt đất, trượt và vòng qua vật cản | `world/ground_collision.gd`, `world/campus_movement.gd`, `world/zones/zone.gd` |
 | Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/campus_movement.gd`, `world/campus_combat.gd`, `world/campus_auto_combat.gd` |
-| Bộ xương chung của Yuji khi nghỉ, chạy, đánh và trúng đòn | `characters/yuji/locomotion.gd`, `action_skin.gd`, `idle.png`, `painted_pose.gd`, `combo_pose.gd`, `reaction_pose.gd`, `action_trail.gdshader` trong cùng thư mục |
+| Hình, tư thế và chuyển động của Yuji khi nghỉ, chạy, đánh và trúng đòn | `characters/yuji/figure.gd`, `skins.gd`, `moves.gd`, `run_pose.gd`, `reaction_pose.gd`, `parts.tres` trong cùng thư mục |
+| Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art) |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
 | HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd` |
 | Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_forge.gd` |
@@ -199,10 +201,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 
 | Hạng mục | Tiêu chí đạt khi xem trong game |
 |---|---|
-| Khớp chuyển động | Mỗi nhân vật dùng skeleton giữ chung bộ xương và lưới khi nghỉ, chạy, đánh và trúng đòn. Cho phần vải hai bên khớp phủ lên nhau và chia trọng số ở nếp gập. Kiểm tra lúc gập sâu, đổi chân trụ, dừng giữa bước và ra đòn ngay. |
-| Nét vẽ | Đặt nhân vật cạnh [Yuji](characters/yuji/idle.png) ở đúng kích thước chơi. Giữ nét pixel nhẹ, viền liền, mảng sáng tối rõ. Trau chuốt hướng mặt, dáng tóc, bàn tay, nếp áo và giày. Không để lộ khớp ghép, viền nền hoặc mảnh ảnh từ ô bên cạnh. |
-| Đứng và chạy | Giữ tỉ lệ đầu, thân và tay chân nhất quán. Khi thở, chân trụ đứng yên. Với nhân vật chạy hai chân như Yuji, vẽ đủ **8 tư thế riêng** cho một chu kỳ, luân phiên chân trụ, đạp đất, bật lên và tiếp đất. Không lặp 4 hình thành 8 nhịp. Tính nhịp theo [quãng đường di chuyển](characters/yuji/locomotion.gd). |
-| Ra đòn | Vẽ rõ lấy đà, chạm mục tiêu và thu đòn. Neo điểm chạm vào [tay, chân](characters/yuji/painted_pose.gd), vũ khí hoặc thức thần ở cả hai hướng. Cú lóe va chạm phải trùng nhịp gây sát thương. Khi chuyển từ chạy sang đánh rồi về thủ, giữ nguyên nét vẽ và kích thước nhân vật, tránh trượt chân. |
+| Khớp chuyển động | Nhân vật điều khiển được dựng theo [mục 15](#figure-art). Vải hai bên khớp phủ lên nhau và cong mềm ở nếp gập. Kiểm tra lúc gập sâu, đổi chân trụ, dừng giữa bước và ra đòn ngay. |
+| Nét vẽ | Đặt nhân vật cạnh Yuji ([dáng thủ](tools/figure/yuji/guard.png)) ở đúng kích thước chơi. Viền đậm đều và liền, tương phản mạnh, mảng sáng tối rõ. Trau chuốt hướng mặt, dáng tóc, bàn tay, nếp áo và giày. Không để lộ khớp ghép, viền nền hoặc mảnh ảnh từ ô bên cạnh. |
+| Đứng và chạy | Mọi dáng cùng tỉ lệ, kích thước và bộ đồ. Khi thở, hai chân đứng yên. Khi chạy, hai chân luân phiên trụ, đạp đất, bật lên và tiếp đất, tay đưa ngược chân, bàn chân trụ không trượt. Tính nhịp theo [quãng đường di chuyển](characters/yuji/run_pose.gd). |
+| Ra đòn | Vẽ rõ lấy đà, chạm mục tiêu và thu đòn. Neo điểm chạm vào tay, chân bằng [`mark()`, `foot()`](characters/yuji/figure.gd), vũ khí hoặc thức thần ở cả hai hướng. Cú lóe va chạm phải trùng nhịp gây sát thương. Khi chuyển từ chạy sang đánh rồi về thủ, giữ nguyên nét vẽ và kích thước nhân vật, tránh trượt chân. |
 | Kỹ năng | Mỗi chiêu có hình dáng và nhịp riêng, đọc được lúc tụ lực, phát chiêu, va chạm và tan biến. Đặt vệt dài sau nhân vật, điểm chạm trước mục tiêu khi cần. Không để ánh sáng che mất động tác hoặc dấu hiệu cảnh báo. Xem [các khung hiệu ứng](characters/yuji/skill_bursts.png) và [cách tách lớp](characters/yuji/painted_skills.gd). |
 | Hào quang kéo dài | Sau lúc bùng lên, ngọn lửa hoặc dòng chú lực vẫn phải đổi hình, có chuyển động bên trong và nối vòng mượt. Chiêu 4 của Yuji luân phiên 4 khung lửa trong [`ignition()`](characters/yuji/skill_fx.gd), kết hợp ánh sáng và các tia bay lệch nhịp trong [`aura()`](characters/yuji/yuji.gd). **Chỉ co giãn, xoay hoặc đổi độ trong suốt của một ảnh tĩnh là chưa đạt.** |
 
@@ -222,3 +224,52 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 - **Chỉ cho phép dịch chuyển vào bản đồ riêng của phó bản hoặc hoạt động theo khung giờ** khi người chơi bấm NPC và chọn chức năng tương ứng. Đây là quy tắc cho tính năng sau này. Không thêm lối vào trực tiếp từ bản đồ, phím tắt hay bảng nhiệm vụ.
 - Khi gục và chọn về làng, hủy lộ trình và hồi sinh ngay tại trường như hiện tại. Giữ riêng luồng này trong `world/campus_revival.gd`.
 - Khi thay đổi đường đi, kiểm tra hai chiều, cổng khóa, hủy giữa đường và hồi sinh. Tham khảo `check_walking_route()` và `check_story()` trong [check_campus.gd](check_campus.gd).
+
+<a id="figure-art"></a>
+## 15 · Quy trình vẽ nhân vật có chuyển động
+
+Áp dụng mỗi khi vẽ mới hoặc vẽ lại nhân vật điều khiển được. Làm theo đúng thứ tự dưới đây. Mẫu hoàn chỉnh là Yuji, gồm tranh gốc và lệnh cắt trong [tools/figure/yuji/](tools/figure/yuji/), hình và chuyển động trong [characters/yuji/](characters/yuji/).
+
+**1. Vẽ mỗi nhóm động tác thành một tranh liền cả người**
+
+- Vẽ sáu tranh gồm chạy, thủ, đấm thẳng tay trước, đấm thẳng tay sau, đòn móc lên và vận lực. Nhân vật có lối đánh khác thì thay bằng các đòn chính của nhân vật đó. Mỗi tranh là khoảnh khắc mạnh nhất của động tác.
+- **Không vẽ rời từng bộ phận rồi ghép lại, không yêu cầu tranh dạng bảng nhiều layer.** Cách đó làm nét đứt ở khớp và mỗi mảnh một tỉ lệ.
+- Tranh nhìn nghiêng, mặt quay sang phải, nền trơn một màu, thấy đủ từ tóc đến đế giày, cao khoảng 1.300 px. Không vẽ bóng, chữ hay hiệu ứng vào tranh.
+- Nét tham khảo Vũ Trụ Đại Chiến, với viền ngoài đậm và đều, nét trong mảnh hơn, khoảng ba sắc độ phẳng cho mỗi chất liệu, tương phản mạnh. Người cao khoảng 3,2 đầu. Chỉ lấy cách đi nét, tạo hình vẫn theo [mục 12](#jjk-design).
+- Vẽ đúng tay. Khi quay sang phải, tay ở phía xa là tay trái và nắm đấm thẳng phải thấy ngón cái. Tay ở phía gần là tay phải, chỉ thấy lưng và cạnh ngoài nắm tay.
+
+**2. Chốt dáng gốc rồi giữ một tỉ lệ**
+
+- Dáng đầu tiên được người dùng duyệt là dáng gốc. Với Yuji, đó là dáng chạy. Không vẽ lại hay chỉnh dáng gốc cho khớp dáng khác. Các dáng còn lại chỉnh theo dáng gốc.
+- Mọi dáng cùng khuôn mặt, tóc, màu và chi tiết trang phục như cổ tay đỏ, số cúc, mũ áo.
+- Dùng `measure.gd` để so bằng số. Đầu, thân và chân lệch dưới 6% so với dáng gốc. Nắm tay và giày lệch dưới 15%. Tay duỗi thẳng được dài hơn tay đang co.
+
+**3. Cắt thành ít mảnh lớn**
+
+- Mỗi tranh cắt tối đa chín mảnh gồm đầu, mũ hoặc cổ áo, thân, hai tay, hai chân và hai giày. Tay và chân là một mảnh dài, không cắt ở khuỷu hay gối.
+- Mỗi tranh có một tệp `cut_<tên>.gd` kế thừa [cutter.gd](tools/figure/cutter.gd). Dùng [crop.gd](tools/figure/crop.gd) để xem lưới tọa độ khi khoanh vùng.
+- Tô tiếp phần bị mảnh khác che, nhất là vai, hông, cổ và cổ giày. Khi khớp xoay, không được lộ khoảng trống.
+
+**4. Khai báo khớp và chuyển động**
+
+- Ghi tọa độ khớp và hệ số tỉ lệ của từng tranh vào `skins.gd`. Trong mỗi cặp, bên xa đứng trước, bên gần đứng sau.
+- Dùng lại [characters/figure/](characters/figure/) để uốn mảnh quanh khớp và đặt chân bằng động học nghịch. Không viết lại phần này cho nhân vật mới.
+- Mọi tranh dùng chung một tư thế trong `body.gd`. Chỉ đổi tranh giữa lúc tay chân đang chuyển động nhanh, mỗi lúc chỉ hiện một tranh. Đòn đánh bắt đầu từ đúng tư thế hiện tại và kết thúc đúng dáng thủ.
+
+**5. Đóng gói và đo**
+
+```powershell
+# Dùng $godot ở mục 09. Thay yuji và jab bằng tên nhân vật và tên tranh. Chạy cùng lúc tối đa ba lệnh cắt.
+& $godot --headless --script res://tools/figure/yuji/cut_jab.gd
+& $godot --headless --script res://tools/figure/pack.gd -- res://tools/figure/yuji/art res://characters/yuji/parts
+& $godot --headless --import
+& $godot --headless --script res://tools/figure/measure.gd -- yuji
+```
+
+Thư mục `art/` là kết quả cắt nên không đưa vào git. Lưu tranh gốc và lệnh cắt.
+
+**6. Duyệt trước, đưa vào game sau**
+
+- Cho người dùng xem bản thử chuyển động được, dáng gốc trước, các dáng nghỉ và chiến đấu sau. Chỉ đưa vào game khi người dùng duyệt.
+- Khi tích hợp, chuyển mọi nơi đang dùng bộ cũ gồm trong trận, chọn lớp, bảng Nhân vật, hồi sinh và hào quang. Xóa bộ cũ trong cùng lần sửa, rồi tìm lại tên tệp cũ để chắc không còn nơi nào gọi.
+- Bổ sung kiểm thử tương đương `check_proportions()`, `check_guard()`, `check_run_cycle()`, `check_locomotion()`, `check_skeletal_combo()`, `check_skill_poses()` và `check_reactions()` trong [check_campus.gd](check_campus.gd). Xem lại trong cửa sổ game thật theo [mục 13](#yuji-art).

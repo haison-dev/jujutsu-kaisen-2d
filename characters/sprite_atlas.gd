@@ -8,7 +8,6 @@ extends Resource
 @export var scale: float = 1.0
 @export var frame_scales: PackedFloat64Array
 @export var part_rects: Dictionary[StringName, Rect2i] = {}
-@export var pivots: Dictionary[StringName, Vector2] = {}
 
 
 func validation_error(expected_frames: int) -> String:
@@ -41,9 +40,6 @@ func validation_error(expected_frames: int) -> String:
 	for id in part_rects:
 		if id.is_empty() or not _rect_is_valid(part_rects[id], bounds):
 			return "Invalid sprite part rectangle: %s." % id
-	for id in pivots:
-		if id.is_empty() or not pivots[id].is_finite() or not Rect2(bounds).has_point(pivots[id]):
-			return "Invalid sprite pivot: %s." % id
 	return ""
 
 

@@ -1,0 +1,150 @@
+extends Node2D
+# Shows a pose with the pieces of one source picture.
+const Body := preload("res://characters/figure/body.gd")
+const Atlas := preload("res://characters/figure/part_atlas.gd")
+const LIMB := preload("res://characters/figure/limb.gdshader")
+const CELL := 18.0
+static var meshes := {}
+var set_data: Dictionary
+var atlas: Atlas
+var feet: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO] # Balls of the feet as shown.
+var parts := {}
+var short := 0.0 # How far a foot stayed behind because the leg was too short.
+
+func _init(data: Dictionary, sheet: Atlas) -> void:
+	set_data = data
+	atlas = sheet
+	name = data.id
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var art: Dictionary = data.art
+	_part("arm0", art.arm[0], data.far_arm)
+	for side in 2:
+		var tint: Color = data.far_leg if side == 0 else Color.WHITE
+		for id: String in (["leg", "shoe"] if data.shoe_over else ["shoe", "leg"]): _part(id + str(side), art[id][side], tint)
+	_part("torso", art.torso)
+	_part("arm1", art.arm[1])
+	_part("hood", art.hood)
+	_part("head", art.head)
+	# The forearm passes in front of the hood, the shoulder stays under it.
+	_part("forearm", art.arm[1], Color.WHITE, data.front)
+	parts.forearm.material = parts.arm1.material
+	for side in 2:
+		_bone("arm" + str(side), data.shoulder[side], data.elbow[side], data.wrist[side], data.arm[side], data.arm_soft[side], data.arm_girth[side])
+		_bone("leg" + str(side), data.hip[side], data.knee[side], data.ankle[side], data.leg[side], data.leg_soft, data.leg_girth[side])
+		_give("arm" + str(side), {"end": data.wrist[side], "cuff": data.cuff[side], "hand_axis": data.hand[side].normalized(), "cut": data.cut, "palm": data.palm[side], "size": data.scale})
+		_give("leg" + str(side), {"size": data.scale, "root": data.hip[side], "root_blend": Vector2(data.pelvis.x, minf(data.pelvis.y, data.hip[side].distance_to(data.knee[side]) * 0.6))})
+		# A shoe painted on tiptoe already has flat toes. The others bend across the sole.
+		var sole := Vector2.from_angle(data.sole[side])
+		var toes := Vector2(0.55, 0.83) if data.toe[side] else sole - Vector2(sole.y, -sole.x) * 0.7
+		_give("shoe" + str(side), {"joint": data.ankle[side], "along": (data.knee[side] - data.ankle[side]).normalized(), "blend": data.sock,
+			"size": data.shoe_size[side] * data.scale, "ball": data.ball[side], "toe_axis": toes})
+	var axis: Vector2 = (data.neck - data.origin).normalized()
+	_give("torso", {"joint": data.origin, "axis_a": axis, "axis_b": axis, "size": data.scale, "sway_line": Vector4(data.origin.x, 0, data.origin.x - 140, 0)})
+	_give("hood", {"joint": data.hood_at, "size": data.head_size, "sway_line": Vector4(data.hood_at.x - 20, 0, data.hood_at.x - 160, 0)})
+	_give("head", {"joint": data.chin, "size": data.head_size, "sway_line": Vector4(0, data.chin.y - 165, 0, data.chin.y - 375)})
+
+const ALL := Rect2(0, 0, 9999, 9999)
+func _part(id: String, picture: String, tint := Color.WHITE, area := ALL) -> void:
+	var node := MeshInstance2D.new()
+	var key := atlas.resource_path + picture + str(area)
+	if not meshes.has(key): meshes[key] = _mesh(picture, area, set_data.get("web", []) if id.begins_with("leg") else [])
+	node.mesh = meshes[key]
+	node.texture = atlas.texture
+	node.self_modulate = tint
+	node.material = ShaderMaterial.new()
+	node.material.shader = LIMB
+	# The shader moves the piece, so the engine must not skip it by the size of its mesh.
+	RenderingServer.canvas_item_set_custom_rect(node.get_canvas_item(), true, Rect2(-2500, -2500, 5000, 5000))
+	parts[id] = node
+	add_child(node)
+
+func _mesh(picture: String, area: Rect2, web: Array) -> ArrayMesh:
+	var box := Rect2(atlas.boxes[picture])
+	var points := PackedVector2Array(); var uvs := PackedVector2Array(); var index := PackedInt32Array()
+	# A dark patch behind the knee closes the gap when the calf folds up.
+	for p: Vector2 in web: points.append(p); uvs.append(atlas.uv(picture, set_data.web_ink))
+	if web: index.append_array([0, 1, 2, 0, 2, 3])
+	var first := points.size()
+	var cols := ceili(box.size.x / CELL); var rows := ceili(box.size.y / CELL)
+	for y in rows + 1:
+		for x in cols + 1:
+			var p := (box.position + Vector2(x, y) * CELL).min(box.end)
+			points.append(p); uvs.append(atlas.uv(picture, p))
+	for y in rows:
+		for x in cols:
+			var i := first + y * (cols + 1) + x
+			if area.has_point(points[i]): index.append_array([i, i + 1, i + cols + 2, i, i + cols + 2, i + cols + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+func _give(id: String, values: Dictionary) -> void:
+	for key: String in values: parts[id].material.set_shader_parameter(key, values[key])
+
+func _bone(id: String, root: Vector2, joint: Vector2, end: Vector2, length: float, soft: float, girth: float) -> void:
+	var a := (joint - root).normalized(); var b := (end - joint).normalized()
+	_give(id, {"joint": joint, "axis_a": a, "axis_b": b, "along": (a + b).normalized(), "blend": Vector2(-soft, soft), "stretch": Vector2(length, length), "girth": girth})
+
+static func down(v: Vector2) -> float:
+	return atan2(v.x, v.y)
+
+# Turns a point of the drawn jacket into the pose.
+static func trunk(data: Dictionary, pose: Body, p: Vector2) -> Vector2:
+	var axis: Vector2 = (data.neck - data.origin).normalized()
+	var v: Vector2 = p - data.origin
+	v += axis * v.dot(axis) * (data.spine * pose.spine - 1.0)
+	return pose.hips + (v * data.scale).rotated(pose.lean - data.lean)
+
+func elbow(pose: Body, side: int) -> Vector2:
+	var d := set_data
+	return pose.shoulder[side] + _down(pose.upper[side]) * d.shoulder[side].distance_to(d.elbow[side]) * d.arm[side] * d.scale
+
+func fist(pose: Body, side: int) -> Vector2:
+	var d := set_data
+	var s: float = d.arm[side] * d.scale
+	return elbow(pose, side) + _down(pose.lower[side]) * (d.elbow[side].distance_to(d.wrist[side]) * s + 75.0 * d.fist[side] * d.scale)
+
+static func _down(angle: float) -> Vector2:
+	return Vector2(sin(angle), cos(angle))
+
+func show_pose(pose: Body) -> void:
+	var d := set_data
+	for side in 2:
+		var n := str(side)
+		var root: Vector2 = d.shoulder[side]; var joint: Vector2 = d.elbow[side]; var end: Vector2 = d.wrist[side]
+		var a: float = down(joint - root) - pose.upper[side]
+		var b: float = down(end - joint) - pose.lower[side]
+		_give("arm" + n, {"at": pose.shoulder[side] + (joint - root).rotated(a) * d.arm[side] * d.scale, "turn": Vector2(a, wrapf(b - a, -PI, PI)), "hand": Vector2(d.fist[side], pose.wrist[side])})
+		_leg(side, pose)
+	_give("torso", {"at": pose.hips, "turn": Vector2(pose.lean - d.lean, 0), "stretch": Vector2.ONE * d.spine * pose.spine, "sway": Vector2(0, 5) * pose.bounce})
+	_give("hood", {"at": pose.collar, "turn": Vector2(pose.hood - d.hood, 0), "sway": Vector2(0, 8) * pose.bounce})
+	_give("head", {"at": pose.collar + ((d.chin - d.hood_at) * d.head_size).rotated(pose.hood - d.hood), "turn": Vector2(pose.head, 0), "sway": Vector2(-3, 5) * pose.bounce})
+
+# Two bones from the hip to the ankle, knee forward.
+func _leg(side: int, pose: Body) -> void:
+	var d := set_data
+	var root: Vector2 = d.hip[side]; var joint: Vector2 = d.knee[side]; var end: Vector2 = d.ankle[side]
+	var s: float = d.leg[side] * d.scale
+	var a := root.distance_to(joint) * s; var b := joint.distance_to(end) * s
+	var goal: Vector2 = pose.ankle[side]
+	var tilt: float = pose.pitch[side] - d.sole[side]
+	# Halfway between two foot angles the ball would sink into the ground.
+	if d.has("ground"):
+		var ball: float = goal.y + ((d.ball[side] - d.ankle[side]) * d.shoe_size[side] * d.scale).rotated(tilt).y
+		goal.y -= maxf(0.0, ball - (d.ball[side].y - d.ground) * d.scale)
+	var gap: Vector2 = goal - pose.hip[side]
+	var span := clampf(gap.length(), absf(a - b) + 1.0, a + b - 0.5)
+	short = maxf(short, gap.length() - span)
+	var bend := acos(clampf((a * a + span * span - b * b) / (2.0 * a * span), -1.0, 1.0))
+	var knee: Vector2 = pose.hip[side] + gap.normalized().rotated(-bend) * a
+	var foot: Vector2 = pose.hip[side] + gap.normalized() * span
+	var thigh := wrapf((knee - pose.hip[side]).angle() - (joint - root).angle(), -PI, PI)
+	var shin := wrapf((foot - knee).angle() - (end - joint).angle(), -PI, PI)
+	_give("leg" + str(side), {"at": knee, "root_at": pose.hip[side], "turn": Vector2(thigh, wrapf(shin - thigh, -PI, PI))})
+	feet[side] = foot + ((d.ball[side] - d.ankle[side]) * d.shoe_size[side] * d.scale).rotated(tilt)
+	_give("shoe" + str(side), {"at": foot, "turn": Vector2(tilt, wrapf(shin - tilt, -PI, PI)), "toe": pose.toe[side] - d.toe[side]})

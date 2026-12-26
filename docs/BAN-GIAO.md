@@ -7,11 +7,12 @@
 - `--headless --script tools/check_s05.gd` dùng khu tạm. Auto cấp 22, không trang bị, không chiêu 3 phá xong hai cụm sau 16,4 giây với Yuji và 69 giây với Megumi, chưa tính đi tới cầu thang. Chưa chỉnh cân bằng.
 - Tiếp theo cần gắn rạp phim (8), cống (9), cổng, NPC, HUD, thử lại và đổi Megumi vào game. Giữ dấu vết, mục tiêu và cầu thang trong `walk_y`. Xem [kiến trúc](architecture.md) và [kế hoạch](storyboard/s05-s06-plan.md#p03).
 
-## Đã xong · Yuji dùng chung 15 xương và một lưới
+## Đã xong · Bộ sáu dáng Yuji lấy dáng chạy làm chuẩn
 
-- `characters/yuji/locomotion.gd` điều khiển nghỉ 4,8 giây, chạy, đánh và trúng đòn. `action_skin.gd` gắn `idle.png` một lần, chia trọng số hai bên khuỷu và gối. `painted_pose.gd` giữ nguyên lưới cả khi hai chân bắt chéo. Khi dừng, chân dẫn ở trước, chân sau đạp mũi giày khi đánh. Không đổi tốc độ, tầm hay sát thương.
-- Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_campus.gd` kiểm tra lưới, 48 pha thở hai hướng khi ra đòn, 32 pha dừng, 8 hướng chạy ở 30/60/120 FPS. Độ trượt chân trụ lớn nhất 0,000546 px.
-- Thử bằng `./play.ps1`, WASD, Space và phím 1–4. Clip cục bộ tại `.codex-attachments/rig-review/` gồm `Yuji-15-xuong.mp4` (hình cạnh xương) và `Yuji-record.mp4` (trong game, save thử, 60 FPS).
+- Trong trận, màn chọn lớp và bảng Nhân vật dùng chung [Figure](../characters/yuji/figure.gd). `skins.gd` căn tỉ lệ theo dáng chạy, `moves.gd` và `run_pose.gd` điều khiển chuyển động. [Bộ dựng hình](../characters/figure/) uốn các mảnh trong `parts.png` trên GPU. Đã thay bộ cũ cả khi hồi sinh và bật hào quang.
+- Khi sửa hình, dùng [sáu tranh gốc và lệnh cắt](../tools/figure/yuji/) theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã cắt lại 50 mảnh và đóng gói, `parts.png` và `parts.tres` khớp từng byte. Không dùng bản nháp trong `.codex-attachments/` hay đưa thư mục `art/` vào Git.
+- Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. Chạy 8 hướng ở 30/60/120 Hz, chân trụ trượt tối đa 0,000122 đơn vị game. Đã xem 28 khung ở hai hướng tại 1920 × 1080 bằng save thử, ảnh cục bộ `.codex-attachments/yuji-qa-final/poses.png`.
+- `check_window.gd` đạt mọi kích thước. Khi thoát, Godot cảnh báo còn 6 `AudioStreamPlayer` do bài thử tạo `GameSettings` nhưng không gọi `setup()`. Chưa chơi thử bằng tay. Chạy `./play.ps1`, dùng WASD, dừng giữa bước, giữ Space gần người rơm và thử phím 1–4.
 
 ## Đã xong · Nanami và Ijichi
 
@@ -55,13 +56,10 @@
 
 - Hiệu ứng Yuji 1–4 dùng 16 khung trong `characters/yuji/skill_bursts.png`. `skill_fx.gd` đặt điểm neo, `painted_skills.gd` kế thừa `yuji.gd` và vẽ điểm chạm lên `SkillForeground` trong `world/campus.tscn`. `energy_rim.gdshader` giữ viền sáng khi cường hóa. Giữ nguyên nhịp đánh, sát thương và hồi chiêu.
 - `yuji.gd` dùng chung cách vẽ cho cả bốn chiêu, gộp tia và tái sử dụng chỉ số tam giác. So với `a3b952e`, 64 cặp ảnh ở hai hướng giống nhau từng pixel. Đo riêng `aura()` trên 300 khung, CPU trung vị giảm từ 0,097 xuống 0,044 ms/lần.
-- `locomotion.gd` chỉ dùng hình vẽ liền. `yuji.gd` và `combo_pose.gd` gọi `idle()` với hai tham số. Đã dọn bộ chạy cũ, ảnh tay và shader áo ghép rời. Kiểm tra bằng `check_locomotion` và `check_megumi_motion`.
 
 - Âm thanh Yuji nằm ở `world/audio/`. `game_settings.gd` tách tiếng vung, va chạm, chú lực và bốn tiếng hô Nhật. `campus.gd` chỉ phát khi ra đòn hợp lệ. `combat_target.gd` báo `echo_landed` khi nhịp hai thực sự trừ HP. Thử Space và 1–4 trên người rơm. Chỉnh âm lượng ở mục Hiệu ứng.
 - Đã kiểm tra `check_punch_audio`, `check_skill_audio`, cả bốn bộ headless và nghe bản trộn Godot. Nguồn [hiệu ứng](https://soundeffect-lab.info/sound/battle/) và [giọng 吉田史記](https://soundeffect-lab.info/sound/voice/game.html) của 効果音ラボ đã cắt và phối cho game. [Điều khoản](https://soundeffect-lab.info/agreement/) cho phép tích hợp trong game, cấm phát hành riêng bộ âm.
 
-- Yuji dùng 16 khung trong `characters/yuji/fighter.png` với cùng tỉ lệ. Khung 0–3 là dáng đứng gốc, thủ và hai cú đấm. Khung 4–11 là tám nhịp chạy. Khung 12 là gồng, 13–15 là đấm móc. `animation_atlas.tres` đặt điểm neo chân. `painted_pose.gd` đặt điểm nắm đấm cho hiệu ứng. `yuji.gd` chọn tư thế theo thời gian đòn. Giữ 15 xương chạy ngầm, tránh để lộ mối ghép vai và chân. Megumi dùng bộ ảnh riêng.
-- `check_campus.gd` kiểm tra từng khung, chiều cao, chân trụ, hai hướng và các nhịp ra đòn. Chạy rồi nhấn Space ba lần để xem đấm thẳng và đấm móc, dùng phím 1–4 để thử kỹ năng.
 - Phím **1 · Đấm áp sát** dùng tư thế lao tới, đấm thẳng và chú lực xanh trong `characters/yuji/yuji.gd` và `skill_fx.gd`. Sóng ở `world/campus.gd` chỉ hiện khi trúng. Biểu tượng nằm trong `world/hud_art/yuji_skills.png`. Tên gọi mô tả động tác trong game. Mã save `flash_cut`, vùng đánh và thời điểm gây sát thương được giữ để tương thích.
 
 ## Megumi

@@ -1,17 +1,15 @@
 extends Node2D
 
 var heading := Vector2.RIGHT
-const ATLAS := preload("res://characters/yuji/animation_atlas.tres")
-const Locomotion := preload("res://characters/yuji/locomotion.gd")
-const ComboPose := preload("res://characters/yuji/combo_pose.gd")
+const Figure := preload("res://characters/yuji/figure.gd")
 const ReactionPose := preload("res://characters/yuji/reaction_pose.gd")
 const RespawnEffect := preload("res://characters/yuji/respawn_effect.gd")
 const SkillFX := preload("res://characters/yuji/skill_fx.gd")
 var respawn: RespawnEffect
 var reaction := ReactionPose.new()
 const COMBO_LENGTH := 3
-var rig: Locomotion
-# Same jab and knuckles as the first Space attack, with the flash just beyond them.
+var rig: Figure
+# Just beyond the knuckles of the first Space attack.
 const CONTACT := Vector2(116,-114)
 const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
 const SCARLET := Color("ff222e")
@@ -34,26 +32,20 @@ const ECHO_DELAY := 0.17
 var connected := false
 
 static func animation_validation_error() -> String:
-	var error := ATLAS.validation_error(16)
-	if not error.is_empty():
-		return error
-	for id in [&"jab_arm", &"jab_upper", &"jab_lower"]:
-		if not ATLAS.part_rects.has(id):
-			return "Missing jab sprite part: %s." % id
-	if not ATLAS.pivots.has(&"jab_elbow"):
-		return "Missing jab elbow pivot."
-	if not Rect2(ATLAS.part_rects[&"jab_arm"]).has_point(ATLAS.pivots[&"jab_elbow"]):
-		return "The jab elbow pivot must be inside the arm sprite part."
-	return Locomotion.PROFILE.validation_error()
+	return Figure.validation_error()
 
 func impact_time() -> float:
 	return TIMES[action]*0.4
+
+# The rush lands sooner than the other blows, right after the blink.
+func _strike_time() -> float:
+	return CUT_IMPACT if action == 3 else impact_time()
 
 func begin_respawn(await_choice := false) -> void:
 	if not rig:
 		return
 	if not respawn:
-		respawn = RespawnEffect.new(rig)
+		respawn = RespawnEffect.new()
 		add_child(respawn)
 	respawn.start(rig, await_choice)
 	queue_redraw()
@@ -84,8 +76,7 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
-		rig.painting.prepare_attack(action)
-		rig.paint(rig.painting.GUARD)
+		rig.attack(action, TIMES[action], _strike_time())
 		queue_redraw()
 
 const VANISH := 0.08
@@ -157,14 +148,13 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 	if action>=0 and elapsed>=TIMES[action]:
 		action = -1
 		elapsed = 0
+		if rig: rig.rest(clock)
 	if rig:
 		rig.position = Vector2.ZERO
-		rig.painting.clear_trails()
-		if action >= COMBO_LENGTH:
-			pose_skill(dt)
-		elif action >= 0:
-			ComboPose.apply(rig, action, clock, dt, elapsed, impact_time(), TIMES[action])
-			paint_combo()
+		rig.clear_trails()
+		if action >= 0:
+			rig.strike(elapsed)
+			lunge()
 		else:
 			if moving:
 				rig.run(distance / absf(scale.x), projected_axis)
@@ -200,63 +190,16 @@ func punch_frame(t: float) -> int:
 	if t<0.86: return 1
 	return 0
 
-func pose_skill(dt: float) -> void:
-	if action == 6:
-		rig.idle(clock, dt)
-		var charge := smoothstep(0.0, 0.28, elapsed) * (1.0 - smoothstep(0.4, TIMES[action], elapsed))
-		rig.spine.rotation = lerpf(rig.spine.rotation, 0.02, charge)
-		rig.blend_arm(rig.arms[0], -0.92, -0.52, charge)
-		rig.blend_arm(rig.arms[1], 0.84, 0.15, charge)
-		rig.head.rotation = lerpf(rig.head.rotation, -0.12, charge)
-		var charged: bool = elapsed >= 0.16 and elapsed < TIMES[action] * 0.86
-		rig.paint(rig.painting.POWER if charged else rig.painting.GUARD)
-		return
-	var impact := CUT_IMPACT if action == 3 else impact_time()
-	var punch := 0 if action == 5 else 1
-	ComboPose.apply(rig, punch, clock, dt, elapsed, impact, TIMES[action])
+# The rush crosses the blink distance. The heavy blows throw the whole body a little further.
+func lunge() -> void:
+	if action not in [3, 4]: return
 	if action == 3 and elapsed >= VANISH and elapsed < CUT_IMPACT:
 		rig.position = (blink_from - position) / scale * (1.0 - smoothstep(VANISH, CUT_IMPACT, elapsed))
-	if action != 5:
-		var drive := smoothstep(impact * 0.6, impact, elapsed) * (1.0 - smoothstep(impact + 0.06, impact + 0.25, elapsed))
-		rig.position.x += 14.0 * drive
-	match action:
-		3: rig.paint(rush_frame())
-		4:
-			var held := elapsed >= impact * 0.88 and elapsed < impact + 0.17
-			rig.paint(rig.painting.CROSS if held else rig.painting.GUARD)
-		5: paint_strike(rig.painting.JAB)
-
-func paint_combo() -> void:
-	var art := rig.painting
-	if action < 2:
-		paint_strike(art.JAB if action == 0 else art.CROSS)
-		return
-	# Rise through impact and finish the uppercut above the head.
-	var t: float = elapsed / TIMES[action]
-	if t < 0.12 or t >= 0.72:
-		rig.paint(art.GUARD if t < 0.88 else art.STANCE)
-	elif t < 0.34:
-		rig.paint(art.DIP)
-	elif t < 0.48 or t >= 0.63:
-		rig.paint(art.HOOK)
-	else:
-		rig.paint(art.FINISH)
-
-# Pose IDs label the phases. The actual reach comes from the arm and shoulder bones.
-func paint_strike(id: int) -> void:
-	var t: float = elapsed / TIMES[action]
-	if t >= 0.30 and t < 0.68:
-		rig.paint(id)
-	elif t < 0.86:
-		rig.paint(rig.painting.GUARD)
-	else:
-		rig.paint(rig.painting.STANCE)
+	var impact := _strike_time()
+	rig.position.x += 14.0 * smoothstep(impact * 0.6, impact, elapsed) * (1.0 - smoothstep(impact + 0.06, impact + 0.25, elapsed))
 
 func fist_position() -> Vector2:
-	return to_local(rig.painting.mark(0)) if rig else CONTACT
-
-static func idle_offset(seconds: float) -> float:
-	return roundf(1.5 * sin(seconds * 4))
+	return to_local(rig.mark(0)) if rig else CONTACT
 
 func _draw() -> void:
 	var offset := rig.position if rig else Vector2.ZERO
@@ -277,7 +220,7 @@ func _draw() -> void:
 			else:
 				if rig and age < 0.08:
 					for i in range(3, 0, -1):
-						rig.painting.show_trail(i, Vector2.LEFT * i * 15, Color(SCARLET, (0.08 - age) * (3.0 - i * 0.6)))
+						rig.show_trail(i, Vector2.LEFT * i * 15, Color(SCARLET, (0.08 - age) * (3.0 - i * 0.6)))
 				draw_double_hit(age)
 		5:
 			if elapsed < impact_time():
@@ -300,9 +243,9 @@ var freeze_fx := 0.0
 var halo := GradientTexture2D.new()
 
 func _ready() -> void:
-	var error := Locomotion.PROFILE.validation_error()
+	var error := animation_validation_error()
 	assert(error.is_empty(), error)
-	rig = Locomotion.new()
+	rig = Figure.new()
 	add_child(rig)
 	halo.width = 128
 	halo.height = 128
@@ -408,7 +351,7 @@ func draw_rush_punch(offset: Vector2) -> void:
 	var trail := 1.0 - smoothstep(0.0, 0.14, age)
 	if rig and trail > 0.0 and travel.length_squared() > 400.0:
 		for i in range(3, 0, -1):
-			rig.painting.show_trail(i, (travel - offset) * (i * 0.26), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
+			rig.show_trail(i, (travel - offset) * (i * 0.26), Color(0.25, 0.78, 1.0, trail * (0.48 - i * 0.1)))
 		SkillFX.rush_trail(self, offset, travel, trail)
 	if age < 0.0:
 		glow(fist_position(), Vector2(49, 38), Color(SkillFX.ICE, 0.6))

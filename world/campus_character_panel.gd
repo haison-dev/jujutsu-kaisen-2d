@@ -15,15 +15,14 @@ const FRAME := preload("res://world/hud_art/collection_frame.svg")
 const FEET := Vector2(313, 440)
 
 var idle_time := 0.0
-var rig: Hero.Locomotion
+var rig: Hero.Figure
 var potential := preload("res://world/campus_potential.gd").new()
 
 func attach(hud: Node2D) -> void:
-	if Hero.Locomotion.PROFILE.validation_error().is_empty():
-		rig = Hero.Locomotion.new()
-		rig.scale = Vector2.ONE * 1.25
-		rig.hide()
-		hud.add_child(rig)
+	rig = Hero.Figure.new()
+	rig.scale = Vector2.ONE * 1.25
+	rig.hide()
+	hud.add_child(rig)
 
 func update_preview(origin: Vector2, open: bool) -> void:
 	if rig:
@@ -54,13 +53,6 @@ func item_at(origin: Vector2, point: Vector2, gear: Gear) -> String:
 			return gear.equipped.get(Gear.SLOTS.keys()[i], "")
 	return ""
 
-func idle_rect(origin: Vector2) -> Rect2:
-	var atlas := Hero.ATLAS
-	var frame := Rect2(atlas.frame_rects[0])
-	var scale := atlas.frame_scale(0) * 1.25
-	var feet := origin + FEET + Vector2(0, Hero.idle_offset(idle_time))
-	return Rect2(feet + ((frame.position - atlas.foot_anchors[0]) * scale).round(), frame.size * scale)
-
 func draw(hud: CampusHUD, origin: Vector2) -> void:
 	var shop = hud.shop
 	var progress = hud.g.progress
@@ -74,8 +66,6 @@ func draw(hud: CampusHUD, origin: Vector2) -> void:
 	hud.draw_set_transform(origin + FEET, 0, Vector2(1, 0.15))
 	hud.draw_circle(Vector2.ZERO, 91, Color("1e1019"))
 	hud.draw_set_transform(Vector2.ZERO)
-	if not rig:
-		hud.draw_texture_rect_region(Hero.ATLAS.texture, idle_rect(origin), Rect2(Hero.ATLAS.frame_rects[0]))
 	var gear = progress.gear
 	var index := 0
 	for slot in Gear.SLOTS:

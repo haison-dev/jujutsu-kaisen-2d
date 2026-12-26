@@ -20,7 +20,7 @@ func sync(hero: Hero, actor: Sprite2D) -> void:
 	if not punching: return
 	# Coordinates relative to the centre of the Pixels viewport, including facing.
 	var origin := actor.global_position
-	var art := hero.rig.painting
+	var art := hero.rig
 	var tip := art.mark(0)
 	var axis := (tip - art.mark(2)).normalized()
 	var phase: float = hero.elapsed / hero.TIMES[hero.action]

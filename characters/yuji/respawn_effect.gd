@@ -1,7 +1,7 @@
 extends Node2D
 
 const Art := preload("res://characters/yuji/spirit_art.gd")
-const Rig := preload("res://characters/yuji/locomotion.gd")
+const Rig := preload("res://characters/yuji/figure.gd")
 const DURATION := 1.55
 const HOVER_AT := DURATION * 0.56
 
@@ -14,7 +14,7 @@ var head: Sprite2D
 var robe: Sprite2D
 var flames: Array[Sprite2D] = []
 
-func _init(rig: Rig) -> void:
+func _init() -> void:
 	name = "RespawnEffect"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stone = _piece(self, Art.texture(Art.STONE), 2.5)
@@ -22,15 +22,16 @@ func _init(rig: Rig) -> void:
 	add_child(spirit)
 	robe = _piece(spirit, Art.texture(Art.SPIRIT), 2.85)
 	robe.offset.y = robe.texture.get_height() * 0.5 - 2.0
-	# The translucent spirit is an effect, independent of the skinned body.
+	# The translucent spirit is an effect, independent of the figure.
 	head = Sprite2D.new()
-	head.texture = rig.PROFILE.texture
+	var data: Dictionary = Rig.Skins.of("guard")
+	head.texture = Rig.parts.texture
+	head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	head.region_enabled = true
-	head.region_rect = Rect2(rig.PROFILE.regions[&"head"])
-	head.region_filter_clip_enabled = true
+	head.region_rect = Rig.parts.region(&"head")
 	head.centered = false
-	head.offset = head.region_rect.position - rig.PROFILE.pivots[&"head"]
-	head.scale = rig.PROFILE.sizes[&"head"] / head.region_rect.size
+	head.offset = (Vector2(Rig.parts.boxes[&"head"].position) - data.chin) * Rig.parts.zoom
+	head.scale = Vector2.ONE * Rig.UNIT / Rig.parts.zoom
 	head.name = "Head"
 	head.self_modulate = Color(0.88, 1.0, 1.0, 0.94)
 	spirit.add_child(head)
@@ -75,14 +76,14 @@ func advance(rig: Rig, dt: float) -> void:
 	var return_to_body := smoothstep(0.68, 0.84, t)
 	var disperse := smoothstep(0.84, 1.0, t)
 	var wave := float_time * TAU * 1.6 / DURATION
-	var neck := rig.to_local(rig.head.global_position)
+	var neck := rig.to_local(rig.neck())
 	var drift := Vector2(9.0 * sin(wave), -61.0 - 94.0 * lift + 5.0 * sin(wave * 1.5))
 	spirit.position = drift.lerp(neck, return_to_body)
 	spirit.scale = Vector2.ONE * lerpf(0.56, 1.0, lift)
 	spirit.modulate.a = smoothstep(0.04, 0.26, t)
 	robe.skew = 0.16 * sin(wave + 0.5)
 	robe.modulate.a = 0.88
-	head.rotation = lerpf(0.09 * sin(wave), rig.spine.rotation + rig.head.rotation, return_to_body)
+	head.rotation = lerpf(0.09 * sin(wave), rig.pose.head, return_to_body)
 	stone.modulate.a = 1.0 - smoothstep(0.68, 0.84, t)
 	for i in flames.size():
 		var phase := wave + PI * i

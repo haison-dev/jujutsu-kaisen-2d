@@ -4,6 +4,8 @@ Trước khi sửa mã, đọc [QUY-CHUAN-CODING.md](QUY-CHUAN-CODING.md). Dùng
 
 Mọi thiết kế mới hoặc vẽ lại đều phải tuân thủ [mục 12 · Bám sát Jujutsu Kaisen](QUY-CHUAN-CODING.md#jjk-design), kể cả icon nhỏ và bản phác thảo. Thiếu mẫu để xác định đúng tạo hình thì hỏi người dùng trước khi vẽ.
 
+Khi vẽ mới hoặc vẽ lại nhân vật điều khiển được, làm theo [mục 15 · Quy trình vẽ nhân vật có chuyển động](QUY-CHUAN-CODING.md#figure-art).
+
 # Phân công giữa Codex và Claude Code
 
 - Ngay khi bắt đầu một chức năng, Codex phân công theo phạm vi. Codex vẽ, thiết kế và viết mã giao diện, rồi tích hợp giao diện với game. Claude Code phát triển cơ chế và nội dung game theo phần được giao, đồng thời kiểm thử phần đó.

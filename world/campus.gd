@@ -20,6 +20,7 @@ const PROJECT := Vector2(1,0.7071)
 # New backgrounds use the 3520:2136 aspect ratio. Keep the walkable band clear.
 const MAP_SIZE := Vector2(3520,2136)
 const VIEW_HEIGHT := 1344.0
+const FIGHTER_VIEW := Vector2(1280, 720) # World units around the fighter, wide enough for every skill.
 const YARD := Rect2(196,465,3128,1221)
 const HOUSE_SCALE := 0.62
 const SHRINE := 2
@@ -546,17 +547,23 @@ func update_impact() -> void:
 
 func layout() -> void:
 	var center: Vector2 = hero.position-Vector2(0,96)
+	var screen := get_viewport_rect().size
+	var ratio := maxf(screen.y/VIEW_HEIGHT,screen.x/MAP_SIZE.x)
+	# Two texture pixels per screen pixel keep the outlines of the fighter smooth.
+	var density := clampf(2.0*ratio*get_window().get_final_transform().get_scale().y, 1.0, 2.4)
+	$Pixels.size = Vector2i((FIGHTER_VIEW * density).ceil())
 	$Pixels.render_target_update_mode = SubViewport.UPDATE_ONCE
-	$Pixels.canvas_transform = Transform2D(0,Vector2($Pixels.size)*0.5-center)
+	$Pixels.canvas_transform = Transform2D(0,Vector2.ONE*density,0,Vector2($Pixels.size)*0.5-center*density)
 	$Sprite.position = center
+	$Sprite.scale = Vector2.ONE/density
+	$Sprite.region_rect = Rect2((Vector2($Pixels.size)-Vector2.ONE*384*density)*0.5,Vector2.ONE*384*density)
+	energy_cloak.set_shader_parameter("density", density)
 	$Sprite.region_enabled = hero.action < 0 and hero.buff <= 0 and not revival.waiting
 	energy_cloak.sync(hero, $Sprite)
 	# The spirit and grave must remain readable even inside a pack of curses.
 	$Sprite.z_index = 3 if hero.respawn and hero.respawn.visible else 0
 	update_impact()
-	var screen := get_viewport_rect().size
 	hud.scale = Vector2.ONE*minf(screen.x/1440.0,screen.y/810.0)
-	var ratio := maxf(screen.y/VIEW_HEIGHT,screen.x/MAP_SIZE.x)
 	var screen_anchor := Vector2(0.5, 0.66 if map_index == KAWASAKI else 0.57)
 	var camera: Vector2 = (hero.camera_focus()*ratio-screen*screen_anchor).clamp(Vector2.ZERO,MAP_SIZE*ratio-screen)
 	if map_index == Story.JOGO and trial.shake>0:

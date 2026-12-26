@@ -1,6 +1,6 @@
 extends Node2D
 
-const Rig := preload("res://characters/yuji/locomotion.gd")
+const Rig := preload("res://characters/yuji/figure.gd")
 const ART := preload("res://world/hud_art.gd")
 const SCHOOL := preload("res://world/campus_pond.png")
 const ICONS := preload("res://world/campus_icons.png")

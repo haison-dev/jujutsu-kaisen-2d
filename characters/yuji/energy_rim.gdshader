@@ -3,6 +3,7 @@ render_mode unshaded;
 
 uniform float seconds;
 uniform float burst;
+uniform float density = 1.0; // Texture pixels per world unit.
 uniform vec4 rim_base = vec4(0.04, 0.42, 1.0, 1.0);
 uniform bool punching;
 uniform vec2 knuckles;
@@ -17,12 +18,12 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = (UV - 0.5) / TEXTURE_PIXEL_SIZE;
+	vec2 p = (UV - 0.5) / TEXTURE_PIXEL_SIZE / density;
 	vec4 src = texture(TEXTURE, UV);
 	if (abs(p.x) < 160.0 && p.y > -116.0 && p.y < 108.0) {
 		// Separate painted cels carry the flames. Sample only the narrow rim of the fighter.
-		vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x * 3.0, 0.0);
-		vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y * 3.0);
+		vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x * 3.0 * density, 0.0);
+		vec2 dy = vec2(0.0, TEXTURE_PIXEL_SIZE.y * 3.0 * density);
 		vec4 neighbors = vec4(texture(TEXTURE, UV + dx).a, texture(TEXTURE, UV - dx).a,
 			texture(TEXTURE, UV + dy).a, texture(TEXTURE, UV - dy).a);
 		float outside = 1.0 - min(min(neighbors.x, neighbors.y), min(neighbors.z, neighbors.w));
