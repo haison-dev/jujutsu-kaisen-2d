@@ -1,5 +1,12 @@
 # Bàn giao · Yuji và Megumi
 
+## S05 · Đã kiểm thử cơ chế, chưa tích hợp vào game
+
+- `world/s05/`, `hunt_progress.gd`, `hunt_save.gd` và bộ tạo đợt quái hỗ trợ điều tra sau Jogo, bảo vệ nạn nhân, phá hai cụm, thử lại và nhận thưởng một lần. Save cũ không cần khóa `s05`.
+- Godot 4.5.1 chạy `--headless --import` và 7 bộ mục 09 đạt. `check_entrance.gd` cảnh báo ObjectDB khi thoát lần đầu, chạy lại không lặp cảnh báo này. `./play.ps1` mở được nhân vật cũ.
+- `--headless --script tools/check_s05.gd` dùng khu tạm. Auto cấp 22, không trang bị, không chiêu 3 phá xong hai cụm sau 16,4 giây với Yuji và 69 giây với Megumi, chưa tính đi tới cầu thang. Chưa chỉnh cân bằng.
+- Tiếp theo cần gắn rạp phim (8), cống (9), cổng, NPC, HUD, thử lại và đổi Megumi vào game. Giữ dấu vết, mục tiêu và cầu thang trong `walk_y`. Xem [kiến trúc](architecture.md) và [kế hoạch](storyboard/s05-s06-plan.md#p03).
+
 ## Đã xong · Dáng nghỉ, chạy và chiến đấu của Yuji
 
 - `characters/yuji/idle.tscn` và `guard_skin.gd` giữ dáng nghỉ 4,8 giây. `action_skin.gd` dùng chung `idle.png`, gắn lưới vào 15 xương chạy và đánh. `locomotion.gd` nội suy tám tư thế tay, nhún khi tiếp đất và hãm khi dừng. `combo_pose.gd`, `painted_pose.gd` và `yuji.gd` điều khiển đòn, dư ảnh và điểm hiệu ứng. Không đổi tốc độ, tầm, sát thương hay mốc trúng.
@@ -29,12 +36,12 @@
 - [Tuyến đã kiểm thử](storyboard/s05-s06-plan.md#p09) ở `a50d782` đạt import và 6 bộ mục 09. Codex đã xem bản đồ, cổng và biển tên, thử 28 lượt bấm bản đồ, khứ hồi 30/60/120 Hz, 56 cặp khu và 12 lượt Auto đấu lại Eishu sát cổng.
 - Claude kiểm tra độc lập trên cây làm việc và commit. Không kẹt trong 588 lượt tới cổng, 13 trạng thái save cũ đi được tới mọi khu đã mở. Auto không qua cổng ở cả 6 khu có quái. Cấp 1–10 đi tới Roppongi không gục trong 30 lượt. Hủy đường đi, hồi sinh, đấu lại và rời Đường núi giữa trận đều đạt.
 
-- **P10 · Vùng cấp 1–19 và 20–29**. Hai nút Tokyo và Kawasaki chỉ đổi góc nhìn. Cấp vùng là gợi ý. Dãy giam cũ thuộc Tokyo, luyện tới cấp 30. Chưa thêm rạp phim, Cống ngầm, trường Satozakura, S05–S06 và vùng cấp 30 trở lên.
+- **P10 · Vùng cấp 1–19 và 20–29**. Hai nút Tokyo và Kawasaki chỉ đổi góc nhìn. Cấp vùng là gợi ý. Dãy giam cũ thuộc Tokyo, luyện tới cấp 30. Đã có cơ chế S05. Còn tích hợp rạp phim, Cống ngầm và làm trường Satozakura, S06, vùng cấp 30 trở lên.
 - **Phố ga Kawasaki** (mã 7) là khu an toàn. Từ ga, cổng trái về Đường núi. Bảng việc săn dẫn về Dãy giam cũ qua Đường núi.
 - Bấm bảng việc săn để nhận hoặc trả việc hạ 100 quái ở Dãy giam cũ (một lần, 2.310.000 EXP và 160 Yên). Máy tiếp tế dùng giao dịch của Maki. Nanami chỉ xuất hiện sau S04. Hai dịch vụ của Nitta và Mei Mei hiện dùng vật thể tương tác, chưa có sprite hai người. Mẫu trong `.codex-attachments/mau-kawasaki` lấy trên web, chỉ để tham khảo. Chưa có S18A để chuyển Nanami sang sổ tay.
 - Tệp chính gồm `world/zones/kawasaki.tres`, `world/zone_npc.gd`, `world/station_panel.gd`, `world/detention_hunt.tres` và `world/shrine_quests.gd`. Đã qua import và 6 bộ mục 09. Xem `check_station()` và `tools/check_safe_zone.gd` để kiểm tra cổng, điều kiện mở, giao dịch, nạp lại và chống nhận thưởng lặp. Đã xem bản đồ, cảnh ga và các menu với save thử.
 
-- **Dãy giam cũ** mở sau khi nhận thưởng Eishu. Từ trường đi theo `M → Thế giới → Dãy giam cũ`, dùng Q bật Auto và F6 đổi nhân vật. Cấp gợi ý 15–30. Cổng trái quay lại Eishu. Khu 6 dùng `world/zones/detention_wing.tres` và `world/detention_wing.tres`, 12 quái cấp 20 hồi riêng sau 24 giây, có Tinh anh, không có boss. S05, S06 và Cống ngầm chưa làm.
+- **Dãy giam cũ** mở sau khi nhận thưởng Eishu. Từ trường đi theo `M → Thế giới → Dãy giam cũ`, dùng Q bật Auto và F6 đổi nhân vật. Cấp gợi ý 15–30. Cổng trái quay lại Eishu. Khu 6 dùng `world/zones/detention_wing.tres` và `world/detention_wing.tres`, 12 quái cấp 20 hồi riêng sau 24 giây, có Tinh anh, không có boss.
 - Claude đo Auto 10 phút mỗi lượt, không trang bị, cả hai dùng phân bổ treo máy của Yuji. Ở cấp 15/20/25/30, Yuji đạt 27,0/27,2/27,5/27,4 quái mỗi phút (486/392/396/395 nghìn EXP mỗi phút), Megumi đạt 22,5/23,3/23,1/23,4 (406/336/333/337 nghìn EXP mỗi phút). Không gục trong 16 lượt, gồm 8 lượt đo thêm ở cấp 15.
 - Giữ hồi sinh 24 giây. Yuji đạt mục tiêu 27 quái mỗi phút. Cấp 15 lên 30 ước tính mất 21 giờ với Yuji và 25 giờ với Megumi. Khi cân bằng lớp nhân vật, xem lại vì Megumi đang hạ quái chậm hơn khoảng 15% dù dự kiến treo máy nhanh nhất.
 - Kiểm tra độc lập trên `48dfbe0` đạt cả 6 bộ mục 09. Đo lại cấp 20 trong 10 phút bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật. Yuji đạt 27,9 quái/phút, Megumi đạt 22,0, cả hai không gục.

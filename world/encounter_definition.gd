@@ -35,6 +35,14 @@ func validation_error() -> String:
 			return "Invalid Jogo training encounter."
 		for i in order.size():
 			if spawns[i].kind != order[i]: return "Invalid Jogo training wave order."
+	elif id == &"s05_sewer":
+		if not single_wave or individual_respawn: return "The S05 sewer requires one wave."
+		var counts := {Spawn.Kind.VICTIM: 0, Spawn.Kind.CURSE_CLUSTER: 0, Spawn.Kind.FLY_HEAD: 0}
+		for spawn in spawns:
+			if not counts.has(spawn.kind): return "Invalid actor in the S05 sewer: %s." % spawn.id
+			counts[spawn.kind] += 1
+		if counts[Spawn.Kind.VICTIM] != 1 or counts[Spawn.Kind.CURSE_CLUSTER] != 2:
+			return "The S05 sewer requires one victim and two clusters."
 	elif id in [&"roppongi", &"eishu"]:
 		if not single_wave or individual_respawn or spawns.size() < 2:
 			return "Story encounters require one wave and at least one mob."

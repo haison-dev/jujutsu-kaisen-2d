@@ -40,6 +40,7 @@ var inventory: Dictionary[String, int] = {}
 var forest_complete := false
 var story := preload("res://world/main_story.gd").new()
 var quests := preload("res://world/shrine_quests.gd").new()
+var s05 := preload("res://world/s05/progress.gd").new()
 
 var current_exp: float:
 	get: return exp + exp_cents / 100.0
@@ -271,6 +272,25 @@ func interact_story(persist: Callable) -> Error:
 	else:
 		return ERR_UNAVAILABLE
 	if result != OK: story.restore(previous, true)
+	return result
+
+func s05_available() -> bool:
+	return story.completed(story.JOGO)
+
+# Accept S05 or collect its reward.
+func interact_s05(persist: Callable) -> Error:
+	if not s05_available(): return ERR_UNAVAILABLE
+	var previous := s05.snapshot()
+	var result := OK
+	match s05.step:
+		s05.Step.OFFER:
+			s05.step = s05.Step.INVESTIGATE
+			result = persist.call()
+		s05.Step.REPORT:
+			s05.step = s05.Step.COMPLETE
+			result = _reward(s05.mission.exp, s05.mission.yen, persist)
+		_: return ERR_UNAVAILABLE
+	if result != OK: s05.restore(previous, true)
 	return result
 
 func _reward(amount: int, money: int, persist: Callable) -> Error:

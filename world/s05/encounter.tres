@@ -1,0 +1,55 @@
+[gd_resource type="Resource" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="1"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="2"]
+
+[sub_resource type="Resource" id="victim"]
+script = ExtResource("2")
+id = &"victim"
+kind = 13
+position = Vector2(1330, 1050)
+
+[sub_resource type="Resource" id="fly_0"]
+script = ExtResource("2")
+id = &"fly_0"
+kind = 15
+position = Vector2(1840, 1010)
+
+[sub_resource type="Resource" id="fly_1"]
+script = ExtResource("2")
+id = &"fly_1"
+kind = 15
+position = Vector2(2150, 1060)
+
+[sub_resource type="Resource" id="fly_2"]
+script = ExtResource("2")
+id = &"fly_2"
+kind = 15
+position = Vector2(2400, 1060)
+
+[sub_resource type="Resource" id="fly_3"]
+script = ExtResource("2")
+id = &"fly_3"
+kind = 15
+position = Vector2(2710, 1070)
+
+[sub_resource type="Resource" id="cluster_0"]
+script = ExtResource("2")
+id = &"cluster_0"
+kind = 14
+position = Vector2(2000, 980)
+
+[sub_resource type="Resource" id="cluster_1"]
+script = ExtResource("2")
+id = &"cluster_1"
+kind = 14
+position = Vector2(2560, 1240)
+
+[resource]
+script = ExtResource("1")
+id = &"s05_sewer"
+mob_level = 22
+boss_level = 22
+spawns = Array[ExtResource("2")]([SubResource("victim"), SubResource("fly_0"), SubResource("fly_1"), SubResource("fly_2"), SubResource("fly_3"), SubResource("cluster_0"), SubResource("cluster_1")])
+single_wave = true
+respawn_seconds = 5.0

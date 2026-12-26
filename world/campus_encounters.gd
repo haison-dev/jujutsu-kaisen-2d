@@ -10,6 +10,11 @@ const TrainingPost := preload("res://world/training_post.gd")
 const Curse := preload("res://world/forest_curse.gd")
 const StoryCurse := preload("res://world/story_curse.gd")
 const TrialTarget := preload("res://world/jogo/trial_target.gd")
+const Victim := preload("res://world/s05/victim.gd")
+const Cluster := preload("res://world/s05/cluster.gd")
+const Fly := preload("res://world/s05/fly.gd")
+# Scenery stays at level zero and gives no EXP.
+const UNRANKED := [Spawn.Kind.TRAINING_POST, Spawn.Kind.VENT, Spawn.Kind.VICTIM, Spawn.Kind.CURSE_CLUSTER]
 
 const Zone := preload("res://world/zones/zone.gd")
 const Story := preload("res://world/main_story.gd")
@@ -84,14 +89,14 @@ func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial
 				opponent.defeated.connect(_on_roll.bind(group.size()))
 				actor = opponent
 			else:
-				var curse: Curse = StoryCurse.new() if spawn.kind >= Spawn.Kind.MANNEQUIN else Curse.new()
+				var curse := _create_curse(spawn.kind)
 				curse.field = field
 				curse.setup(spawn.position, spawn.kind)
 				if curse is StoryCurse:
 					curse.configure_mission(story.chapters[curse.chapter])
 				curse.loot_roll.connect(_on_roll.bind(group.size()))
 				actor = curse
-			if spawn.kind not in [Spawn.Kind.TRAINING_POST, Spawn.Kind.VENT]:
+			if spawn.kind not in UNRANKED:
 				actor.level = definition.boss_level if actor.boss else definition.mob_level
 				var archetype: String = FIGHTERS[spawn.kind] if spawn.kind < FIGHTERS.size() else ("story_boss" if actor.boss else "story_mob")
 				var rules: Dictionary = BUILDS.enemy_stats[archetype]
@@ -104,6 +109,13 @@ func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial
 			parent.add_child(actor)
 		_groups.append(group)
 
+
+func _create_curse(kind: Spawn.Kind) -> Curse:
+	match kind:
+		Spawn.Kind.VICTIM: return Victim.new()
+		Spawn.Kind.CURSE_CLUSTER: return Cluster.new()
+		Spawn.Kind.FLY_HEAD: return Fly.new()
+	return StoryCurse.new() if kind >= Spawn.Kind.MANNEQUIN else Curse.new()
 
 func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
 	var is_elite: bool = elite != null and elite == _active_targets[slot]

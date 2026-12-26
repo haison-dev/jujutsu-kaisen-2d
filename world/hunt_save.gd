@@ -18,7 +18,7 @@ var load_error := OK
 
 func _init(path: String) -> void:
 	_path = ProjectSettings.globalize_path(path)
-	if not progress.story.valid() or not progress.quests.valid() or not Progress.BUILDS.validation_error().is_empty() \
+	if not progress.story.valid() or not progress.quests.valid() or not progress.s05.valid() or not Progress.BUILDS.validation_error().is_empty() \
 		or not Progress.GROWTH.validation_error(Progress.Lessons.LESSONS.keys()).is_empty() \
 		or not Gear.AFFIXES.valid(Gear.SLOTS.keys(), Gear.RARITIES.size()) or not Gear.GEMS.valid():
 		load_error = ERR_INVALID_DATA
@@ -87,6 +87,9 @@ func _decode(loaded: Progress) -> bool:
 	if _config.has_section_key(SECTION, "main_story"):
 		if not loaded.story.restore(_config.get_value(SECTION, "main_story"), step == Progress.Tutorial.Progress.COMPLETE):
 			return false
+	# Saves from before S05 have no entry and start with the offer.
+	if _config.has_section_key(SECTION, "s05") and not loaded.s05.restore(_config.get_value(SECTION, "s05"), loaded.s05_available()):
+		return false
 	if not loaded.quests.restore(_config.get_value(SECTION, "shrine_quests", {}), done):
 		return false
 	if not loaded.lessons.restore(_config.get_value(SECTION, "lessons", []), loaded.level):
@@ -151,6 +154,7 @@ func checkpoint() -> Error:
 	_config.set_value(SECTION, "bamboo_forest", progress.forest_complete)
 	_config.set_value(SECTION, "shrine_quests", progress.quests.counts)
 	_config.set_value(SECTION, "main_story", progress.story.snapshot())
+	_config.set_value(SECTION, "s05", progress.s05.snapshot())
 	_config.set_value(SECTION, "exp", progress.exp)
 	_config.set_value(SECTION, "exp_cents", progress.exp_cents)
 	_config.set_value(SECTION, "exp_required", progress.exp_required)
