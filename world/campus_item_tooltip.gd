@@ -54,8 +54,8 @@ static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 	var box := bounds(mouse, hud.size_ui(), height)
 	box.position.x = maxf(box.position.x, hud.bag.origin().x + 606)
 	var p := box.position
-	hud.paper(box.grow(3), Color("180e18"), 10, Color("5e382a"))
-	hud.paper(box, Color("261623fc"), 8, color)
+	hud.paper(box.grow(3), Color("140b07"), 8, Color("5e3c1c"))
+	hud.paper(box, Color("21140cfa"), 6, color)
 	Art.item(hud, id, p + Vector2(40, 41), 54)
 	var title: String = item.name if not item.is_empty() else supply_name(id)
 	var level: int = gear.levels.get(id, 0)
@@ -66,7 +66,7 @@ static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 	hud.shop.label(title, p + Vector2(79, 34), font_size, color)
 	var kind: String = Gear.SLOTS[item.slot] if not item.is_empty() else "Vật phẩm"
 	hud.shop.label(kind + "  ·  " + rarity.name, p + Vector2(79, 60), 16, PALE)
-	hud.draw_line(p + Vector2(16, 78), p + Vector2(WIDTH - 16, 78), Color("835037"))
+	hud.draw_line(p + Vector2(16, 78), p + Vector2(WIDTH - 16, 78), Color("a5702f"))
 	var required: int = rarity.required_level if item.is_empty() else gear.required_level(id)
 	var requirement := "Cấp sử dụng   %d" % required
 	hud.shop.label(requirement, p + Vector2(17, 102), 16, PALE if progress.level >= required else Color("ff8383"))
@@ -97,7 +97,7 @@ static func _draw_collection(hud: CampusHUD, id: String, mouse: Vector2) -> void
 	var box := bounds(mouse, hud.size_ui(), 98)
 	box.position.x = maxf(box.position.x, 12)
 	var p := box.position
-	hud.paper(box, Color("261623fc"), 8, hud.GOLD)
+	hud.paper(box, Color("21140cfa"), 6, hud.GOLD)
 	hud.shop.label(entry.name, p + Vector2(16, 26), 18, hud.GOLD)
 	hud.shop.label(collection.name_for(id), p + Vector2(16, 52), 17, PALE)
 	var status: String = "Đang sử dụng" if collection.equipped.has(id) else entry.empty

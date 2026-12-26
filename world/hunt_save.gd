@@ -2,7 +2,8 @@ extends RefCounted
 
 const Progress := preload("res://world/hunt_progress.gd")
 const Gear := preload("res://world/hunt_equipment.gd")
-const VERSION := 5
+const VERSION := 6
+const SOCKET_VERSION := 5
 const AFFIX_VERSION := 4
 const BUILD_VERSION := 3
 const LARGE_EXP_VERSION := 2
@@ -50,7 +51,7 @@ func _decode(loaded: Progress) -> bool:
 	# tuning the reward later only affects future level-ups.
 	loaded.earned_points = (loaded.level - 1) * Progress.GROWTH.points_per_level
 	if not _config.has_section(SECTION):
-		return loaded.lessons.restore([], loaded.level)
+		return loaded.lessons.restore([], loaded.level, loaded.lesson_step)
 	var version = _config.get_value(SECTION, "version", -1)
 	if not version is int or version < LEGACY_EXP_VERSION or version > VERSION:
 		return false
@@ -92,7 +93,7 @@ func _decode(loaded: Progress) -> bool:
 		return false
 	if not loaded.quests.restore(_config.get_value(SECTION, "shrine_quests", {}), done):
 		return false
-	if not loaded.lessons.restore(_config.get_value(SECTION, "lessons", []), loaded.level):
+	if not loaded.lessons.restore(_config.get_value(SECTION, "lessons", []), loaded.level, loaded.lesson_step):
 		return false
 	if _config.has_section_key(SECTION, "potential") \
 		and not loaded.restore_potential(_config.get_value(SECTION, "potential"), version < BUILD_VERSION):
@@ -111,9 +112,9 @@ func _decode(loaded: Progress) -> bool:
 		else:
 			if not loaded.gear.restore_affixes(_config.get_value(SECTION, "gear_affixes"),
 				_config.get_value(SECTION, "gear_locks"), _config.get_value(SECTION, "gear_bands")): return false
-	if version >= VERSION and not loaded.gear.restore_sockets(_config.get_value(SECTION, "gear_sockets", {})):
+	if version >= SOCKET_VERSION and not loaded.gear.restore_sockets(_config.get_value(SECTION, "gear_sockets", {})):
 		return false
-	# Award level-ups only after restoring the points and skill levels from disk.
+	# Award level-ups only after restoring the points from disk.
 	if not loaded.at_level_cap and loaded.exp >= loaded.exp_required:
 		loaded.restore_exp(loaded.exp)
 	return true

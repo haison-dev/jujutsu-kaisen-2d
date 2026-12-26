@@ -4,6 +4,8 @@ extends Node2D
 signal walk_requested(point: Vector2)
 
 const Target := preload("res://world/combat_target.gd")
+const Look := preload("res://world/hud_look.gd")
+const FONT := preload("res://world/hud_art/FiraSansCondensed-Bold.ttf")
 const ATLAS := preload("res://world/campus_icons.png")
 const INK := Color("4b2824")
 const COPPER := Color("835037")
@@ -22,7 +24,7 @@ const KEYS := ["Space","1","2","3","4"]
 const EXP_FRAME := preload("res://world/hud_art/exp_frame.svg")
 const EXP_FILL := preload("res://world/hud_art/exp_fill.svg")
 const EXP_TRACK := Rect2(6, 3, 300, 14)
-const ATTACK_INSET := Vector2(138,138)
+const ATTACK_INSET := Vector2(112,122)
 const ARC_RADIUS := 162.0
 const ARC_START := -67.5
 const ARC_STEP := 45.0
@@ -47,8 +49,8 @@ var skill_art := Node2D.new()
 var _vitals := Node2D.new()
 var _growth_layer := Node2D.new()
 var _refresh_in := 0.0
-var _last_vitals := Vector4i.ZERO
-var _has_summoner_portrait := false
+var _last_vitals := []
+var _identity := ""
 var skill_layout := Vector2.ZERO
 var _shortcut_hover := -1
 var target_hover := false
@@ -65,7 +67,7 @@ var collapsed := false
 var expanded := false
 var station := preload("res://world/station_panel.gd").new()
 var quest_panel := preload("res://world/campus_quest_panel.gd").new()
-var font := FontVariation.new()
+var font: Font = FONT
 @onready var shop := preload("res://world/campus_shop.gd").new(self)
 @onready var forge := preload("res://world/campus_forge.gd").new(self)
 @onready var lessons := preload("res://world/campus_lesson_panel.gd").new(self)
@@ -82,12 +84,6 @@ func _ready() -> void:
 	_growth_layer.show_behind_parent = true
 	_growth_layer.draw.connect(func(): growth.draw(self, _growth_layer))
 	add_child(_growth_layer)
-	var base := SystemFont.new()
-	base.font_names = PackedStringArray(["Tahoma","Segoe UI","Arial","DejaVu Sans"])
-	base.font_weight = 700
-	font.base_font = base
-	font.variation_transform = Transform2D(Vector2(0.87,0),Vector2(0,1),Vector2.ZERO)
-	font.spacing_glyph = -1
 	add_child(atlas)
 	bag.character.attach(self)
 
@@ -98,6 +94,7 @@ func refresh(dt: float) -> void:
 	var animated := has_browsing_panel() or g.dialogue or g.revival.waiting or g.director.scene != g.director.Scene.NONE
 	if _refresh_in > dt * 0.5 and not animated: return
 	_refresh_in = REFRESH_SECONDS
+	lessons.announce()
 	queue_redraw()
 
 func request_walk(point: Vector2) -> void:
@@ -116,8 +113,24 @@ func size_ui() -> Vector2:
 
 func text(s: String,p: Vector2,sz:=19,color:=Color("fff9e9"),outline:=4,layer: CanvasItem = self) -> void:
 	p.x -= font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz).x*0.5
-	if outline: layer.draw_string_outline(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,outline,Color(INK, color.a))
+	p = crisp(p)
+	if outline: layer.draw_string_outline(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,outline,Color(Look.INK, color.a))
 	layer.draw_string(font,p,s,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,color)
+
+# Letters start on a whole screen pixel, otherwise their edges blur.
+func crisp(p: Vector2) -> Vector2:
+	return (p * scale).round() / scale
+
+static func grouped(value: int) -> String:
+	var digits := str(value)
+	for i in range(digits.length() - 3, 0, -3): digits = digits.insert(i, ".")
+	return digits
+
+# Text placed in the world is drawn at the zoom of the camera.
+func world_text(layer: CanvasItem, at: Vector2, s: String, sz: int, color: Color) -> void:
+	var zoom := get_viewport().canvas_transform.get_scale().x
+	layer.draw_string_outline(font, at, s, HORIZONTAL_ALIGNMENT_CENTER, 290, sz, 8, Look.INK, 3, 0, 0, zoom)
+	layer.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_CENTER, 290, sz, color, 3, 0, 0, zoom)
 
 func paper(rect: Rect2,fill: Color,radius:=8,edge:=GOLD,layer: CanvasItem = self) -> void:
 	var style := StyleBoxFlat.new()
@@ -166,23 +179,35 @@ func icon(id: int,center: Vector2,r: float, round_portrait := false, layer: Canv
 	layer.draw_arc(center,r,0,TAU,48,INK,2,true)
 	layer.draw_arc(center,r+4,PI,1.72*PI,32,IVORY,2,true)
 
-func _draw_vitals() -> void:
-	_gauge(_vitals,Vector2(69,41),255,Color("c0e335"),float(g.life)/g.max_life,"%d / %d" % [g.life,g.max_life])
-	_gauge(_vitals,Vector2(69,71),239,Color("28dbdc"),g.energy/g.progress.max_energy,"%d / %d" % [g.energy,g.progress.max_energy])
-	icon(0,Vector2(68,67),48,false,_vitals)
+const PORTRAIT: Array[Vector2] = [Vector2(16,12), Vector2(104,12), Vector2(115,77), Vector2(105,88), Vector2(28,88)]
+const LIFE_BAR := Rect2(98, 14, 252, 23)
+const ENERGY_BAR := Rect2(98, 40, 252, 23)
+const NAME_BAR := Rect2(98, 66, 258, 22)
 
-func _gauge(layer: CanvasItem,p: Vector2,w: float,c: Color,amount: float,caption: String) -> void:
-	for i in 4:
-		var a := p+Vector2(0,2*i)
-		var end := w-2*i if i<3 else (w-6)*amount
-		var h := 32-i*4
-		var col: Color = [INK,GOLD,Color("422b2b"),c][i]
-		if end>0:
-			layer.draw_colored_polygon([a,a+Vector2(end,0),a+Vector2(maxf(0,end-13),h),a+Vector2(0,h)],col)
-	for j in range(52,int((w-6)*amount)-16,10):
-		layer.draw_arc(p+Vector2(j,16),12,-0.93,0.93,8,Color("ffffff40"),1.5,true)
-	layer.draw_line(p+Vector2(0,8),p+Vector2((w-10)*amount,8),Color("ffffff65"),3)
-	text(caption,p+Vector2(w*0.53,22),17,Color("fff9e9"),4,layer)
+func _draw_vitals() -> void:
+	Look.bar(_vitals, LIFE_BAR, float(g.life)/g.max_life, Look.HP)
+	Look.bar(_vitals, ENERGY_BAR, g.energy/g.progress.max_energy, Look.CE)
+	Look.bar(_vitals, NAME_BAR, 1.0, Look.GREEN)
+	text("%d/%d" % [g.life,g.max_life], Vector2(227, 32), 18, Color.WHITE, 5, _vitals)
+	text("%d/%d" % [g.energy,g.progress.max_energy], Vector2(227, 58), 18, Color.WHITE, 5, _vitals)
+	var room := 214.0 / font.get_string_size(_identity, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	text(_identity, Vector2(229, 83), mini(17, floori(17 * room)), Color.WHITE, 5, _vitals)
+	var shape := PackedVector2Array(PORTRAIT)
+	var colors := PackedColorArray()
+	var uv := PackedVector2Array()
+	var face: Texture2D = g.megumi.Motion.HEAD if g.megumi else ATLAS
+	# The portrait fills one square cell of the atlas. Megumi's head has a sheet of its own and is shown whole.
+	var cell := face.get_width() * (1.0 if g.megumi else 0.25)
+	var span := 78.0 if g.megumi else 100.0
+	for point in shape:
+		colors.append(Color("7a1f3d").lerp(Color("2a1030"), (point.y - 12) / 76.0))
+		uv.append((Vector2.ONE * cell * 0.5 + (point - Vector2(64, 51)) * cell / span) / face.get_size())
+	_vitals.draw_polygon(shape, colors)
+	_vitals.draw_polygon(shape, PackedColorArray([Color.WHITE]), uv, face)
+	Look.outline(_vitals, shape, Look.INK, 9.0)
+	Look.outline(_vitals, shape, Look.CREAM, 5.5)
+	Look.outline(_vitals, shape, Look.LIGHT, 1.5)
+	Look.coin(self, _vitals, Vector2(25, 88), 17, str(g.level))
 
 func exp_bar() -> Rect2:
 	var screen := size_ui()
@@ -207,7 +232,7 @@ func draw_exp_bar() -> void:
 	if width > 0:
 		var fill := Rect2(track.position, Vector2(width, track.size.y))
 		draw_texture_rect_region(EXP_FILL, fill, Rect2(Vector2.ZERO, fill.size * 2))
-	text(exp_percent(ratio), track.get_center() + Vector2(0, 5), 14, Color.WHITE, 3)
+	text("EXP " + exp_percent(ratio), track.get_center() + Vector2(0, 5.5), 15, Color.WHITE, 5)
 
 func bubble_position() -> Vector2:
 	return g.GOJO-Vector2(0,g.GOJO_SIZE.y+116)
@@ -219,14 +244,19 @@ func show_bubble() -> bool:
 func npc_name_position(resident: CampusGame.ZoneNpc) -> Vector2:
 	var height := -resident.sprite.offset.y * resident.sprite.scale.y
 	var above := resident.feet - Vector2(0, height + 17)
-	if not visible or g.dialogue or resident.id not in [g.Npc.COORDINATOR, g.Npc.NANAMI]:
+	if not visible or g.dialogue or resident.id == g.Npc.TEACHER:
 		return above
 	var camera := get_viewport().canvas_transform
+	# Next to the edge of the screen the name slides inward, as long as its owner is in view.
+	var zoom := camera.get_scale().x
+	var half := font.get_string_size(resident.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x * 0.5 + 18
+	var left := -camera.origin.x / zoom
+	var right := left + get_viewport_rect().size.x / zoom
+	if above.x > left and above.x < right: above.x = clampf(above.x, left + half, right - half)
 	var label := camera * Rect2(above - Vector2(145, 65), Vector2(290, 76))
 	var bounds := Rect2(label.position / scale, label.size / scale)
-	var menu := shortcuts.menu_hitbox(shortcuts.menu(self, shortcuts.Menu.ENHANCE))
-	if bounds.intersects(menu.merge(minimap_frame())):
-		return resident.feet + Vector2(0, 92)
+	if bounds.intersects(shortcuts.bounds(self)) or bounds.intersects(minimap_frame()):
+		return Vector2(above.x, resident.feet.y + 92)
 	return above
 
 func draw_names(layer: Node2D) -> void:
@@ -244,16 +274,14 @@ func draw_names(layer: Node2D) -> void:
 		entities.append([name_at, resident.title])
 		if not resident.role.is_empty():
 			var tag := name_at - Vector2(145, 37)
-			layer.draw_string_outline(font, tag, resident.role, HORIZONTAL_ALIGNMENT_CENTER, 290, 23, 7, INK)
-			layer.draw_string(font, tag, resident.role, HORIZONTAL_ALIGNMENT_CENTER, 290, 23, GOLD)
+			world_text(layer, tag, resident.role, 24, Color("ffd75e"))
 	if not g.hero.vanished() and not g.revival.waiting:
 		entities.append([player,"Megumi Fushiguro" if g.megumi else g.player_name])
 		var collection := g.progress.collection
 		var title := collection.visible_item("collection_title")
 		if title:
 			var at := player - Vector2(145, 37)
-			layer.draw_string_outline(font, at, title.name, HORIZONTAL_ALIGNMENT_CENTER, 290, 23, 7, INK)
-			layer.draw_string(font, at, title.name, HORIZONTAL_ALIGNMENT_CENTER, 290, 23, GOLD)
+			world_text(layer, at, title.name, 24, Color("ffd75e"))
 		for slot in ["collection_outfit", "collection_mount"]:
 			var item := collection.visible_item(slot)
 			if item:
@@ -261,8 +289,7 @@ func draw_names(layer: Node2D) -> void:
 				shop.Art.item(layer, item.icon, player + Vector2(side * 110, -12), 32)
 	for entry in entities:
 		var p: Vector2 = entry[0]-Vector2(145,0)
-		layer.draw_string_outline(font,p,entry[1],HORIZONTAL_ALIGNMENT_CENTER,290,31,8,INK)
-		layer.draw_string(font,p,entry[1],HORIZONTAL_ALIGNMENT_CENTER,290,31,Color("fff9ed"))
+		world_text(layer, p, entry[1], 32, Color.WHITE)
 	if g.map_index!=0 or g.dialogue or not show_bubble(): return
 	var at: Vector2 = bubble_position()
 	var box := StyleBoxFlat.new()
@@ -294,150 +321,115 @@ func shrine_button() -> Rect2:
 func close_at() -> Vector2:
 	return Vector2(size_ui().x/2+242,size_ui().y-221)
 
-const MINI_SIZE := Vector2(174, 112)
-const MINI_HEADER := 29.0
-const MINI_FOOTER := 23.0
-const MINI_TOGGLE := 27.0
+const MINI_SIZE := Vector2(232, 141)
+const MINI_TOP := 74.0
+const MINI_FOOTER := 32.0
 
 # The inner rectangle is shared by terrain, markers and click-to-walk.
 func minimap() -> Rect2:
-	return Rect2(Vector2(size_ui().x - MINI_SIZE.x - 16, 14 + MINI_HEADER), MINI_SIZE)
+	return Rect2(Vector2(size_ui().x - MINI_SIZE.x - 14, MINI_TOP), MINI_SIZE)
 
 func minimap_frame() -> Rect2:
 	var m := minimap()
-	return m.grow_individual(3, MINI_HEADER, 3, -m.size.y if collapsed else MINI_FOOTER)
+	return m.grow_individual(4, 4, 4, MINI_FOOTER - (m.size.y if collapsed else 0.0))
+
+func minimap_toggle() -> Rect2:
+	var frame := minimap_frame()
+	return Rect2(frame.end.x - 32, frame.position.y + 5, 27, 26)
 
 func area_badge() -> Rect2:
-	var m := minimap()
-	return Rect2(m.position.x - 8, m.end.y - 2, 55, 25)
+	var frame := minimap_frame()
+	return Rect2(frame.position.x + 4, frame.end.y - 31, 62, 27)
+
+func place_tab() -> Rect2:
+	var badge := area_badge()
+	var right := minimap_toggle().position.x if collapsed else minimap_frame().end.x
+	return Rect2(badge.end.x + 4, badge.position.y, right - 4 - badge.end.x - 4, badge.size.y)
 
 func draw_minimap() -> void:
 	var m := minimap()
-	var frame := minimap_frame()
-	paper(frame, Color("392027"), 8, COPPER)
-	var top := frame.position
-	var center := Vector2(m.get_center().x, top.y + 20)
+	var mouse := get_local_mouse_position()
+	paper(minimap_frame(), Look.CREAM, 6, Look.INK)
+	if not collapsed:
+		g.draw_ground(self, m)
+		draw_rect(m, Color("12172b1c"))
+		draw_rect(m.grow(0.5), Look.INK, false, 1.5)
+		atlas.local_marks(self, m, true)
+		text("X %d  Y %d" % [g.hero.position.x, g.hero.position.y], Vector2(m.end.x - 50, m.end.y - 7), 14, Color.WHITE, 5)
+	var badge := area_badge()
+	Look.tab(self, badge, badge.has_point(mouse))
+	text("Khu %d" % (g.map_index + 1), badge.get_center() + Vector2(0, 6), 17, Look.INK, 0)
+	var place := place_tab()
+	Look.tab(self, place, place.has_point(mouse))
+	Look.glyph(self, Look.Glyph.PIN, place.position + Vector2(14, 13), 19)
+	var room := place.size.x - 30
+	if not collapsed:
+		room -= 24
+		Look.key(self, self, Vector2(place.end.x - 14, place.get_center().y), "M")
 	var title: String = g.zone.title
 	if g.map_index == g.Story.JOGO and g.trial.domain >= 1: title = "Cái Quan Thiết Vi Sơn"
-	var title_size := 16
-	while title_size > 12 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > m.size.x - 48:
+	var title_size := 17
+	while title_size > 12 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > room:
 		title_size -= 1
-	text(title, center, title_size, IVORY, 0)
-	text("M", Vector2(frame.end.x - 13, center.y), 14, GOLD, 0)
-	for i in 2:
-		var a := top + Vector2(14, (9 if collapsed else 14) + i * 6)
-		var tip := a + Vector2(0, 5 if collapsed else -5)
-		draw_polyline([a - Vector2(7,0), tip, a + Vector2(7,0)], GOLD, 3, true)
-	if collapsed:
-		return
-	g.draw_ground(self, m)
-	draw_rect(m, Color("12172b38"))
-	draw_rect(m.grow(0.5), Color("bb8750"), false, 1)
-	atlas.local_marks(self, m, true)
-	var badge := area_badge()
-	paper(badge, Color("621b2a"), 7)
-	text("Khu %d" % (g.map_index + 1), badge.get_center() + Vector2(0, 5), 14, IVORY, 0)
-	var coords := "X %d   Y %d" % [g.hero.position.x, g.hero.position.y]
-	text(coords, Vector2((badge.end.x + m.end.x) * 0.5, m.end.y + 16), 14, IVORY, 0)
+	text(title, Vector2(place.position.x + 26 + room * 0.5, place.get_center().y + 6), title_size, Look.INK, 0)
+	var toggle := minimap_toggle()
+	Look.tab(self, toggle, toggle.has_point(mouse))
+	Look.arrow(self, toggle.get_center(), 11, not collapsed)
 
-const AUTO_SIZE := Vector2(94,40)
-# Sweep directly into the screen edges, leaving the Space key clear.
-func target_contour() -> PackedVector2Array:
-	var edge := size_ui()
-	var start := Vector2(0, 134)
-	var shape := PackedVector2Array()
-	for i in 41:
-		var offset := start.bezier_interpolate(Vector2(49,115), Vector2(115,49), Vector2(134,0), i / 40.0)
-		shape.append(edge - offset)
-	shape.append(edge)
-	return shape
+const BUTTON_RADIUS := 29.0
+const AUTO_SIZE := Vector2.ONE * BUTTON_RADIUS * 2
 
 func target_center() -> Vector2:
-	return size_ui() - Vector2(47, 48)
+	return auto_center() + Vector2(74, 0)
 
 func over_target(p: Vector2) -> bool:
-	return Rect2(size_ui() - Vector2(134,134), Vector2(134,134)).has_point(p) and Geometry2D.is_point_in_polygon(p, target_contour())
+	return p.distance_to(target_center()) <= BUTTON_RADIUS + 2
 
 func draw_target_button() -> void:
-	var shape := target_contour()
-	var hover := target_hover
-	var locked := target_locked
-	var accent := IVORY if hover else Color("ffda90")
-	var tint := Color("782536ac") if hover or locked else Color("24132684")
-	var colors := PackedColorArray()
-	var edge := size_ui()
-	for point in shape:
-		colors.append(tint.lerp(Color("240f1deb"), 1.0 - point.distance_to(edge) / 134.0))
-	skill_art.draw_polygon(shape, colors)
-	shape.resize(shape.size() - 1)
-	skill_art.draw_polyline(shape, Color("341424bb"), 4, true)
-	skill_art.draw_polyline(shape, Color(accent, 0.8 if hover else 0.52), 1.5, true)
 	var at := target_center()
-	# Paired arrows around a sight, with a red center for a locked target.
-	for shadow in [true, false]:
-		var ink := Color("301321") if shadow else accent
-		var weight := 5.0 if shadow else 2.5
-		for angle in [0.55, PI + 0.55]:
-			var end: float = angle + 2.0
-			skill_art.draw_arc(at, 21, angle, end, 28, ink, weight + 1, true)
-			var radial := Vector2.from_angle(end)
-			var head := at + radial * 21
-			var tangent := radial.orthogonal()
-			var arrow := PackedVector2Array([head + tangent * 8 - radial,
-				head - tangent * 4 + radial * 6, head - tangent * 4 - radial * 6])
-			skill_art.draw_colored_polygon(arrow, ink)
-			if shadow:
-				arrow.append(arrow[0])
-				skill_art.draw_polyline(arrow, ink, 2, true)
-		skill_art.draw_arc(at, 12, 0, TAU, 36, ink, weight, true)
-		for axis in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-			skill_art.draw_line(at + axis * 8, at + axis * 16, ink, weight, true)
-	skill_art.draw_circle(at, 5, Color("321b27"), true, -1, true)
-	skill_art.draw_circle(at, 3.5, Color("ff5946") if locked else IVORY, true, -1, true)
+	Look.disc(skill_art, at, BUTTON_RADIUS, target_hover or target_locked)
+	Look.glyph(skill_art, Look.Glyph.CYCLE, at, 44)
+	if target_locked:
+		skill_art.draw_circle(at, 5.5, Look.INK, true, -1, true)
+		skill_art.draw_circle(at, 4, Color("ff5946"), true, -1, true)
+	Look.key(self, skill_art, at + Vector2(20, -22), "Tab")
 
 func auto_center() -> Vector2:
-	return skill_center(1)-Vector2(0,84)
+	return skill_center(1) - Vector2(72, 84)
 
 func over_auto(p: Vector2) -> bool:
-	var local := p - auto_center()
-	var radius := AUTO_SIZE.y * 0.5
-	local.x = maxf(0,absf(local.x) - (AUTO_SIZE.x * 0.5 - radius))
-	return local.length() <= radius + 2
+	return p.distance_to(auto_center()) <= BUTTON_RADIUS + 2
 
 func draw_auto() -> void:
 	var center := auto_center()
 	var active: bool = g.auto_enabled
 	var hover := over_auto(get_local_mouse_position())
-	var rim := Color("8dffbc") if active else GOLD
-	var box := Rect2(center - AUTO_SIZE * 0.5, AUTO_SIZE)
-	paper(box.grow(2),INK,22,INK)
-	paper(box,Color("106448") if active else Color("392027"),20,IVORY if hover else rim)
-	var mark := center - Vector2(26,0)
 	if active:
-		for x in [-6,2]:
-			draw_rect(Rect2(mark+Vector2(x,-7),Vector2(4,14)),IVORY)
+		draw_circle(center, BUTTON_RADIUS + 5, Color("8dffbc90"), true, -1, true)
+		Look.ring(self, center, BUTTON_RADIUS, Color("0c6b45"))
 	else:
-		draw_colored_polygon([mark+Vector2(-5,-8),mark+Vector2(8,0),mark+Vector2(-5,8)],GOLD)
-	text("Auto",center+Vector2(11,6),19,IVORY,0)
+		Look.disc(self, center, BUTTON_RADIUS, hover)
+	Look.glyph(self, Look.Glyph.FIST, center - Vector2(0, 6), 36)
+	text("AUTO", center + Vector2(0, 21), 16, Look.LIGHT, 6)
+	Look.key(self, self, center + Vector2(21, -21), "Q")
 	if hover:
 		var note := "Q  ·  Tắt tự đánh" if active else "Q  ·  Bật tự đánh"
 		if active and g.auto_target<0:
 			note = ("Chờ quái hồi sinh" if g.map_index!=0 else "Chờ người rơm hồi phục") + "  ·  Q để tắt"
-		text(note,center-Vector2(46,34),17)
+		text(note, center - Vector2(30, 44), 18)
 
 func buff_rect() -> Rect2:
-	var y := quest_panel.PANEL.end.y + 9 if expanded else 177.0
-	if quest_panel.social_open: y = quest_panel.PANEL.end.y + quest_panel.social_offset(self).y + 9
-	return Rect2(102, y, 48, 65)
+	return Rect2(122, 97, 44, 62)
 
 func draw_buff(mouse: Vector2) -> void:
 	var tools = g.progress.tools
 	var timer: String = tools.countdown()
 	if timer.is_empty(): return
 	var box := buff_rect()
-	var at := box.position + Vector2(box.size.x * 0.5, 23)
-	shop.Art.item(self, tools.active, at, 46)
-	text(timer, at + Vector2(0,37), 16, IVORY, 4)
+	var at := box.position + Vector2(box.size.x * 0.5, 22)
+	paper(Rect2(at - Vector2.ONE * 20, Vector2.ONE * 40), Look.DISC, 5, Look.CREAM)
+	shop.Art.item(self, tools.active, at, 36)
+	text(timer, at + Vector2(0,34), 17, Color.WHITE, 5)
 	if g.dialogue or atlas.visible or not box.has_point(mouse): return
 	var tip := Rect2(box.position + Vector2(56,0), Vector2(180,65))
 	paper(tip, Color("321c26f5"), 8)
@@ -470,10 +462,9 @@ func click(p: Vector2) -> bool:
 		g.toggle_auto()
 		return true
 	var m := minimap()
-	var on_badge := not collapsed and area_badge().has_point(p)
-	if minimap_frame().has_point(p) or on_badge:
-		if p.x < m.position.x + MINI_TOGGLE and p.y < m.position.y: collapsed = not collapsed
-		elif not collapsed and not on_badge and m.has_point(p):
+	if minimap_frame().has_point(p):
+		if minimap_toggle().has_point(p): collapsed = not collapsed
+		elif not collapsed and m.has_point(p):
 			var place := (p-m.position)/m.size*g.MAP_SIZE
 			if not atlas.select_campus_point(place, 130.0): request_walk(place)
 		else: atlas.open_map()
@@ -497,29 +488,21 @@ func framed_target() -> Target:
 	return enemy if enemy.hp > 0 and enemy.level > 0 else null
 
 func draw_enemy(enemy: Target) -> void:
-	var frame := target_frame()
-	var at := frame.position
-	var rim := GOLD if enemy.boss else Color("c58d56")
-	paper(frame, Color("291621f5"), 12, rim)
-	var center := at + Vector2(40, 40)
-	draw_circle(center, 34, rim, true, -1, true)
-	draw_circle(center, 32, Color("581f28") if enemy.boss else Color("180f1b"), true, -1, true)
-	var size := enemy.portrait.get_size()
-	size *= 56.0 / maxf(size.x, size.y)
-	draw_texture_rect(enemy.portrait, Rect2(center - size * 0.5, size), false)
-	text(enemy.title, at + Vector2(171, 30), 18, GOLD if enemy.boss else IVORY, 2)
-	text("Lv.%d" % enemy.level, at + Vector2(294, 30), 16, GOLD, 2)
-	var bar := Rect2(at + Vector2(82, 40), Vector2(240, 26))
-	draw_rect(bar.grow(1), rim)
-	draw_rect(bar, Color("421920"))
-	var fill := bar
-	fill.size.x *= float(enemy.hp) / enemy.max_hp
-	draw_rect(fill, Color("ce2846") if enemy.boss else Color("da4331"))
-	draw_rect(Rect2(fill.position, Vector2(fill.size.x, 4)), Color("ffffff35"))
+	var at := target_frame().position
+	var bar := Rect2(at + Vector2(50, 8), Vector2(282, 25))
+	Look.strip(self, Rect2(at + Vector2(44, 37), Vector2(292, 28)), Color("1c0d0ac8"), 0, 110)
+	Look.bar(self, bar, float(enemy.hp) / enemy.max_hp, Look.BOSS if enemy.boss else Look.HP)
 	if g.map_index == g.Story.JOGO and enemy.boss:
 		var mark := bar.position + Vector2(bar.size.x * g.trial.DOMAIN_AT, 0)
-		draw_line(mark, mark + Vector2(0, bar.size.y), GOLD, 2)
-	text("%d / %d" % [enemy.hp, enemy.max_hp], bar.get_center() + Vector2(0, 6), 17)
+		draw_line(mark, mark + Vector2(0, bar.size.y), Look.LIGHT, 2)
+	text("%d/%d" % [enemy.hp, enemy.max_hp], bar.get_center() + Vector2(8, 7), 18, Color.WHITE, 5)
+	text(enemy.title, at + Vector2(178, 58), 19, Color("ffd75e") if enemy.boss else Color.WHITE, 5)
+	var center := at + Vector2(36, 38)
+	Look.ring(self, center, 34, Color("5d1826") if enemy.boss else Color("5b4330"))
+	var size := enemy.portrait.get_size()
+	size *= 50.0 / maxf(size.x, size.y)
+	draw_texture_rect(enemy.portrait, Rect2(center - size * 0.5, size), false)
+	Look.coin(self, self, at + Vector2(9, 64), 14, str(enemy.level))
 
 func draw_trial(mid: float, has_frame: bool) -> void:
 	var trial = g.trial
@@ -531,17 +514,23 @@ func draw_trial(mid: float, has_frame: bool) -> void:
 		draw_rect(Rect2(mid-110,top+8,220*minf(1,cast.age/cast.wind),4),GOLD)
 
 func draw_nearby_npc(mid: float) -> void:
-	if (g.approaching and g.npc_target == g.Npc.TEACHER) or g.near_teacher():
-		_gauge(self,Vector2(mid-82,44),224,Color("98c64a"),1,"100 / 100")
-		icon(1,Vector2(mid-94,61),35)
-		text("Lv.100",Vector2(mid-94,110),16,GOLD)
-		text("Gojo Satoru",Vector2(mid+31,96),19,IVORY)
-		return
 	for id in g.npcs:
-		if not (g.approaching and g.npc_target == id) and not g.in_npc_range(id): continue
+		var teacher := id == g.Npc.TEACHER
+		var near := g.near_teacher() if teacher else g.in_npc_range(id)
+		if not (g.approaching and g.npc_target == id) and not near: continue
 		var resident := g.npcs[id]
-		paper(Rect2(mid-170,32,340,46), Color("392027"))
-		text(resident.title + "   ·   " + resident.role, Vector2(mid,62),18,GOLD)
+		if teacher:
+			var at := target_frame().position
+			var bar := Rect2(at + Vector2(50, 8), Vector2(282, 25))
+			Look.strip(self, Rect2(at + Vector2(44, 37), Vector2(292, 28)), Color("1c0d0ac8"), 0, 110)
+			Look.bar(self, bar, 1.0, Look.GREEN)
+			text("100/100", bar.get_center() + Vector2(8, 7), 18, Color.WHITE, 5)
+			text("Gojo Satoru", at + Vector2(178, 58), 19, Color.WHITE, 5)
+			icon(1, at + Vector2(36, 38), 29)
+			Look.coin(self, self, at + Vector2(9, 64), 14, "100")
+			return
+		Look.strip(self, Rect2(mid - 210, 22, 420, 36), Color("1c0d0ac8"), 90, 90, Color("e6b25c"))
+		text(resident.title + "   ·   " + resident.role, Vector2(mid, 47), 20, Color("ffd75e"), 5)
 		return
 
 func draw_skill_art() -> void:
@@ -614,21 +603,18 @@ func _draw() -> void:
 		lessons.draw()
 		return
 	var mid := sz.x/2
-	var vitals := Vector4i(g.life, g.max_life, int(g.energy * 4), g.progress.max_energy)
-	if vitals != _last_vitals or _has_summoner_portrait != (g.megumi != null):
-		_last_vitals = vitals
-		_has_summoner_portrait = g.megumi != null
-		_vitals.queue_redraw()
-	text("Lv.%d" % g.level,Vector2(68,133),19,GOLD)
 	var identity := g.player_name + "  ·  " + g.COMBAT_PROFILE.class_name_vi
 	if g.is_farm_zone:
 		var mode := "F6  ·  Megumi"
 		if g.megumi:
 			identity = "Megumi  ·  Triệu hồi sư"
 			mode = "F6  ·  Yuji       5  ·  Ma Hư La  " + ("%d s" % ceili(g.megumi.cooldowns[5]) if g.megumi.cooldowns[5] > 0 else "80 CE")
-		text(mode,Vector2(mid,sz.y-102),18,GOLD)
-	var name_size := mini(19, floori(19 * 235.0 / font.get_string_size(identity, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x))
-	text(identity,Vector2(218,32),name_size,IVORY)
+		text(mode,Vector2(mid,sz.y-102),18,Color("ffd75e"),5)
+	var vitals := [g.life, g.max_life, int(g.energy * 4), g.progress.max_energy, g.level, identity, scale]
+	if vitals != _last_vitals:
+		_last_vitals = vitals
+		_identity = identity
+		_vitals.queue_redraw()
 	draw_exp_bar()
 	if g.save_failed:
 		text("Chưa lưu được tiến độ",Vector2(mid,145),19,SCARLET)
@@ -649,6 +635,10 @@ func _draw() -> void:
 		var p := skill_center(i)
 		var r := skill_radius(i)
 		if over_skill(i,mouse): hover = i
+		if i > 0 and not g.megumi and not g.progress.lessons.is_learned(g.COMBAT_PROFILE.skill_slots[i]):
+			draw_circle(p, r, Color("140b07b8"), true, -1, true)
+			Look.lock(self, p, r * 0.9)
+			continue
 		var delay: float = g.megumi.cooldowns[i] if g.megumi else g.hero.cooldown(i)
 		if delay > 0:
 			var color: Color = g.hero.SkillFX.BLUE if i == 4 else IVORY
@@ -667,12 +657,11 @@ func _draw() -> void:
 			skill_name = g.megumi.NAMES[hover]
 		elif hover > 0:
 			var rank := g.progress.lessons.level_for(g.COMBAT_PROFILE.skill_slots[hover])
-			skill_name += " · Cấp %d" % rank
+			skill_name += " · Cấp %d" % rank if rank > 0 else " · Chưa học"
 		text(skill_name,tip,18)
 	if not g.dialogue:
-		text("Tab", target_center() + Vector2(24, 34), 16, IVORY, 3)
 		if target_hover:
-			text("Đổi mục tiêu", skill_center(0) - Vector2(0, 87), 17)
+			text("Đổi mục tiêu", target_center() - Vector2(12, 44), 18)
 		shortcuts.draw_counts(self, _shortcut_hover)
 		if has_story_scene:
 			g.director.draw(self)
@@ -681,25 +670,28 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO,sz),Color("0f081ab0"))
 	var start := Vector2(mid-502,sz.y-223)
-	paper(Rect2(start,Vector2(766,173)),Color("663928f5"),10)
-	paper(Rect2(start,Vector2(766,47)),Color("482223"),7)
+	paper(Rect2(start,Vector2(766,173)),Color("24140ff2"),8,Look.TAN)
 	if g.map_index == g.KAWASAKI:
 		station.draw(self, start)
 	elif g.speaker == g.Npc.VENDOR:
 		draw_vendor_choices(start)
 	else:
 		draw_teacher_choices(start)
-	var cross := close_at()
-	draw_circle(cross,25,INK)
-	draw_arc(cross,24,0,TAU,40,GOLD,2)
-	for sign_x in [-1,1]:
-		var v := Vector2(sign_x*11,11)
-		draw_line(cross-v,cross+v,GOLD,5,true)
+	Look.cross(self, close_at(), get_local_mouse_position().distance_to(close_at()) < 34)
 	if shop.remaining > 0:
 		text(shop.message,Vector2(mid,sz.y-272),18,GOLD)
 
+# Golden name plate on the top edge of the dialogue box.
+func dialog_title(title: String, start: Vector2) -> void:
+	var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var plate := Look.slant(Rect2(start + Vector2(0, -2), Vector2(width + 176, 40)), -26)
+	plate = PackedVector2Array([plate[0], plate[1] - Vector2(26, 0), plate[2] - Vector2(26, 0), plate[3]])
+	draw_polygon(plate, PackedColorArray([Color("ffe08c"), Color("ffe08c"), Color("d9942f"), Color("d9942f")]))
+	Look.outline(self, plate, Look.INK, 3.0)
+	text(title, start + Vector2(118 + width * 0.5, 27), 24, Color.WHITE, 6)
+
 func draw_vendor_choices(start: Vector2) -> void:
-	text("Maki Zenin",start+Vector2(177,32),24,GOLD)
+	dialog_title("Maki Zenin", start)
 	shop.draw_maki(start+Vector2(9,82),182.0)
 	text("Cần tiếp tế hay muốn đổi ấn chú cụ?",start+Vector2(393,95),23)
 	text("Muốn bán vật phẩm thì mở Túi đồ khi ở gần tôi.",start+Vector2(393,134),20,IVORY)
@@ -707,7 +699,7 @@ func draw_vendor_choices(start: Vector2) -> void:
 		shop.button(service_button(i),shop.SERVICE_LABELS[i],i == shop.Service.BUY)
 
 func draw_teacher_choices(start: Vector2) -> void:
-	text("Gojo Satoru",start+Vector2(177,32),24,GOLD)
+	dialog_title("Gojo Satoru", start)
 	icon(1,start+Vector2(9,89),91)
 	var label := "Bắt đầu tập   ›" if g.training == 0 else "Tiếp tục tập   ›"
 	if g.training == 3:
@@ -724,12 +716,10 @@ func draw_teacher_choices(start: Vector2) -> void:
 			shop.button(shrine_button(),caption)
 	elif g.training == 2:
 		text("Cú đấm tốt lắm, Yuji.",start+Vector2(393,95),23)
-		text("Giờ áp sát người rơm rồi tung Hắc Thiểm [3].",start+Vector2(393,134),21,IVORY)
+		text("Giờ học Hắc Thiểm [3] rồi tung vào người rơm.",start+Vector2(393,134),21,IVORY)
 	else:
 		text("Yuji, luyện tập với dãy người rơm dưới sân nhé.",start+Vector2(393,95),23)
-		text("Đấm áp sát [1] rồi tung Hắc Thiểm [3].",start+Vector2(393,134),21,IVORY)
+		text("Mở bảng Kỹ năng học Đấm áp sát [1], rồi ra đòn.",start+Vector2(393,134),21,IVORY)
 	var btn := choice()
-	shop.button(lessons.entry(),"Học kỹ năng",true)
-	paper(btn,Color("a56837"),10,IVORY)
-	paper(btn.grow(-5),Color("825030"),7)
-	text(label,btn.get_center()+Vector2(0,8),22,IVORY)
+	shop.button(lessons.entry(),"Học kỹ năng")
+	shop.button(btn,label,true)

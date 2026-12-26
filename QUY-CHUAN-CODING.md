@@ -52,8 +52,8 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Hình, tư thế và chuyển động của Yuji khi nghỉ, chạy, đánh và trúng đòn | `characters/yuji/figure.gd`, `skins.gd`, `moves.gd`, `run_pose.gd`, `reaction_pose.gd`, `parts.tres` trong cùng thư mục |
 | Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art) |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
-| HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd` |
-| Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_forge.gd` |
+| HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd`, `world/campus_shortcuts.gd`, `world/hud_look.gd` |
+| Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_lessons.gd`, `world/campus_forge.gd` |
 | Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |
 | Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
 | Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
@@ -74,6 +74,8 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 - Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD. Áp dụng [quy tắc di chuyển](#travel) khi nối khu, làm bản đồ hoặc thêm chức năng NPC.
 - Đặt dữ liệu cân bằng trong tài nguyên hiện có. Giữ trạng thái từng lượt chơi ngoài tài nguyên dùng chung.
 - HUD hiển thị và phát yêu cầu. Module nghiệp vụ quyết định điều kiện, chi phí và phần thưởng.
+- Vẽ khung, thanh, nút và icon nét của HUD bằng `hud_look.gd` để cùng bảng màu và không vỡ khi đổi độ phân giải. Icon mới thêm một ô vào `world/hud_art/glyphs.svg` và một tên vào `Glyph`.
+- Chữ trên HUD dùng `CampusHUD.text()`. Tên và nhãn trong thế giới dùng `world_text()` hoặc `Target.draw_name()`. Các hàm này căn chữ theo pixel màn hình hoặc mức phóng của camera để chữ sắc nét. Font chung là `CampusHUD.FONT`, có đủ dấu tiếng Việt.
 
 <a id="types"></a>
 ## 03 · Giảm phụ thuộc và kiểu động

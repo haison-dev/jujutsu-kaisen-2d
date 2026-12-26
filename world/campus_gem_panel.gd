@@ -93,11 +93,11 @@ func draw(at: Vector2, id: String) -> void:
 	var gear := progress.gear
 	var capacity: int = 0 if id.is_empty() else Gear.rarity(id).sockets
 	var filled: Dictionary = gear.sockets.get(id, {})
-	hud.paper(Rect2(at, Vector2(500, 525)), Color("f2d9b2"), 10, panel.BORDER)
+	hud.Look.panel(hud, Rect2(at, Vector2(500, 525)))
 	var title := "Ngọc trong túi" if id.is_empty() else String(Gear.item(id).name)
-	panel.label(title, at + Vector2(22, 42), 22, panel.RED)
+	panel.label(title, at + Vector2(22, 42), 22, panel.GOLD)
 	var info := "Trang bị từ độ hiếm Hiếm có ô khảm." if capacity == 0 else "Ô khảm %d / %d · Tối đa %d ngọc cùng loại có hiệu lực" % [filled.size(), capacity, GEMS.active_per_type]
-	panel.label(info, at + Vector2(22, 74), 16, panel.DARK)
+	panel.label(info, at + Vector2(22, 74), 16, panel.CREAM)
 	for slot in capacity:
 		var box := slot_button(at, slot)
 		var gem: String = filled.get(slot, "")
@@ -110,13 +110,13 @@ func draw(at: Vector2, id: String) -> void:
 	for index in mini(ROWS, items.size() - first_row):
 		var gem := items[first_row + index]
 		var box := gem_row(at, index)
-		hud.paper(box, Color("e2bb81") if gem == selected_gem else Color("ead1a8"), 5, panel.RED if gem == selected_gem else panel.BORDER)
+		hud.Look.card(hud, box, gem == selected_gem)
 		Art.item(hud, gem, box.position + Vector2(26, 22), 34)
-		panel.label(GEMS.name_of(gem), box.position + Vector2(54, 28), 16, panel.DARK)
-		panel.centered("×%d" % progress.inventory.get(gem, 0), Rect2(box.end - Vector2(72, 45), Vector2(68, 45)), 17, panel.DARK)
+		panel.label(GEMS.name_of(gem), box.position + Vector2(54, 28), 16, panel.CREAM)
+		panel.centered("×%d" % progress.inventory.get(gem, 0), Rect2(box.end - Vector2(72, 45), Vector2(68, 45)), 17, panel.CREAM)
 	if items.size() > ROWS:
-		panel.label("%d–%d / %d" % [first_row + 1, mini(first_row + ROWS, items.size()), items.size()], at + Vector2(368, 190), 15, panel.DARK)
-	if items.is_empty(): panel.centered("Chưa có ngọc trong túi.", list_rect(at), 19, panel.DARK)
+		panel.label("%d–%d / %d" % [first_row + 1, mini(first_row + ROWS, items.size()), items.size()], at + Vector2(368, 190), 15, panel.CREAM)
+	if items.is_empty(): panel.centered("Chưa có ngọc trong túi.", list_rect(at), 19, panel.CREAM)
 	var count: int = progress.inventory.get(selected_gem, 0)
 	var merge_ready := count >= GEMS.merge_quantity and GEMS.level_of(selected_gem) < GEMS.maximum_level
 	var mounted: String = filled.get(selected_slot, "")
@@ -124,6 +124,6 @@ func draw(at: Vector2, id: String) -> void:
 	var ready := progress.yen >= GEMS.cost(mounted) if not mounted.is_empty() else (capacity > 0 and gear.can_socket(id, selected_slot, selected_gem))
 	var detail_gem := mounted if not mounted.is_empty() else selected_gem
 	var hint := message if not message.is_empty() else (GEMS.effect(detail_gem) if not detail_gem.is_empty() else "")
-	panel.label(hint, at + Vector2(22, 431), 18, panel.RED)
+	panel.label(hint, at + Vector2(22, 431), 18, panel.GOLD)
 	panel.button(action(at, true), "Ghép · %d viên" % GEMS.merge_quantity, false, merge_ready)
 	panel.button(action(at, false), caption, true, ready)

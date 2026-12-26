@@ -298,7 +298,6 @@ func _reward(amount: int, money: int, persist: Callable) -> Error:
 	var previous_exp := exp
 	var previous_exp_cents := exp_cents
 	var previous_points := earned_points
-	var previous_skill_points := lessons.earned_points
 	yen += money
 	var gained := _apply_experience(amount, 0)
 	var result: Error = persist.call()
@@ -307,7 +306,6 @@ func _reward(amount: int, money: int, persist: Callable) -> Error:
 		exp = previous_exp
 		exp_cents = previous_exp_cents
 		earned_points = previous_points
-		lessons.earned_points = previous_skill_points
 		yen -= money
 	elif gained > 0:
 		experience_gained.emit(gained, level - before)
@@ -344,7 +342,6 @@ func restore_exp(amount: int) -> int:
 		exp -= goal
 		level += 1
 		earned_points += GROWTH.points_per_level
-		lessons.earned_points += GROWTH.skill_points_for_level(level)
 	var excess := exp
 	exp = 0
 	exp_cents = 0

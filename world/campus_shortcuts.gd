@@ -2,26 +2,40 @@ extends RefCounted
 
 const Art := preload("res://world/hud_art.gd")
 const Economy := preload("res://world/hunt_economy.gd")
-const MARKET := preload("res://world/hud_art/market.svg")
-const OPTIONS := preload("res://world/hud_art/settings.svg")
-const BOOK := preload("res://world/hud_art/book.svg")
-const ANVIL := preload("res://world/hud_art/anvil.svg")
 enum Menu { SKILLS, SHOP, BAG, CHARACTER, ENHANCE, GAMEPLAY, SETTINGS }
 const NAMES := ["Kỹ năng", "Cửa hàng", "Túi đồ", "Nhân vật", "Cường hóa", "Thiết lập", "Cài đặt"]
 const KEYS := ["H", "C"]
 const RADIUS := 32.0
 const PITCH := 76.0
-const COLUMNS := 4
-const MENU_PITCH := Vector2(82, 92)
-const LABEL_BASELINE := 49.0
+const BAND := 4 # The first four entries share the strip above the minimap.
+const BAND_PITCH := 65.0
+const ROUND_RADIUS := 25.0
+const ROUND_PITCH := 74.0
 
 func menu(hud: CampusHUD, index: int) -> Rect2:
-	var cell := Vector2(index % COLUMNS - COLUMNS + 1, floori(float(index) / COLUMNS))
-	var center := hud.minimap().position + Vector2(-52, 3) + cell * MENU_PITCH
-	return Rect2(center - Vector2.ONE * RADIUS, Vector2.ONE * RADIUS * 2)
+	var left := band(hud).position.x
+	if index < BAND:
+		return Rect2(left + 26 + BAND_PITCH * index + 2, 4, BAND_PITCH - 4, 44)
+	var center := Vector2(left - 20 - (Menu.SETTINGS - index) * ROUND_PITCH, 32)
+	return Rect2(center - Vector2.ONE * ROUND_RADIUS, Vector2.ONE * ROUND_RADIUS * 2)
 
+func band(hud: CampusHUD) -> Rect2:
+	var width := BAND_PITCH * BAND + 32
+	return Rect2(hud.size_ui().x - width, 3, width, 62)
+
+# The whole strip of buttons along the top edge.
+func bounds(hud: CampusHUD) -> Rect2:
+	return menu_hitbox(menu(hud, Menu.ENHANCE)).merge(menu_hitbox(menu(hud, Menu.CHARACTER)))
+
+# The label below belongs to the button. It may be wider than a round one.
 func menu_hitbox(box: Rect2) -> Rect2:
-	return box.grow_individual(6, 0, 6, LABEL_BASELINE + 5 - RADIUS)
+	var pitch := ROUND_PITCH if box.size.x <= ROUND_RADIUS * 2 else BAND_PITCH
+	var side := (pitch - box.size.x) * 0.5 - 1
+	return box.grow_individual(side, 0, side, 20)
+
+func label_point(hud: CampusHUD, index: int) -> Vector2:
+	var box := menu(hud, index)
+	return Vector2(box.get_center().x, box.end.y + (12 if index < BAND else 16))
 
 func potion(hud: CampusHUD, index: int) -> Rect2:
 	var center: Vector2 = hud.skill_center(4) - Vector2(94 + (1 - index) * PITCH, 0)
@@ -47,12 +61,6 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 			return true
 	return false
 
-func _rim(hud: CampusHUD, at: Vector2, hover: bool, accent: Color) -> void:
-	hud.skill_art.draw_circle(at, RADIUS, hud.INK, true, -1, true)
-	hud.skill_art.draw_circle(at, RADIUS - 2, hud.IVORY if hover else hud.GOLD, true, -1, true)
-	hud.skill_art.draw_circle(at, RADIUS - 4, Color("603337") if hover else Color("301822"), true, -1, true)
-	hud.skill_art.draw_arc(at, RADIUS - 6, 0, TAU, 48, accent, 1.5, true)
-
 func hovered(hud: CampusHUD, point: Vector2) -> int:
 	for i in Menu.size():
 		if menu_hitbox(menu(hud, i)).has_point(point): return i
@@ -62,31 +70,26 @@ func hovered(hud: CampusHUD, point: Vector2) -> int:
 
 func draw_icons(hud: CampusHUD, selected: int) -> void:
 	var layer := hud.skill_art
+	hud.Look.strip(layer, band(hud), Color("3a2116c8"), 34, 0, Color("e6a44a"))
 	for i in Menu.size():
 		var box := menu(hud, i)
 		var at := box.get_center()
 		var hover := selected == i
-		_rim(hud, at, hover, hud.COPPER)
-		match i:
-			Menu.SKILLS: layer.draw_texture_rect(BOOK, box.grow(-8), false)
-			Menu.ENHANCE: layer.draw_texture_rect(ANVIL, box.grow(-8), false)
-			Menu.SETTINGS, Menu.GAMEPLAY:
-				layer.draw_texture_rect_region(OPTIONS, box.grow(-10), Rect2(0 if i == Menu.SETTINGS else 192, 0, 192, 192))
-			Menu.BAG: Art.item(layer, "bag_upgrade", at, 50)
-			Menu.CHARACTER: hud.icon(0, at, 25, true, layer)
-			Menu.SHOP: layer.draw_texture_rect(MARKET, box.grow(-5), false)
-		hud.text(NAMES[i], at + Vector2(0, LABEL_BASELINE), 15 if i == Menu.ENHANCE else 16, hud.GOLD if hover else hud.IVORY, 4, layer)
+		if i >= BAND: hud.Look.disc(layer, at, ROUND_RADIUS + 2, hover)
+		# Menu and Glyph list the same entries in the same order.
+		var side := 38.0 if i >= BAND else 42.0
+		hud.Look.glyph(layer, i, at, side + (4 if hover else 0))
+		hud.text(NAMES[i], label_point(hud, i), 16, Color("ffd75e") if hover else Color.WHITE, 6, layer)
 	for i in Economy.POTIONS.size():
 		var id: String = Economy.POTIONS[i]
-		var box := potion(hud, i)
-		var at := box.get_center()
+		var at := potion(hud, i).get_center()
 		var hover := selected == Menu.size() + i
-		_rim(hud, at, hover, hud.shop.ACCENTS[id])
-		Art.item(layer, id, at - Vector2(0, 2), 46)
-		hud.paper(Rect2(at + Vector2(-14, 19), Vector2(28, 23)), Color("321820"), 10, hud.GOLD, layer)
-		hud.text(KEYS[i], at + Vector2(0, 36), 16, hud.GOLD, 0, layer)
+		hud.Look.ring(layer, at, RADIUS, Color("6a4a35") if hover else Color("4b3428"))
+		Art.item(layer, id, at, 46)
+		hud.Look.key(hud, layer, at + Vector2(23, -23), KEYS[i])
 
 func draw_counts(hud: CampusHUD, selected: int) -> void:
+	if hud.lessons.has_news(): hud.Look.dot(hud, menu(hud, Menu.SKILLS).position + Vector2(46, 8))
 	for i in Economy.POTIONS.size():
 		var id: String = Economy.POTIONS[i]
 		var box := potion(hud, i)
@@ -95,9 +98,9 @@ func draw_counts(hud: CampusHUD, selected: int) -> void:
 		var count: int = hud.g.progress.inventory.get(id, 0)
 		var cooldown: float = hud.g.economy.cooldown
 		if cooldown > 0:
-			hud.draw_circle(at, 26, Color("1d0c1ac8"), true, -1, true)
-			hud.draw_arc(at, 26, -PI/2, TAU * cooldown / Economy.POTION_DELAY - PI/2, 48, hud.IVORY, 3, true)
+			hud.draw_circle(at, 27, Color("1d0c1ac8"), true, -1, true)
+			hud.draw_arc(at, 27, -PI/2, TAU * cooldown / Economy.POTION_DELAY - PI/2, 48, hud.IVORY, 3, true)
 			hud.text("%.1f" % cooldown, at + Vector2(0, 6), 18)
-		hud.text("99+" if count > 99 else str(count), at + Vector2(21, -14), 17)
+		hud.text("x99+" if count > 99 else "x%d" % count, at + Vector2(20, 30), 18, Color.WHITE, 6)
 		if hover:
-			hud.text(Economy.CATALOG[id].name, at - Vector2(0, 44), 17)
+			hud.text(Economy.CATALOG[id].name, at - Vector2(0, 46), 18)

@@ -26,5 +26,5 @@ func take_hit(_damage: int, _critical := false) -> void:
 
 func _draw() -> void:
 	draw_contact(68.0)
-	draw_name(field.font, -190.0, title, 21)
+	draw_name(field.font, -190.0, title)
 	if selected: draw_target_arrow(-228.0)

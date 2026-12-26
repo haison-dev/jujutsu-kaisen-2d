@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by1xo0jxup4dr"
-path="res://.godot/imported/settings.svg-956f4a3158bceba2d0e6e781f3a5cd03.ctex"
+uid="uid://cnqjojdsijeem"
+path="res://.godot/imported/glyphs.svg-5e438960f52fa99354db01e7e2a5ad3b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://world/hud_art/settings.svg"
-dest_files=["res://.godot/imported/settings.svg-956f4a3158bceba2d0e6e781f3a5cd03.ctex"]
+source_file="res://world/hud_art/glyphs.svg"
+dest_files=["res://.godot/imported/glyphs.svg-5e438960f52fa99354db01e7e2a5ad3b.ctex"]
 
 [params]
 

@@ -21,6 +21,6 @@ func take_hit(damage: int, critical := false) -> void:
 func _draw() -> void:
 	if hp <= 0: return
 	draw_contact(76.0)
-	draw_name(field.font, -196.0, title, 21)
+	draw_name(field.font, -196.0, title)
 	draw_meter(76.0, -196.0, float(hp) / max_hp, Color("ff6847"))
 	if selected: draw_target_arrow(-237.0)

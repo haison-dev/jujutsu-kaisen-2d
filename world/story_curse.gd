@@ -164,7 +164,7 @@ func _draw() -> void:
 				Skills.Skill.BOLT: caption = "Chú lực đạn"
 			if special.empowered: caption = "Đặc cấp  ·  " + caption
 		elif special.held > 0: caption = "Cầm chân  ·  %.1f s" % (special.HOLD-special.held)
-	draw_name(field.font, y, caption, 26 if boss else 21)
+	draw_name(field.font, y, caption)
 	var ratio := 1.0 - special.held / special.HOLD if special else float(hp) / max_hp
 	draw_meter(r, y, ratio, Color("ffad2e") if special else Color("ff534b"), boss)
 	if selected: draw_target_arrow(y-46)

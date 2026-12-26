@@ -23,7 +23,12 @@ func create_test_stage(save_path: String) -> CampusGame:
 	stage.save_path = save_path
 	root.add_child(stage)
 	stage.set_physics_process(false)
+	if stage.progress.lessons.levels.is_empty(): learn_all(stage)
 	return stage
+
+# Most checks are about fighting, not about learning, so they start with every skill at level 1.
+func learn_all(stage: CampusGame) -> void:
+	for id: String in stage.progress.lessons.LESSONS: stage.progress.lessons.levels[id] = 1
 
 # Grants a piece with fixed lines. HP, crit and dodge lines would change exact values.
 func give_gear(gear, id: String) -> String:
@@ -576,7 +581,9 @@ func check_legacy_save() -> void:
 		legacy.erase_section_key("campus_progress",key)
 	assert(legacy.save(path) == OK)
 	var pre_economy := HuntSave.new(path)
-	assert(pre_economy.progress.lessons.levels.is_empty() and pre_economy.progress.lessons.free_points == 6 and pre_economy.progress.tools.remaining() == 0)
+	# Six old skill points buy one level for each open skill and a second one. The last point is half of a bar.
+	assert(pre_economy.progress.lessons.levels == {"flash_cut": 3, "double_hit": 2, "black_flash": 2})
+	assert(pre_economy.progress.lessons.mastery == {"double_hit": 30} and pre_economy.progress.tools.remaining() == 0)
 	assert(pre_economy.load_error == OK and pre_economy.progress.yen == 0)
 	assert(pre_economy.progress.bag_capacity == 32)
 	assert(pre_economy.progress.gear.owned == ["wraps"] and pre_economy.progress.gear.equipped.is_empty())
@@ -1415,16 +1422,16 @@ func check_exp_cap() -> void:
 	for level in range(1, 80): total += fresh.GROWTH.required_exp(level)
 	fresh._gain_exp(total - 1)
 	assert(fresh.level == 79 and fresh.exp == fresh.exp_required - 1)
-	assert(fresh.earned_points == 78 * 3 and fresh.lessons.earned_points == 268)
+	assert(fresh.earned_points == 78 * 3)
 	fresh._gain_exp(1)
-	assert(fresh.level == 80 and fresh.earned_points == 237 and fresh.lessons.earned_points == 273)
+	assert(fresh.level == 80 and fresh.earned_points == 237 and fresh.lessons.levels.is_empty())
 	print("OK: 64-bit EXP, whole curve in one gain, level cap, points and Yen at the cap")
 
 func write_exp_save(path: String, version: int, level: int, exp: int, cents: int, goal := -1) -> HuntSave:
 	var base := HuntSave.new(path)
 	base.progress.level = level
 	base.progress.earned_points = (level - 1) * 3
-	assert(base.progress.lessons.restore([], level) and base.checkpoint() == OK)
+	assert(base.progress.lessons.restore([], level, 0) and base.checkpoint() == OK)
 	var file := ConfigFile.new()
 	assert(file.load(path) == OK)
 	file.set_value("campus_progress", "version", version)
@@ -3295,8 +3302,10 @@ func run():
 	check_combat_profile()
 	check_animation_resources()
 	check_skill_cooldowns()
-	check_skill_points()
-	check_skill_upgrades()
+	check_skill_mastery()
+	check_skill_learning()
+	check_mastery_in_combat()
+	check_first_lessons()
 	check_skill_saves()
 	check_skill_damage()
 	check_skill_panel()
@@ -3357,7 +3366,9 @@ func run():
 	var atlas = stage.hud.atlas
 	var mini: Rect2 = stage.hud.minimap()
 	var frame: Rect2 = stage.hud.minimap_frame()
-	assert(absf(frame.size.x - frame.size.y) < 0.12 * frame.size.x and frame.encloses(mini))
+	assert(frame.encloses(mini) and absf(mini.size.aspect() / stage.MAP_SIZE.aspect() - 1.0) < 0.01)
+	for tab in [stage.hud.area_badge(), stage.hud.place_tab(), stage.hud.minimap_toggle()]: assert(frame.encloses(tab))
+	assert(not stage.hud.area_badge().intersects(stage.hud.place_tab()))
 	var fraction := Vector2(0.56, 0.43)
 	click_at(stage, mini.position + mini.size * fraction)
 	assert(stage.destination.distance_to(stage.constrain(stage.MAP_SIZE * fraction)) < 0.01)
@@ -3365,13 +3376,14 @@ func run():
 	click_at(stage, stage.hud.area_badge().get_center())
 	assert(atlas.visible)
 	atlas.hide()
-	var arrow: Vector2 = mini.position+Vector2(15,-17)
-	click_at(stage,arrow)
+	click_at(stage, stage.hud.minimap_toggle().get_center())
 	assert(stage.hud.collapsed and not stage.hud.minimap_frame().has_point(mini.get_center()))
-	click_at(stage,arrow)
+	for tab in [stage.hud.area_badge(), stage.hud.place_tab()]:
+		assert(stage.hud.minimap_frame().encloses(tab) and not tab.intersects(stage.hud.minimap_toggle()))
+	click_at(stage, stage.hud.minimap_toggle().get_center())
 	assert(not stage.hud.collapsed)
 	print("OK: compact minimap, coordinate projection, badge and collapse")
-	click_at(stage,arrow+Vector2(90,0))
+	click_at(stage, stage.hud.place_tab().get_center())
 	assert(atlas.visible)
 	await snap("local")
 	click_at(stage,atlas.position+atlas.AREA.get_center(),MOUSE_BUTTON_WHEEL_UP)
@@ -3676,6 +3688,19 @@ func run():
 	print("OK: quest, Brawler, EXP, inventory, reload and one-time forest reward")
 	quit()
 
+# Letters are rasterized at their size on screen, whatever the window.
+func check_hud_text(stage) -> void:
+	var hud: CampusHUD = stage.hud
+	assert(is_equal_approx(hud.get_viewport().oversampling_override, hud.scale.y))
+	assert(hud.font == hud.shop.font and hud.font is FontFile)
+	for letter in "ăâđêôơưẮẰẲẴẶẤẦẨẪẬÉÈẺẼẸẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰÝỲỶỸỴ·›–×•":
+		assert(hud.font.has_char(letter.unicode_at(0)), "Missing " + letter)
+	for p in [Vector2(10.3, 20.7), Vector2(733.1, 95.9)]:
+		var pixel: Vector2 = hud.crisp(p) * hud.scale
+		assert(pixel.distance_to(pixel.round()) < 0.001 and hud.crisp(p).distance_to(p) * hud.scale.x < 0.75)
+	for bar in [hud.LIFE_BAR, hud.ENERGY_BAR, hud.NAME_BAR]: assert(not bar.intersects(hud.target_frame()))
+	print("OK: HUD letters match the screen resolution and cover Vietnamese")
+
 func check_hud_art(stage) -> void:
 	const Art := preload("res://world/hud_art.gd")
 	const Gear := preload("res://world/hunt_equipment.gd")
@@ -3698,9 +3723,6 @@ func check_hud_art(stage) -> void:
 	progress.level = saved[0]
 	progress.exp = saved[1]
 	progress.exp_cents = saved[2]
-	var atlas := Rect2(Vector2.ZERO, Art.CONTROLS.get_size())
-	for region in [Art.PAPER, Art.GOLD, Art.RED, Art.PLUM]:
-		assert(atlas.encloses(region))
 	var used := {}
 	for id in Gear.ITEMS.keys() + Economy.CATALOG.keys() + Economy.Tools.CATALOG.keys() + [stage.Progress.CHARM, Economy.STONE, "yen"]:
 		var matches := 0
@@ -3714,7 +3736,7 @@ func check_hud_art(stage) -> void:
 			assert(Rect2(Vector2.ZERO, sheet.grid).has_point(cell) and not used.has(key))
 			used[key] = id
 		assert(matches == 1)
-	print("OK: HUD control regions and unique inventory, shop and currency artwork")
+	print("OK: EXP bar and unique inventory, shop and currency artwork")
 
 func check_professions(stage) -> void:
 	const Gear := preload("res://world/hunt_equipment.gd")
@@ -3953,6 +3975,7 @@ func check_visibility_popup(stage) -> void:
 func check_equipment(stage) -> void:
 	while stage.level < 9: stage.progress.restore_exp(stage.progress.exp_required)
 	stage.max_life = stage.progress.max_life
+	check_hud_text(stage)
 	check_hud_art(stage)
 	check_professions(stage)
 	var gear = stage.progress.gear
@@ -4313,16 +4336,15 @@ func check_targeting() -> void:
 	await process_frame
 	var hud = stage.hud
 	var view := Rect2(Vector2.ZERO, hud.size_ui())
-	assert(hud.over_target(view.end - Vector2.ONE))
-	assert(hud.over_target(view.end - Vector2(1, 93)))
-	assert(hud.over_target(view.end - Vector2(93, 1)))
-	for vertex in hud.target_contour():
-		# Rect2.has_point excludes the right and bottom edges of a flush button.
-		assert(vertex == vertex.clamp(view.position, view.end))
-		for i in 5: assert(not hud.over_skill(i, vertex))
-	assert(hud.over_target(hud.target_center()))
-	assert(hud.over_target(hud.target_center() + Vector2(0, 28)))
-	assert(not hud.over_target(hud.key_rect(0).get_center()))
+	assert(hud.over_target(hud.target_center()) and hud.over_target(hud.target_center() + Vector2(0, 28)))
+	assert(not hud.over_target(view.end - Vector2.ONE) and not hud.over_target(hud.key_rect(0).get_center()))
+	# The two round buttons stay on screen, apart from each other and from the skills.
+	for center in [hud.auto_center(), hud.target_center()]:
+		assert(view.encloses(Rect2(center, Vector2.ZERO).grow(hud.BUTTON_RADIUS + 5)))
+		for step in 24:
+			var rim: Vector2 = center + Vector2.from_angle(step * TAU / 24) * (hud.BUTTON_RADIUS + 1)
+			assert(hud.over_auto(rim) != hud.over_target(rim))
+			for i in 5: assert(not hud.over_skill(i, rim))
 	var origin := Vector2(1500, 1000)
 	stage.hero.position = origin
 	stage.layout()
@@ -4458,11 +4480,12 @@ func check_shortcuts(stage) -> void:
 		var box: Rect2 = bar.menu(hud, index)
 		var hitbox: Rect2 = bar.menu_hitbox(box)
 		assert(not hud.target_frame().intersects(hitbox))
-		# Four icons fill the first row. The other three align below its first columns.
-		var cell := Vector2(index % 4, int(index >= 4))
-		assert(box.position.is_equal_approx(bar.menu(hud, 0).position + cell * bar.MENU_PITCH))
-		assert(view.encloses(hitbox) and hitbox.end.x < hud.minimap_frame().position.x)
-		assert(hitbox.has_point(box.get_center() + Vector2(0, bar.LABEL_BASELINE)))
+		# Four icons share the strip above the minimap. The other three stand to its left.
+		assert(is_equal_approx(box.get_center().y, bar.menu(hud, 0 if index < bar.BAND else bar.BAND).get_center().y))
+		assert(bar.band(hud).encloses(box) == (index < bar.BAND) and bar.bounds(hud).encloses(hitbox))
+		assert(view.encloses(hitbox) and not hitbox.intersects(hud.minimap_frame()))
+		assert(hitbox.has_point(bar.label_point(hud, index)))
+		assert(hud.font.get_string_size(bar.NAMES[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= hitbox.size.x)
 		for other in menus: assert(not hitbox.intersects(bar.menu_hitbox(other)))
 		menus.append(box)
 	var hp: Rect2 = hud.shop.quick_button(0)
@@ -4474,7 +4497,7 @@ func check_shortcuts(stage) -> void:
 		for i in 5: assert(not hud.over_skill(i, box.get_center()))
 		click_at(stage, box.get_center())
 	assert(not stage.destination.is_finite() and stage.hero.action == -1)
-	click_at(stage, menus[bar.Menu.BAG].get_center() + Vector2(0, bar.LABEL_BASELINE - 6))
+	click_at(stage, bar.label_point(hud, bar.Menu.BAG) - Vector2(0, 6))
 	assert(hud.bag.open and hud.bag.filter == hud.bag.Filter.ALL and hud.bag.view == hud.bag.View.ITEMS)
 	press_in_scene(stage, KEY_ESCAPE)
 	click_at(stage, menus[bar.Menu.CHARACTER].get_center())
@@ -4681,32 +4704,50 @@ func check_economy(stage) -> void:
 	print("OK: full bag, existing stacks, expansion rollback and 33rd item")
 	print("OK: insufficient yen and rollback on failed purchase or potion save")
 
-func check_skill_points() -> void:
-	var rules := HuntSave.Progress.GROWTH
-	var totals := {1: 0, 2: 1, 9: 8, 10: 10, 19: 28, 20: 31, 39: 88, 40: 92, 59: 168, 60: 173, 79: 268, 80: 273}
-	for level: int in totals: assert(rules.skill_points_through_level(level) == totals[level])
-	var running := 0
-	for level in range(2, 100):
-		running += rules.skill_points_for_level(level)
-		assert(rules.skill_points_through_level(level) == running)
-	for tiers in [[[], []], [[2, 10], [1]], [[3], [1]], [[2, 2], [1, 2]], [[2], [0]]]:
-		var bad = rules.duplicate()
-		bad.skill_point_levels = PackedInt32Array(tiers[0])
-		bad.skill_point_awards = PackedInt32Array(tiers[1])
-		assert(not bad.validation_error().is_empty())
-	var progress := HuntSave.Progress.new()
-	var goal := 0
-	for level in range(1, 12): goal += rules.required_exp(level)
-	progress._gain_exp(goal)
-	assert(progress.level == 12 and progress.lessons.earned_points == rules.skill_points_through_level(12))
-	var before := progress.lessons.earned_points
-	assert(progress._reward(rules.required_exp(12), 0, func(): return ERR_CANT_CREATE) == ERR_CANT_CREATE)
-	assert(progress.level == 12 and progress.lessons.earned_points == before)
-	print("OK: skill points per level tier, several levels at once and reward rollback")
+# Clicks a skill in the open skill window, then its learn button.
+func learn_in_panel(stage: CampusGame, slot: int) -> void:
+	click_at(stage, stage.hud.lessons.row(slot).get_center())
+	click_at(stage, stage.hud.lessons.learn_button().get_center())
 
-func check_skill_upgrades() -> void:
+func check_skill_mastery() -> void:
 	const Lessons := preload("res://world/campus_lessons.gd")
+	var rules := HuntSave.Progress.GROWTH
 	var powers := {"flash_cut": [4, 2], "double_hit": [3, 2], "black_flash": [8, 4], "energy_buff": [10, 5]}
+	assert(rules.mastery_needed("domain", 1) == 0)
+	for id: String in Lessons.LESSONS:
+		assert(rules.mastery_needed(id, 0) == 0 and rules.mastery_needed(id, rules.MAX_SKILL_LEVEL) == 0)
+		var lessons := Lessons.new()
+		assert(not lessons.practice(id) and lessons.mastery.is_empty() and lessons.power(id) == 0)
+		lessons.levels[id] = 1
+		assert(lessons.power(id) == 0)
+		for rank in range(1, 10):
+			var goal := lessons.mastery_needed(id)
+			assert(goal == rules.mastery_steps[id][rank - 1] and goal > 1)
+			if goal > 2: lessons.mastery[id] = goal - 2
+			# One use short keeps the level. The next one raises it and empties the bar.
+			while lessons.mastery.get(id, 0) < goal - 1: assert(not lessons.practice(id))
+			assert(lessons.level_for(id) == rank and lessons.practice(id))
+			assert(lessons.level_for(id) == rank + 1 and lessons.mastery.is_empty())
+			assert(lessons.power(id) == powers[id][0] + (rank - 1) * powers[id][1])
+		assert(not lessons.practice(id) and lessons.level_for(id) == 10 and lessons.mastery.is_empty())
+	for steps in [[], [5], [5, 6, 7, 8, 9, 10, 11, 12], [5, 5, 7, 8, 9, 10, 11, 12, 13], [0, 6, 7, 8, 9, 10, 11, 12, 13]]:
+		var bad = rules.duplicate(true)
+		bad.mastery_steps["flash_cut"] = PackedInt32Array(steps)
+		assert(not bad.validation_error().is_empty())
+	var missing = rules.duplicate(true)
+	missing.mastery_steps.erase("flash_cut")
+	assert(not missing.validation_error(["flash_cut"]).is_empty() and rules.validation_error(Lessons.LESSONS.keys()).is_empty())
+	var progress := HuntSave.Progress.new()
+	var total := 0
+	for level in range(1, 12): total += rules.required_exp(level)
+	progress._gain_exp(total)
+	assert(progress.level == 12 and progress.lessons.levels.is_empty())
+	assert(progress._reward(rules.required_exp(12), 0, func(): return ERR_CANT_CREATE) == ERR_CANT_CREATE)
+	assert(progress.level == 12 and progress.exp == 0)
+	print("OK: mastery bars of four skills to level 10, power, cap, invalid bars and reward rollback")
+
+func check_skill_learning() -> void:
+	const Lessons := preload("res://world/campus_lessons.gd")
 	var saves := [0]
 	var good := func():
 		saves[0] += 1
@@ -4715,74 +4756,168 @@ func check_skill_upgrades() -> void:
 	for id: String in Lessons.LESSONS:
 		var lessons := Lessons.new()
 		var step: int = Lessons.LESSONS[id].step
-		assert(lessons.level_for(id) == 1 and lessons.power(id) == 0)
-		lessons.earned_points = 45
-		assert(lessons.upgrade(step - 1, id, good) == ERR_UNAVAILABLE)
-		for rank in range(1, 10):
-			assert(lessons.upgrade_cost(id) == rank)
-			var points: int = lessons.free_points
-			# One point short changes nothing and never reaches the save.
-			var count: int = saves[0]
-			lessons.earned_points -= points - rank + 1
-			assert(lessons.upgrade(step, id, good) == ERR_UNAVAILABLE)
-			assert(lessons.free_points == rank - 1 and lessons.level_for(id) == rank and saves[0] == count)
-			lessons.earned_points += points - rank + 1
-			assert(lessons.upgrade(step, id, fail) == ERR_CANT_CREATE)
-			assert(lessons.free_points == points and lessons.level_for(id) == rank)
-			assert(lessons.levels.has(id) == (rank > 1))
-			assert(lessons.upgrade(step, id, good) == OK and saves[0] == count + 1)
-			assert(lessons.free_points == points - rank and lessons.level_for(id) == rank + 1)
-			assert(lessons.power(id) == powers[id][0] + (rank - 1) * powers[id][1])
-		assert(lessons.free_points == 0 and lessons.upgrade_cost(id) == 0)
-		lessons.earned_points = 1000
-		assert(lessons.upgrade(step, id, good) == ERR_UNAVAILABLE and lessons.level_for(id) == 10)
-	var idle := Lessons.new()
-	idle.earned_points = 5
-	assert(idle.upgrade(4, "domain", good) == ERR_UNAVAILABLE and idle.levels.is_empty())
-	print("OK: four skills to level 10, rising cost, one point short, gates, cap and rollback")
+		var count: int = saves[0]
+		assert(not lessons.is_learned(id) and lessons.level_for(id) == 0)
+		assert(not lessons.can_learn(step - 1, id) and lessons.learn(step - 1, id, good) == ERR_UNAVAILABLE)
+		assert(lessons.levels.is_empty() and saves[0] == count)
+		assert(lessons.can_learn(step, id) and lessons.learn(step, id, fail) == ERR_CANT_CREATE)
+		assert(lessons.levels.is_empty())
+		assert(lessons.learn(step, id, good) == OK and lessons.level_for(id) == 1 and saves[0] == count + 1)
+		assert(lessons.learn(step, id, good) == ERR_UNAVAILABLE and saves[0] == count + 1)
+	assert(Lessons.new().learn(4, "domain", good) == ERR_UNAVAILABLE)
+	print("OK: four skills learned once, quest gates, unknown skill and failed save")
+
+func check_mastery_in_combat() -> void:
+	var stage := create_test_stage(test_dir + "/mastery.cfg")
+	var lessons := stage.progress.lessons
+	stage.training = 3
+	lessons.levels.clear()
+	# A skill that is not learned costs nothing and never starts.
+	for slot in range(1, 5):
+		stage.hud.shop.message = ""
+		stage.cast(slot)
+		assert(stage.hero.action == -1 and stage.queued_skill == 0 and stage.energy == stage.progress.max_energy)
+		assert(stage.hero.cooldown(slot) == 0 and stage.hud.SKILLS[slot] in stage.hud.shop.message)
+	learn_all(stage)
+	# The straw dummy teaches the moves but gives no mastery.
+	skill_hit(stage, 1)
+	stage.hero.cooldowns.fill(0.0)
+	stage.cast(4)
+	assert(lessons.mastery.is_empty())
+	for i in 90: stage.advance(1.0 / 60)
+	stage.transfer(1)
+	for target in stage.targets.slice(1): target.hp = 0
+	stage.safe_time = 100.0
+	var slots := {1: "flash_cut", 2: "double_hit", 3: "black_flash"}
+	for slot: int in slots:
+		lessons.mastery.clear()
+		skill_hit(stage, slot)
+		assert(lessons.mastery == {slots[slot]: 1})
+	# A miss is not practice. The aura counts only during a fight.
+	lessons.mastery.clear()
+	stage.stop_auto(true)
+	stage.hero.action = -1
+	stage.combat.engaged = 0.0
+	stage.hero.cooldowns.fill(0.0)
+	stage.energy = stage.progress.max_energy
+	stage.cast(4)
+	assert(stage.hero.action == 6 and lessons.mastery.is_empty())
+	stage.hero.action = -1
+	stage.hero.cooldowns.fill(0.0)
+	stage.energy = stage.progress.max_energy
+	stage.combat.engaged = 3.0
+	stage.cast(4)
+	assert(lessons.mastery == {"energy_buff": 1})
+	# The use that fills the bar raises the level and saves at once.
+	lessons.mastery["black_flash"] = lessons.mastery_needed("black_flash") - 1
+	stage.practice(3)
+	assert(lessons.level_for("black_flash") == 2 and not lessons.mastery.has("black_flash"))
+	assert(HuntSave.new(stage.save_path).progress.lessons.level_for("black_flash") == 2)
+	assert("lên cấp 2" in stage.hud.shop.message)
+	stage.practice(1)
+	assert(stage.exp_save_in > 0)
+	# Auto fights with what is learned.
+	var auto = stage.auto_combat
+	lessons.levels.erase("double_hit")
+	for slot in range(0, 5):
+		assert(auto._can_cast(stage.hero, slot, 1000.0, lessons) == (slot != 2 and stage.hero.cooldown(slot) <= 0))
+	stage.free()
+	print("OK: unlearned skills blocked, mastery only from real fights, level-up, instant save and Auto")
+
+# A new player follows Gojo's exercise with the skill window and the quest list only.
+func check_first_lessons() -> void:
+	var stage := create_test_stage(test_dir + "/first-lessons.cfg")
+	var hud := stage.hud
+	var quest = hud.quest_panel
+	var lessons := stage.progress.lessons
+	lessons.levels.clear()
+	hud.expanded = true
+	var goal := Vector2(quest.LIST.position.x + 40, quest.LIST.position.y + 10)
+	assert(not hud.lessons.has_news() and stage.training == 0)
+	stage.progress.tutorial.accept_training()
+	for step in [[1, 1, "flash_cut", "Đấm áp sát"], [2, 3, "black_flash", "Hắc Thiểm"]]:
+		assert(stage.training == step[0] and hud.lessons.has_news())
+		hud.lessons._announced.erase(step[2])
+		hud.lessons.announce()
+		assert(step[3] in hud.shop.message)
+		# Each skill is announced once.
+		hud.shop.message = ""
+		hud.lessons.announce()
+		assert(hud.shop.message.is_empty())
+		assert(quest.objectives(stage)[0] == "Học %s · Kỹ năng" % step[3])
+		assert(hud.click(goal) and hud.lessons.open and hud.lessons.selected == step[1])
+		click_at(stage, hud.lessons.learn_button().get_center())
+		assert(lessons.level_for(step[2]) == 1 and not hud.lessons.has_news())
+		press_in_scene(stage, KEY_ESCAPE)
+		assert(not hud.lessons.open and quest.objectives(stage)[0] != "Học %s · Kỹ năng" % step[3])
+		skill_hit(stage, step[1])
+	assert(stage.training == 3 and lessons.mastery.is_empty())
+	assert(lessons.can_learn(stage.progress.lesson_step, "double_hit") and not lessons.can_learn(stage.progress.lesson_step, "energy_buff"))
+	stage.progress.forest_complete = true
+	assert(lessons.can_learn(stage.progress.lesson_step, "energy_buff"))
+	var saved := HuntSave.new(stage.save_path).progress
+	assert(saved.tutorial.progress == 3 and saved.lessons.levels == {"flash_cut": 1, "black_flash": 1})
+	stage.free()
+	print("OK: first lessons from the quest list, learning, straw dummy, notices and save")
 
 func check_skill_saves() -> void:
 	const Lessons := preload("res://world/campus_lessons.gd")
-	var rules := HuntSave.Progress.GROWTH
 	var path := test_dir + "/skills.cfg"
 	var save := HuntSave.new(path)
 	save.progress.level = 12
 	save.progress.earned_points = 33
-	save.progress.lessons.earned_points = 14
-	save.progress.lessons.levels.assign({"flash_cut": 4, "energy_buff": 3})
+	save.progress.lessons.levels.assign({"flash_cut": 4, "energy_buff": 1, "black_flash": 10})
+	save.progress.lessons.mastery.assign({"flash_cut": 300, "energy_buff": 5})
 	assert(save.checkpoint() == OK)
 	var loaded := HuntSave.new(path)
 	assert(loaded.load_error == OK and loaded.progress.lessons.snapshot() == save.progress.lessons.snapshot())
-	assert(loaded.progress.lessons.free_points == 5)
-	# Rank II from the previous format stays free. Past levels earn their points once.
+	assert(loaded.progress.lessons.level_for("double_hit") == 0)
+	# The first format listed skills at rank II. Level 12 had earned 14 more points.
 	var config := ConfigFile.new()
 	assert(config.load(path) == OK)
 	config.set_value("campus_progress", "lessons", ["flash_cut", "black_flash"])
 	assert(config.save(path) == OK)
 	var old := HuntSave.new(path)
 	for i in 2:
-		assert(old.load_error == OK and old.progress.lessons.free_points == rules.skill_points_through_level(12))
-		for id: String in Lessons.LESSONS:
-			assert(old.progress.lessons.level_for(id) == (2 if id in ["flash_cut", "black_flash"] else 1))
+		assert(old.load_error == OK and old.progress.lessons.mastery.is_empty())
+		assert(old.progress.lessons.levels == {"flash_cut": 5, "black_flash": 4})
 		assert(old.checkpoint() == OK)
 		old = HuntSave.new(path)
+	# The second format kept a purse of points. Open skills become learned, spare points are never lost.
+	var kept := Lessons.new()
+	assert(kept.restore({"earned": 16, "levels": {"flash_cut": 5, "black_flash": 2, "double_hit": 2, "energy_buff": 2}}, 11, 4))
+	assert(kept.levels == {"flash_cut": 5, "black_flash": 3, "double_hit": 2, "energy_buff": 2})
+	assert(kept.mastery == {"double_hit": 30})
+	assert(kept.restore({"earned": 0, "levels": {}}, 1, 0) and kept.levels.is_empty())
+	assert(kept.restore({"earned": 0, "levels": {}}, 1, 2) and kept.levels == {"flash_cut": 1, "black_flash": 1})
+	assert(kept.restore({"earned": 500, "levels": {}}, 80, 4) and kept.mastery.is_empty())
+	for id: String in Lessons.LESSONS: assert(kept.level_for(id) == 10)
+	# A bar that a later version makes shorter stays just below full.
+	assert(kept.restore({"levels": {"black_flash": 1}, "mastery": {"black_flash": 999}}, 12, 4))
+	assert(kept.mastery == {"black_flash": kept.mastery_needed("black_flash") - 1})
 	var broken := [null, "flash_cut", 3, ["flash_cut", "flash_cut"], ["unknown"], [2], {}, {"earned": 5}, {"levels": {}},
 		{"earned": -1, "levels": {}}, {"earned": 1.5, "levels": {}}, {"earned": 900000, "levels": {}},
 		{"earned": 9, "levels": []}, {"earned": 9, "levels": {"unknown": 2}}, {"earned": 9, "levels": {"flash_cut": 1}},
 		{"earned": 99, "levels": {"flash_cut": 11}}, {"earned": 9, "levels": {"flash_cut": 2.0}},
-		{"earned": 5, "levels": {"flash_cut": 4}}]
-	var kept := Lessons.new()
-	assert(kept.restore({"earned": 6, "levels": {"flash_cut": 4}}, 12) and kept.free_points == 0)
+		{"earned": 5, "levels": {"flash_cut": 4}},
+		{"mastery": {}}, {"levels": [], "mastery": {}}, {"levels": {}, "mastery": []}, {"levels": {"unknown": 1}, "mastery": {}},
+		{"levels": {"flash_cut": 0}, "mastery": {}}, {"levels": {"flash_cut": 11}, "mastery": {}}, {"levels": {"flash_cut": 1.0}, "mastery": {}},
+		{"levels": {}, "mastery": {"flash_cut": 1}}, {"levels": {"flash_cut": 10}, "mastery": {"flash_cut": 1}},
+		{"levels": {"flash_cut": 1}, "mastery": {"flash_cut": -1}}, {"levels": {"flash_cut": 1}, "mastery": {"flash_cut": 1.5}},
+		{"levels": {"flash_cut": 1}, "mastery": {2: 1}}]
+	var before := kept.snapshot()
 	for data in broken:
-		assert(not kept.restore(data, 12))
-		assert(kept.earned_points == 6 and kept.level_for("flash_cut") == 4)
-	config.set_value("campus_progress", "lessons", broken.back())
-	assert(config.save(path) == OK)
-	assert(HuntSave.new(path).load_error == ERR_INVALID_DATA)
+		assert(not kept.restore(data, 12, 4))
+		assert(kept.snapshot() == before)
+	for data in [broken[17], broken.back()]:
+		config.set_value("campus_progress", "lessons", data)
+		assert(config.save(path) == OK)
+		assert(HuntSave.new(path).load_error == ERR_INVALID_DATA)
 	DirAccess.remove_absolute(path)
-	print("OK: skill level save, rank II migration once and 18 corrupt forms rejected")
+	print("OK: skill level and mastery save, both old formats converted once and 30 corrupt forms rejected")
 
-func skill_damage(stage: CampusGame, slot: int, level: int, buffed: bool) -> int:
+# Lands one skill on the first target from a fresh state.
+func skill_hit(stage: CampusGame, slot: int, buffed := false) -> int:
 	var target = stage.targets[0]
 	target.reset()
 	target.max_hp = 100000
@@ -4793,14 +4928,17 @@ func skill_damage(stage: CampusGame, slot: int, level: int, buffed: bool) -> int
 	stage.movement.facing = 1
 	stage.energy = stage.progress.max_energy
 	stage.hero.cooldowns.fill(0.0)
-	stage.progress.lessons.levels.clear()
-	if level > 1: stage.progress.lessons.levels[String(stage.COMBAT_PROFILE.skill_slots[slot])] = level
-	if buffed and level > 1: stage.progress.lessons.levels["energy_buff"] = level
 	stage.auto_combat.select_target(0, stage.targets, true)
 	stage.cast(slot)
 	assert(stage.hero.action == slot + 2)
 	for i in 150: stage.advance(1.0 / 60)
 	return target.max_hp - target.hp
+
+func skill_damage(stage: CampusGame, slot: int, level: int, buffed: bool) -> int:
+	learn_all(stage)
+	stage.progress.lessons.levels[String(stage.COMBAT_PROFILE.skill_slots[slot])] = level
+	if buffed: stage.progress.lessons.levels["energy_buff"] = level
+	return skill_hit(stage, slot, buffed)
 
 func check_skill_damage() -> void:
 	var stage := create_test_stage(test_dir + "/skill-damage.cfg")
@@ -4826,35 +4964,62 @@ func check_skill_panel() -> void:
 	var stage := create_test_stage(test_dir + "/skill-panel.cfg")
 	var hud := stage.hud
 	var panel = hud.lessons
+	var lessons := stage.progress.lessons
 	var frame := Rect2(hud.shop.origin(), hud.shop.PANEL)
 	var font: Font = hud.shop.font
+	var detail: Rect2 = panel.detail()
+	assert(frame.encloses(detail) and detail.encloses(panel.learn_button()))
+	assert(not detail.intersects(hud.shop.close_button()) and not panel.learn_button().intersects(panel.branch_button(0)))
+	assert(detail.encloses(panel.branch_button(0)) and detail.encloses(panel.branch_button(1)))
+	assert(not panel.branch_button(0).intersects(panel.branch_button(1)))
 	for slot in range(1, 5):
 		var row: Rect2 = panel.row(slot)
-		assert(frame.encloses(row) and row.encloses(panel.action(slot)))
+		assert(frame.encloses(row) and not row.intersects(detail))
 		assert(not row.intersects(hud.shop.close_button()))
 		if slot > 1:
 			assert(row.position.x == panel.row(slot - 1).position.x)
 			assert(row.position.y >= panel.row(slot - 1).end.y)
 		var id := String(stage.COMBAT_PROFILE.skill_slots[slot])
-		var texts := [["%d   %s" % [slot, hud.SKILLS[slot]], 24], [stage.progress.lessons.LESSONS[id].goal, 18]]
-		for level in range(1, 11):
-			stage.progress.lessons.levels[id] = level
-			texts.append([stage.progress.lessons.description(id), 18])
-		# Text starts at 104 and the level column at 487.
+		var lesson: Dictionary = lessons.LESSONS[id]
+		# Row text runs from 122 to the level column, detail text from 146 and branch notes from 20.
+		var texts := [[lesson.title, 23, 216], [lesson.goal, 18, 290], [lesson.title, 30, 420], [lesson.note, 19, 424],
+			["Mở khi: " + lesson.goal, 19, 560], [lesson.effect, 19, 208]]
+		var options := stage.progress.branch_options(id)
+		for key: String in options:
+			texts.append([options[key].label, 19, 253])
+			texts.append([options[key].note, 18, 548])
 		for entry in texts:
-			assert(font.get_string_size(entry[0], HORIZONTAL_ALIGNMENT_LEFT, -1, entry[1]).x < 487 - 104)
-	stage.progress.lessons.levels.clear()
+			assert(font.get_string_size(entry[0], HORIZONTAL_ALIGNMENT_LEFT, -1, entry[1]).x <= entry[2], entry[0])
+		for goal in stage.progress.GROWTH.mastery_steps[id]:
+			var bar := "%s / %s" % [hud.grouped(goal - 1), hud.grouped(goal)]
+			assert(font.get_string_size(bar, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x < 280)
+	assert(hud.grouped(0) == "0" and hud.grouped(999) == "999" and hud.grouped(1000) == "1.000" and hud.grouped(1234567) == "1.234.567")
+	lessons.levels.clear()
+	panel.toggle()
+	learn_in_panel(stage, 3)
+	assert(lessons.levels.is_empty() and not panel.has_news())
+	panel.toggle()
 	stage.training = 3
 	stage.progress.forest_complete = true
-	stage.progress.lessons.earned_points = 3
+	lessons.levels["flash_cut"] = 1
+	# The window opens on the first skill that can be learned.
 	panel.toggle()
-	click_at(stage, panel.row(1).position + Vector2(20, 20))
-	assert(stage.progress.lessons.levels.is_empty())
-	for i in 3: click_at(stage, panel.action(3).get_center())
-	assert(stage.progress.lessons.level_for("black_flash") == 3 and stage.progress.lessons.free_points == 0)
-	assert(HuntSave.new(stage.save_path).progress.lessons.level_for("black_flash") == 3)
+	assert(panel.has_news() and panel.selected == 2)
+	click_at(stage, panel.row(3).position + Vector2(20, 20))
+	assert(panel.selected == 3 and lessons.levels.size() == 1)
+	for i in 3: learn_in_panel(stage, 3)
+	assert(lessons.level_for("black_flash") == 1 and lessons.levels.size() == 2)
+	assert(HuntSave.new(stage.save_path).progress.lessons.level_for("black_flash") == 1)
+	# Branch buttons do nothing below the branch level and choose one branch at it.
+	click_at(stage, panel.branch_button(0).get_center())
+	assert(stage.progress.skill_branches.is_empty())
+	lessons.levels["black_flash"] = stage.progress.BUILDS.branch_level
+	click_at(stage, panel.branch_button(1).get_center())
+	assert(stage.progress.skill_branches.size() == 1)
+	click_at(stage, panel.branch_button(0).get_center())
+	assert(stage.progress.skill_branches.black_flash == stage.progress.branch_options("black_flash").keys()[1])
 	stage.free()
-	print("OK: vertical skill rows, text columns, upgrade buttons and saved levels")
+	print("OK: skill rows, detail texts, learn button, mastery bars, branches and saved levels")
 
 func check_npc_services() -> void:
 	var stage := create_test_stage(test_dir + "/services.cfg")
@@ -4871,9 +5036,10 @@ func check_npc_services() -> void:
 	assert(stage.dialogue and stage.speaker == stage.Npc.TEACHER and not panel.open)
 	click_at(stage,panel.entry().get_center())
 	assert(panel.open)
-	progress.lessons.earned_points = 1
-	click_at(stage,panel.action(1).get_center())
-	assert(progress.lessons.levels.is_empty())
+	progress.lessons.levels.clear()
+	click_at(stage,panel.row(1).get_center())
+	click_at(stage,panel.learn_button().get_center())
+	assert(progress.lessons.levels.is_empty() and not panel.has_news())
 	click_at(stage,shop.close_button().get_center())
 	assert(not panel.open and stage.dialogue)
 	click_at(stage,stage.hud.close_at())
@@ -4888,20 +5054,21 @@ func check_npc_services() -> void:
 	click_npc(stage,stage.GOJO)
 	click_at(stage,panel.entry().get_center())
 	stage.training = 1
-	click_at(stage,panel.action(1).get_center())
-	click_at(stage,panel.action(1).get_center())
-	click_at(stage,panel.action(2).get_center())
-	assert(progress.lessons.level_for("flash_cut") == 2 and progress.lessons.levels.size() == 1)
-	progress.lessons.earned_points = 4
+	assert(panel.has_news())
+	learn_in_panel(stage, 1)
+	learn_in_panel(stage, 1)
+	learn_in_panel(stage, 2)
+	assert(progress.lessons.level_for("flash_cut") == 1 and progress.lessons.levels.size() == 1)
 	stage.training = 3
-	click_at(stage,panel.action(4).get_center())
+	learn_in_panel(stage, 4)
 	assert(progress.lessons.levels.size() == 1)
 	progress.forest_complete = true
 	stage.save.load_error = ERR_CANT_CREATE
-	click_at(stage,panel.action(2).get_center())
-	assert(progress.lessons.levels.size() == 1)
+	learn_in_panel(stage, 2)
+	assert(progress.lessons.levels.size() == 1 and panel.message == "Chưa lưu được. Hãy thử lại.")
 	stage.save.load_error = OK
-	for i in [2,3,4]: click_at(stage,panel.action(i).get_center())
+	for i in [2,3,4]: learn_in_panel(stage, i)
+	assert(not panel.has_news())
 	assert(HuntSave.new(stage.save_path).progress.lessons.levels.size() == 4)
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(not panel.open and stage.dialogue)
@@ -4956,10 +5123,13 @@ func check_npc_services() -> void:
 	assert(compact.position.x > 58 + 40 and compact.size.y > compact.size.x)
 	assert(hud.click(compact.get_center()) and not hud.expanded)
 	hud.expanded = true
-	assert(hud.buff_rect().position.y > 282 and hud.click(hud.buff_rect().get_center()))
+	assert(not hud.buff_rect().intersects(hud.quest_panel.PANEL) and hud.click(hud.buff_rect().get_center()))
+	assert(hud.buff_rect().position.y > hud.NAME_BAR.end.y)
 	hud.expanded = false
 	stage.hero.position = stage.training_post_position - Vector2(130,0)
 	stage.movement.facing = 1
+	progress.lessons.levels["double_hit"] = 2
+	progress.lessons.levels["energy_buff"] = 2
 	stage.hero.buff = 10
 	stage.hero.cast(2)
 	stage.hero.elapsed = stage.hero.impact_time()
@@ -5064,12 +5234,21 @@ func check_dungeon_panel() -> void:
 	var stage := create_test_stage(test_dir + "/dungeons.cfg")
 	var hud := stage.hud
 	var panel := hud.dungeons
-	# Reproduce the right edge of the 16:9 school view even on a square headless viewport.
+	# The camera can bring a resident behind the minimap or the top buttons. The name then moves below the feet.
 	var zoom := hud.scale * (810.0 / stage.VIEW_HEIGHT)
-	var offset := hud.get_viewport_rect().size.x - stage.MAP_SIZE.x * zoom.x
-	root.canvas_transform = Transform2D(0, zoom, 0, Vector2(offset, 0))
 	var coordinator := stage.npcs[stage.Npc.COORDINATOR]
-	assert(hud.npc_name_position(coordinator).y > coordinator.feet.y)
+	var head := coordinator.feet - Vector2(0, 212)
+	for spot in [hud.size_ui() * 0.5, hud.shortcuts.bounds(hud).get_center(), hud.minimap_frame().get_center()]:
+		root.canvas_transform = Transform2D(0, zoom, 0, spot * hud.scale - head * zoom)
+		assert((hud.npc_name_position(coordinator).y > coordinator.feet.y) == (spot != hud.size_ui() * 0.5))
+		assert(is_equal_approx(hud.npc_name_position(coordinator).x, coordinator.feet.x))
+	# At the edge of the screen the whole name stays readable.
+	var half := hud.font.get_string_size(coordinator.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x * 0.5
+	for edge in [20.0, hud.size_ui().x - 20.0]:
+		root.canvas_transform = Transform2D(0, zoom, 0, Vector2(edge, 400) * hud.scale - head * zoom)
+		var middle: Vector2 = root.canvas_transform * hud.npc_name_position(coordinator)
+		assert(middle.x - half * zoom.x > 0 and middle.x + half * zoom.x < hud.get_viewport_rect().size.x)
+	root.canvas_transform = Transform2D(0, zoom, 0, hud.minimap_frame().get_center() * hud.scale - head * zoom)
 	hud.hide()
 	assert(hud.npc_name_position(coordinator).y < coordinator.feet.y - 195)
 	hud.show()
@@ -5623,11 +5802,11 @@ func check_hud_upgrades() -> void:
 	var bar := hud.shortcuts
 	var progress := stage.progress
 	click_at(stage, bar.menu(hud, bar.Menu.SKILLS).get_center())
-	progress.lessons.earned_points = 1
-	click_at(stage, hud.lessons.action(2).get_center())
+	progress.lessons.levels.clear()
+	learn_in_panel(stage, 2)
 	assert(progress.lessons.levels.is_empty())
-	click_at(stage, hud.lessons.action(1).get_center())
-	assert(progress.lessons.level_for("flash_cut") == 2 and progress.lessons.levels.size() == 1)
+	learn_in_panel(stage, 1)
+	assert(progress.lessons.level_for("flash_cut") == 1 and progress.lessons.levels.size() == 1)
 	click_at(stage, hud.shop.close_button().get_center())
 	assert(not hud.lessons.open and not stage.dialogue)
 	give_gear(progress.gear, "jacket")
@@ -5849,6 +6028,7 @@ func check_auto(stage):
 	DirAccess.remove_absolute(stage.save_path)
 	stage.save = HuntSave.new(stage.save_path)
 	stage.training = 1
+	learn_all(stage)
 	stage.hero.position = Vector2(3100,720)
 	key(KEY_Q,true)
 	key(KEY_Q,false)
@@ -5886,13 +6066,13 @@ func check_auto(stage):
 	assert(stage.auto_target==-1 and stage.hero.action==-1 and stage.live_targets().size()==6)
 	stage.hero.position = Vector2(3100,720)
 	var button: Vector2 = stage.hud.auto_center()
-	assert(not stage.hud.over_auto(button + Vector2(0,25)))
+	assert(not stage.hud.over_auto(button + Vector2(0,34)))
 	assert(not stage.hud.over_auto(stage.hud.skill_center(1)))
-	click_at(stage,button - Vector2(34,0))
+	click_at(stage,button - Vector2(26,0))
 	assert(stage.auto_enabled)
 	stage.advance(1.0/60)
 	assert(stage.destination.is_finite())
-	click_at(stage,button + Vector2(34,0))
+	click_at(stage,button + Vector2(26,0))
 	assert(stage.auto_target==-1 and not stage.destination.is_finite())
 	stage.hero.position = stage.training_post_position-Vector2(130,0)
 	stage.energy = 0

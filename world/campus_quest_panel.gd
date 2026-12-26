@@ -1,6 +1,5 @@
 extends RefCounted
 
-const TABS := preload("res://world/hud_art/quest_tabs.svg")
 const ICONS := preload("res://world/hud_art/quest_icons.png")
 const PANEL := Rect2(22, 178, 238, 108)
 const ICON := Rect2(4, 163, 40, 40)
@@ -8,7 +7,6 @@ const MINIMIZE := Rect2(260, 174, 30, 32)
 const ROWS := 2
 const ROW_HEIGHT := 38
 const LIST := Rect2(27, 203, 225, ROWS * ROW_HEIGHT)
-const INK := Color("381b18")
 const LABELS := [["Nv. Chính", "Nv. Ngày"], ["Tổ đội", "Bang hội"]]
 
 var first := 0
@@ -71,7 +69,9 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 			walk_to_target(hud,quest.boss)
 	elif stage.map_index == 0:
 		if index == 0:
-			if stage.training in [1, 2]:
+			if stage.training in [1, 2] and hud.lessons.has_news():
+				hud.lessons.toggle()
+			elif stage.training in [1, 2]:
 				hud.request_walk(stage.training_post_position - Vector2(stage.hero.STRIKE_GAP, 0))
 			else:
 				stage.approach_npc(false)
@@ -107,23 +107,27 @@ func draw(hud: CampusHUD) -> void:
 	draw_panel(hud, social_offset(hud), true, social_open, guild)
 
 func draw_panel(hud: CampusHUD, offset: Vector2, social: bool, opened: bool, second: bool) -> void:
-	var center := PANEL.get_center() + offset
+	var box := Rect2(PANEL.position + offset, PANEL.size)
+	var center := box.get_center()
 	if opened:
-		hud.draw_texture_rect(TABS, Rect2(PANEL.position + offset, Vector2(-PANEL.size.x if second else PANEL.size.x, PANEL.size.y)), false)
+		var head := Rect2(box.position, Vector2(box.size.x, LIST.position.y - PANEL.position.y))
+		hud.draw_polygon(PackedVector2Array([Vector2(box.position.x, head.end.y), Vector2(box.end.x, head.end.y), box.end, Vector2(box.position.x, box.end.y)]),
+			PackedColorArray([Color("2b1711d8"), Color("2b1711d8"), Color("4a2d1c98"), Color("4a2d1c98")]))
+		hud.draw_rect(head, Color("5a3519f0"))
+		var half := Rect2(head.position + Vector2(head.size.x * 0.5 * int(second), 0), Vector2(head.size.x * 0.5, head.size.y))
+		hud.Look.strip(hud, half, Color("b9752ae0"), 30, 30)
+		hud.draw_rect(box, Color("e6c27ab0"), false, 1.5)
 		for i in 2:
-			var at := Vector2(center.x + (-49 if i == 0 else 54), PANEL.position.y + 17)
-			var active := i == int(second)
-			hud.text(LABELS[int(social)][i], at + offset, 14, INK if active else hud.IVORY, 0 if active else 2)
+			var at := Vector2(center.x + (-46 if i == 0 else 54), box.position.y + 19)
+			hud.text(LABELS[int(social)][i], at, 17, Color.WHITE if i == int(second) else Color("e3c9a2"), 5)
 		if social or second:
-			hud.text("Chưa mở", center + Vector2(0, 15), 16, hud.IVORY, 3)
+			hud.text("Chưa mở", center + Vector2(0, 17), 17, hud.IVORY, 5)
 		else:
 			draw_objectives(hud)
 	var cell := ICONS.get_size().y
 	hud.draw_texture_rect_region(ICONS, Rect2(ICON.position + offset, ICON.size), Rect2(cell * int(social), 0, cell, cell))
 	var button := MINIMIZE if opened else expand_button()
-	var pos := button.get_center() + offset
-	var size := 33 if button.has_point(hud.get_local_mouse_position() - offset) else 30
-	hud.draw_texture_rect_region(ICONS, Rect2(pos - Vector2.ONE * size * 0.5, Vector2(-size if opened else size, size)), Rect2(cell * 2, 0, cell, cell))
+	hud.Look.chevron(hud, button.get_center() + offset, 24, opened, button.has_point(hud.get_local_mouse_position() - offset))
 
 func draw_objectives(hud: CampusHUD) -> void:
 	var rows := objectives(hud.g)
@@ -138,13 +142,14 @@ func draw_objectives(hud: CampusHUD) -> void:
 		var color := Color("ffda61") if index == 0 else Color.WHITE
 		if rows[index].begins_with("Đã "): color = Color("b7ffc6")
 		var label := ("– " if index == 0 else "• ") + rows[index]
-		var lines := hud.font.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, 15)
-		var at := row.position + Vector2(3, 15 if lines.y > 23 else 24)
-		hud.draw_multiline_string_outline(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, 15, 2, 3, INK)
-		hud.draw_multiline_string(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, 15, 2, color)
+		var fits := hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x <= row.size.x
+		var size := 17 if fits else 15
+		var at := hud.crisp(row.position + Vector2(4, 25 if fits else 16))
+		hud.draw_multiline_string_outline(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, 5, hud.Look.INK)
+		hud.draw_multiline_string(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, color)
 	if rows.size() > ROWS:
 		var track := Rect2(LIST.end.x - 4, LIST.position.y + 3, 3, LIST.size.y - 10)
-		hud.draw_rect(track, INK)
+		hud.draw_rect(track, hud.Look.INK)
 		var unit := track.size.y / rows.size()
 		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD)
 
@@ -169,6 +174,8 @@ func objectives(g: CampusGame) -> Array[String]:
 		return [goal, onward, "Trại Eishu · Cổng trái"]
 	if g.training < 3:
 		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Đấm áp sát [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
+		for lesson: Array in [[1, "flash_cut", "Đấm áp sát"], [2, "black_flash", "Hắc Thiểm"]]:
+			if g.training == lesson[0] and not g.progress.lessons.is_learned(lesson[1]): goals[lesson[0]] = "Học %s · Kỹ năng" % lesson[2]
 		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]
 	var q = g.progress.quests
 	var s = g.progress.story

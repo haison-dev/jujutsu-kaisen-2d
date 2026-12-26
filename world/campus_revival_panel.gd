@@ -28,16 +28,15 @@ func draw(hud: CampusHUD) -> void:
 	var shop = hud.shop
 	var count: int = hud.g.progress.inventory.get(Economy.REVIVE, 0)
 	hud.draw_rect(Rect2(Vector2.ZERO, hud.size_ui()), Color("130f223d"))
-	hud.paper(panel, Color("301822f9"), 14, Shop.BORDER)
-	hud.paper(panel.grow(-5), Color("301822"), 10, Color("815337"))
+	hud.Look.panel(hud, panel, hud.Look.AMBER)
 	if hud.g.map_index == hud.g.Story.JOGO:
 		shop.centered("ĐẤU TẬP VỚI JOGO", Rect2(p + Vector2(0,16), Vector2(SIZE.x,40)), 25, Shop.GOLD)
 		shop.centered("Bắt đầu lại từ đường núi, không tốn bùa.", Rect2(p + Vector2(0,56), Vector2(SIZE.x,40)), 20, Shop.CREAM)
 		shop.button(button(hud, false), "Về trường")
 		shop.button(button(hud, true), "Thử lại", true)
 		return
-	Art.control(hud, Rect2(p + Vector2(176, -19), Vector2(312, 58)), Art.RED)
-	shop.centered("HỒI SINH", Rect2(p + Vector2(176, -19), Vector2(312, 58)), 25, Shop.CREAM)
+	hud.Look.plate(hud, Rect2(p + Vector2(206, -21), Vector2(252, 48)), 12, Color("fff0c4"), Color("dca650"), hud.Look.LIGHT)
+	hud.text("HỒI SINH", p + Vector2(332, 12), 27, Color.WHITE, 8)
 	Art.item(hud, Economy.REVIVE, p + Vector2(212, 73), 50)
 	shop.centered("Bùa hồi sinh   × %d" % count, Rect2(p + Vector2(242, 48), Vector2(230, 48)), 22, Shop.GOLD)
 	shop.button(button(hud, false), "Về làng", count == 0)

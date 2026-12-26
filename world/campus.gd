@@ -564,6 +564,8 @@ func layout() -> void:
 	$Sprite.z_index = 3 if hero.respawn and hero.respawn.visible else 0
 	update_impact()
 	hud.scale = Vector2.ONE*minf(screen.x/1440.0,screen.y/810.0)
+	# Rasterize letters at their size on screen. Otherwise the scaled HUD stretches them.
+	get_viewport().oversampling_override = hud.scale.y
 	var screen_anchor := Vector2(0.5, 0.66 if map_index == KAWASAKI else 0.57)
 	var camera: Vector2 = (hero.camera_focus()*ratio-screen*screen_anchor).clamp(Vector2.ZERO,MAP_SIZE*ratio-screen)
 	if map_index == Story.JOGO and trial.shake>0:
@@ -825,6 +827,9 @@ func cast(slot: int, automatic:=false) -> void:
 		megumi.request(slot)
 		return
 	if revival.waiting or hero.cooldown(slot) > 0 or (slot == 4 and hero.action == 6): return
+	if slot > 0 and not progress.lessons.is_learned(combat.profile.skill_slots[slot]):
+		if not automatic: hud.shop.notify_player("Chưa học %s  ·  Mở bảng Kỹ năng" % hud.SKILLS[slot])
+		return
 	if not automatic: stop_auto()
 	approaching = false
 	if hero.action>=0:
@@ -864,6 +869,21 @@ func cast(slot: int, automatic:=false) -> void:
 		hero.cut_primary_bonus = branch.get("primary_bonus", 0.0)
 	hero.cast(slot)
 	settings.play_attack(hero.action)
+	# The aura hits nothing itself, so it counts when it is used during a fight.
+	if slot == Strike.BUFF_SLOT and (auto_enabled or combat.engaged > 0.0): practice(slot)
+
+# Each use against real enemies brings the skill closer to its next level.
+func practice(slot: int) -> void:
+	if map_index == 0: return
+	var id := String(combat.profile.skill_slots[slot])
+	var lessons := progress.lessons
+	var raised := lessons.practice(id)
+	if exp_save_in <= 0: exp_save_in = 1.0
+	if not raised: return
+	checkpoint()
+	var note := "%s lên cấp %d" % [hud.SKILLS[slot], lessons.level_for(id)]
+	if lessons.level_for(id) == progress.BUILDS.branch_level: note += "  ·  Chọn nhánh trong bảng Kỹ năng"
+	hud.shop.notify_player(note)
 
 func live_targets() -> Dictionary:
 	var result := {}
@@ -925,6 +945,7 @@ func check_hit() -> void:
 	_batch_hit = hero.action == 3
 	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress, strike.victim)
 	if action >= 0: settings.play_confirmed_hit(action)
+	if action >= Hero.COMBO_LENGTH: practice(action - 2)
 	if progress.record_hit(map_index==0, action):
 		checkpoint()
 	_batch_hit = false
@@ -1201,12 +1222,13 @@ func gate_label_obscured(title: String, baseline: Vector2) -> bool:
 	var size := hud.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 38)
 	var bounds := Rect2(baseline - Vector2(size.x * 0.5, size.y), size).grow(10)
 	var box := Rect2((canvas * bounds.position) / hud.scale, bounds.size * canvas.get_scale() / hud.scale)
-	if box.intersects(hud.exp_bar()): return true
+	if box.intersects(hud.exp_bar()) or hud.shop.remaining > 0 and box.intersects(hud.shop.notice()): return true
 	if hud.expanded and box.intersects(hud.quest_panel.PANEL): return true
 	var social := hud.quest_panel.PANEL
 	social.position += hud.quest_panel.social_offset(hud)
 	if hud.quest_panel.social_open and box.intersects(social): return true
-	if box.intersects(Rect2(hud.auto_center() - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
+	for center in [hud.auto_center(), hud.target_center()]:
+		if box.intersects(Rect2(center - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
 	for slot in 5:
 		var center := hud.skill_center(slot)
 		if center.distance_to(center.clamp(box.position, box.end)) < hud.skill_radius(slot) + 7: return true

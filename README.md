@@ -48,7 +48,9 @@ Khi phát triển, `play.ps1` và **F5** vào thẳng nhân vật chơi gần nh
 
 Khi bấm NPC từ xa, nhân vật tự đi tới gần rồi mở danh sách. Bấm chức năng muốn dùng hoặc bấm × để đóng.
 
-Bốn kỹ năng Yuji dùng được từ cấp kỹ năng 1. Nhận bài tập của Gojo để mở nâng Đấm áp sát, đánh trúng người rơm với chiêu 1 để mở nâng Kính Đình Quyền, hoàn thành bài tập để mở nâng Hắc Thiểm và dọn sạch Rừng trúc để mở nâng Chú lực. Mỗi lần lên cấp nhân vật cấp điểm kỹ năng. Nâng từ cấp N tốn N điểm, tối đa cấp kỹ năng 10.
+Bấm **Kỹ năng** ở góc phải để học chiêu, không tốn điểm. Đấm áp sát mở khi nhận bài tập của Gojo, Hắc Thiểm mở sau khi đánh trúng người rơm bằng Đấm áp sát, Kính Đình Quyền mở khi xong bài tập và Chú lực mở khi dọn sạch Rừng trúc. Chấm đỏ trên nút báo có chiêu học được. Chiêu chưa học có hình ổ khóa và không dùng được, kể cả khi tự đánh.
+
+Mỗi lần chiêu đánh trúng quái, chiêu đó tăng 1 điểm thành thục. Chú lực tăng điểm khi bật trong lúc giao chiến. Đầy thanh thì chiêu tự lên cấp, tối đa cấp 10. Đánh người rơm không tính điểm. Từ cấp 5, chọn một trong hai nhánh cho mỗi chiêu.
 
 Maki đứng bên phải Gojo tại Cao chuyên Tokyo. Đổi 8 Mảnh nguyền lấy **Ấn Du Vân** (+5 Công) hoặc 5 Mảnh nguyền lấy **Ấn Kính chú lực** (+3 Phòng thủ). Mở Túi đồ, chọn ấn và bấm Dùng. Mỗi ấn kéo dài 5 phút theo giờ thực, kể cả khi thoát game. Chỉ dùng được một ấn tại một thời điểm. Hai loại ấn và hiệu ứng là thiết kế riêng của game.
 

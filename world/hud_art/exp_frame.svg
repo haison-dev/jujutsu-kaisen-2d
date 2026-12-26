@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="624" height="40" viewBox="0 0 312 20">
   <defs>
     <linearGradient id="gold" x2="0" y2="1">
-      <stop stop-color="#ffe3a1"/>
-      <stop offset=".55" stop-color="#b76a34"/>
-      <stop offset="1" stop-color="#f2bd6d"/>
+      <stop stop-color="#fff0c6"/>
+      <stop offset=".55" stop-color="#e0b06c"/>
+      <stop offset="1" stop-color="#f0cf8f"/>
     </linearGradient>
     <linearGradient id="track" x2="0" y2="1">
-      <stop stop-color="#120f1d"/>
-      <stop offset="1" stop-color="#372338"/>
+      <stop stop-color="#1a0f12"/>
+      <stop offset="1" stop-color="#3a2622"/>
     </linearGradient>
   </defs>
-  <path d="M0 10L5 0H307L312 10 307 20H5Z" fill="#261122"/>
+  <path d="M0 10L5 0H307L312 10 307 20H5Z" fill="#2b1510"/>
   <path d="M1.5 10L6 1H306L310.5 10 306 19H6Z" fill="url(#gold)"/>
   <path d="M3 10L6.5 2.5H305.5L309 10 305.5 17.5H6.5Z" fill="url(#track)"/>
 </svg>

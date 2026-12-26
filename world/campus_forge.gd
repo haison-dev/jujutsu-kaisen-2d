@@ -98,21 +98,21 @@ func draw() -> void:
 	var panel := hud.shop
 	var p := panel.origin()
 	panel.frame(p, panel.PANEL, "CƯỜNG HÓA", panel.close_button())
-	panel.button(mode_button(false), "Cường hóa", not gem_mode)
-	panel.button(mode_button(true), "Ngọc khảm", gem_mode)
-	panel.draw_wallet(p + Vector2(350, 89))
-	hud.paper(Rect2(p + Vector2(46, 145), Vector2(500, 399)), panel.DARK, 9, panel.BORDER)
+	hud.Look.filter(hud, mode_button(false), "Cường hóa", not gem_mode)
+	hud.Look.filter(hud, mode_button(true), "Ngọc khảm", gem_mode)
+	panel.draw_wallet(panel.wallet_position())
+	hud.Look.panel(hud, Rect2(p + Vector2(46, 145), Vector2(500, 399)))
 	var mouse := hud.get_local_mouse_position()
 	var hovered := ""
 	for i in 20:
 		var box := cell(i)
 		var index := first_row * 5 + i
 		if index >= items.size():
-			hud.paper(box, Color("45282b"), 7, Color("744731"))
+			hud.Look.slot(hud, box)
 			continue
 		var id := items[index]
 		if box.has_point(mouse): hovered = id
-		if selected == id: hud.paper(box.grow(5), panel.GOLD, 9)
+		if selected == id: hud.Look.plate(hud, box.grow(4), 7, hud.Look.AMBER, hud.Look.AMBER, hud.Look.LIGHT)
 		hud.bag.draw_item(id, box.get_center(), box.size.x)
 	var hint := "Chọn món để khảm ngọc." if gem_mode else "Thất bại vẫn tốn Yên và đá, giữ nguyên cấp."
 	panel.centered(message if message else hint,
@@ -133,27 +133,27 @@ func draw_preview(p: Vector2) -> void:
 	var level: int = gear.levels.get(selected, 0)
 	var capped := level >= RULES.MAX_LEVEL
 	var next := mini(level + 1, RULES.MAX_LEVEL)
-	hud.paper(Rect2(p, Vector2(500, 525)), Color("f2d9b2"), 10, panel.BORDER)
-	Art.card(hud, Rect2(p + Vector2(10, 10), Vector2(480, 108)))
+	hud.Look.panel(hud, Rect2(p, Vector2(500, 525)))
+	hud.Look.card(hud, Rect2(p + Vector2(10, 10), Vector2(480, 108)))
 	hud.bag.draw_item(selected, p + Vector2(72,64), 78)
-	panel.label(Gear.item(selected).name, p + Vector2(132, 55), 23, panel.RED)
-	panel.label("%s · Cấp %d" % [Gear.rarity(selected).name, gear.required_level(selected)], p + Vector2(132, 86), 18, panel.DARK)
+	panel.label(Gear.item(selected).name, p + Vector2(132, 55), 23, panel.GOLD)
+	panel.label("%s · Cấp %d" % [Gear.rarity(selected).name, gear.required_level(selected)], p + Vector2(132, 86), 18, panel.CREAM)
 	var main: String = Gear.STAT_NAMES[Gear.primary_stat(selected)]
 	var before := String.num(gear.primary_at(selected, level), 1)
 	var after := String.num(gear.primary_at(selected, next), 1)
-	panel.label("%s  +%s%s" % [main, before, " → +" + after if not capped else ""], p + Vector2(32, 144), 19, panel.DARK)
+	panel.label("%s  +%s%s" % [main, before, " → +" + after if not capped else ""], p + Vector2(32, 144), 19, panel.CREAM)
 	var lines: Dictionary = gear.affixes.get(selected, {})
 	var locked: String = gear.locks.get(selected, "")
-	panel.label("Dòng phụ" if not lines.is_empty() else "Không có dòng phụ", p + Vector2(32, 182), 17, panel.RED)
+	panel.label("Dòng phụ" if not lines.is_empty() else "Không có dòng phụ", p + Vector2(32, 182), 17, panel.GOLD)
 	for index in lines.size():
 		var id: String = lines.keys()[index]
-		panel.label(Gear.line_text(id, lines[id]), p + Vector2(32, 223 + index * 34), 17, panel.DARK)
+		panel.label(Gear.line_text(id, lines[id]), p + Vector2(32, 223 + index * 34), 17, panel.CREAM)
 		panel.button(lock_button(index), "Bỏ khóa" if locked == id else "Khóa", locked == id)
 	if not lines.is_empty():
 		var price := Gear.AFFIXES.reroll_price(Gear.item(selected).tier, not locked.is_empty())
-		panel.label("Tẩy: %d Yên · %d mảnh" % [price.x, price.y], p + Vector2(32, 366), 17, panel.DARK)
+		panel.label("Tẩy: %d Yên · %d mảnh" % [price.x, price.y], p + Vector2(32, 366), 17, panel.CREAM)
 		panel.button(reroll_button(), "Tẩy dòng", false, lines.size() > int(not locked.is_empty()))
 	if not capped and RULES.valid():
-		panel.label("Cường hóa: %d%% · %d Yên · %d đá" % [RULES.chance[level], RULES.yen[level], RULES.stones[level]], p + Vector2(32, 417), 18, panel.RED)
+		panel.label("Cường hóa: %d%% · %d Yên · %d đá" % [RULES.chance[level], RULES.yen[level], RULES.stones[level]], p + Vector2(32, 417), 18, panel.GOLD)
 	var caption := "Cường hóa +%d" % next if available() else "Chưa đủ nguyên liệu"
 	panel.button(action(), "Đã đạt tối đa" if capped else caption, true, available())

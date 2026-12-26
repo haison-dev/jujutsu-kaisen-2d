@@ -19,11 +19,14 @@ func level_label(title := "") -> String:
 	if level == 0: return title
 	return "Lv.%d" % level if title.is_empty() else "Lv.%d  %s" % [level, title]
 
-func draw_name(font: Font, y: float, title: String, size: int) -> void:
+func draw_name(font: Font, y: float, title: String) -> void:
 	var label := level_label(title)
-	var at := Vector2(-232, y - 10)
-	draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_CENTER, 464, size, 5, Color("260f20"))
-	draw_string(font, at, label, HORIZONTAL_ALIGNMENT_CENTER, 464, size, Color("ffdc8e") if boss else Color("ffeddb"))
+	var size := 30 if boss else 26
+	var at := Vector2(-260, y - 10)
+	# The letters are drawn at the zoom of the camera to stay sharp.
+	var zoom := get_viewport().canvas_transform.get_scale().x
+	draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_CENTER, 520, size, 7, Color("260f20"), 3, 0, 0, zoom)
+	draw_string(font, at, label, HORIZONTAL_ALIGNMENT_CENTER, 520, size, Color("ffdc8e") if boss else Color("ffeddb"), 3, 0, 0, zoom)
 
 var max_hp := 200
 var hp := max_hp

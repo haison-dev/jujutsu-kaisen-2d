@@ -3,7 +3,7 @@ extends RefCounted
 const Progress := preload("res://world/hunt_progress.gd")
 const Shop := preload("res://world/campus_shop.gd")
 const NAMES := {"strength": "Sức mạnh", "vitality": "Thể lực", "agility": "Nhanh nhẹn", "spirit": "Tinh thần"}
-const BONUS := Color("286353")
+const BONUS := Color("9dff7a")
 const PRESETS := {"farm": "Treo máy", "alternate": "Chú quyền", "boss": "Săn boss", "pvp": "PK"}
 const PREVIEW := {
 	"strength": "Công thể thuật · Xuyên thủ",
@@ -26,16 +26,16 @@ func reset() -> void:
 	confirm_reset = false
 
 func tab(p: Vector2, potential: bool) -> Rect2:
-	return Rect2(p + Vector2(892 if potential else 612, 85), Vector2(274, 52))
+	return Rect2(p + Vector2(890 if potential else 612, 83), Vector2(276, 46))
 
 func row(p: Vector2, index: int) -> Rect2:
-	return Rect2(p + Vector2(628, 240 + index * 61), Vector2(522, 56))
+	return Rect2(p + Vector2(628, 246 + index * 74), Vector2(522, 68))
 
 func adjust_button(p: Vector2, index: int, plus: bool) -> Rect2:
-	return Rect2(row(p, index).position + Vector2(466 if plus else 346, 8), Vector2(44,40))
+	return Rect2(row(p, index).position + Vector2(466 if plus else 346, 14), Vector2(44,40))
 
 func action(p: Vector2, confirm: bool) -> Rect2:
-	return Rect2(p + Vector2(1030 if confirm else 906, 527), Vector2(120, 49))
+	return Rect2(p + Vector2(1030 if confirm else 906, 576), Vector2(120, 48))
 
 func build_button(p: Vector2, index: int) -> Rect2:
 	return Rect2(p + Vector2(628 + index * 76, 190), Vector2(70, 40))
@@ -123,17 +123,17 @@ func _track_change(result: Error, success: String) -> void:
 		_: message = "Chưa lưu được. Hãy thử lại."
 
 func draw_tabs(hud: CampusHUD, p: Vector2) -> void:
-	hud.shop.button(tab(p, false), "Chỉ số", not editing)
-	hud.shop.button(tab(p, true), "Tiềm năng   ·   %d" % remaining(hud.g.progress), editing)
+	hud.Look.filter(hud, tab(p, false), "Chỉ số", not editing)
+	hud.Look.filter(hud, tab(p, true), "Tiềm năng   ·   %d" % remaining(hud.g.progress), editing)
 
 func draw(hud: CampusHUD, p: Vector2) -> void:
 	var shop = hud.shop
 	var prog: Progress = hud.g.progress
 	var rules := Progress.BUILDS
-	shop.label("Điểm còn lại  %d" % remaining(prog), p + Vector2(646,179), 20, Shop.RED)
+	shop.label("Điểm còn lại  %d" % remaining(prog), p + Vector2(634,174), 21, Shop.GOLD)
 	var tiers := PackedStringArray()
 	for threshold: int in rules.milestones["strength"]: tiers.append(str(threshold))
-	shop.label("Mốc mở  " + " · ".join(tiers), p + Vector2(973,179), 16, Shop.DARK)
+	shop.label("Mốc mở  " + " · ".join(tiers), p + Vector2(973,174), 17, Shop.CREAM)
 	for index in 2:
 		shop.button(build_button(p, index), "Bộ %d" % (index + 1), prog.active_build == index, index == 0 or prog.level >= rules.second_build_level)
 	var price := rules.recovery_cost(prog.level)
@@ -145,25 +145,24 @@ func draw(hud: CampusHUD, p: Vector2) -> void:
 		var box := row(p,i)
 		var delta: int = pending.get(id, 0)
 		var value: int = prog.allocated.get(id, 0) + delta
-		hud.draw_rect(box, Color("debc8d") if i % 2 == 0 else Color("ebcea1"))
-		shop.label(NAMES[id], box.position + Vector2(15,23), 18, Shop.RED)
-		shop.label(PREVIEW[id], box.position + Vector2(15,44), 15, Shop.DARK)
+		hud.Look.card(hud, box)
+		shop.label(NAMES[id], box.position + Vector2(15,29), 21, Shop.GOLD)
+		shop.label(PREVIEW[id], box.position + Vector2(15,54), 17, Shop.CREAM)
 		var effect := "Điểm kế %d%%" % roundi(100.0 * rules.point_weight(value))
-		shop.label(effect, box.position + Vector2(208,23), 14, BONUS)
-		shop.centered(str(value), Rect2(box.position + Vector2(390,0), Vector2(76,56)), 21, BONUS if delta > 0 else Shop.DARK)
+		shop.label(effect, box.position + Vector2(196,28), 16, BONUS)
+		shop.centered(str(value), Rect2(box.position + Vector2(390,0), Vector2(76,68)), 23, BONUS if delta > 0 else Shop.CREAM)
 		for plus in [false, true]:
 			var button := adjust_button(p,i,plus)
 			var enabled := remaining(prog) > 0 if plus else delta > 0
-			hud.paper(button, Shop.GOLD if enabled else Color("d9be96"), 5, Shop.BORDER)
-			shop.centered("+" if plus else "−", button, 23, Shop.RED if enabled else Color("957653"))
+			shop.button(button, "+" if plus else "–", true, enabled)
 	var hint := "Bộ thứ hai mở ở cấp %d." % rules.second_build_level if prog.level < rules.second_build_level else "Chọn bộ ngoài giao chiến."
 	if not pending.is_empty():
 		hint = "Xác nhận để lưu %d điểm đã chọn." % Progress.spent(pending)
-	hud.draw_line(p + Vector2(628,507), p + Vector2(1150,507), Shop.BORDER)
-	shop.label(hint if message.is_empty() else message, p + Vector2(634,558), 15, Shop.DARK)
+	hud.draw_line(p + Vector2(628,558), p + Vector2(1150,558), Shop.BORDER)
+	shop.label(hint if message.is_empty() else message, p + Vector2(630,606), 17, Shop.CREAM)
 	shop.button(action(p,false), "Hủy", false, not pending.is_empty())
 	shop.button(action(p,true), "Xác nhận", true, not pending.is_empty())
 	if choosing_preset:
-		hud.paper(Rect2(p + Vector2(968, 235), Vector2(182, 186)), Shop.DARK, 7, Shop.BORDER)
+		hud.Look.panel(hud, Rect2(p + Vector2(968, 235), Vector2(182, 186)), hud.Look.AMBER)
 		for index in PRESETS.size():
 			shop.button(preset_button(p, index), PRESETS.values()[index])

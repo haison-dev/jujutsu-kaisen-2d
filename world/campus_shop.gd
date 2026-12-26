@@ -7,11 +7,11 @@ enum Service { BUY, EXCHANGE, QUEST }
 const SERVICE_LABELS := ["Mua hàng", "Đổi ấn chú cụ", "Nhiệm vụ phụ"]
 const CARD_SIZE := Vector2(514, 148)
 const Art := preload("res://world/hud_art.gd")
-const RED := Color("7a251e")
+const RED := Color("ff8a70")
 const BORDER := Color("b37a40")
 const CREAM := Color("fff3d8")
 const GOLD := Color("f5cb80")
-const DARK := Color("301b23")
+const DARK := Color("24150e")
 const MUTED := Color("d5bcb3")
 const FOOTER := "Mỗi lần mua 1 món. Hai loại thuốc dùng chung hồi chiêu %d giây."
 const ACCENTS := {
@@ -24,7 +24,7 @@ const ACCENTS := {
 
 var hud: CampusHUD
 var stage: CampusGame
-var font := SystemFont.new()
+var font: Font = CampusHUD.FONT
 var message := ""
 var remaining := 0.0
 var exchanging := false
@@ -37,8 +37,6 @@ func _init(owner_hud: CampusHUD) -> void:
 	for id in Economy.CATALOG:
 		if Economy.CATALOG[id].buy > 0:
 			products.append(id)
-	font.font_names = PackedStringArray(["Segoe UI", "Tahoma", "Arial", "DejaVu Sans"])
-	font.font_weight = 600
 
 func notify_player(note: String) -> void:
 	message = note
@@ -71,11 +69,15 @@ func choose_service(point: Vector2) -> void:
 func origin() -> Vector2:
 	return ((hud.size_ui() - PANEL) * 0.5).round()
 
+# Currencies sit in the title bar, next to the cross.
+func wallet_position() -> Vector2:
+	return origin() + Vector2(PANEL.x - 268, 36)
+
 func close_button() -> Rect2:
 	return close_rect(origin(), PANEL)
 
 func close_rect(p: Vector2, size: Vector2) -> Rect2:
-	return Rect2(p + Vector2(size.x - 82, 17), Vector2(46, 46))
+	return Rect2(p + Vector2(size.x - 45, 7), Vector2(46, 46))
 
 func card(index: int) -> Rect2:
 	var column := index % COLUMNS
@@ -125,47 +127,41 @@ func click(point: Vector2) -> bool:
 		return true
 	return false
 
+func width(value: String, size: int) -> float:
+	return font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+# Light letters get a dark rim so they stay readable on any part of a window.
 func label(value: String, at: Vector2, size: int, color: Color = CREAM) -> void:
-	hud.draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	hud.text(value, at + Vector2(width(value, size) * 0.5, 0), size, color, 4 if color.get_luminance() > 0.35 else 0)
 
 func centered(value: String, rect: Rect2, size: int, color: Color) -> void:
-	var baseline := rect.position + Vector2(0, rect.size.y * 0.5 + size * 0.35)
-	hud.draw_string(font, baseline, value, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, size, color)
+	while size > 11 and width(value, size) > rect.size.x: size -= 1
+	hud.text(value, Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.5 + size * 0.35), size, color, 4 if color.get_luminance() > 0.35 else 0)
 
 func frame(p: Vector2, size: Vector2, title: String, close: Rect2) -> void:
-	hud.draw_rect(Rect2(Vector2.ZERO,hud.size_ui()),Color("140e18ce"))
-	# The cornice and tassels extend beyond the clickable panel.
-	var bounds := Rect2(p - Vector2(size.x * 0.067, 56), Vector2(size.x * 1.134, size.y + 70))
-	hud.draw_texture_rect_region(Art.FRAME,bounds,Rect2(Vector2.ZERO,Art.FRAME.get_size()))
-	var title_center := bounds.position + bounds.size * Vector2(0.5,0.11)
-	centered(title,Rect2(title_center-Vector2(134,26),Vector2(268,52)),30,CREAM)
-	var hover := close.has_point(hud.get_local_mouse_position())
-	var center := close.get_center()
-	hud.draw_circle(center, 22, DARK, true, -1, true)
-	hud.draw_circle(center, 20, Color("a23423") if hover else RED, true, -1, true)
-	hud.draw_arc(center, 20, 0, TAU, 48, CREAM if hover else GOLD, 2, true)
-	for sign_x in [-1, 1]:
-		var v := Vector2(8 * sign_x, 8)
-		hud.draw_line(center - v, center + v, CREAM, 3.5, true)
+	hud.Look.window(hud, Rect2(p + Vector2(20, 30), size - Vector2(40, 44)), title, close.get_center())
 
 func draw_wallet(at: Vector2) -> void:
-	Art.control(hud,Rect2(at,Vector2(171,43)),Art.PLUM)
-	Art.item(hud,"yen",at+Vector2(26,22),29)
-	label("%d Yên" % stage.progress.yen,at+Vector2(49,28),18,GOLD)
+	var chip := Rect2(at + Vector2(14, 3), Vector2(186, 27))
+	var shape := hud.Look.slant(chip, -10)
+	hud.Look.outline(hud, shape, hud.Look.INK, 5)
+	hud.Look.shaded(hud, shape, Color("120a06"), Color("2f1c0e"))
+	hud.Look.outline(hud, shape, hud.Look.AMBER, 1.5)
+	Art.item(hud,"yen",at+Vector2(16,16),36)
+	centered(hud.grouped(stage.progress.yen) + " Yên", chip.grow_individual(-24, 0, -10, 0), 19, CREAM)
 
 func button(rect: Rect2, caption: String, primary := false, available := true) -> void:
-	var region := Art.GOLD if primary else Art.RED
-	if not available:
-		region = Art.PLUM
-	var hovered: bool = available and rect.has_point(hud.get_local_mouse_position())
-	Art.control(hud,rect.grow(2 if hovered else 0),region)
-	var ink := DARK if primary and available else CREAM
-	centered(caption,rect,19,ink if available else MUTED)
+	hud.Look.button(hud, rect, caption, primary, available)
+
+func notice() -> Rect2:
+	var size := hud.size_ui()
+	return Rect2(size.x * 0.5 - 300, size.y - 162, 600, 36)
 
 func draw_notification() -> void:
 	if remaining <= 0: return
-	var size := hud.size_ui()
-	hud.text(message, Vector2(size.x * 0.5, size.y - 59), 20, GOLD)
+	var box := notice()
+	hud.Look.strip(hud, box, Color("1c0d0ac8"), 150, 150, Color("e6b25c"))
+	hud.text(message, box.get_center() + Vector2(0, 7), 20, Color("ffd75e"), 5)
 
 func draw_quest(nearby: bool) -> void:
 	var q = stage.progress.quests
@@ -175,7 +171,7 @@ func draw_quest(nearby: bool) -> void:
 	if q.paid(quest): caption = "Đã nhận thưởng"
 	elif q.ready(quest): caption = "Nhận thưởng"
 	elif q.accepted(quest): caption = "Đang làm  ·  " + q.tally(quest)
-	hud.paper(Rect2(p+Vector2(72,177),Vector2(968,365)),DARK,10,BORDER)
+	hud.Look.panel(hud, Rect2(p+Vector2(72,177),Vector2(968,365)))
 	draw_maki(p + Vector2(237,357))
 	label(quest.title,p + Vector2(403,245),28,GOLD)
 	label("Hạ %d nguyền hồn thường ở Đền hoang." % quest.goal,p+Vector2(403,305),22)
@@ -207,7 +203,7 @@ func draw_window() -> void:
 		return
 	frame(p, PANEL, "CỬA HÀNG", close_button())
 	label("Mei Mei" if stage.npcs.has(stage.Npc.MEI_MEI) else "Maki Zenin", p + Vector2(58, 116), 23, GOLD)
-	draw_wallet(p + Vector2(PANEL.x - 218, 90))
+	draw_wallet(wallet_position())
 	for index in products.size():
 		var id := products[index]
 		var item: Dictionary = Economy.CATALOG[id]
@@ -215,9 +211,9 @@ func draw_window() -> void:
 		var box := product_card(index)
 		var at := box.position + Vector2(0,(box.size.y - CARD_SIZE.y) * 0.5)
 		var header := box.position.lerp(at, 0.5)
-		Art.card(hud,box)
+		hud.Look.card(hud,box)
 		Art.tile(hud,id,at+Vector2(75,74),ACCENTS[id],96)
-		label(item.name, header+Vector2(142,44),23,RED)
+		label(item.name, header+Vector2(142,44),23,GOLD)
 		var detail := ""
 		if item.restore > 0:
 			detail = "Hồi %d %s" % [item.restore, "HP" if id == Economy.HP else "CE"]
@@ -225,14 +221,14 @@ func draw_window() -> void:
 			detail = "Mở ngay %d ô vĩnh viễn" % stage.progress.EXTRA_SLOTS
 		elif id == Economy.REVIVE:
 			detail = "Hồi sinh tại chỗ với đầy HP"
-		label(detail, at+Vector2(142,64),18,DARK)
+		label(detail, at+Vector2(142,64),18,CREAM)
 		var stock := "%d ô" % stage.progress.bag_capacity if id == Economy.BAG else "Có %d" % count
-		centered(stock,Rect2(header+Vector2(355,18),Vector2(116,40)),18,DARK)
-		hud.draw_line(at+Vector2(142,75),at+Vector2(470,75),Color("c19058"),1)
+		centered(stock,Rect2(header+Vector2(355,18),Vector2(116,40)),18,CREAM)
+		hud.draw_line(at+Vector2(142,75),at+Vector2(490,75),BORDER,1)
 		var buy := buy_button(index)
 		button(buy,"Mua",true,nearby and stage.progress.yen >= item.buy)
 		Art.item(hud,"yen",buy.get_center()+Vector2(132,0),30)
-		label("%d Yên" % item.buy,buy.get_center()+Vector2(154,7),20,RED)
+		label("%d Yên" % item.buy,buy.get_center()+Vector2(154,7),20,GOLD if stage.progress.yen >= item.buy else RED)
 	var footer := message if remaining > 0 else FOOTER % Economy.POTION_DELAY
 	if not nearby:
 		footer = "Đang xem hàng  ·  Đến gần Mei Mei để mua hàng." if stage.npcs.has(stage.Npc.MEI_MEI) else "Đang xem hàng  ·  Đến gặp Maki bên phải Gojo ở Cao chuyên Tokyo để mua hàng."
@@ -250,16 +246,16 @@ func draw_exchange(nearby: bool) -> void:
 		var item: Dictionary = Economy.Tools.CATALOG[id]
 		var box := card(i)
 		var at := box.position
-		Art.card(hud, box)
+		hud.Look.card(hud, box)
 		Art.tile(hud,id,at+Vector2(75,74),ACCENTS[id],96)
-		label(item.name, at+Vector2(142,41),23,RED)
-		label(Economy.Tools.effect(id) + " trong 5 phút",at+Vector2(142,68),18,DARK)
-		label("Có %d" % stock.get(id,0),at+Vector2(404,41),18,DARK)
+		label(item.name, at+Vector2(142,41),23,GOLD)
+		label(Economy.Tools.effect(id) + " trong 5 phút",at+Vector2(142,68),18,CREAM)
+		label("Có %d" % stock.get(id,0),at+Vector2(424,41),18,CREAM)
 		Art.item(hud,Economy.SHARD,at+Vector2(153,105),31)
-		label("%d Mảnh nguyền" % item.cost,at+Vector2(173,112),17,RED)
+		label("%d Mảnh nguyền" % item.cost,at+Vector2(173,112),17,GOLD if shards >= item.cost else RED)
 		button(action_button(i),"Đổi 1 ấn",true,nearby and shards >= item.cost)
 		i += 1
-	hud.paper(Rect2(p+Vector2(46,315),Vector2(1020,265)),DARK,10,BORDER)
+	hud.Look.panel(hud, Rect2(p+Vector2(36,315),Vector2(1040,265)))
 	draw_maki(p+Vector2(187,448))
 	label("Maki Zenin",p+Vector2(312,379),24,GOLD)
 	label("Mang Mảnh nguyền từ Rừng trúc về đây. Tôi sẽ đổi cho cậu một ấn.",p+Vector2(312,426),20)

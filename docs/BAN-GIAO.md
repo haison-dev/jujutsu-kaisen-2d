@@ -1,5 +1,13 @@
 # Bàn giao
 
+## Đã xong · HUD và thành thục kỹ năng
+
+- [HUD](../world/campus_hud.gd) và các cửa sổ dùng chung [khung giao diện](../world/hud_look.gd), chữ Fira Sans Condensed và icon kỹ năng cũ. Mở Kỹ năng, Cửa hàng, Túi đồ và Nhân vật từ dải nút góc phải. Cửa hàng cho xem từ xa, mua khi ở gần người bán.
+- Nhận bài tập của Gojo, bấm **Kỹ năng → Học** khi có chấm đỏ, dùng phím 1 đánh người rơm rồi học Hắc Thiểm. Chiêu chưa học bị khóa cả khi bật Auto. Mỗi lần dùng chiêu trúng quái được 1 điểm thành thục. Người rơm không tính điểm. Chú lực tính khi bật lúc giao chiến hoặc Auto ngoài sân tập. Chọn nhánh từ cấp 5, tối đa cấp 10.
+- [Quy tắc học](../world/campus_lessons.gd) dùng `mastery_steps` trong [growth.tres](../world/growth.tres). [Save v6](../world/hunt_save.gd) ghi cấp và thành thục, chuyển hai định dạng cũ một lần, giữ cấp đã học và quy đổi điểm dư. Xem [kiến trúc](architecture.md).
+- Ngày 27/12/2026, Codex chạy Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đều đạt. Đã thử tự động với tài khoản riêng từ đăng ký đến học, đánh người rơm và đăng nhập lại. Ảnh 720p và 1080p ở `.codex-attachments/hud-review-20261227/`. Claude đã chạy `check_window.gd` đạt. Chưa chơi tay từ tài khoản mới.
+- Mở lại bằng `./play.ps1` sau khi kết thúc phiên đang chơi. Bản đồ nhỏ có thể che tên boss sát mép phải và phần đầu Maki ở sân trường. Có thể bấm mũi tên thu gọn bản đồ.
+
 ## S05 · Đã kiểm thử cơ chế, chưa tích hợp vào game
 
 - `world/s05/`, `hunt_progress.gd`, `hunt_save.gd` và bộ tạo đợt quái hỗ trợ điều tra sau Jogo, bảo vệ nạn nhân, phá hai cụm, thử lại và nhận thưởng một lần. Save cũ không cần khóa `s05`.

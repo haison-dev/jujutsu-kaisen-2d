@@ -1,15 +1,8 @@
 extends RefCounted
 
-const FRAME := preload("res://world/hud_art/frame.png")
 const Gear := preload("res://world/hunt_equipment.gd")
 const Effect := preload("res://world/gear_effect.gd")
-const CONTROLS := preload("res://world/hud_art/controls.png")
 const SOCKET_GEM := preload("res://world/hud_art/socket_gem.png")
-
-const PAPER := Rect2(20, 58, 1216, 278)
-const GOLD := Rect2(14, 350, 1226, 268)
-const RED := Rect2(14, 635, 1226, 276)
-const PLUM := Rect2(14, 926, 1226, 287)
 
 # Atlas positions are independent of bag order, rarity and prices.
 const SHEETS := [
@@ -29,20 +22,6 @@ const SHEETS := [
 	}},
 ]
 
-static func control(hud: CanvasItem, box: Rect2, region: Rect2) -> void:
-	hud.draw_texture_rect_region(CONTROLS, box, region)
-
-# Stretch only the quiet center so the clouds stay clear of text on wide rows.
-static func card(hud: CanvasItem, box: Rect2) -> void:
-	const EDGE := 56
-	const SOURCE_EDGE := 344
-	var edge_size := Vector2(EDGE, box.size.y)
-	var source_size := Vector2(SOURCE_EDGE, PAPER.size.y)
-	control(hud, Rect2(box.position, edge_size), Rect2(PAPER.position, source_size))
-	control(hud, box.grow_individual(1 - EDGE, 0, 1 - EDGE, 0),
-		PAPER.grow_individual(-SOURCE_EDGE, 0, -SOURCE_EDGE, 0))
-	control(hud, Rect2(box.end - edge_size, edge_size), Rect2(PAPER.end - source_size, source_size))
-
 static func item(hud: CanvasItem, id: String, center: Vector2, side: float, tint := Color.WHITE) -> void:
 	if Gear.is_gear(id): id = Gear.template(id)
 	var size := Vector2.ONE * side
@@ -61,10 +40,8 @@ static func tile(hud: CampusHUD, id: String, center: Vector2, tint: Color, side:
 	var gear := Gear.is_gear(id)
 	if gear:
 		tint = Gear.rarity(id).color
-	hud.paper(box, Color("24191c"), 7, Color("956031"))
-	hud.paper(box.grow(-4), Color("281b21").lerp(tint,0.32 if gear else 0.14), 4, tint)
-	if not id.is_empty():
-		item(hud, id, center, side - 11)
+	hud.Look.slot(hud, box, tint if gear else hud.Look.CREAM, not id.is_empty())
+	if not id.is_empty(): item(hud, id, center, side - 11)
 	var level: int = hud.g.progress.gear.levels.get(id, 0)
 	if level > 0:
 		Effect.draw(hud, box, level, seconds)

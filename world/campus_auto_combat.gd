@@ -73,7 +73,7 @@ func advance(hero: Hero, movement: Movement, targets: Array, energy: float, cast
 	var gap: Vector2 = target_position-hero.position
 	var side := 1 if gap.x>=0 else -1
 	var aligned := absf(gap.y)<51 and absf(absf(gap.x)-hero.STRIKE_GAP)<60
-	if not aligned and (hero.cooldown(1) > 0 or (gap/_projection).length()>hero.BLINK_RANGE or energy<_energy_cost(1, lessons)):
+	if not aligned and (not _can_cast(hero, 1, energy, lessons) or (gap/_projection).length()>hero.BLINK_RANGE):
 		movement.destination = target_position-Vector2(side*hero.STRIKE_GAP,0)
 		return
 	movement.direction = Vector2(side,0)
@@ -84,10 +84,11 @@ func advance(hero: Hero, movement: Movement, targets: Array, energy: float, cast
 	for i in rotation.size():
 		var slot := rotation[_step]
 		_step = (_step+1)%rotation.size()
-		if hero.cooldown(slot) <= 0 and energy >= _energy_cost(slot, lessons):
+		if _can_cast(hero, slot, energy, lessons):
 			cast.call(slot,true)
 			return
 
-func _energy_cost(slot: int, lessons: Lessons) -> int:
+func _can_cast(hero: Hero, slot: int, energy: float, lessons: Lessons) -> bool:
 	var rank := lessons.level_for(_profile.skill_slots[slot]) if lessons != null else 1
-	return _profile.energy_cost(slot, rank)
+	if slot > 0 and rank == 0: return false
+	return hero.cooldown(slot) <= 0 and energy >= _profile.energy_cost(slot, rank)

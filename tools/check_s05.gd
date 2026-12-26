@@ -193,6 +193,7 @@ func open_sewer(file_name: String, step: Quest.Step, with_megumi := false) -> Ha
 	stage.set_physics_process(false)
 	finish_s04(stage.progress)
 	set_level(stage.progress)
+	for id: String in stage.progress.lessons.LESSONS: stage.progress.lessons.levels[id] = 1
 	stage.max_life = stage.progress.max_life
 	if stage.progress.s05.step == Quest.Step.OFFER: reach(stage.progress.s05, step)
 	var harness := Harness.new()

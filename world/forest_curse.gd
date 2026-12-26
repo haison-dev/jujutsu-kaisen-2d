@@ -386,5 +386,5 @@ func _draw() -> void:
 	var accent := Color("f64781") if boss else Color("ee5444")
 	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
 	var label := "TINH ANH" if elite else ""
-	draw_name(field.font, y, "BOSS • " + boss_name if boss else label, 27 if boss else 21)
+	draw_name(field.font, y, "BOSS • " + boss_name if boss else label)
 	if selected: draw_target_arrow(y - (48 if boss else 38))

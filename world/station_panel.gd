@@ -36,7 +36,7 @@ func click(hud: CampusHUD, point: Vector2) -> void:
 func draw(hud: CampusHUD, start: Vector2) -> void:
 	var g := hud.g
 	var resident := g.npcs[g.speaker]
-	hud.text(resident.title + "   ·   " + resident.role, start + Vector2(365, 32), 24, hud.GOLD)
+	hud.dialog_title(resident.title + "  ·  " + resident.role, start)
 	var art := resident.sprite.texture
 	var size := art.get_size() * (114.0 / art.get_height())
 	hud.draw_texture_rect(art, Rect2(start + Vector2(86, 109) - size * 0.5, size), false)

@@ -8,7 +8,7 @@ const LABELS := {"effects":"Âm thanh hiệu ứng", "music":"Nhạc nền", "sc
 	"radius":"Phạm vi Auto", "hp":"Tự dùng thuốc HP", "ce":"Tự dùng thuốc CE",
 	"yen":"Nhặt Yên", "gear":"Nhặt trang bị", "materials":"Nhặt nguyên liệu",
 	"salvage_tier":"Phân giải đến độ hiếm", "salvage_keep":"Giữ đồ có dòng"}
-const INK := Color("542420")
+const INK := Color("fff3d8")
 const GOLD := Color("ffdb85")
 var open := false
 var gameplay := false
@@ -110,11 +110,11 @@ func draw(hud: CampusHUD) -> void:
 	var shop := hud.shop
 	var keys := GAMEPLAY if gameplay else SYSTEM
 	shop.frame(at, SIZE, "THIẾT LẬP" if gameplay else "CÀI ĐẶT", shop.close_rect(at, SIZE))
-	hud.paper(Rect2(at + Vector2(30, 94), Vector2(724, 366)), Color("f4dcaf"), 8, shop.BORDER)
+	hud.Look.panel(hud, Rect2(at + Vector2(30, 94), Vector2(724, 366)))
 	for i in keys.size():
 		var key: String = keys[i]
 		var box := row(at, i)
-		if i % 2 == 0: hud.draw_rect(box, Color("e4c18b"))
+		if i % 2 == 0: hud.draw_rect(box, Color("ffffff10"))
 		shop.label(LABELS[key], box.position + Vector2(17,26 if gameplay else 32), 18, INK)
 		if key == "screen":
 			for side in [-1, 1]:
@@ -133,7 +133,7 @@ func draw(hud: CampusHUD) -> void:
 		elif draft[key] is bool:
 			var enabled: bool = draft[key]
 			var toggle := box.position + Vector2(640, 25)
-			hud.paper(Rect2(toggle - Vector2(30,14), Vector2(60,28)), Color("247058") if enabled else Color("76564a"), 14, INK)
+			hud.paper(Rect2(toggle - Vector2(30,14), Vector2(60,28)), Color("3f9a2c") if enabled else Color("4a3528"), 14, shop.BORDER)
 			hud.draw_circle(toggle + Vector2(15 if enabled else -15, 0), 10, GOLD)
 			shop.label("Bật" if enabled else "Tắt", toggle - Vector2(82,-6), 16, INK)
 		else:
@@ -156,8 +156,8 @@ func draw_slider(hud: CampusHUD, box: Rect2, key: String) -> void:
 		caption = "≤ %d%%" % value if value else "Tắt"
 	var bar := track(box)
 	var knob := bar.position + Vector2(bar.size.x * fraction, 4)
-	hud.draw_rect(bar, Color("92654e"))
-	hud.draw_rect(Rect2(bar.position, Vector2(bar.size.x * fraction, 8)), Color("ad3320"))
-	hud.draw_circle(knob, 12, INK, true, -1, true)
+	hud.draw_rect(bar.grow(1), hud.Look.INK)
+	hud.draw_rect(Rect2(bar.position, Vector2(bar.size.x * fraction, 8)), hud.Look.AMBER)
+	hud.draw_circle(knob, 12, hud.Look.INK, true, -1, true)
 	hud.draw_circle(knob, 9, GOLD, true, -1, true)
 	hud.shop.centered(caption, Rect2(box.position + Vector2(562,0), Vector2(142,50)), 17, INK)

@@ -152,6 +152,6 @@ func _draw() -> void:
 		Kind.VENT:
 			top = -196
 	if not boss:
-		draw_name(field.font, top, title, 21)
+		draw_name(field.font, top, title)
 		draw_meter(radius, top, float(hp) / max_hp, Color("ff6847"))
 	if selected: draw_target_arrow(top-41)

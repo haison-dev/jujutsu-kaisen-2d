@@ -1,99 +1,144 @@
 extends RefCounted
 
-# Base techniques stay available to the tutorial and to old profiles.
+# A skill is learned once. After that every use in combat adds one point of mastery,
+# and a full bar raises the skill by one level.
 const GROWTH := preload("res://world/growth.tres")
 const MAX_LEVEL := GROWTH.MAX_SKILL_LEVEL
-const LEGACY_RANK_TWO_IDS := ["flash_cut", "double_hit", "black_flash", "energy_buff"]
 const LESSONS := {
-	"flash_cut": {"title": "Đấm áp sát", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo", "power": 4, "extra": 2},
-	"double_hit": {"title": "Kính Đình Quyền", "step": 2, "min_character_level": 0, "goal": "Đấm áp sát người rơm", "power": 3, "extra": 2},
-	"black_flash": {"title": "Hắc Thiểm", "step": 3, "min_character_level": 0, "goal": "Hoàn thành bài tập", "power": 8, "extra": 4},
-	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Dọn sạch Rừng trúc", "power": 10, "extra": 5},
+	"flash_cut": {"title": "Đấm áp sát", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
+		"power": 4, "extra": 2, "note": "Lao tới và đánh mọi quái quanh mục tiêu.", "effect": "Sát thương diện rộng"},
+	"double_hit": {"title": "Kính Đình Quyền", "step": 3, "min_character_level": 0, "goal": "Hoàn thành bài tập",
+		"power": 3, "extra": 2, "note": "Cú đấm hai nhịp, chú lực đến sau một nhịp.", "effect": "Sát thương hai nhịp"},
+	"black_flash": {"title": "Hắc Thiểm", "step": 2, "min_character_level": 0, "goal": "Đấm áp sát người rơm",
+		"power": 8, "extra": 4, "note": "Dồn chú lực đúng khoảnh khắc va chạm.", "effect": "Sát thương"},
+	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Dọn sạch Rừng trúc",
+		"power": 10, "extra": 5, "note": "Bọc chú lực quanh người để tăng sát thương.", "effect": "Sát thương khi bật"},
 }
+# Older saves awarded this many points per character level, starting at the given level.
+const LEGACY_POINTS := {2: 1, 10: 2, 20: 3, 40: 4, 60: 5}
 var levels: Dictionary[String, int] = {}
-var earned_points := 0
-var free_points: int:
-	get: return earned_points - _spent(levels)
+var mastery: Dictionary[String, int] = {}
 
-func restore(data: Variant, character_level: int) -> bool:
+func restore(data: Variant, character_level: int, step: int) -> bool:
+	if data is Dictionary and data.has("mastery"): return _restore_mastery(data)
 	var restored: Dictionary[String, int] = {}
 	var earned := 0
 	if data is Array:
 		for id in data:
-			if not id is String or id not in LEGACY_RANK_TWO_IDS or restored.has(id): return false
+			if not id is String or not LESSONS.has(id) or restored.has(id): return false
 			restored[id] = 2
-		earned = GROWTH.skill_points_through_level(character_level) + _spent(restored)
+		earned = _legacy_total(character_level) + _legacy_spent(restored)
 	elif data is Dictionary:
 		if not data.get("earned") is int or not data.get("levels") is Dictionary: return false
 		earned = data.earned
-		var legacy_credit := 0
-		for id: String in LEGACY_RANK_TWO_IDS:
-			legacy_credit += GROWTH.skill_upgrade_cost(id, 1)
-		if earned < 0 or earned > (character_level - 1) * GROWTH.MAX_POINTS_PER_LEVEL + legacy_credit:
-			return false
-		for id in data.levels:
-			if not id is String or not LESSONS.has(id): return false
-			var rank: Variant = data.levels[id]
-			if not rank is int or rank < 2 or rank > MAX_LEVEL: return false
-			restored[id] = rank
+		if earned < 0 or earned > (character_level - 1) * GROWTH.MAX_POINTS_PER_LEVEL + LESSONS.size(): return false
+		if not _read_levels(data.levels, 2, restored): return false
 	else:
 		return false
-	if _spent(restored) > earned: return false
+	var spare := earned - _legacy_spent(restored)
+	if spare < 0: return false
+	# Skills used to be free to cast, so everything already unlocked counts as learned.
+	for id: String in LESSONS:
+		if is_unlocked(step, id, character_level) and not restored.has(id): restored[id] = 1
 	levels = restored
-	earned_points = earned
+	mastery = {}
+	_convert_points(spare)
 	return true
 
+func _restore_mastery(data: Dictionary) -> bool:
+	var restored: Dictionary[String, int] = {}
+	var points: Dictionary[String, int] = {}
+	if not data.get("levels") is Dictionary or not data.mastery is Dictionary or not _read_levels(data.levels, 1, restored): return false
+	for id in data.mastery:
+		if not id is String or not restored.has(id) or restored[id] == MAX_LEVEL: return false
+		var value: Variant = data.mastery[id]
+		if not value is int or value < 0: return false
+		# Tuning a bar later must not reject the save or skip a level.
+		points[id] = mini(value, GROWTH.mastery_needed(id, restored[id]) - 1)
+	levels = restored
+	mastery = points
+	return true
+
+static func _read_levels(data: Dictionary, lowest: int, into: Dictionary[String, int]) -> bool:
+	for id in data:
+		if not id is String or not LESSONS.has(id): return false
+		var rank: Variant = data[id]
+		if not rank is int or rank < lowest or rank > MAX_LEVEL: return false
+		into[id] = rank
+	return true
+
+# Unspent points buy the cheapest levels. The rest becomes a share of the next bar.
+func _convert_points(points: int) -> void:
+	while points > 0:
+		var cheapest := ""
+		for id: String in levels:
+			if levels[id] < MAX_LEVEL and (cheapest.is_empty() or levels[id] < levels[cheapest]): cheapest = id
+		if cheapest.is_empty(): return
+		var price := levels[cheapest]
+		if points < price:
+			mastery[cheapest] = floori(GROWTH.mastery_needed(cheapest, price) * float(points) / price)
+			return
+		levels[cheapest] = price + 1
+		points -= price
+
+static func _legacy_total(character_level: int) -> int:
+	var total := 0
+	for level in range(2, character_level + 1):
+		var award := 0
+		for first: int in LEGACY_POINTS:
+			if level >= first: award = LEGACY_POINTS[first]
+		total += award
+	return total
+
+# Going from one level to the next used to cost as many points as the current level.
+static func _legacy_spent(ranks: Dictionary[String, int]) -> int:
+	var points := 0
+	for id: String in ranks:
+		@warning_ignore("integer_division")
+		points += ranks[id] * (ranks[id] - 1) / 2
+	return points
+
 func snapshot() -> Dictionary:
-	return {"earned": earned_points, "levels": levels.duplicate()}
+	return {"levels": levels.duplicate(), "mastery": mastery.duplicate()}
 
 func level_for(id: String) -> int:
-	return levels.get(id, 1)
+	return levels.get(id, 0)
 
-func upgrade_cost(id: String) -> int:
-	return GROWTH.skill_upgrade_cost(id, level_for(id)) if LESSONS.has(id) else 0
+func is_learned(id: String) -> bool:
+	return levels.has(id)
+
+func mastery_needed(id: String) -> int:
+	return GROWTH.mastery_needed(id, level_for(id))
 
 func is_unlocked(step: int, id: String, character_level := 1) -> bool:
 	if not LESSONS.has(id): return false
 	var lesson: Dictionary = LESSONS[id]
 	return step >= lesson.step and character_level >= lesson.min_character_level
 
-func eligible(step: int, id: String, character_level := 1) -> bool:
-	var cost := upgrade_cost(id)
-	return is_unlocked(step, id, character_level) and cost > 0 and free_points >= cost
+func can_learn(step: int, id: String, character_level := 1) -> bool:
+	return is_unlocked(step, id, character_level) and not is_learned(id)
 
-func upgrade(step: int, id: String, persist: Callable, character_level := 1) -> Error:
-	if not eligible(step, id, character_level): return ERR_UNAVAILABLE
-	var rank := level_for(id)
-	levels[id] = rank + 1
+func learn(step: int, id: String, persist: Callable, character_level := 1) -> Error:
+	if not can_learn(step, id, character_level): return ERR_UNAVAILABLE
+	levels[id] = 1
 	var result: Error = persist.call()
-	if result != OK:
-		if rank == 1: levels.erase(id)
-		else: levels[id] = rank
+	if result != OK: levels.erase(id)
 	return result
 
+# Returns true when this use raised the level.
+func practice(id: String) -> bool:
+	var goal := mastery_needed(id)
+	if goal == 0: return false
+	mastery[id] = mastery.get(id, 0) + 1
+	if mastery[id] < goal: return false
+	mastery.erase(id)
+	levels[id] += 1
+	return true
+
 func power(id: String) -> int:
-	return _power_at(id, level_for(id))
+	return power_at(id, level_for(id))
 
-func description(id: String) -> String:
-	var rank := level_for(id)
-	var suffix := "%" if id == "energy_buff" else ""
-	var value := "+%d%s" % [_power_at(id, rank), suffix]
-	if rank < MAX_LEVEL:
-		value += " → +%d%s" % [_power_at(id, rank + 1), suffix]
-	match id:
-		"flash_cut": return "%s sát thương diện rộng" % value
-		"double_hit": return "%s sát thương mỗi nhịp" % value
-		"energy_buff": return "%s sát thương khi bật" % value
-	return "%s sát thương mỗi đòn" % value
-
-func _power_at(id: String, rank: int) -> int:
+static func power_at(id: String, rank: int) -> int:
 	if rank < 2: return 0
 	var lesson: Dictionary = LESSONS[id]
 	return lesson.power + (rank - 2) * lesson.extra
-
-static func _spent(ranks: Dictionary[String, int]) -> int:
-	var points := 0
-	for id: String in ranks:
-		for previous_rank in range(1, ranks[id]):
-			points += GROWTH.skill_upgrade_cost(id, previous_rank)
-	return points

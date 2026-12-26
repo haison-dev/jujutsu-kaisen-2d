@@ -449,6 +449,7 @@ func check_slash() -> void:
 	root.add_child(stage)
 	stage.set_physics_process(false)
 	stage.transfer(1)
+	stage.progress.lessons.levels["flash_cut"] = 1
 	var one := roundi(stage.COMBAT_PROFILE.action_damage[3] * 1.1)
 	var plain := slash(stage, "")
 	check(plain == [one, one, one, one, one, one, 0, 0], "Đấm áp sát phải trúng mỗi quái trong vùng một lần: %s" % [plain])

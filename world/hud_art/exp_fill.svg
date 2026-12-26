@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="28" viewBox="0 0 300 14">
   <defs>
     <linearGradient id="jade">
-      <stop stop-color="#13c5aa"/>
-      <stop offset=".58" stop-color="#22e491"/>
-      <stop offset="1" stop-color="#9cf562"/>
+      <stop stop-color="#6fc52a"/>
+      <stop offset=".58" stop-color="#8fdc36"/>
+      <stop offset="1" stop-color="#c4f25c"/>
     </linearGradient>
     <linearGradient id="polish" x2="0" y2="1">
-      <stop stop-color="#dcffed" stop-opacity=".58"/>
-      <stop offset=".4" stop-color="#acffe7" stop-opacity=".24"/>
-      <stop offset=".45" stop-color="#073239" stop-opacity="0"/>
-      <stop offset="1" stop-color="#002e37" stop-opacity=".75"/>
+      <stop stop-color="#f6ffd9" stop-opacity=".58"/>
+      <stop offset=".4" stop-color="#e8ffb0" stop-opacity=".24"/>
+      <stop offset=".45" stop-color="#234d08" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1d4a06" stop-opacity=".75"/>
     </linearGradient>
   </defs>
   <path d="M0 0H300V14H0Z" fill="url(#jade)"/>
