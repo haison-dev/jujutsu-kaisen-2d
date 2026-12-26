@@ -2,6 +2,7 @@ extends RefCounted
 
 # Assemble one skinned polygon in skeleton rest space. UV contours are in idle.png.
 # Draw the far limbs before the coat and the near sleeve over it.
+const Guard := preload("res://characters/yuji/guard_skin.gd")
 const SOURCE := preload("res://characters/yuji/idle.png")
 const SHADE := Color("e0d9ed")
 const INK := Color(0.26, 0.24, 0.32)
@@ -11,16 +12,31 @@ var _colors := PackedColorArray()
 var _faces: Array[PackedInt32Array] = []
 var _bones: Array[Bone2D] = []
 var _primary := PackedInt32Array()
+var _secondary := PackedInt32Array()
 var _blend := PackedFloat32Array()
 
-func bind(skin: Polygon2D, rig: Skeleton2D, bones: Array[Bone2D]) -> void:
+func bind(skin: Polygon2D, rig: Skeleton2D, bones: Array[Bone2D]) -> Array[PackedInt32Array]:
 	_bones = bones
 	_arm(6, SHADE)
+	var common := _faces.size()
 	_leg(12, SHADE)
 	_patch(0, Vector2(520, 782), Vector2(0.15, 0.15), 0.0, [
 		371,699, 674,690, 710,764, 685,838, 580,871, 518,887,
 		412,876, 340,834, 344,768, 361,738])
 	_leg(9, Color.WHITE)
+	var run: Array[PackedInt32Array] = _faces.duplicate()
+	_faces.resize(common)
+	_stance_leg(12, [
+		700,526,683, 728,526,701, 742,526,754, 776,526,863, 807,526,910,
+		841,526,933, 868,526,939, 890,526,945, 918,545,957, 946,601,958,
+		980,653,968, 1010,678,980, 1050,687,983, 1080,712,985, 1110,734,991,
+		1140,750,1003, 1160,752,1030, 1210,757,1124, 1309,757,1124])
+	_stance_leg(9, [
+		700,350,526, 728,349,526, 742,346,526, 776,325,526, 807,298,526,
+		841,268,526, 868,234,526, 890,205,526, 918,190,526, 946,162,491,
+		980,130,461, 1010,115,427, 1050,105,383, 1080,99,353, 1110,89,322,
+		1140,72,300, 1160,65,291, 1210,47,279, 1309,47,279])
+	var upper_start := _faces.size()
 	_coat()
 	_patch(2, Vector2(607, 392), Vector2.ONE * 0.151, 0.0, [
 		422,0, 923,0, 922,321, 821,329, 788,359, 765,391, 755,412,
@@ -40,12 +56,18 @@ func bind(skin: Polygon2D, rig: Skeleton2D, bones: Array[Bone2D]) -> void:
 		for j in weights.size():
 			if _primary[j] == i:
 				weights[j] = 1.0 - _blend[j]
-			elif _primary[j] == i + 1:
+			elif _secondary[j] == i:
 				weights[j] = _blend[j]
 		skin.add_bone(rig.get_path_to(bones[i]), weights)
+	run.append_array(_faces.slice(upper_start))
+	return run
 
 func _vertex(id: int, p: Vector2, uv: Vector2, tint: Color, blend := 0.0) -> void:
-	_points.append(_bones[id].get_skeleton_rest() * p)
+	_add_point(id, _bones[id].get_skeleton_rest() * p, uv, tint, blend, id - 1)
+
+func _add_point(id: int, p: Vector2, uv: Vector2, tint: Color, blend: float, secondary: int) -> void:
+	_points.append(p)
+	_secondary.append(secondary)
 	_uv.append(uv)
 	_colors.append(tint)
 	_primary.append(id)
@@ -57,7 +79,8 @@ func _patch(id: int, pivot: Vector2, size: Vector2, angle: float, path: PackedFl
 	for i in range(0, path.size(), 2):
 		var pixel := Vector2(path[i], path[i + 1])
 		face.append(_points.size())
-		_vertex(id, ((pixel - pivot) * size).rotated(angle), pixel, tint)
+		var waist := smoothstep(545.0, 742.0, pixel.y) if id == 1 else 0.0
+		_vertex(id, ((pixel - pivot) * size).rotated(angle), pixel, tint, waist)
 	_faces.append(face)
 
 # Each row describes left/right fabric edges, height along the bone and two UVs.
@@ -69,7 +92,7 @@ func _fabric(id: int, tint: Color, rows: PackedFloat32Array, joint := false) -> 
 		var y := rows[i + 2]
 		var a := Vector2(rows[i + 3], rows[i + 4])
 		var b := Vector2(rows[i + 5], rows[i + 6])
-		var blend := 0.22 * (1.0 - smoothstep(-8.0, 9.0, y)) if joint else 0.0
+		var blend := 0.38 * (1.0 - smoothstep(-8.0, 15.0, y)) if joint else 0.0
 		var start := _points.size()
 		_vertex(id, Vector2(left - 1.0, y), a, tint * INK, blend)
 		_vertex(id, Vector2(left, y), a, tint, blend)
@@ -120,6 +143,32 @@ func _arm(id: int, tint: Color) -> void:
 	_patch(id + 2, Vector2(232, 646), Vector2.ONE * 0.144, -1.15, [
 		197,679, 206,653, 229,632, 263,630, 284,638, 327,649,
 		347,683, 345,722, 313,750, 274,786, 202,780, 177,735, 185,689], tint)
+
+# In a planted stance preserve the original trouser folds and both shoe
+# silhouettes. Each horizontal row is (height, left edge, right edge) in UVs.
+func _stance_leg(id: int, rows: PackedInt32Array) -> void:
+	var front := id == 12
+	var step := 16
+	for row in range(0, rows.size(), 3):
+		var y := rows[row]
+		for column in step + 1:
+			var x := lerpf(rows[row + 1], rows[row + 2], float(column) / step)
+			var pixel := Vector2(x, y)
+			var rest := (pixel - Guard.FOOT_ANCHOR) * Guard.SOURCE_SCALE
+			var hip := 1.0 - smoothstep(731, 853, y)
+			if y <= 890:
+				hip = maxf(hip, 1.0 - smoothstep(0.0, 124.0, absf(x - 526.0)))
+			var knee := smoothstep(826, 972, y + 0.46 * (x - 805)) if front else smoothstep(888, 1016, y - 0.45 * (x - 315))
+			var ankle := smoothstep(1060, 1160, y)
+			if hip > 0.0:
+				_add_point(id, rest, pixel, Color.WHITE, hip, 0)
+			elif ankle > 0.0:
+				_add_point(id + 2, rest, pixel, Color.WHITE, 1.0 - ankle, id + 1)
+			else:
+				_add_point(id + 1, rest, pixel, Color.WHITE, 1.0 - knee, id)
+			if row > 0 and column > 0:
+				var p := _points.size() - 1
+				_faces.append(PackedInt32Array([p - step - 2, p - step - 1, p, p - 1]))
 
 func _leg(id: int, tint: Color) -> void:
 	_fabric(id, tint, [

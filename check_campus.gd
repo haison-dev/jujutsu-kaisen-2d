@@ -256,6 +256,32 @@ func check_yuji_skin(actor: Hero) -> void:
 		assert(seen.has(id))
 	print("OK: Yuji switches between two weighted skins for idle, strides and attacks")
 
+func check_guard_transition() -> void:
+	var actor := Hero.new()
+	root.add_child(actor)
+	var rig := actor.rig
+	var guard := rig.guard
+	var drift := 0.0
+	for facing in [-1.0, 1.0]:
+		actor.scale.x = facing
+		for tick in 48:
+			actor.clock = guard.CYCLE * tick / 48.0
+			actor.pose(0.0, 0.0, false)
+			var neck := guard.head.to_global(Vector2(21, -1))
+			var front := guard.far_fist.to_global(Vector2(6, 12))
+			var rear := guard.fist.global_position
+			actor.cast(0)
+			actor.pose(0.0, 0.0, false)
+			assert(rig.painting.visible and not guard.visible)
+			drift = maxf(drift, neck.distance_to(rig.head.global_position))
+			drift = maxf(drift, front.distance_to(rig.arms[0].end.global_position))
+			drift = maxf(drift, rear.distance_to(rig.arms[1].end.global_position))
+			actor.pose(actor.TIMES[actor.action], 0.0, false)
+			assert(guard.visible and not rig.painting.visible)
+	assert(drift < 0.001)
+	actor.free()
+	print("OK: switching skins at 48 breathing phases in both directions, head and wrist drift ", drift)
+
 func check_run_cycle(rig: Hero.Locomotion) -> void:
 	# Sample between key poses. The planted foot must not force the upper
 	# body to freeze, even on two frames carrying the same phase ID.
@@ -299,6 +325,7 @@ func check_locomotion(stage) -> void:
 	var rig := actor.rig
 	assert(rig != null and rig.get_bone_count() == 15 and rig.visible)
 	check_guard_art(rig)
+	check_guard_transition()
 	check_shoes(rig)
 	check_run_cycle(rig)
 	var far_hand := rig.arms[0].end.get_node("Skin") as Sprite2D
@@ -379,7 +406,7 @@ func check_skeletal_combo(stage) -> void:
 		var target := preload("res://world/combat_target.gd").new()
 		var rig := actor.rig
 		actor.scale.x = facing
-		var toe := rig.PROFILE.toe_tip()
+		var toe := rig.stance_toe()
 		var rear := rig.legs[1].end.to_global(toe)
 		var front := rig.legs[0].end.global_transform
 		var origin := actor.global_transform
@@ -410,7 +437,9 @@ func check_skeletal_combo(stage) -> void:
 					else:
 						var gap := actor.CONTACT - strike
 						assert(gap.x > 0 and gap.x < 14 and absf(gap.y) < 8)
-					assert(actor.frame == [2, 3, 9][action] and rig.legs[1].end.global_position.y < -18)
+					assert(actor.frame == [2, 3, 9][action])
+					var heel := rig.legs[1].end.to_global(toe - Vector2(23, 0))
+					assert(heel.y < rear.y - 6.0)
 					if action == 2:
 						assert(tip.x > 85 and tip.y < -130)
 					else:
@@ -446,7 +475,7 @@ func check_reactions() -> void:
 		root.add_child(hero)
 		hero.scale.x = facing
 		var rig := hero.rig
-		var toe := rig.PROFILE.toe_tip()
+		var toe := rig.stance_toe()
 		var front := rig.legs[0].end.global_transform
 		var rear := rig.legs[1].end.to_global(toe)
 		var origin := hero.global_transform

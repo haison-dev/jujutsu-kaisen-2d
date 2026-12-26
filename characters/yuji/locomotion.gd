@@ -148,7 +148,34 @@ func blend_arm(arm: Limb, upper: float, lower: float, weight: float) -> void:
 	var start := arm.upper.rotation + spine.rotation
 	pose_arm(arm, lerpf(start, upper, weight), lerpf(start + arm.lower.rotation, lower, weight))
 
+# Match the same texture landmarks on the two meshes. Solve in rig space so
+# mirroring, viewport scale and actor translation never change the elbow side.
+func match_guard(weight: float) -> void:
+	if weight <= 0.0 or not guard.is_node_ready():
+		return
+	var neck := spine.to_local(guard.head.to_global(Vector2(21, -1)))
+	head.position = head.position.lerp(neck, weight)
+	var pitch := guard.torso.rotation + guard.head.rotation
+	head.rotation = lerp_angle(head.rotation, pitch - spine.rotation, weight)
+	_match_hand(arms[0], guard.far_fist, Vector2(6, 12), -1.28, weight)
+	_match_hand(arms[1], guard.fist, Vector2.ZERO, 1.15, weight)
+
+func _match_hand(arm: Limb, source: Bone2D, offset: Vector2, wrist_angle: float, weight: float) -> void:
+	var target := to_local(source.to_global(offset)) - to_local(arm.upper.global_position)
+	var a := PROFILE.upper_arm_length
+	var b := PROFILE.forearm_length
+	var d := target.length()
+	var bend := acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
+	var upper := target.angle() + bend
+	var lower := (target - Vector2.from_angle(upper) * a).angle()
+	var twist := arm.end.rotation
+	blend_arm(arm, upper - PI * 0.5, lower - PI * 0.5, weight)
+	var angle := to_local(source.to_global(Vector2.RIGHT)) - to_local(source.global_position)
+	arm.end.rotation = lerp_angle(twist, wrist_angle + angle.angle() - lower + PI * 0.5, weight)
+
 func idle(seconds: float, dt := 0.0) -> void:
+	head.position = Vector2(5, -PROFILE.spine_length)
+	guard.breathe(seconds)
 	run_weight = maxf(0.0, run_weight - 8.0 * dt) if dt > 0 else 0.0
 	if run_weight > 0:
 		paint(painting.STANCE)
@@ -156,7 +183,6 @@ func idle(seconds: float, dt := 0.0) -> void:
 		return
 	painting.hide()
 	guard.show()
-	guard.breathe(seconds)
 	phase = 0.0
 	var breath := sin(seconds * 4.0)
 	hips.position = GUARD_HIPS + Vector2.DOWN * breath * 1.35
@@ -176,7 +202,12 @@ func idle(seconds: float, dt := 0.0) -> void:
 # The action mesh follows these bones continuously, including between key poses.
 func paint(id: int) -> void:
 	guard.hide()
-	painting.display(id)
+	painting.display(id, run_weight > 0.0)
+
+# At rest the rear shoe points towards the camera. Its outer toe is at
+# x=246 on the drawing, closer to the ankle than the side-on running toe.
+func stance_toe() -> Vector2:
+	return Vector2((246.0 - GuardSkin.FOOT_ANCHOR.x) * GuardSkin.SOURCE_SCALE - GUARD_REAR, PROFILE.sole_depth())
 
 # Keep the rear leg almost extended through the breathing cycle.
 func _guard_hip(front: bool) -> float:
@@ -225,6 +256,7 @@ func _swing_arm(i: int, t: float, weight: float) -> void:
 	arm.end.rotation += weight * 0.16 * sin(TAU * (t - 0.11))
 
 func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
+	head.position = head.rest.origin
 	var weight := smoothstep(0.0, 1.0, run_weight)
 	var contact := contact_duration(axis)
 	var contact_reach := PROFILE.stride * contact * 0.5
@@ -288,3 +320,4 @@ func _stride_pose(distance: float, axis: Vector2, stopping: bool) -> void:
 		_swing_arm(i, t, weight)
 	for i in 2:
 		pose_leg(legs[i], legs[i].ankle, tilts[i])
+	match_guard(1.0 - weight)

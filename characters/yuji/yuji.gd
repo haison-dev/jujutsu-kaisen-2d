@@ -84,6 +84,8 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
+		if rig.guard.visible:
+			rig.match_guard(1.0)
 		rig.painting.prepare_attack(action)
 		rig.paint(rig.painting.GUARD)
 		queue_redraw()
@@ -175,6 +177,11 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 				stop_respawn()
 			elif respawn and respawn.visible:
 				respawn.advance(rig, dt)
+		if action >= 0 and rig.run_weight == 0.0:
+			var fraction: float = elapsed / TIMES[action]
+			var windup := 1.0 - smoothstep(0.0, 0.18, fraction)
+			var recovery := smoothstep(0.75, 1.0, fraction)
+			rig.match_guard(windup + recovery)
 	if action<0:
 		# Retain legacy frame IDs for fallback and callers that inspect movement.
 		step = fmod(step+distance/40,4) if moving else 0.0

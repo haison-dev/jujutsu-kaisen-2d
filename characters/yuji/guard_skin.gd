@@ -3,6 +3,7 @@ extends Node2D
 # The mesh and all joint offsets use the source drawing's pixel coordinates.
 const FOOT_ANCHOR := Vector2(555, 1305)
 const HEIGHT := 196.0
+const SOURCE_SCALE := HEIGHT / 1298.0
 const CYCLE := 4.8
 
 @onready var skin: Polygon2D = $Skin
@@ -24,7 +25,7 @@ const CYCLE := 4.8
 @onready var far_shoe: Bone2D = far_shin.get_node("far_shoe")
 
 func _init() -> void:
-	scale = Vector2.ONE * (HEIGHT / 1298.0)
+	scale = Vector2.ONE * SOURCE_SCALE
 	position = -FOOT_ANCHOR * scale
 
 # Solve in the drawing's local space so mirroring the actor keeps both soles fixed.

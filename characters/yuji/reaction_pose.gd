@@ -47,7 +47,7 @@ func _bend(rig: Rig, offset: Vector2, lean: float, nod: float, heel: float) -> v
 	if planted == 0.0:
 		return
 	rig.hips.position += offset * planted
-	var toe := rig.PROFILE.toe_tip()
+	var toe := rig.stance_toe()
 	for leg in rig.legs:
 		var angle := leg.upper.rotation + leg.lower.rotation + leg.end.rotation
 		var lift := heel * planted if leg == rig.legs[1] and not leg.planted else 0.0

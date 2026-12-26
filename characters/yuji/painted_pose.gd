@@ -10,6 +10,9 @@ var _front_elbow: Bone2D
 var _rear_elbow: Bone2D
 var _front: Bone2D
 var _rear: Bone2D
+var _stance_faces: Array[PackedInt32Array]
+var _run_faces: Array[PackedInt32Array]
+var _is_striding := false
 var _trails: Array[Polygon2D] = []
 
 func _init() -> void:
@@ -21,9 +24,15 @@ func bind(rig: Skeleton2D, bones: Array[Bone2D]) -> void:
 	_rear_elbow = bones[4]
 	_front = bones[8]
 	_rear = bones[5]
-	ActionSkin.new().bind(self, rig, bones)
+	_run_faces = ActionSkin.new().bind(self, rig, bones)
+	_stance_faces.assign(polygons)
 
-func display(id: int) -> void:
+func display(id: int, is_striding: bool) -> void:
+	if is_striding != _is_striding:
+		_is_striding = is_striding
+		polygons = _run_faces if is_striding else _stance_faces
+		for copy in _trails:
+			copy.polygons = polygons
 	pose = id
 	show()
 

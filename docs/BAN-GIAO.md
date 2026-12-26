@@ -3,8 +3,9 @@
 ## Đã xong · Dáng nghỉ, chạy và chiến đấu của Yuji
 
 - `characters/yuji/idle.tscn` và `guard_skin.gd` giữ dáng nghỉ 4,8 giây. `action_skin.gd` dùng chung `idle.png`, gắn lưới vào 15 xương chạy và đánh. `locomotion.gd` nội suy tám tư thế tay, nhún khi tiếp đất và hãm khi dừng. `combo_pose.gd`, `painted_pose.gd` và `yuji.gd` điều khiển đòn, dư ảnh và điểm hiệu ứng. Không đổi tốc độ, tầm, sát thương hay mốc trúng.
-- Chạy `./play.ps1`, dùng WASD rồi thả phím, đánh người rơm bằng Space và phím 1–4. Codex quay bằng save riêng ở 1280 × 720, 60 FPS. Xem `.codex-attachments/yuji-action/Yuji-can-canh.mp4`, `Yuji-game.mp4` và `Yuji-so-sanh.mp4` trên máy.
-- Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_campus.gd` kiểm tra hai lưới, 96 mẫu chạy, 32 pha dừng, 8 hướng ở 30/60/120 FPS, combo và hồi chiêu. Độ lệch chân trụ dưới 0,001 px. Chờ người dùng đánh giá nhịp chạy mới.
+- `Locomotion.match_guard()` nối đầu và hai cổ tay theo nhịp nghỉ khi chạy, dừng, lấy đà và thu tay. Đòn tại chỗ dùng lưới chân theo hình nghỉ, xoay quanh mũi giày sau. Dáng chạy cần hai chân tách riêng để bắt chéo.
+- Chạy `./play.ps1`, dùng WASD rồi thả phím, đánh người rơm bằng Space và phím 1–4. Xem `.codex-attachments/yuji-smooth/Yuji-15-xuong.mp4` (so khung xương, chạy và đánh chậm) và `Yuji-trong-game.mp4` (save riêng, 60 FPS).
+- Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. `check_guard_transition()` trong `check_campus.gd` đo đầu và cổ tay khi bắt đầu đấm ở 48 thời điểm, hai hướng, lệch dưới 0,001 đơn vị. Đã thử 8 hướng chạy ở 30/60/120 FPS, 32 pha dừng, combo và kỹ năng.
 
 ## Đã xong · Nanami và Ijichi
 

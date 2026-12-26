@@ -83,5 +83,5 @@ static func _stance(rig: Rig, hip: Vector2, lean: float, head: float, heel: floa
 			rig.pose_leg(leg, leg.ankle, angle)
 		else:
 			var tilt := heel if leg == rig.legs[1] else 0.0
-			var toe := rig.PROFILE.toe_tip()
+			var toe := rig.stance_toe()
 			rig.pose_leg(leg, leg.ankle + toe - toe.rotated(tilt), tilt)
