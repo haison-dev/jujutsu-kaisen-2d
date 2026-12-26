@@ -593,31 +593,67 @@ func opaque_rows(image: Image, region: Rect2i) -> Vector2i:
 				break
 	return rows
 
-func check_npc_art(stage) -> void:
+func check_npc_art(stage: CampusGame) -> void:
 	assert(stage.GOJO.y == stage.MAKI.y and stage.IJICHI.y == stage.GOJO.y)
 	assert(stage.get_node("CoordinatorShadow").position == stage.IJICHI)
 	assert(stage.get_node("TeacherShadow").position == stage.GOJO)
 	assert(stage.get_node("VendorShadow").position == stage.MAKI)
-	var sheet = stage.NPC_ART
+	var sheet := stage.NPC_ART
+	var nanami: Resource = load("res://characters/nanami.tres")
+	assert(nanami.validation_error(1).is_empty())
 	assert(sheet.validation_error(stage.NPC_POSITIONS.size()).is_empty())
-	assert(not sheet.frame_rects[0].intersects(sheet.frame_rects[1]))
+	for i in sheet.frame_rects.size():
+		for j in i:
+			assert(not sheet.frame_rects[i].intersects(sheet.frame_rects[j]))
 	var guard := Hero.ATLAS
 	var pose := opaque_rows(guard.texture.get_image(), guard.frame_rects[0])
 	var player_height: float = (pose.y - pose.x + 1) * guard.frame_scale(0) * stage.Movement.HERO_SCALE
-	var source: Image = sheet.texture.get_image()
-	for i in sheet.frame_rects.size():
-		var sprite: Sprite2D = stage.get_node(["Gojo","Maki","Coordinator"][i])
-		assert(sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST)
-		var frame: AtlasTexture = sprite.texture
-		assert(frame.atlas == sheet.texture and frame.region == Rect2(sheet.frame_rects[i]))
-		assert(sprite.scale.is_equal_approx(Vector2.ONE * sheet.scale))
-		var anchor: Vector2 = sheet.foot_anchors[i] - frame.region.position
-		assert(is_equal_approx(anchor.x * 2, frame.region.size.x))
-		assert(sprite.to_global(sprite.offset + anchor).is_equal_approx(stage.NPC_POSITIONS[i]))
-		var visible := opaque_rows(source, sheet.frame_rects[i])
-		assert(absf((visible.y - visible.x + 1) * sprite.scale.y - player_height) < player_height * 0.10)
-		assert(absf(visible.y - anchor.y) * sprite.scale.y < 4.0)
-	print("OK: uniform NPC scale, height relative to Yuji and centered foot anchors")
+	var source := sheet.texture.get_image()
+	for i in stage.NPC_POSITIONS.size():
+		var npc := stage.npcs[i]
+		assert(npc.feet == stage.NPC_POSITIONS[i])
+		check_npc_frame(npc, sheet, source, i, player_height)
+	for npc in stage.residents:
+		if npc.id == stage.Npc.NANAMI:
+			check_npc_frame(npc, nanami, nanami.texture.get_image(), 0, player_height)
+		elif npc.id in [stage.Npc.NITTA, stage.Npc.MEI_MEI]:
+			assert(npc.sprite.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+	print("OK: campus NPCs and Nanami, pixel filtering, proportions, foot anchors and facing")
+
+func opaque_columns(source: Image, region: Rect2i) -> Vector2i:
+	var strip := source.get_region(region)
+	strip.rotate_90(CLOCKWISE)
+	return opaque_rows(strip, Rect2i(Vector2i.ZERO, strip.get_size()))
+
+func check_npc_frame(npc: CampusGame.ZoneNpc, sheet: Resource, source: Image, index: int, player_height: float) -> void:
+	var sprite := npc.sprite
+	assert(sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, npc.title)
+	assert(not source.has_mipmaps())
+	var frame: AtlasTexture = sprite.texture
+	var rect: Rect2i = sheet.frame_rects[index]
+	assert(frame.atlas == sheet.texture and frame.region == Rect2(rect))
+	assert(sprite.scale.is_equal_approx(Vector2.ONE * sheet.scale))
+	var anchor: Vector2 = sheet.foot_anchors[index] - frame.region.position
+	assert(is_equal_approx(anchor.x * 2, frame.region.size.x))
+	var visible := opaque_rows(source, rect)
+	var height := visible.y - visible.x + 1
+	assert(absf(height * sprite.scale.y - player_height) < player_height * 0.10)
+	# Measure the head above the shoulders, ignoring faint alpha around the outline.
+	var head := opaque_columns(source, Rect2i(rect.position.x, rect.position.y + visible.x, rect.size.x, int(height * 0.21)))
+	assert(head.y - head.x + 1 >= height * 0.28, npc.title)
+	var soles := opaque_columns(source, Rect2i(rect.position.x, rect.position.y + visible.y - 19, rect.size.x, 20))
+	var center := (soles.x + soles.y + 1) * 0.5
+	assert(npc.shadow.position == npc.feet)
+	assert(sprite.to_global(sprite.offset + anchor).is_equal_approx(npc.feet))
+	var original_flip := sprite.flip_h
+	var original_z := sprite.z_index
+	for side in [-1, 1]:
+		npc.face_player(npc.feet + Vector2(side * 300, 60))
+		assert(sprite.flip_h == ((side > 0) == npc.faces_left))
+		var sole := sprite.to_global(sprite.offset + Vector2(rect.size.x - center if sprite.flip_h else center, visible.y))
+		assert(sole.distance_to(npc.shadow.global_position) < 4.0)
+	sprite.flip_h = original_flip
+	sprite.z_index = original_z
 
 # Returns the EXP gained from one hit by a hero at the start of the given level.
 func gain_from_hit(stage, actor, hero_level: int, damage: int) -> int:
@@ -1050,8 +1086,8 @@ func check_station() -> void:
 	assert(not board.sprite.visible and not board.shadow.visible)
 	stage.progress.story.step = stage.Story.Step.COMPLETE
 	stage.transfer(station)
-	stage.approach(n.NANAMI)
-	for i in 320: stage.advance(1.0 / 60)
+	check_distant_npc_click(stage, n.NANAMI)
+	assert(hud.npc_name_position(stage.npcs[n.NANAMI]).y < stage.npcs[n.NANAMI].feet.y - 195)
 	assert(stage.dialogue and stage.speaker == n.NANAMI)
 	click_at(stage, hud.service_button(1).get_center())
 	assert(hud.station.tactic_page == 1 and stage.save.tactics_seen)
@@ -5000,16 +5036,41 @@ func check_revival() -> void:
 	stage.free()
 	print("OK: revival shop, rollback, single charge, in-place recovery, protection and reload")
 
+func check_distant_npc_click(stage: CampusGame, id: CampusGame.Npc) -> void:
+	var npc := stage.npcs[id]
+	stage.hero.position = npc.feet + Vector2(-400, 60)
+	assert(not stage.in_npc_range(id))
+	assert(stage.npc_at(npc.feet - Vector2(0, 180)) == id)
+	assert(stage.npc_at(npc.hitbox.end) == -1)
+	click_npc(stage, npc.feet)
+	assert(stage.approaching and stage.npc_target == id)
+	for tick in 120:
+		stage.advance(1.0 / 60)
+		if not stage.approaching: break
+	assert(not stage.approaching and stage.in_npc_range(id) and stage.speaker == id)
+
 func check_dungeon_panel() -> void:
 	var stage := create_test_stage(test_dir + "/dungeons.cfg")
 	var hud := stage.hud
 	var panel := hud.dungeons
-	stage.hero.position = stage.IJICHI + Vector2(150, 60)
+	# Reproduce the right edge of the 16:9 school view even on a square headless viewport.
+	var zoom := hud.scale * (810.0 / stage.VIEW_HEIGHT)
+	var offset := hud.get_viewport_rect().size.x - stage.MAP_SIZE.x * zoom.x
+	root.canvas_transform = Transform2D(0, zoom, 0, Vector2(offset, 0))
+	var coordinator := stage.npcs[stage.Npc.COORDINATOR]
+	assert(hud.npc_name_position(coordinator).y > coordinator.feet.y)
+	hud.hide()
+	assert(hud.npc_name_position(coordinator).y < coordinator.feet.y - 195)
+	hud.show()
 	stage.layout()
+	check_distant_npc_click(stage, stage.Npc.COORDINATOR)
+	assert(panel.visible and not stage.dialogue)
+	var origin := (hud.size_ui() - panel.SIZE) * 0.5
+	click_at(stage, origin + panel.CLOSE)
+	assert(not panel.visible)
 	click_npc(stage, stage.IJICHI)
 	assert(panel.visible and not stage.dialogue)
 	await process_frame
-	var origin := (hud.size_ui() - panel.SIZE) * 0.5
 	var before := stage.clock
 	var balance := stage.progress.yen
 	for i in panel.BANDS.size():

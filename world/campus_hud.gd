@@ -216,14 +216,26 @@ func show_bubble() -> bool:
 	var x: float = (get_viewport().canvas_transform*g.GOJO).x/scale.x
 	return x>245 and x<size_ui().x-365
 
+func npc_name_position(resident: CampusGame.ZoneNpc) -> Vector2:
+	var height := -resident.sprite.offset.y * resident.sprite.scale.y
+	var above := resident.feet - Vector2(0, height + 17)
+	if not visible or g.dialogue or resident.id not in [g.Npc.COORDINATOR, g.Npc.NANAMI]:
+		return above
+	var camera := get_viewport().canvas_transform
+	var label := camera * Rect2(above - Vector2(145, 65), Vector2(290, 76))
+	var bounds := Rect2(label.position / scale, label.size / scale)
+	var menu := shortcuts.menu_hitbox(shortcuts.menu(self, shortcuts.Menu.ENHANCE))
+	if bounds.intersects(menu.merge(minimap_frame())):
+		return resident.feet + Vector2(0, 92)
+	return above
+
 func draw_names(layer: Node2D) -> void:
 	var player: Vector2 = g.hero.position-Vector2(0,209)
 	var entities := []
 	for id in g.npcs:
 		if id == g.Npc.TEACHER and not show_bubble(): continue
 		var resident := g.npcs[id]
-		var height := -resident.sprite.offset.y * resident.sprite.scale.y
-		var name_at := resident.feet - Vector2(0, height + 17)
+		var name_at := npc_name_position(resident)
 		if absf(player.y - name_at.y) < 56:
 			var shift := maxf(0, 260 - absf(player.x - name_at.x)) * 0.5
 			if player.x < name_at.x: shift = -shift

@@ -484,7 +484,8 @@ func add_station_service(id: Npc, title: String, role: String, x: float, sheet: 
 	add_child(shadow)
 	add_child(body)
 	resident.bind(body, shadow, sheet, frame)
-	body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if id in [Npc.NITTA, Npc.MEI_MEI]:
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resident.turns = id == Npc.NANAMI
 	residents.append(resident)
 

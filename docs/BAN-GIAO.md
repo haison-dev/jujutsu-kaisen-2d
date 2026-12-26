@@ -1,16 +1,10 @@
 # Bàn giao · Yuji và Megumi
 
-## Làm tiếp ngay · Chỉnh tỉ lệ và nét vẽ Nanami, Ijichi
+## Đã xong · Nanami và Ijichi
 
-**Chưa sửa NPC.** Khi người dùng nói “làm bước tiếp”, bắt đầu với Nanami ở Phố ga Kawasaki và Ijichi ở Cao chuyên Tokyo. Mốc `76685b3` chỉ thu gọn thanh EXP. Mục tiêu là để hai NPC đứng cạnh Yuji, Gojo và Maki trông cùng một phong cách pixel nhẹ. Giữ nguyên diện mạo, trang phục, vũ khí và chức năng từng người.
-
-1. Đọc `AGENTS.md`, mục 11–13 của [quy chuẩn](../QUY-CHUAN-CODING.md#pixel-art) và `hub.npcs` trong [storyboard](storyboard/JJK-Storyboard.json). Codex phụ trách hình và tích hợp. Giao Claude kiểm tra độc lập trên bản sao qua tin `GIAO CLAUDE:` trong phiên VS Code.
-2. Xem ảnh **trước khi sửa** ở `.codex-attachments/npc-before-76685b3/` trên máy này. Có `campus.png`, `kawasaki.png` và bản `-clean.png` ẩn HUD. Nếu thiếu ảnh, chụp lại bằng save thử 1280 × 720, đặt Yuji ở (2380, 543) tại trường và (2250, 1015) tại ga sau thưởng S04. Giữ nguyên save người chơi.
-3. So kích thước đầu, vai, độ dài chân, viền và mảng bóng ở tỉ lệ chơi. Chiều cao toàn thân đã gần nhau nhưng hai NPC đầu nhỏ, người mảnh và chân dài. Chỉ phóng to toàn thân sẽ không giải quyết được. Lấy `characters/yuji/fighter.png` và hai ô đầu của `characters/campus_npcs.png` làm chuẩn. Ijichi là ô thứ ba, giữ nguyên Gojo và Maki. Đối chiếu các vùng ảnh và neo chân trong `characters/campus_npcs.tres` và `characters/nanami.tres`.
-4. Nanami còn bị làm mịn. `world/zone_npc.gd` dùng `NEAREST`, nhưng `add_station_service()` trong `world/campus.gd` ghi đè bằng `LINEAR_WITH_MIPMAPS`. Thử riêng Nanami với `NEAREST`, giữ cách lọc của bảng việc và máy tiếp tế. Kiểm tra cả `characters/nanami.png.import`.
-5. Mở rộng `check_npc_art()` trong `check_campus.gd` vì hiện chỉ kiểm tra ba NPC sân trường. So ảnh trước và sau ở cả hai hướng, kiểm tra chân khớp bóng dưới 4 đơn vị, tên, vùng bấm và tự đi tới NPC. Chạy import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests), cập nhật bàn giao, commit tiếng Việt. **Chỉ push khi người dùng yêu cầu.**
-
-Trước khi sửa, xem `git status --short` và `git diff`. Giữ riêng mọi thay đổi ngoài phạm vi NPC.
+- Chỉnh tỉ lệ đầu, vai, chân và nét pixel ở `characters/campus_npcs.png` (ô Ijichi) và `characters/nanami.png`. Hai atlas `.tres` cùng tỉ lệ 0,244. Gojo và Maki giữ nguyên từng pixel. Nanami dùng Nearest, không mipmap. Bảng việc và máy tiếp tế giữ lọc cũ trong `world/campus.gd`.
+- `world/campus_hud.gd` dời nhãn xuống dưới chân khi vướng cụm nút góc phải. Chạy `./play.ps1`, bấm Ijichi ở Cao chuyên Tokyo hoặc Nanami ở Phố ga Kawasaki sau thưởng S04 từ xa để thử tự đi và mở đúng bảng.
+- Codex tự kiểm tra bằng save riêng. Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. Xem `check_npc_art()` và `check_distant_npc_click()` trong `check_campus.gd`. Đã so hai hướng ở 1280 × 720, chân lệch bóng dưới 4 đơn vị. Ảnh trên máy ở `.codex-attachments/npc-review/compare-hud.png` và `compare-clean.png`.
 
 ## Đã hoàn thành
 
