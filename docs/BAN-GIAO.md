@@ -7,14 +7,14 @@
 
 ## Nobara vừa chạy vừa phóng đinh
 
-- 27/12/2026 · Nhánh thử cục bộ `thu/ngam-ban-nobara`. Trên MSI vào `.codex-attachments/roster-20261227/classes/kiting/thu-nobara` và chạy `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. Video `../hit-and-run.mp4`. Dùng WASD hoặc bấm đất và giữ hay bấm liên tục Space. Chỉ áp dụng cho đòn thường. Nhân vật thử có save tạm.
+- 27/12/2026 · Nhánh thử cục bộ `thu/ngam-ban-nobara`. Trên MSI vào `.codex-attachments/roster-20261227/classes/kiting/thu-nobara` và chạy `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. Dùng WASD hoặc bấm đất và giữ hay bấm liên tục Space. Chỉ áp dụng cho đòn thường. Nhân vật thử có save tạm.
 - Trong nhánh thử, xem `world/combat/class_arts.gd`, `world/campus.gd`, `characters/nobara/motion.gd` và `tools/check_kiting.gd`. Đạt 14 bộ mục 09, gồm chạy bắn 30/60/120 Hz. Đã mở bản thử toàn màn hình. Chờ duyệt hình trước khi đưa vào game chính.
 
 ## Tranh chiến đấu của ba nhân vật
 
 - 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../characters/megumi/source/), [Nobara](../characters/nobara/source/) và [Panda](../characters/panda/source/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
 - Godot 4.5.1 nhập dự án thành công. Chạy `--windowed --script res://tools/figure/preview_combat_board.gd` từ gốc dự án để xem [bảng 15 dáng](../tools/figure/preview_combat_board.gd) ở `.codex-attachments/class-preview/combat.jpg`. Đã xem ảnh xuất và đối chiếu đủ 15 tệp với bản thử.
-- Chờ duyệt chuyển động trước khi đưa vào game. Trong `.codex-attachments/roster-20261227/` xem `yuji-review/chay-canh-yuji.mp4` và `combat/combat-mobile.mp4` (7 đòn mỗi người, hai hướng). Bản thử đã kiểm tra nằm ở `classes/merge80`. Các tệp ghép lớp, mã xem trước và nhật ký được giữ riêng ở `combat/ban-thu` trên máy này.
+- Chờ duyệt chuyển động trước khi đưa vào game. Trong `.codex-attachments/roster-20261227/` có bản thử đã kiểm tra 7 đòn mỗi người theo hai hướng tại `classes/merge80`. Các tệp ghép lớp, mã xem trước và nhật ký được giữ riêng ở `combat/ban-thu` trên máy này.
 - Tại `classes/merge80`, chạy Godot với `--headless --script res://tools/figure/check_fight.gd` và `--headless --script res://qa_timing.gd`. Đạt 22 động tác từ thế thủ và khi chạy ở 30/60/120 hình mỗi giây, gồm cả ấn Mahoraga. Đã đối chiếu thời điểm ra đòn và về thủ trong 528 lượt theo 8 hướng. Chạy `--windowed --script res://phone.gd -- <thư_mục_ảnh>` để xuất 647 khung dọc ở 30 hình mỗi giây. Chưa thử trong trận thật.
 
 ## Trang bị cấp 1–80 và đục lỗ
@@ -27,7 +27,7 @@
 
 - Kiểm thử chính đạt 11/11 bộ mục 09 sau khi chạy lại `check_campus.gd` (156 mục). Trong `check_growth`, một điểm nhanh nhẹn cộng 0,15% chí mạng kể cả khi tỉ lệ gốc bằng 0. Đã tái hiện đòn 28 thay vì 14 và cố định hạt giống cho riêng phép thử đòn thường. Không đổi sát thương trong game.
 - 27/12/2026 · [Bản thử](../tools/figure/preview_run.gd) của Megumi, Nobara và Panda dùng chung chuyển động và bộ khớp Yuji. Dựng lại theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã xem chuyển động trong Godot, cả ba không hụt bước ở 32 khung. Tranh gốc và lệnh cắt nằm trong `characters/<tên>/source/`. Chưa thay Megumi trong game hay mở lớp mới.
-- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `chay.mp4`, `Ky-nang.html` và `pick-2.jpg`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/ui/entrance/, world/ui/, world/combat/class_effects.gd`, hai ảnh `characters/<tên>/skills.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
+- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `Ky-nang.html` và `pick-2.jpg`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/ui/entrance/, world/ui/, world/combat/class_effects.gd`, hai ảnh `characters/<tên>/skills.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
 - Bản thử riêng đạt `branch_buttons.gd` (32 lựa chọn, khóa ở cấp chiêu 4, mở ở 5) và `tools/check_classes.gd` (học, trang bị, sát thương, lưu, hồi sinh, Auto). Nobara và Panda đều qua Rừng trúc, S07, S12, S17 và S19 không gục trong lượt thử.
 - Sau khi chốt dáng gốc, làm tiếp dáng thủ, ra đòn và vận lực. Đo tỉ lệ, duyệt chuyển động rồi mới đổi đồng bộ hình ở chọn lớp, chiến đấu, bảng nhân vật và hồi sinh. Kiểm tra lại Auto và lưu riêng trên bản tích hợp.
 
