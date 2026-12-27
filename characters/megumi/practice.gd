@@ -149,6 +149,8 @@ func setup_actor() -> void:
 	aura.shader = preload("res://characters/yuji/energy_rim.gdshader")
 	add_child(flames)
 	add_child(actor)
+	# Draw the sweep immediately after Megumi, in his depth layer even during the seal.
+	flames.front.reparent(self, false)
 
 func reset_yard() -> void:
 	hit_fx.clear_hits()
@@ -624,6 +626,9 @@ func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
 	actor.z_index = 3 if action == 1 else 0
 	flames.position = player
 	flames.sync(delays[4] - cooldowns[4], cooldowns[4], aura)
+	flames.front.visible = flames.visible
+	flames.front.transform = flames.transform
+	flames.front.z_index = actor.z_index
 	actor.material = aura if flames.visible else null
 
 func _draw() -> void:

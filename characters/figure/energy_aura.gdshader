@@ -29,18 +29,7 @@ float crest(float x, float h) {
 	return (flame + glint) * smoothstep(.26, .49, h);
 }
 
-vec4 plume(sampler2D sheet, vec2 uv) {
-	float h = .877 - uv.y;
-	float x = (uv.x - .5) * 2.0;
-	float wave = h * 16.0 - seconds * 7.6 + x * 1.3;
-	vec2 sample_uv = uv;
-	sample_uv.x += h * .025 * sin(wave);
-	float phase = mod(seconds * 12.0, 8.0);
-	float frame = floor(phase);
-	vec4 a = texture(sheet, cell_uv(sample_uv, frame));
-	vec4 b = texture(sheet, cell_uv(sample_uv, mod(frame + 1.0, 8.0)));
-	vec4 ink = mix(vec4(a.rgb * a.a, a.a), vec4(b.rgb * b.a, b.a), smoothstep(0.0, 1.0, fract(phase)));
-
+vec4 plume(vec4 ink, float h, float x, float wave) {
 	float y = clamp(h / .865, 0.0, 1.0);
 	float taper = sqrt(max(0.0, sin(3.14159 * pow(y, .76))));
 	float curl = .056 * sin(wave) + .031 * sin(1.83 * wave + x * 8.0);
@@ -103,7 +92,17 @@ void fragment() {
 	if (foreground) {
 		COLOR = sweep(uv);
 	} else {
-		COLOR = plume(TEXTURE, uv);
+		float h = .877 - uv.y;
+		float x = (uv.x - .5) * 2.0;
+		float wave = h * 16.0 - seconds * 7.6 + x * 1.3;
+		vec2 sample_uv = uv;
+		sample_uv.x += h * .025 * sin(wave);
+		float phase = mod(seconds * 12.0, 8.0);
+		float frame = floor(phase);
+		vec4 a = texture(TEXTURE, cell_uv(sample_uv, frame));
+		vec4 b = texture(TEXTURE, cell_uv(sample_uv, mod(frame + 1.0, 8.0)));
+		vec4 ink = mix(vec4(a.rgb * a.a, a.a), vec4(b.rgb * b.a, b.a), smoothstep(0.0, 1.0, fract(phase)));
+		COLOR = plume(ink, h, x, wave);
 	}
 	COLOR.a *= fade_out;
 }

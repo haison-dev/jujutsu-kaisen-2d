@@ -6,7 +6,11 @@
 - [Bảng bộ đồ](../world/equipment/shop_sets.gd) có 4 lớp × 9 bậc × 6 ô. Cấp 1–9 bán phẩm Thường, 10–29 bán Không phổ biến và 30–80 bán Hiếm. Dòng phụ cố định theo lớp, giá gốc 60/120/240 Yên nhân thứ tự bậc từ 1 đến 9. Giữ đồ cũ và bảng rơi boss từ Sử thi. Không cộng thưởng khi mặc đủ bộ.
 - Đã mở Godot 4.5.1, xuất ảnh bốn lớp ở 1080p trong `.codex-attachments/shop-sets/` của bản chính. Chờ Claude kiểm thử bản sao commit theo mục 09, chú ý `check_remote_shop()`, `tools/check_shop_trade.gd` và `tools/check_gear_progression.gd`.
 
-## Hào quang bao quanh nhân vật · chờ Claude Code kiểm thử
+## Hào quang bao quanh nhân vật · chờ Claude kiểm thử lại
+
+- Sau phản hồi về `7e96f21`, shader đọc hai khung trực tiếp trong `fragment()` để tránh lỗi sampler khi chạy headless. [Megumi](../characters/megumi/practice.gd) vẽ dải sáng ngay sau nhân vật ở cùng độ sâu, kể cả lúc kết ấn. Khi gục, [forest_farm.gd](../characters/megumi/forest_farm.gd) ẩn cả hai lớp.
+- Đã xem ảnh Godot 4.5.1 ở 1080p khi đứng, khi quái đứng lệch (40, 34) và khi dùng chiêu 1 tại `.codex-attachments/aura-wrap/depth.png` của bản chính. Dải sáng đúng lớp. Tên quái và tên nhân vật còn chồng nhau khi đứng sát. Chờ Claude kiểm tra log `--headless --script res://tools/check_travel.gd` và các ca mới trong `check_campus.gd`.
+- Lỗi hồi sinh có từ trước, chưa sửa trong lần này. Hồn Panda và Nobara dùng đầu Yuji trong `characters/yuji/respawn_effect.gd`. Đinh và vòng đỏ của Nobara vẫn quay khi hồn nhập lại trong `characters/nobara/fx.gd`.
 
 - Trên nhánh `thu/ngam-ban-nobara`, [energy_aura.gd](../characters/figure/energy_aura.gd) thêm lớp sáng phía trước chân. [Shader](../characters/figure/energy_aura.gdshader) nối hai bên lửa qua đầu. Giữ bảng màu và thời gian cường hóa. Đã xuất ảnh xem trước tại `.codex-attachments/aura-wrap/aura2.png` ở thư mục gốc bản chính.
 - Claude Code kiểm thử trên bản sao riêng của commit, dùng save tạm và chạy đủ bộ theo mục 09 cùng các ca hình ảnh ở mục 13. Xem cả bốn nhân vật khi đứng, chạy, đổi hướng, ra đòn, hồi sinh và hết chiêu. Chú ý lớp trước chân ở tư thế triệu hồi của Megumi, độ rõ của tên, mặt và nắm tay, cùng màu vàng của Panda. Báo kết quả và ca chưa kiểm tra. Kết quả kiểm thử bên dưới thuộc phiên bản trước.

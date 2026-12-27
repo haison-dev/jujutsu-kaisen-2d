@@ -2418,6 +2418,7 @@ func check_megumi_builds() -> void:
 		var count := 0
 		for target in stage.targets.slice(1): target.hp = 0
 		farm.fall()
+		assert(not farm.flames.front.visible)
 		farm.stand()
 		farm.cooldowns.fill(0.0)
 		for i in 600:
@@ -3837,7 +3838,17 @@ func check_megumi_practice() -> void:
 		yard._process(0.05)
 		assert(yard.flames.self_modulate.a > 0.0 and yard.flames.self_modulate.a < 1.0)
 		yard._process(0.16)
-		assert(not yard.flames.visible and yard.actor.material == null)
+		assert(not yard.flames.visible and not yard.flames.front.visible and yard.actor.material == null)
+	yard.reset_yard()
+	yard.cast(4)
+	yard._process(0.6)
+	var sweep: Sprite2D = yard.flames.front
+	assert(sweep.visible and sweep.transform.is_equal_approx(yard.flames.transform))
+	assert(sweep.get_parent() == yard and sweep.get_index() == yard.actor.get_index() + 1)
+	assert(sweep.z_index == yard.actor.z_index and sweep.z_index < 1)
+	yard.cast(1)
+	yard._process(0.1)
+	assert(sweep.visible and sweep.z_index == yard.actor.z_index and sweep.z_index == 3)
 	yard.reset_yard()
 	for slot in [1,2,2,3]:
 		yard.cast(slot)
