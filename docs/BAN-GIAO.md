@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Bản đồ chi tiết bảy vùng
+
+- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ mục 09, gồm 155 mục trong `check_campus.gd`. [Kiểm thử giao diện](../tools/verify_region_ui.gd) kiểm tra hai lớp, bấm đảo, khóa khu, mốc và nhãn, kéo, thu phóng, quay lại, tìm nhiệm vụ và đi bộ. Đã xem cả bảy vùng trong game với nhân vật thử. `git diff --cached --check` đạt.
+- **M → Bảy vùng → bấm đảo** mở bản đồ vùng. Bấm mốc hoặc tên khu để đi, bấm ổ khóa để xem điều kiện, kéo và cuộn để xem địa hình. **Bảy vùng** quay về chọn đảo. Tokyo dùng bản đồ cũ, Sân phong ấn vẫn qua Rừng trúc.
+- [Giao diện](../world/campus_map.gd) · [tọa độ, đường nối và xem trước](../world/map/region_atlas.gd) · [sáu nền mới](../world/map/terrain/). Chỉ thay giao diện, không đổi dữ liệu lưu hoặc đường đi. Ảnh cửa sổ thật ở `.codex-attachments/roster-20261227/region-nav/`.
+
 ## Tuyến chơi đến cấp 80
 
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ headless mục 09, gồm 154 mục trong `check_campus.gd`, `tools/check_regions.gd`, `tools/check_dungeons.gd` và `tools/verify_region_ui.gd`. Đã chạy lại `check_regions.gd` sau khi bổ sung ca kiểm tra. `git diff --cached --check` đạt. Mô hình 27 quái/phút, chỉ tính EXP săn quái đúng bãi, ước tính 71,43 ngày liên tục tới cấp 80.

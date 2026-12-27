@@ -24,35 +24,78 @@ func show_world(stage: CampusGame) -> void:
 	stage._unhandled_input(key)
 	assert(stage.hud.atlas.visible and stage.hud.atlas.world)
 
+func check_map_drag(stage: CampusGame, area: int) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var anchor := regions.point(atlas, area)
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_WHEEL_UP
+	button.position = (atlas.position + atlas.AREA.position + anchor) * stage.hud.scale
+	button.pressed = true
+	stage._unhandled_input(button)
+	assert(atlas.zoom > 1 and regions.point(atlas, area).is_equal_approx(anchor))
+	var prior := atlas.selected_stop
+	button.button_index = MOUSE_BUTTON_LEFT
+	stage._unhandled_input(button)
+	var drag := InputEventMouseMotion.new()
+	var offset := Vector2(-32, -12)
+	drag.relative = offset * stage.hud.scale
+	drag.position = button.position + drag.relative
+	stage._unhandled_input(drag)
+	assert(atlas.dragging and regions.point(atlas, area).is_equal_approx(anchor + offset))
+	button.position = drag.position
+	button.pressed = false
+	stage._unhandled_input(button)
+	assert(atlas.visible and not atlas.dragging and atlas.selected_stop == prior)
+	assert(atlas.hovered == area and regions.preview_area(atlas) == area)
+	assert(not stage.destination.is_finite())
+	click(stage, atlas.position + atlas.link(area).get_center())
+	assert(atlas.selected_stop == area and not stage.destination.is_finite())
+
 func check_regions(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
+	var origin := atlas.AREA.position
 	show_world(stage)
-	click(stage, atlas.position + regions.TAB.get_center())
-	assert(regions.active and regions.selected == 0)
 	assert(Zone.REGION_TITLES.size() == 7 and Zone.REGION_LEVELS.back().y == 80)
 	var seen: Array[int] = []
+	var pictures: Array[Texture2D] = []
 	for i in regions.ISLANDS.size():
-		click(stage, atlas.position + atlas.AREA.position + regions.ISLANDS[i])
-		assert(regions.selected == i and not regions.places.is_empty())
-		var end := 0.0
+		click(stage, atlas.position + regions.TAB.get_center())
+		assert(regions.overview and regions.places.is_empty())
+		click(stage, atlas.position + origin + regions.ISLANDS[i])
+		assert(not regions.overview and regions.selected == i and atlas.visible)
+		if i == Zone.Region.TOKYO:
+			assert(not regions.active and atlas.zoom == atlas.CAMPUS_ZOOM)
+			for area in atlas.world_areas:
+				if stage.zones[area].region == i: seen.append(area)
+			continue
+		assert(regions.active and not regions.places.is_empty())
+		assert(regions.terrain and regions.terrain not in pictures)
+		pictures.append(regions.terrain)
+		var labels: Array[Rect2] = []
 		for area in regions.places:
 			var rect := atlas.link(area)
-			assert(rect.position.y >= end and rect.end.y <= atlas.AREA.end.y)
+			assert(atlas.AREA.encloses(rect))
+			for other in labels: assert(not rect.intersects(other))
+			labels.append(rect)
 			assert(not area in seen and stage.zones[area].region == i)
 			seen.append(area)
-			end = rect.end.y
+			var point := regions.point(atlas, area)
+			assert(regions.area_at(atlas, point) == area)
+			assert(regions.area_at(atlas, rect.get_center() - origin) == area)
 			if not stage.zone_locked(area): continue
-			click(stage, atlas.position + rect.get_center())
+			click(stage, atlas.position + origin + point)
 			assert(atlas.visible and atlas.selected_stop == area and not stage.destination.is_finite())
 			assert(not atlas.route_requirement(area).is_empty())
-	assert(seen.size() == stage.zones.size() - 1)
-	click(stage, atlas.position + atlas.CAMPUS.get_center())
-	assert(not regions.active)
-	click(stage, atlas.position + regions.TAB.get_center())
-	click(stage, atlas.position + regions.link(stage.FOREST).get_center())
+		check_map_drag(stage, regions.places.front())
+		click(stage, atlas.position + regions.BACK.get_center())
+		assert(regions.overview and atlas.zoom == 1 and atlas.pan == Vector2.ZERO)
+	assert(seen.size() == stage.zones.size() - 1 and pictures.size() == 6)
+	click(stage, atlas.position + origin + regions.ISLANDS[0])
+	click(stage, atlas.position + origin + atlas.caption_rect(stage.FOREST).get_center())
 	assert(not atlas.visible and stage.route_target == stage.FOREST)
-	print("OK: seven islands, destinations, locks, returning to local routes and walking")
+	print("OK: seven island maps, distinct terrain, marker and caption hits, locks, zoom, back and walking")
 
 func check_dungeons(stage: CampusGame) -> void:
 	var hud := stage.hud
@@ -159,7 +202,15 @@ func check_hint(stage: CampusGame) -> void:
 	stage.transfer(stage.FOREST)
 	assert(hud.atlas.regions.needs_hint(stage))
 	click(stage, hud.farm_hint().get_center())
-	assert(hud.atlas.visible and hud.atlas.world and hud.atlas.regions.active)
+	assert(hud.atlas.visible and hud.atlas.world and not hud.atlas.regions.overview)
+	# Only the forest is open. No marker should promise EXP beyond the level limit.
+	assert(stage.guide.farm_area(stage) == stage.FOREST)
+	assert(hud.atlas.selected_stop == -1 and hud.atlas.regions.selected == Zone.Region.TOKYO)
+	hud.atlas.hide()
+	stage.progress.forest_complete = true
+	stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
+	click(stage, hud.farm_hint().get_center())
+	assert(hud.atlas.visible and hud.atlas.selected_stop == stage.SHRINE)
 	hud.atlas.hide()
 	stage.progress.level = 11
 	assert(not hud.atlas.regions.needs_hint(stage))
@@ -223,10 +274,16 @@ func check_havens(stage: CampusGame) -> void:
 		stage.hud.atlas.open_map(true)
 		assert(stage.hud.atlas.regions.active and stage.hud.atlas.regions.selected == stage.zone.region)
 		var atlas := stage.hud.atlas
-		click(stage, atlas.position + atlas.AREA.position + atlas.regions.ISLANDS[0])
+		click(stage, atlas.position + atlas.regions.TAB.get_center())
+		assert(atlas.regions.overview)
 		click(stage, atlas.position + atlas.regions.CHAPTER.get_center())
 		assert(atlas.regions.selected == stage.zone.region and atlas.selected_stop == mission.area)
-		stage.hud.atlas.hide()
+		click(stage, atlas.position + atlas.link(mission.area).get_center())
+		assert(atlas.visible and not atlas.world)
+		show_world(stage)
+		click(stage, atlas.position + atlas.AREA.position + atlas.regions.point(atlas, mission.giver_area))
+		assert(not atlas.visible and stage.route_target == mission.giver_area)
+		stage.cancel_route()
 	print("OK: six regions, speaker buttons, level requirements and new chapter routes")
 
 # Endgame, an investigation in progress and a new recruit can share one local login.

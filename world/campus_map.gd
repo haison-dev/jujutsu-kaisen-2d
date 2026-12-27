@@ -13,7 +13,6 @@ const OVERVIEW := Rect2(397, 75, 128, 36)
 const CAMPUS := Rect2(535, 75, 112, 36)
 const EAST := Rect2(657, 75, 130, 36)
 const CAMPUS_ZOOM := 1.84
-const EAST_ZOOM := 2.65
 const REGION_HEADER := 36.0
 const REGION_COLORS := [Color("67162b"), Color("165359")]
 const WORLD_MAX_ZOOM := 3.75
@@ -61,7 +60,11 @@ func _init(owner_hud: CampusHUD) -> void:
 
 func link(index: int) -> Rect2:
 	if not world: return LINKS[index]
-	if regions.active: return regions.link(index)
+	if regions.active:
+		if index not in regions.places: return Rect2()
+		var rect := regions.caption(self, index)
+		rect.position += AREA.position
+		return rect
 	var zone := g.zones[index]
 	var height := (327.0 - REGION_HEADER * REGION_COLORS.size()) / world_areas.size()
 	var top := 254.0 + zone.menu_row * height + REGION_HEADER * (zone.region + 1)
@@ -133,8 +136,7 @@ func open_map(global_view := false) -> void:
 	lift.fill(0.0)
 	dragging = false
 	reset_view(world)
-	if world and g.zone.region == Zone.Region.KAWASAKI: focus_kawasaki()
-	if world and g.map_index > g.FOREST_BOSS: regions.select(self, g.zone.region)
+	if world and g.zone.region != Zone.Region.TOKYO: regions.select(self, g.zone.region)
 	pressed = Vector2.INF
 	show()
 	refresh()
@@ -167,12 +169,6 @@ func reset_view(focus_campus: bool) -> void:
 		var center := (g.zones[g.SHRINE].landmark + g.zones[g.KAWASAKI].landmark) * 0.5 - Vector2(0.01, 0.077)
 		_set_pan(AREA.size * (Vector2(0.5, 0.5) - center * zoom))
 
-func focus_kawasaki() -> void:
-	zoom = EAST_ZOOM
-	var center := g.zones[g.KAWASAKI].landmark - Vector2(0.014, 0.04)
-	_set_pan(AREA.size * (Vector2(0.5, 0.5) - center * zoom))
-	refresh()
-
 func refresh() -> void:
 	if not world: _prepare_symbols()
 	position = (hud.size_ui()-Vector2(1194,650))*0.5
@@ -199,10 +195,8 @@ func advance_hover(dt: float) -> void:
 func update_hover(cursor: Vector2) -> void:
 	var stop := -1
 	var next := -1
-	if regions.active:
-		next = _get_link_at(cursor)
-	elif world and not dragging:
-		if AREA.has_point(cursor): stop = stop_at(cursor - AREA.position)
+	if world and not dragging:
+		if not regions.active and AREA.has_point(cursor): stop = stop_at(cursor - AREA.position)
 		next = stop if stop > 0 else zone_at(cursor)
 	if next == hovered and stop == hovered_stop: return
 	hovered_stop = stop
@@ -305,7 +299,7 @@ func handle(e: InputEvent) -> bool:
 				if not dragging and AREA.has_point(cursor): select_point(cursor - AREA.position)
 				pressed = Vector2.INF
 				dragging = false
-		elif e.pressed and AREA.has_point(cursor) and not regions.active:
+		elif e.pressed and AREA.has_point(cursor) and not regions.overview:
 			if e.button_index == MOUSE_BUTTON_WHEEL_UP: magnify(ZOOM_STEP, cursor - AREA.position)
 			if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: magnify(-ZOOM_STEP, cursor - AREA.position)
 		if visible: update_hover(cursor)
@@ -315,17 +309,17 @@ func _handle_press(cursor: Vector2) -> void:
 	if cursor.distance_to(CLOSE) < 33:
 		hide()
 	elif world and RegionAtlas.TAB.has_point(cursor):
-		regions.select(self, g.zone.region)
+		regions.select(self, -1)
 	elif world and EAST.has_point(cursor):
-		if regions.active: selected_stop = -1
-		regions.active = false
-		focus_kawasaki()
+		regions.select(self, Zone.Region.KAWASAKI)
 	elif world and (OVERVIEW.has_point(cursor) or CAMPUS.has_point(cursor)):
 		if regions.active: selected_stop = -1
 		regions.active = false
 		reset_view(CAMPUS.has_point(cursor))
 		refresh()
-	elif regions.active and AREA.has_point(cursor):
+	elif regions.active and RegionAtlas.BACK.has_point(cursor):
+		regions.select(self, g.zone.region if regions.overview else -1)
+	elif regions.overview and AREA.has_point(cursor):
 		var island := regions.island_at(cursor - AREA.position)
 		if island >= 0: regions.select(self, island)
 	elif regions.active and cursor.y >= 590:
@@ -349,7 +343,7 @@ func _handle_press(cursor: Vector2) -> void:
 		if index >= 0: go_to(index)
 
 func _link_indices() -> Array[int]:
-	if regions.active: return regions.places
+	if regions.active: return []
 	if world: return world_areas
 	if g.dungeons.active: return LOCAL_ACTIONS
 	var forward := g.guide.covers(g) and g.zone.gates.size() > 1
@@ -404,6 +398,7 @@ func on_landmark(i: int, rect: Rect2, point: Vector2) -> bool:
 func zone_at(cursor: Vector2) -> int:
 	if not AREA.has_point(cursor): return _get_link_at(cursor)
 	var point := cursor - AREA.position
+	if regions.active: return regions.area_at(self, point)
 	for i in world_areas:
 		# Keep the resting footprint active while the art moves away from the mouse.
 		if caption_rect(i).has_point(point) or on_landmark(i, landmark_rect(i), point): return i
@@ -411,6 +406,13 @@ func zone_at(cursor: Vector2) -> int:
 	return -1
 
 func select_point(p: Vector2) -> void:
+	if regions.active:
+		var area := regions.area_at(self, p)
+		if area >= 0: go_to(area)
+		else:
+			selected_stop = -1
+			refresh()
+		return
 	if world:
 		var stop := stop_at(p)
 		if stop > 0:
@@ -667,14 +669,6 @@ func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
 	var pixels := 17
 	while pixels > 11 and hud.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > rect.size.x - 36:
 		pixels -= 1
-	if regions.active and rect.size.y > 50:
-		var place := g.zones[i]
-		var note := "Khu an toàn" if place.is_haven else "Cốt truyện"
-		if place.encounter and place.encounter.individual_respawn:
-			note = "Bãi săn  ·  Cấp %d" % place.encounter.mob_level
-		label(node, note, center + Vector2(0, 11), 15, GOLD)
-		center.y -= 10
-
 	label(node, title, center, pixels, color)
 
 func zone_title(i: int) -> String:
@@ -706,13 +700,16 @@ func _draw() -> void:
 		draw_line(CLOSE-d,CLOSE+d,PAPER,5,true)
 	panel(Rect2(32,73,340,40),WINE,GOLD,18)
 	var heading := "Bản đồ thế giới" if world else g.zone.title
+	if regions.active and not regions.overview:
+		var levels: Vector2i = Zone.REGION_LEVELS[regions.selected]
+		heading = "%s   •   Cấp %d–%d" % [Zone.REGION_TITLES[regions.selected], levels.x, levels.y]
 	if not world and not g.zone.is_side_area and not g.dungeons.active: heading += "   •   Khu %d" % (g.map_index + 1)
 	label(self, heading, Vector2(202, 93), 20, PAPER)
 	if world:
 		draw_view_button(OVERVIEW, "Toàn cảnh", not regions.active and zoom == 1, INK)
 		draw_view_button(CAMPUS, Zone.REGION_TITLES[Zone.Region.TOKYO], not regions.active and zoom == CAMPUS_ZOOM, WINE)
-		draw_view_button(EAST, Zone.REGION_TITLES[Zone.Region.KAWASAKI], not regions.active and zoom == EAST_ZOOM, REGION_COLORS[Zone.Region.KAWASAKI])
-		draw_view_button(RegionAtlas.TAB, "Bảy vùng", regions.active, WINE)
+		draw_view_button(EAST, Zone.REGION_TITLES[Zone.Region.KAWASAKI], regions.active and regions.selected == Zone.Region.KAWASAKI, REGION_COLORS[Zone.Region.KAWASAKI])
+		draw_view_button(RegionAtlas.TAB, "Bảy vùng", regions.overview, WINE)
 		label(self, g.zone.title, Vector2(1053, 93), 16, INK)
 	else:
 		label(self, "Nhấn vào sân để di chuyển", Vector2(750, 93), 17, INK)
@@ -740,7 +737,7 @@ func _draw() -> void:
 		panel(TABS[i],WINE if active else Color("fae3b5"),INK,12)
 		label(self,["Khu hiện tại","Thế giới"][i],TABS[i].get_center(),20,PAPER if active else INK)
 	if regions.active:
-		regions.draw_list(self)
+		regions.draw_panel(self)
 		return
 	for i in _link_indices():
 		if world:
