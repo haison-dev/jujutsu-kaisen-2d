@@ -1,11 +1,6 @@
 extends RefCounted
 
-const Classes := preload("res://characters/character_classes.gd")
-const Fighter := preload("res://characters/figure/fighter.gd")
-const Panda := preload("res://characters/panda/motion.gd")
-const Nobara := preload("res://characters/nobara/motion.gd")
-const Yuji := preload("res://characters/yuji/figure.gd")
-const Motion := preload("res://characters/megumi/motion.gd")
+const CharacterPreview := preload("res://world/ui/character_preview.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const ExpFormat := preload("res://world/progression/exp_format.gd")
 const Progress := preload("res://world/progression/hunt_progress.gd")
@@ -23,12 +18,7 @@ var rig: Node2D
 var potential := preload("res://world/ui/inventory/campus_potential.gd").new()
 
 func attach(hud: CampusHUD) -> void:
-	match hud.g.class_id:
-		Classes.MEGUMI: rig = Motion.new()
-		Classes.NOBARA: rig = Fighter.new(Nobara.Course.new(), Nobara.SHEET)
-		Classes.PANDA: rig = Fighter.new(Panda.Moves.new(), Panda.SHEET)
-		_: rig = Yuji.new()
-	rig.scale = Vector2.ONE * 1.25 * (Fighter.UNIT if rig is Fighter else 1.0)
+	rig = CharacterPreview.create(hud.g.class_id, 1.25)
 	rig.hide()
 	hud.add_child(rig)
 
@@ -37,8 +27,7 @@ func update_preview(origin: Vector2, open: bool) -> void:
 		rig.visible = open
 		if rig.visible:
 			rig.position = origin + FEET
-			if rig is Motion: rig.breathe(idle_time)
-			else: rig.idle(idle_time)
+			CharacterPreview.idle(rig, idle_time)
 
 func equipped_cell(origin: Vector2, index: int) -> Rect2:
 	return Rect2(origin + Vector2(484 if index >= 3 else 56, 172 + 100 * (index % 3)),

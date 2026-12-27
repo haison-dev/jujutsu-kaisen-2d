@@ -39,7 +39,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 
 | Trách nhiệm | Điểm bắt đầu |
 |---|---|
-| Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/ui/entrance/entrance.tscn`, `world/ui/entrance/entrance.gd`, `world/ui/entrance/class_preview.gd`, `world/accounts/local_accounts.gd`, `characters/character_classes.gd`, `characters/megumi/combat.tres` |
+| Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/ui/entrance/entrance.tscn`, `world/ui/entrance/entrance.gd`, `world/ui/entrance/class_preview.gd`, `world/ui/character_preview.gd`, `world/accounts/local_accounts.gd`, `characters/character_classes.gd`, `characters/megumi/combat.tres` |
 | Điều phối scene, input, chuyển khu | `world/campus.gd` |
 | Bản thử Nobara vừa chạy vừa ném | `world/combat/class_arts.gd`, `characters/nobara/arts.gd`, `characters/nobara/motion.gd`, `characters/nobara/nails.gd`, `characters/nobara/kite_preview.gd` |
 | Hiệu ứng bốn kỹ năng Nobara | `characters/nobara/fx.gd`, `characters/nobara/brush.gd`, `tools/preview_nobara_fx.gd` |

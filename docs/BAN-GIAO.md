@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Hình toàn thân khi tạo và chọn nhân vật
+
+- [Màn chọn lớp](../world/ui/entrance/class_preview.gd) và túi đồ dùng chung [dáng nghỉ theo lớp](../world/ui/character_preview.gd). Đã thay ảnh tròn ở giữa bằng mô hình toàn thân của Nobara và Panda. Giữ ảnh nhỏ trong danh sách.
+- Chạy `./play.ps1`, đăng nhập, chọn nhân vật đã lưu hoặc ô trống. Đã nhập tài nguyên và xem ảnh cả bốn lớp ở màn tạo 1080p. Chờ Claude chạy `tools/check_entrance.gd`, `tools/check_classes.gd` và kiểm tra đổi lớp, chọn nhân vật đã lưu ở 720p và 1080p.
+
 ## Cường hóa một lượt và ×5
 
 - Chạy `./play.ps1`, mở **Cường hóa** hoặc từ **Túi đồ → chọn trang bị → Cường hóa → Xem trước / Cường hóa ×5**. [Cửa sổ](../world/ui/inventory/campus_forge.gd) có lọc đồ đang mặc, thẻ tẩy dòng và đục lỗ / khảm. [Bảng so sánh](../world/ui/inventory/forge_preview.gd) hiển thị chỉ số, xác suất và phí cho hai lựa chọn.

@@ -39,7 +39,7 @@ Số bên cạnh tên khu là mã trong [danh mục](../world/zones/catalog.gd).
 - `world/ui/entrance/entrance.tscn` là scene khởi động. `entrance.gd` hiển thị ảnh nền, tải `campus.tscn` trên luồng nền, rồi mở đăng nhập. Khi xác thực, giao diện đợi luồng xử lý xong mới đọc hồ sơ.
 - `local_accounts.gd` quản lý tài khoản trên máy. Mỗi tài khoản có tối đa ba nhân vật. `characters/character_classes.gd` ánh xạ mã lớp sang hồ sơ chiến đấu. Ô đầu dùng đường dẫn cũ `_hunt.cfg`, hai ô sau dùng `_hunt_2.cfg` và `_hunt_3.cfg`. Mỗi tệp có cài đặt riêng. Mật khẩu được kiểm tra bằng PBKDF2-HMAC-SHA256 với salt ngẫu nhiên riêng. Dữ liệu cục bộ có thể bị người có quyền truy cập máy sửa đổi.
 - Trước khi thêm scene vào cây, màn hình vào game gán `player_name`, `class_id` và `save_path`. HUD và hành trang đọc cùng tên. Save cũ `user://hunt.cfg` được giữ riêng. Khi làm bản online, chuyển xác thực và quyền sở hữu tiến độ sang máy chủ.
-- Sau khi đăng nhập, `world/ui/entrance/entrance.gd` đưa người chơi đến danh sách nhân vật. `world/ui/entrance/class_preview.gd` hiển thị tạo hình và lối chơi của lớp được chọn. Chọn ô trống để tạo nhân vật có tên mới.
+- Sau khi đăng nhập, `world/ui/entrance/entrance.gd` đưa người chơi đến danh sách nhân vật. `world/ui/entrance/class_preview.gd` hiển thị toàn thân và lối chơi của lớp được chọn. Màn tạo, chọn nhân vật và túi đồ dùng chung `world/ui/character_preview.gd` để dựng dáng nghỉ của cả bốn lớp. Chọn ô trống để tạo nhân vật có tên mới.
 - Kiểm tra toàn luồng bằng `tools/check_entrance.gd`. Các bài kiểm thử gameplay nạp trực tiếp `world/campus.tscn` và dùng save thử.
 
 ## Mở rộng bản đồ và kết nối các hệ thống
@@ -128,7 +128,7 @@ Số bên cạnh tên khu là mã trong [danh mục](../world/zones/catalog.gd).
 | `characters/yuji/respawn_effect.gd`, `spirit_art.gd` | Hồn ma dùng mảnh đầu trong `parts.png` và điểm cổ của nhân vật, bay trên bia mộ đến khi người chơi chọn. Tại chỗ, hồn ma nhập lại cơ thể. Di chuyển, tấn công hoặc về trường kết thúc hiệu ứng. Trạng thái chờ chỉ tồn tại trong phiên chơi. |
 | `tools/figure/` | Tranh gốc, lệnh cắt, đóng gói và đo tỉ lệ. Quy trình ở [mục 15](../QUY-CHUAN-CODING.md#figure-art). |
 | `world/campus.gd` · `layout()` | Khung `Pixels` vẽ nhân vật với hai pixel cho mỗi pixel màn hình, tối đa 2,4 pixel cho mỗi đơn vị game. Đổi kích thước cửa sổ thì khung đổi theo. |
-| `world/ui/inventory/campus_character_panel.gd` | Nhân vật xem trước dùng một `Figure` và đồng hồ riêng. Phần bên phải có Chỉ số và Tiềm năng. |
+| `world/ui/inventory/campus_character_panel.gd` | Nhân vật xem trước dùng hình theo lớp và đồng hồ riêng. Phần bên phải có Chỉ số và Tiềm năng. |
 | `world/ui/inventory/campus_collection.gd` | Quản lý hiển thị ngoại trang, thú cưỡi và danh hiệu. Dùng `visible_item()` khi vẽ, giữ nguyên món đã gắn. Lưu riêng `hidden_cosmetics`, mặc định hiện cả ba với save cũ. |
 
 Đấm áp sát chốt tâm vùng theo vị trí mục tiêu lúc Yuji lao tới. Ở nhịp đấm, `campus_combat.gd` đánh một lần lên mỗi mục tiêu sống trong vùng. Nhánh Xung kích tăng bán kính 25%. Nhánh Tập trung cộng 60% sát thương lên mục tiêu chính trong vùng. Đòn cận chiến dùng khung hit theo hướng nhân vật từ Resource. Auto Combat đọc chi phí chú lực theo cấp kỹ năng và thứ tự kỹ năng từ cùng Resource với combat.

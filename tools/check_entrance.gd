@@ -67,6 +67,20 @@ func login(boot, register: bool) -> void:
 	await authenticate(boot)
 	assert(boot.page == boot.Page.CHARACTER and boot.choices.size() == 3)
 
+func check_class_previews(boot) -> void:
+	const Preview := preload("res://world/ui/character_preview.gd")
+	assert(boot.choices.size() == 4)
+	for index in [2, 3, 1, 0]:
+		boot.choices[index].pressed.emit()
+		var rig: Node2D = boot.preview.rig
+		assert(boot.preview.profession == index and rig.is_visible_in_tree())
+		assert(boot.preview.get_child_count() == 1 and rig.position == boot.preview.FEET)
+		match index:
+			0: assert(rig is Preview.Yuji)
+			1: assert(rig is Preview.Megumi)
+			2: assert(rig is Preview.Fighter and rig.parts == Preview.NOBARA_PARTS)
+			3: assert(rig is Preview.Fighter and rig.parts == Preview.PANDA_PARTS)
+
 func run() -> void:
 	var scene = load(ProjectSettings.get_setting("application/run/main_scene"))
 	var names := ["Ánh Dương", "Sương Mai", "Ban Trưa"]
@@ -89,6 +103,7 @@ func run() -> void:
 		if turn < 3:
 			boot.choices[i].pressed.emit()
 			assert(boot.page == boot.Page.CREATE)
+			if turn == 0: check_class_previews(boot)
 			check_layout(boot)
 			boot.choices[i % 2].pressed.emit()
 			assert(boot.preview.profession == i % 2)

@@ -1,8 +1,7 @@
 extends Node2D
 
 const ClassIcons := preload("res://world/ui/class_icons.gd")
-const Rig := preload("res://characters/yuji/figure.gd")
-const Motion := preload("res://characters/megumi/motion.gd")
+const CharacterPreview := preload("res://world/ui/character_preview.gd")
 const Look := preload("res://world/ui/hud_look.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const SCHOOL := preload("res://world/zones/campus/background.png")
@@ -20,8 +19,7 @@ const TACTICS := [
 	["Lao vào giữa nhóm quái.", "Dùng lõi Gorilla để tăng sức mạnh."]
 ]
 const FEET := Vector2(955, 794)
-var hero := Rig.new()
-var summoner := Motion.new()
+var rig: Node2D
 var elapsed := 0.0
 var profession := 0
 var creating := false
@@ -29,24 +27,21 @@ var count := 0
 var capacity := 0
 
 func _ready() -> void:
-	hero.position = FEET
-	hero.scale = Vector2.ONE * 2.55
-	summoner.position = FEET
-	summoner.scale = Vector2.ONE * 2.55
-	add_child(hero)
-	add_child(summoner)
 	select(profession)
 
 func select(index: int) -> void:
+	if rig and profession == index: return
+	if rig: rig.free()
 	profession = index
-	hero.visible = index == 0
-	summoner.visible = index == 1
+	rig = CharacterPreview.create(CLASSES[index], 2.55)
+	rig.position = FEET
+	add_child(rig)
+	CharacterPreview.idle(rig, elapsed)
 	queue_redraw()
 
 func _process(dt: float) -> void:
 	elapsed += dt
-	if summoner.visible: summoner.breathe(elapsed)
-	elif hero.visible: hero.idle(elapsed)
+	CharacterPreview.idle(rig, elapsed)
 
 func line(value: String, x: int, y: int, width: int, pixels: int, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	draw_string(FONT, Vector2(x, y), value, align, width, pixels, color)
@@ -58,9 +53,6 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 876, 1920, 204), Color("150e1bf5"))
 	draw_line(Vector2(0,876), Vector2(1920,876), Look.TAN, 3)
 	Look.stage(self, Rect2(665, 695, 580, 150))
-	if CLASSES[profession] in ClassIcons.SHEETS:
-		Look.disc(self, Vector2(955,495),202)
-		ClassIcons.face(self, CLASSES[profession], Vector2(955,495),186)
 	draw_set_transform(FEET, 0, Vector2(1, 0.15))
 	draw_circle(Vector2.ZERO, 188, Color("180b18aa"), true, -1, true)
 	draw_set_transform(Vector2.ZERO)
@@ -100,7 +92,7 @@ static func draw_choice(control: Button, index: int, caption: String, detail: St
 			uv.append(Vector2(0.125, 0.25) + v * Vector2(0.12, 0.24))
 		control.draw_polygon(shape, PackedColorArray([Color.WHITE]), uv, ICONS)
 	elif index == 1:
-		control.draw_texture_rect(Motion.HEAD, Rect2(center-Vector2.ONE*39,Vector2.ONE*78),false)
+		control.draw_texture_rect(CharacterPreview.Megumi.HEAD, Rect2(center-Vector2.ONE*39,Vector2.ONE*78),false)
 	elif index >= 0 and CLASSES[index] in ClassIcons.SHEETS:
 		ClassIcons.face(control, CLASSES[index], center, 41)
 	else:
