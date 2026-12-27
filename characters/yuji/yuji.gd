@@ -9,6 +9,7 @@ var respawn: RespawnEffect
 var reaction := ReactionPose.new()
 const COMBO_LENGTH := 3
 var rig: Figure
+var flames := preload("res://characters/figure/energy_aura.gd").new()
 # Just beyond the knuckles of the first Space attack.
 const CONTACT := Vector2(116,-114)
 const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
@@ -208,8 +209,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if respawn and respawn.visible:
 		return
-	if buff > 0 and not vanished():
-		aura(clock)
+	if flames.visible:
+		aura(buff_seconds - buff)
 	match action:
 		3:
 			draw_rush_punch(offset)
@@ -229,14 +230,13 @@ func _draw() -> void:
 				draw_black_flash(elapsed - impact_time())
 
 func aura(time: float) -> void:
-	SkillFX.ignition(self, buff_seconds - buff)
-	glow(Vector2(0, -96), Vector2(130, 157), Color(SkillFX.BLUE, 0.38 + 0.08 * sin(time * 5.4)))
-	glow(Vector2(0, -7), Vector2(112, 21), Color(SkillFX.ICE, 0.43))
+	var fade := flames.self_modulate.a
+	glow(Vector2(0, -6), Vector2(117, 21), Color(flames.light, fade * .58))
 	for i in 10:
 		var u := fposmod(time * (0.85 + 0.16 * sin(i * 4.7)) + i * 0.618, 1.0)
 		var side := 1 if i % 2 == 0 else -1
 		var from := Vector2(side * (69 + 31 * u + 17 * sin(i + u * 6)), -u * 223)
-		queue_streak(from, from + Vector2(side * 5, -14), 3.2, Color(SkillFX.ICE, sin(PI * u)))
+		queue_streak(from, from + Vector2(side * 5, -14), 3.2, Color(flames.light, fade * sin(PI * u)))
 	draw_streaks()
 
 var freeze_fx := 0.0
@@ -245,6 +245,7 @@ var halo := GradientTexture2D.new()
 func _ready() -> void:
 	var error := animation_validation_error()
 	assert(error.is_empty(), error)
+	add_child(flames)
 	rig = Figure.new()
 	add_child(rig)
 	halo.width = 128

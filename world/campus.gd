@@ -513,6 +513,7 @@ func _ready() -> void:
 		return
 	training_post_position = tutorial_post.position
 	hero.buff_seconds = combat.profile.cooldowns[4]
+	hero.flames.palette(class_id)
 	$Interface.add_child(transition)
 	add_child(settings)
 	add_child(hit_fx)

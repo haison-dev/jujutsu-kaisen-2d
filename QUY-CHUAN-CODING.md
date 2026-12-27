@@ -66,7 +66,8 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Bảy vùng · Nền, vật chứng, bản đồ và kiểm thử đến cấp 80 | `world/zones/*/background.png`, `world/regions/`, `characters/enemies/skins/`, `world/map/region_art.gd`, `world/map/region_atlas.gd`, `world/map/atlas_panel.gd`, `tools/verify_region_ui.gd` |
 | Eishu · Dãy giam cũ (khu 6, luyện cấp 15–30) | `world/zones/detention_wing/zone.tres`, `world/zones/detention_wing/encounter.tres`, `world/map/campus_map.gd`, `tools/check_detention.gd` |
 | Megumi trong các khu, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/ui/campus_hud.gd` |
-| Hào quang Megumi, vệt bóng, tia điện và va chạm của thức thần | `characters/megumi/shadow_aura.gdshader`, `characters/megumi/shadow_fx.gd` |
+| Hào quang chiêu 4 và bảng màu theo nhân vật | `characters/figure/energy_aura.gd`, `characters/figure/energy_aura.gdshader` |
+| Vệt bóng, tia điện và va chạm của thức thần | `characters/megumi/shadow_fx.gd` |
 | Máu, trạng thái thu bóng và tư thế chờ của thức thần | `characters/megumi/summon_life.gd` |
 | Chuyển động Ngọc Khuyển và hiệu ứng gom, trói của Cóc | `characters/megumi/summon_motion.gd`, `characters/megumi/dog_toad.tres` |
 | Đường bay của Nue và quỹ đạo tia sét | `characters/megumi/nue_flight.gd`, `characters/megumi/nue.png` |
@@ -234,7 +235,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 | Đứng và chạy | Mọi dáng cùng tỉ lệ, kích thước và bộ đồ. Khi thở, hai chân đứng yên. Khi chạy, hai chân luân phiên trụ, đạp đất, bật lên và tiếp đất, tay đưa ngược chân, bàn chân trụ không trượt. Tính nhịp theo [quãng đường di chuyển](characters/yuji/run_pose.gd). |
 | Ra đòn | Vẽ rõ lấy đà, chạm mục tiêu và thu đòn. Neo điểm chạm vào tay, chân bằng [`mark()`, `foot()`](characters/yuji/figure.gd), vũ khí hoặc thức thần ở cả hai hướng. Cú lóe va chạm phải trùng nhịp gây sát thương. Khi chuyển từ chạy sang đánh rồi về thủ, giữ nguyên nét vẽ và kích thước nhân vật, tránh trượt chân. |
 | Kỹ năng | Mỗi chiêu có hình dáng và nhịp riêng, đọc được lúc tụ lực, phát chiêu, va chạm và tan biến. Đặt vệt dài sau nhân vật, điểm chạm trước mục tiêu khi cần. Không để ánh sáng che mất động tác hoặc dấu hiệu cảnh báo. Xem [các khung hiệu ứng](characters/yuji/skill_bursts.png) và [cách tách lớp](characters/yuji/painted_skills.gd). |
-| Hào quang kéo dài | Sau lúc bùng lên, ngọn lửa hoặc dòng chú lực vẫn phải đổi hình, có chuyển động bên trong và nối vòng mượt. Chiêu 4 của Yuji luân phiên 4 khung lửa trong [`ignition()`](characters/yuji/skill_fx.gd), kết hợp ánh sáng và các tia bay lệch nhịp trong [`aura()`](characters/yuji/yuji.gd). **Chỉ co giãn, xoay hoặc đổi độ trong suốt của một ảnh tĩnh là chưa đạt.** |
+| Hào quang kéo dài | Sau lúc bùng lên, ngọn lửa hoặc dòng chú lực vẫn phải đổi hình, có chuyển động bên trong và nối vòng mượt. Chiêu 4 dùng [tám khung lửa](characters/figure/energy_aura.png) và [shader](characters/figure/energy_aura.gdshader) để tạo các vệt sáng đi lên. Chọn màu theo nhân vật trong [`PALETTES`](characters/figure/energy_aura.gd) và giữ tên, mặt cùng động tác dễ nhìn. **Chỉ co giãn, xoay hoặc đổi độ trong suốt của một ảnh tĩnh là chưa đạt.** |
 
 **Kiểm tra trước khi bàn giao**
 

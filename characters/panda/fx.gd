@@ -121,14 +121,6 @@ func _ground() -> void:
 			CORE:
 				for i in 3:
 					floor_fx.crescent(hit.at, Vector2(1, .4) * (68 + sqrt(t) * 140), i * TAU / 3 + 2 * t, 2.28, 20 * (1 - t), SUN, 1 - t)
-	if game.hero.buff > 0:
-		floor_fx.glow(hero + CHEST, Vector2(135, 161), SUN, .26 + .08 * sin(game.clock * 7))
-		for i in 10:
-			var u := fposmod(game.clock * (1.14 + .13 * (i % 3)) + i * .38, 1.0)
-			var side := -1 if i % 2 else 1
-			var foot := hero + Vector2(side * (60 + 28 * sin(i * 4.2)), -12)
-			var tip := foot + Vector2(side * (31 + 23 * sin(i + u * 6)), -u * (173 + i * 7))
-			floor_fx.streak(foot.lerp(tip, u), tip, side * 9 * sin(u * PI), 13 * sin(u * PI), SUN, sin(u * PI))
 
 func _draw() -> void:
 	if game.revival.waiting: return

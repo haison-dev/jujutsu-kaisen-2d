@@ -6,15 +6,13 @@ func _init() -> void:
 	shader = preload("res://characters/yuji/energy_rim.gdshader")
 
 func sync(hero: Hero, actor: Sprite2D) -> void:
-	if hero.buff <= 0 or hero.vanished() or (hero.respawn and hero.respawn.visible):
+	var hidden := hero.vanished() or (hero.respawn != null and hero.respawn.visible)
+	hero.flames.sync(hero.buff_seconds - hero.buff, 0.0 if hidden else hero.buff, self)
+	if not hero.flames.visible:
 		if actor.material == self:
 			actor.material = null
 		return
 	if actor.material != self: actor.material = self
-	# Derive animation time from the buff so the aura pauses with combat.
-	var age: float = hero.buff_seconds - hero.buff
-	set_shader_parameter("seconds", age)
-	set_shader_parameter("burst", 1.0 - smoothstep(0.18, 0.76, age))
 	var punching: bool = hero.rig != null and hero.action >= 0 and hero.action < hero.COMBO_LENGTH
 	set_shader_parameter("punching", punching)
 	if not punching: return

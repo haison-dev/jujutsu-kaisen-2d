@@ -90,9 +90,9 @@ func _windup() -> void:
 			_seal(aim, t)
 		BOOST:
 			draw_set_transform(center, 0.0)
-			halo(ZERO, 135, BLUE, t * 0.6)
-			bands(165 - 96 * t, t * 2.7, GOLD, t)
-			debris(1.0 - t, 17, 189, ICE, t)
+			halo(ZERO, 135, PINK, t * 0.6)
+			bands(165 - 96 * t, t * 2.7, PINK, t)
+			debris(1.0 - t, 17, 189, LIGHT, t)
 
 func _afterglow(hit: Dictionary, t: float) -> void:
 	match hit.id:
@@ -273,26 +273,26 @@ func _rupture(start: Vector2, at: Vector2, t: float) -> void:
 
 func _orbit(feet: Vector2, time: float, alpha: float) -> void:
 	draw_set_transform(feet, 0, Vector2(1, 0.32))
-	bands(107, time * 1.6, GOLD, alpha * 0.78)
+	bands(107, time * 1.6, PINK, alpha * 0.78)
 	for i in 3:
 		var angle := time * 2.4 + i * TAU / 3
 		var offset := Vector2(cos(angle) * 114, -97 + sin(angle) * 65)
 		draw_set_transform(feet + offset, cos(angle) * 0.36)
 		nail(Vector2(0, 17), Vector2.DOWN, 0.57, GOLD, alpha * 0.95)
-		glint(Vector2(0, -16), 13, GOLD, alpha)
+		glint(Vector2(0, -16), 13, PINK, alpha)
 
 func _ascend(feet: Vector2, t: float) -> void:
 	var fade := 1.0 - t
 	var burst := 1.0 - fade ** 4
 	draw_set_transform(feet, 0.0, Vector2(1.0, 0.36))
-	bands(56 + 201 * burst, t * 2.0, ICE, fade)
+	bands(56 + 201 * burst, t * 2.0, PINK, fade)
 	bands(56 + 144 * burst, -t * 2.3, GOLD, fade)
 	draw_set_transform(feet, 0.0)
 	for i in 16:
 		var root := Vector2(72 + i * 17 % 82, 8 * sin(i * 1.39))
 		if i % 2: root.x *= -1
 		var ray := Vector2(root.x * 0.22, -134 - (i * 79) % 186) * burst
-		spike(root + ray * t, root + ray, 12 * fade, Color(ICE if i % 3 else GOLD, fade))
+		spike(root + ray * t, root + ray, 12 * fade, Color(PINK if i % 3 else GOLD, fade))
 		spike(root + ray * t, root + ray, 4 * fade, Color(Color.WHITE, fade))
 		glint(root + ray, 26 * fade, GOLD, fade, t)
 	for i in 2:
@@ -300,5 +300,5 @@ func _ascend(feet: Vector2, t: float) -> void:
 		for j in 44:
 			var u := j / 43.0
 			var angle := u * TAU + i * PI + t * 6
-			path.append(Vector2(sin(angle) * (117 - 33 * u), -204 * u - t * 72 + cos(angle) * 21))
-		trace(path, GOLD if i else BLUE, LIGHT if i else ICE, 9, fade * 0.88)
+			path.append(Vector2(sin(angle) * (117 - 33 * u), -118 * u - t * 72 + cos(angle) * 21))
+		trace(path, PINK if i else PLUM, LIGHT, 6, fade * 0.68)

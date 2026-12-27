@@ -2696,6 +2696,28 @@ func check_skill_cooldowns() -> void:
 	stage.free()
 	print("OK: repeated skills blocked during cast and recovery")
 
+func check_aura_palette() -> void:
+	const Classes := HuntSave.Progress.Classes
+	for id: StringName in [Classes.PANDA, Classes.NOBARA]:
+		var stage := create_test_stage(test_dir + "/" + id + "_aura.cfg", id)
+		var hero := stage.hero
+		hero.buff = hero.buff_seconds - 2.0
+		stage.layout()
+		var flames := hero.flames
+		assert(flames.visible and flames.flow.get_shader_parameter("seconds") == 2.0)
+		var tint: Color = flames.light
+		assert(tint.r > 0.9 and (tint.g > 0.8 and tint.b < 0.4 if id == Classes.PANDA else tint.b > tint.g))
+		assert(stage.energy_cloak.get_shader_parameter("rim_base") == Color(flames.edge, 1.0))
+		hero.buff = 0.1
+		stage.layout()
+		assert(flames.self_modulate.a > 0 and flames.self_modulate.a < 1)
+		hero.buff = 0
+		stage.layout()
+		assert(not flames.visible and stage.get_node("Sprite").material == null)
+		stage.free()
+	print("OK: Panda and Nobara aura colours, rim, fade and expiry")
+
+
 func check_energy_cloak() -> void:
 	var stage := create_test_stage(test_dir + "/cloak.cfg")
 	var hero = stage.hero
@@ -4452,6 +4474,7 @@ func run():
 	check_skill_damage()
 	check_skill_panel()
 	check_energy_cloak()
+	check_aura_palette()
 	check_revival()
 	await check_targeting()
 	var stage = create_test_stage(test_dir + "/hunt.cfg")

@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Hào quang chiêu 4 · nhánh thử thu/ngam-ban-nobara
+
+- [Bảng màu](../characters/figure/energy_aura.gd) áp dụng cho lửa, ánh hắt và viền nhân vật. Panda vàng, Nobara hồng đỏ, Yuji xanh lam, Megumi xanh ngọc. [Shader](../characters/figure/energy_aura.gdshader) dùng tám khung lửa của dự án, neo dưới chân, sáng mạnh lúc bật và mờ dần khi hết chiêu.
+- Godot 4.5.1 đạt 16 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) và bài Nobara `--checks-only`. `check_campus.gd` đạt 160 mục, gồm `check_aura_palette()`. Đã xem ở 1080p từ lúc bật đến lúc tắt, hơn hai vòng lửa mỗi nhân vật và Panda đánh quái di chuyển. Chờ duyệt hình trước khi đưa vào bản chính.
+
 ## Tên game và thư mục lưu
 
 - Tên hiển thị là **Jujutsu Kaisen 2D**. Trong [project.godot](../project.godot), giữ `config/use_custom_user_dir=true` và `config/custom_user_dir_name="Godot/app_userdata/Sakura Passage"` để `user://` tiếp tục trỏ tới tài khoản và nhân vật cũ.
@@ -8,7 +13,7 @@
 ## Panda · nhánh thử thu/ngam-ban-nobara
 
 - [Chuyển động](../characters/panda/motion.gd) ghép từ bộ tranh đã có của dự án tại `classes/merge80`. [Hiệu ứng](../characters/panda/fx.gd) theo đòn trúng, bán kính Đập đất, lượng khiên, tín hiệu dư chấn và thời gian cường hóa. Tách phần đinh của Nobara về thư mục nhân vật. Giữ nguyên chỉ số, nhịp chiêu và save.
-- [Vệt đánh và sóng xung kích](../characters/panda/impact.gd) dùng nét vuốt nhọn, lõi trắng và quầng màu theo ảnh tham khảo Vũ Trụ Đại Chiến. Lao húc kéo vệt xanh sau vai, Đập đất lan theo bán kính thật, Kích Chấn Chưởng xuyên mục tiêu, Lõi Khỉ đột có tia vàng quanh lửa xanh. Giữ icon, nhịp đánh và sát thương.
+- [Vệt đánh và sóng xung kích](../characters/panda/impact.gd) dùng nét vuốt nhọn, lõi trắng và quầng màu theo ảnh tham khảo Vũ Trụ Đại Chiến. Lao húc kéo vệt xanh sau vai, Đập đất lan theo bán kính thật, Kích Chấn Chưởng xuyên mục tiêu, Lõi Khỉ đột tỏa hào quang vàng. Giữ icon, nhịp đánh và sát thương.
 - Godot 4.5.1 nhập tài nguyên và đạt 16 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) cùng bài Nobara `--checks-only`. Kiểm tra riêng bằng `--headless --script res://tools/check_panda_fx.gd`.
 - Đã xem cả hai hướng với hai quái đứng yên và năm quái di chuyển. Ba lượt 373 khung ở 1080p tắt VSync trên GTX 1650 Max-Q đạt trung bình 88–95 FPS mỗi lượt. Khi quái chen sát, số sát thương vẫn chồng nhau. Chưa đưa vào bản chính.
 

@@ -5,6 +5,7 @@ uniform float seconds;
 uniform float burst;
 uniform float density = 1.0; // Texture pixels per world unit.
 uniform vec4 rim_base = vec4(0.04, 0.42, 1.0, 1.0);
+uniform vec3 rim_light = vec3(0.4, 1.0, 1.0);
 uniform bool punching;
 uniform vec2 knuckles;
 uniform vec2 guard_hand;
@@ -20,6 +21,8 @@ void vertex() {
 void fragment() {
 	vec2 p = (UV - 0.5) / TEXTURE_PIXEL_SIZE / density;
 	vec4 src = texture(TEXTURE, UV);
+	// The transparent viewport has already premultiplied the soft glow.
+	src.rgb /= max(src.a, .001);
 	if (abs(p.x) < 160.0 && p.y > -116.0 && p.y < 108.0) {
 		// Separate painted cels carry the flames. Sample only the narrow rim of the fighter.
 		vec2 dx = vec2(TEXTURE_PIXEL_SIZE.x * 3.0 * density, 0.0);
@@ -29,7 +32,7 @@ void fragment() {
 		float outside = 1.0 - min(min(neighbors.x, neighbors.y), min(neighbors.z, neighbors.w));
 		float edge = smoothstep(0.16, 0.78, outside) * smoothstep(0.95, 0.998, src.a);
 		float pulse = 0.5 + 0.5 * sin(seconds * 9.0 + p.y * 0.065);
-		vec3 rim = mix(rim_base.rgb, vec3(0.40,1.0,1.0), pulse);
+		vec3 rim = mix(rim_base.rgb, rim_light, pulse);
 		src.rgb = mix(src.rgb, rim, edge * rim_base.a * (0.58 + burst * 0.26));
 	}
 	// Keep the trail in the forearm's frame so it turns upward on the uppercut.

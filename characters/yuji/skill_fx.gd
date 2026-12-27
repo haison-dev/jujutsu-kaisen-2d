@@ -102,14 +102,3 @@ static func shock(hero: Node2D, fist: Vector2, u: float) -> void:
 	hero.glow(fist, Vector2(65, 55), Color(Color.WHITE, flash))
 	hero.sparks(fist, u, 281, SCARLET, 23, 0.42)
 	hero.sparks(fist, u, 195, INK, 16, 0.2)
-
-# The flame clock stops with the buff. The ground anchor never rises with the tips.
-static func ignition(hero: Node2D, age: float) -> void:
-	var burst := 1.0 - smoothstep(0.1, 0.74, age)
-	var tick := floori(age * 11.0) % 4
-	var breath := sin(age * 5.1)
-	var size := Vector2(225 + 70 * burst + 6 * breath, 264 + 90 * burst + 11 * breath)
-	_paint(hero, 12 + tick, Vector2.ZERO, size, 0.76 + 0.24 * burst)
-	if age < 0.55:
-		var u := age / 0.55
-		_paint(hero, 6 if u < 0.5 else 7, Vector2(0, -5), Vector2(245, 68) * (1.0 + u), 1.0 - u)
