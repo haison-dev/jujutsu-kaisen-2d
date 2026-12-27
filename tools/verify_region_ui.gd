@@ -52,6 +52,46 @@ func check_map_drag(stage: CampusGame, area: int) -> void:
 	click(stage, atlas.position + atlas.link(area).get_center())
 	assert(atlas.selected_stop == area and not stage.destination.is_finite())
 
+func check_region_paths(stage: CampusGame, index: int) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var expected: Array[Vector2i] = []
+	var exits: Array[Vector2i] = []
+	for zone in stage.zones:
+		if zone.region != index: continue
+		assert(zone.area in regions.places)
+		for gate in zone.gates:
+			var edge := Vector2i(zone.area, gate.destination)
+			assert(stage.zones[edge.y].gate_to(edge.x) != null)
+			if stage.zones[edge.y].region == index: expected.append(edge)
+			else: exits.append(edge)
+	# A single line on the map must correspond to two opposing gates.
+	var drawn: Array[Vector2i] = []
+	for edge in regions.paths:
+		drawn.append(edge)
+		drawn.append(Vector2i(edge.y, edge.x))
+	drawn.sort()
+	expected.sort()
+	assert(drawn == expected)
+	if index == Zone.Region.TOKYO:
+		assert(Vector2i(stage.FOREST, stage.FOREST_BOSS) in drawn)
+		assert(Vector2i(4, 6) in drawn and Vector2i(6, 5) in drawn and Vector2i(4, 5) not in drawn)
+		assert(atlas.world_areas == range(stage.FOREST_BOSS))
+	var shown := regions.exits.duplicate()
+	shown.sort()
+	exits.sort()
+	assert(shown == exits)
+	for edge in exits:
+		var rect := regions.exit_rect(atlas, edge)
+		assert(Rect2(Vector2.ZERO, atlas.AREA.size).encloses(rect))
+		for area in regions.places: assert(not regions.caption(atlas, area).intersects(rect))
+		click(stage, atlas.position + atlas.AREA.position + rect.get_center())
+		assert(atlas.visible and regions.selected == stage.zones[edge.y].region and atlas.selected_stop == edge.y)
+		assert(stage.route_target == -1 and not stage.destination.is_finite())
+		click(stage, atlas.position + regions.BACK.get_center())
+		click(stage, atlas.position + atlas.AREA.position + regions.ISLANDS[index])
+		assert(regions.selected == index)
+
 func check_regions(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
@@ -60,17 +100,17 @@ func check_regions(stage: CampusGame) -> void:
 	assert(Zone.REGION_TITLES.size() == 7 and Zone.REGION_LEVELS.back().y == 80)
 	var seen: Array[int] = []
 	var pictures: Array[Texture2D] = []
+	var roads := 0
+	var crossings := 0
 	for i in regions.ISLANDS.size():
 		click(stage, atlas.position + regions.TAB.get_center())
 		assert(regions.overview and regions.places.is_empty())
 		click(stage, atlas.position + origin + regions.ISLANDS[i])
 		assert(not regions.overview and regions.selected == i and atlas.visible)
-		if i == Zone.Region.TOKYO:
-			assert(not regions.active and atlas.zoom == atlas.CAMPUS_ZOOM)
-			for area in atlas.world_areas:
-				if stage.zones[area].region == i: seen.append(area)
-			continue
 		assert(regions.active and not regions.places.is_empty())
+		check_region_paths(stage, i)
+		roads += regions.paths.size()
+		crossings += regions.exits.size()
 		assert(regions.terrain and regions.terrain not in pictures)
 		pictures.append(regions.terrain)
 		var labels: Array[Rect2] = []
@@ -88,11 +128,16 @@ func check_regions(stage: CampusGame) -> void:
 			click(stage, atlas.position + origin + point)
 			assert(atlas.visible and atlas.selected_stop == area and not stage.destination.is_finite())
 			assert(not atlas.route_requirement(area).is_empty())
-		check_map_drag(stage, regions.places.front())
+		check_map_drag(stage, stage.SHRINE if i == Zone.Region.TOKYO else regions.places.front())
 		click(stage, atlas.position + regions.BACK.get_center())
 		assert(regions.overview and atlas.zoom == 1 and atlas.pan == Vector2.ZERO)
-	assert(seen.size() == stage.zones.size() - 1 and pictures.size() == 6)
+	assert(seen.size() == stage.zones.size() and pictures.size() == 7)
+	assert(roads == 24 and crossings == 12)
 	click(stage, atlas.position + origin + regions.ISLANDS[0])
+	click(stage, atlas.position + atlas.link(stage.FOREST_BOSS).get_center())
+	assert(not atlas.visible and stage.route_target == stage.FOREST_BOSS)
+	stage.cancel_route()
+	show_world(stage)
 	click(stage, atlas.position + origin + atlas.caption_rect(stage.FOREST).get_center())
 	assert(not atlas.visible and stage.route_target == stage.FOREST)
 	print("OK: seven island maps, distinct terrain, marker and caption hits, locks, zoom, back and walking")

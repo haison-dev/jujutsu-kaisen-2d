@@ -86,7 +86,7 @@ Nhận thưởng S04 từ Gojo rồi tới Phố ga Kawasaki. Ở cấp 20, nói
 | 60–69 | Ngoại vi Shibuya | S12–S15 | Lối ngầm Shibuya, Sân ga Shibuya |
 | 70–80 | Trung tâm Shibuya | S16–S19 | Đại lộ Shibuya, Giao lộ Shibuya |
 
-Nhấn **M → Bảy vùng** rồi bấm một đảo để mở bản đồ riêng. Cuộn chuột để phóng to, giữ chuột trái và kéo để xem xung quanh. Bấm tên hoặc mốc đã mở để đi bộ. Bấm mốc có ổ khóa để xem điều kiện. Từ Kawasaki trở đi, rê chuột lên địa điểm để xem ảnh và loại khu bên phải. Bấm **Bảy vùng** để quay lại chọn đảo.
+Nhấn **M → Bảy vùng** rồi bấm một đảo để xem các khu và đường đi. Rê chuột lên mốc để xem ảnh và loại khu. Bấm tên hoặc mốc đã mở để đi bộ, bấm ổ khóa để xem điều kiện. Trên đảo Tokyo, Sân phong ấn nằm ở nhánh rẽ từ Rừng trúc. Mũi tên ở mép bản đồ cho xem vùng kế bên mà không đổi đích đi. Cuộn để phóng to, giữ chuột trái và kéo để xem xung quanh. Bấm **Bảy vùng** để quay lại chọn đảo.
 
 Khi chênh quá 10 cấp với quái ở bãi săn, bấm **Gợi ý bãi săn** dưới bản đồ nhỏ. Mỗi vùng từ Kawasaki có nơi nhận nhiệm vụ, bảng việc săn, máy tiếp tế và bảng phó bản. Khi gục, có thể về khu an toàn trong vùng.
 

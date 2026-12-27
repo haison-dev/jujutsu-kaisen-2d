@@ -2,8 +2,8 @@
 
 ## Bản đồ chi tiết bảy vùng
 
-- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ mục 09, gồm 155 mục trong `check_campus.gd`. [Kiểm thử giao diện](../tools/verify_region_ui.gd) kiểm tra hai lớp, bấm đảo, khóa khu, mốc và nhãn, kéo, thu phóng, quay lại, tìm nhiệm vụ và đi bộ. Đã xem cả bảy vùng trong game với nhân vật thử. `git diff --cached --check` đạt.
-- **M → Bảy vùng → bấm đảo** mở bản đồ vùng. Bấm mốc hoặc tên khu để đi, bấm ổ khóa để xem điều kiện, kéo và cuộn để xem địa hình. **Bảy vùng** quay về chọn đảo. Tokyo dùng bản đồ cũ, Sân phong ấn vẫn qua Rừng trúc.
+- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ mục 09, gồm 155 mục trong `check_campus.gd`. [Kiểm thử giao diện](../tools/verify_region_ui.gd) đối chiếu 31 khu, 24 đường nội vùng và 6 cặp cổng liên vùng với `zone.gates`. Đã thử cả hai lớp, bấm đủ 12 chiều, kiểm tra khóa khu, thu phóng, kéo, tìm nhiệm vụ và đi bộ. Đã xem cả bảy bản đồ trong game với nhân vật thử. `git diff --cached --check` đạt.
+- **M → Bảy vùng → bấm đảo** mở bản đồ vùng. Bấm mốc hoặc tên khu để đi, bấm ổ khóa để xem điều kiện, kéo và cuộn để xem địa hình. Mũi tên ở mép mở vùng kế bên, giữ nguyên đích đi. Bản đồ vùng Tokyo hiện nhánh Rừng trúc → Sân phong ấn. Trên bản đồ thế giới gốc hai khu vẫn chung một mốc.
 - [Giao diện](../world/campus_map.gd) · [tọa độ, đường nối và xem trước](../world/map/region_atlas.gd) · [sáu nền mới](../world/map/terrain/). Chỉ thay giao diện, không đổi dữ liệu lưu hoặc đường đi. Ảnh cửa sổ thật ở `.codex-attachments/roster-20261227/region-nav/`.
 
 ## Tuyến chơi đến cấp 80

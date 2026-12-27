@@ -17,6 +17,8 @@ const BRIDGES := [
 # Painted landmarks in the 895 × 461 map frame. Tokyo uses its original layered map.
 const TERRAIN := ["", "kawasaki", "kyoto", "yasohachi", "okinawa", "outer", "shibuya"]
 const POINTS := {
+	0: Vector2(413, 228), 1: Vector2(319, 363), 2: Vector2(107, 288), 3: Vector2(137, 120),
+	4: Vector2(371, 81), 6: Vector2(619, 117), 5: Vector2(734, 268), 8: Vector2(546, 370),
 	7: Vector2(163, 282), 9: Vector2(350, 169), 10: Vector2(560, 322), 11: Vector2(755, 165),
 	12: Vector2(173, 265), 13: Vector2(449, 154), 14: Vector2(734, 333),
 	15: Vector2(136, 168), 16: Vector2(341, 341), 17: Vector2(555, 128), 18: Vector2(752, 321),
@@ -39,6 +41,8 @@ var overview: bool:
 	get: return active and selected < 0
 var terrain: Texture2D
 var places: Array[int] = []
+var paths: Array[Vector2i] = []
+var exits: Array[Vector2i] = []
 
 func chapter_target(g: CampusGame) -> int:
 	var story := g.progress.story
@@ -65,19 +69,28 @@ func suggest(view) -> void:
 
 func select(view, index: int) -> void:
 	selected = index
-	active = index != Zone.Region.TOKYO
+	active = true
 	places.clear()
+	paths.clear()
+	exits.clear()
 	view.selected_stop = -1
 	view.hovered_stop = -1
 	view.hovered = -1
 	view.pressed = Vector2.INF
 	view.dragging = false
-	view.reset_view(not active)
-	if index > 0:
-		terrain = load("res://world/map/terrain/%s.png" % TERRAIN[index])
+	view.reset_view(false)
+	if not overview:
+		terrain = view.WORLD if index == Zone.Region.TOKYO else load("res://world/map/terrain/%s.png" % TERRAIN[index])
 		for zone: Zone in view.g.zones:
-			if zone.region == selected and not zone.is_side_area:
-				places.append(zone.area)
+			if zone.region != selected: continue
+			places.append(zone.area)
+			# Both gates describe the same road. Keep just one copy inside a region.
+			for gate in zone.gates:
+				var edge := Vector2i(zone.area, gate.destination)
+				if view.g.zones[gate.destination].region != selected:
+					exits.append(edge)
+				elif zone.area < gate.destination:
+					paths.append(edge)
 	view.refresh()
 
 func island_at(p: Vector2) -> int:
@@ -88,6 +101,20 @@ func island_at(p: Vector2) -> int:
 
 func point(view, area: int) -> Vector2:
 	return view.pan + POINTS[area] * view.zoom
+
+func exit_rect(view, edge: Vector2i) -> Rect2:
+	var left: bool = view.g.zones[edge.y].region < selected
+	var at := Vector2(95 if left else 800, 56 if POINTS[edge.x].y >= 230 else 400)
+	var center: Vector2 = view.pan + at * view.zoom
+	return Rect2(center - Vector2(83, 19), Vector2(166, 38))
+
+func follow_exit(view, p: Vector2) -> bool:
+	for edge in exits:
+		if exit_rect(view, edge).has_point(p):
+			select(view, view.g.zones[edge.y].region)
+			view.selected_stop = edge.y
+			return true
+	return false
 
 # Drawing and hit testing share the same bounds, even after dragging and zooming.
 func caption(view, area: int) -> Rect2:
@@ -110,12 +137,23 @@ func paint(view) -> void:
 		_paint_islands(view)
 		return
 	var art: Control = view.art
-	art.draw_texture_rect(terrain, Rect2(view.pan, art.size * view.zoom), false)
-	for i in places:
-		var previous: int = view.g.zones[i].destination
-		if previous in places: _trail(art, point(view, previous), point(view, i))
+	var frame := Rect2(view.pan, art.size * view.zoom)
+	if selected == Zone.Region.TOKYO:
+		art.draw_texture_rect_region(terrain, frame, Rect2(490, 172, 690, 379))
+	else:
+		art.draw_texture_rect(terrain, frame, false)
+	for edge in paths:
+		_trail(art, point(view, edge.x), point(view, edge.y))
+	for edge in exits:
+		var rect := exit_rect(view, edge)
+		var region: int = view.g.zones[edge.y].region
+		var title: String = Zone.REGION_TITLES[region]
+		_trail(art, point(view, edge.x), rect.get_center())
+		art.draw_style_box(_exit_style(), rect)
+		view.label(art, "‹  " + title if region < selected else title + "  ›", rect.get_center(), 16, view.PAPER)
 	for i in places:
 		var pos := point(view, i)
+		if selected == Zone.Region.TOKYO: _tokyo_icon(view, i, pos)
 		var focus: bool = view.hovered == i or view.selected_stop == i
 		if focus: art.draw_circle(pos, 17, Color("ffdf9155"), true, -1, true)
 		if i == view.g.map_index:
@@ -123,6 +161,26 @@ func paint(view) -> void:
 		else:
 			view.mark(art, pos, 2, 11 if focus else 9)
 		view.draw_destination(art, caption(view, i), i)
+
+func _exit_style() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = TEAL
+	box.border_color = Color("ffdd89")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(18)
+	return box
+
+func _tokyo_icon(view, area: int, pos: Vector2) -> void:
+	var zone: Zone = view.g.zones[area]
+	if area == view.g.FOREST_BOSS:
+		const Boss := preload("res://characters/forest_pose_atlas.tres")
+		const Spawn := preload("res://world/encounter_spawn.gd")
+		var src := Rect2(Boss.frame_rects[Spawn.Kind.FOREST_BOSS * 3])
+		var size: Vector2 = src.size * (68.0 * view.zoom / src.size.y)
+		view.art.draw_texture_rect_region(Boss.texture, Rect2(pos - size * Vector2(0.5, 1), size), src)
+	else:
+		var size: Vector2 = zone.landmark_size * view.AREA.size * view.CAMPUS_ZOOM * view.zoom
+		view.art.draw_texture_rect(zone.landmark_art, Rect2(pos - size * Vector2(0.5, 0.95), size), false)
 
 # Only draw trails between adjacent gates. The two control points give a soft S bend.
 func _trail(art: Control, start: Vector2, end: Vector2) -> void:
@@ -147,9 +205,9 @@ func _paint_islands(view) -> void:
 		var levels: Vector2i = Zone.REGION_LEVELS[i]
 		var box := StyleBoxFlat.new()
 		box.bg_color = view.WINE if view.g.zone.region == i else NAVY
-		box.border_color = view.GOLD if selected == i else Color("567993")
+		box.border_color = view.GOLD if view.g.zone.region == i else Color("567993")
 		box.set_corner_radius_all(9)
-		box.set_border_width_all(2 if selected == i else 1)
+		box.set_border_width_all(2 if view.g.zone.region == i else 1)
 		art.draw_style_box(box, Rect2(center - Vector2(99, 26), Vector2(198, 52)))
 		view.label(art, Zone.REGION_TITLES[i], center - Vector2(0, 10), 17, view.PAPER)
 		view.label(art, "Cấp %d–%d" % [levels.x, levels.y], center + Vector2(0, 10), 15, view.GOLD)
@@ -174,8 +232,8 @@ func draw_panel(view) -> void:
 	view.draw_texture_rect(zone.background, picture, false)
 	view.label(view, zone.title, Vector2(1053, 434), 17, view.INK)
 	var kind := "Khu an toàn" if zone.is_haven else "Cốt truyện"
-	if zone.is_side_area: kind = "Khu boss"
-	if zone.encounter and zone.encounter.individual_respawn:
+	if zone.is_side_area: kind = "Boss  ·  Cấp %d" % zone.encounter.boss_level
+	elif zone.encounter and zone.encounter.individual_respawn:
 		kind = "Bãi săn  ·  Cấp %d" % zone.encounter.mob_level
 	view.label(view, kind, Vector2(1053, 462), 16, TEAL)
 	var note := "Đang ở đây" if area == view.g.map_index else "Đã mở"

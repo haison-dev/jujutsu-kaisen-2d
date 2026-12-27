@@ -407,6 +407,7 @@ func zone_at(cursor: Vector2) -> int:
 
 func select_point(p: Vector2) -> void:
 	if regions.active:
+		if regions.follow_exit(self, p): return
 		var area := regions.area_at(self, p)
 		if area >= 0: go_to(area)
 		else:
@@ -639,7 +640,8 @@ func draw_landmark(i: int) -> void:
 	art.draw_texture_rect(g.zones[i].landmark_art, raised_rect(i), false, tint)
 
 func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
-	var here := i == (g.zone.destination if g.map_index == g.FOREST_BOSS else g.map_index)
+	var shared := not regions.active and g.map_index == g.FOREST_BOSS
+	var here := i == (g.zone.destination if shared else g.map_index)
 	var locked := not here and g.zone_locked(i)
 	var is_focused := _is_focused(i)
 	var center := rect.get_center()
@@ -665,7 +667,7 @@ func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
 		node.draw_colored_polygon([icon + Vector2(-6,-7), icon + Vector2(7,0), icon + Vector2(-6,7)], GOLD)
 	if here or locked: center.x += 9
 	var title := g.zones[i].title
-	if i == g.DETENTION_WING: title += "  ·  15–30"
+	if i == g.DETENTION_WING and not regions.active: title += "  ·  15–30"
 	var pixels := 17
 	while pixels > 11 and hud.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > rect.size.x - 36:
 		pixels -= 1
