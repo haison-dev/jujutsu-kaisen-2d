@@ -167,7 +167,7 @@ func draw_preview(p: Vector2) -> void:
 	hud.bag.draw_item(selected, p + Vector2(72,64), 78)
 	panel.label(Gear.item(selected).name, p + Vector2(132, 55), 23, Gear.rarity(selected).color)
 	panel.label("%s · Cấp %d" % [Gear.rarity(selected).name, gear.required_level(selected)], p + Vector2(132, 86), 18, panel.CREAM)
-	var main: String = Gear.STAT_NAMES[Gear.primary_stat(selected)]
+	var main: String = Gear.STAT_NAMES[gear.primary_stat(selected)]
 	var before := String.num(gear.primary_at(selected, level), 1)
 	var after := String.num(gear.primary_at(selected, next), 1)
 	panel.label(("%s  +%s%s" % [main, before, " → +" + after if not capped else ""]).replace(".", ","), p + Vector2(32, 144), 19, panel.CREAM)

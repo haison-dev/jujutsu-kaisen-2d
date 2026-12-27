@@ -10,8 +10,8 @@ const Affixes := Gear.AFFIXES
 const Gems := Gear.GEMS
 const CLASSES: Array[StringName] = [&"brawler", &"summoner"]
 const BANDS := [1, 10, 20, 30, 40, 50, 60, 70, 80]
-# Share of curse attack in the damage of a real Auto fight at level 60.
-const CURSE_SHARE := {&"brawler": 0.2, &"summoner": 0.5}
+# Auto at level 60 for Yuji and Megumi. Nobara and Panda use estimated shares.
+const CURSE_SHARE := {&"brawler": 0.2, &"summoner": 0.5, &"caster": 0.8, &"guardian": 0.2}
 # A usual upgrade for each rarity.
 const UPGRADES := [0, 2, 4, 7, 10, 15]
 const SETS := 60
@@ -42,7 +42,7 @@ func check(condition: bool, note: String) -> bool:
 func run() -> void:
 	started = true
 	DirAccess.make_dir_absolute(test_dir)
-	for step: Callable in [check_pieces, check_lines, check_sources, check_drops, check_sockets, check_rollback, check_saves, check_profit, check_power]:
+	for step: Callable in [check_pieces, check_lines, check_sources, check_drops, check_sockets, check_rollback, check_saves, check_profit, check_power, check_rings, check_shop_power]:
 		var before := failures
 		step.call()
 		if failures == before: print("OK  ", step.get_method())
@@ -311,21 +311,28 @@ func power(progress: HuntSave.Progress) -> Vector2:
 	var taken := 1.0 - builds.guard_fraction((progress.stat("physical_guard") + progress.stat("curse_guard")) * 0.5, progress.level)
 	return Vector2(damage, progress.max_life / (taken * (1.0 - progress.stat("dodge"))))
 
-func average_set(class_id: StringName, level: int, tier: int, source := 0, gems := 0) -> Vector2:
+func farm_build(class_id: StringName, level: int) -> HuntSave.Progress:
+	var progress := HuntSave.Progress.new(class_id)
+	progress.level = level
+	progress.earned_points = (level - 1) * progress.GROWTH.points_per_level
+	progress.allocated.assign(progress.BUILDS.suggested_points(String(class_id), "farm", progress.earned_points, {}))
+	return progress
+
+func wear(gear: Gear, id: String, upgrade: int, rng: RandomNumberGenerator) -> void:
+	for threshold in Affixes.boost_levels:
+		if threshold <= upgrade: Affixes.boost(gear.affixes[id], threshold, rng)
+	gear.levels[id] = upgrade
+	gear.equipped[Gear.item(id).slot] = id
+
+func average_set(class_id: StringName, level: int, tier: int, source := 0, gems := 0, upgrade := -1) -> Vector2:
 	var total := Vector2.ZERO
 	var rng := random(level * 100 + tier)
 	for i in SETS:
-		var progress := HuntSave.Progress.new(class_id)
-		progress.level = level
-		progress.earned_points = (level - 1) * progress.GROWTH.points_per_level
-		progress.allocated.assign(progress.BUILDS.suggested_points(String(class_id), "farm", progress.earned_points, {}))
+		var progress := farm_build(class_id, level)
 		if tier >= 0:
 			for slot: String in Gear.SLOTS:
 				var id := give(progress.gear, Gear.piece_for(slot, tier, class_id, rng), source if source > 0 else level, rng)
-				for threshold in Affixes.boost_levels:
-					if threshold <= UPGRADES[tier]: Affixes.boost(progress.gear.affixes[id], threshold, rng)
-				progress.gear.levels[id] = UPGRADES[tier]
-				progress.gear.equipped[slot] = id
+				wear(progress.gear, id, UPGRADES[tier] if upgrade < 0 else upgrade, rng)
 				var row := {}
 				if gems > 0:
 					for hole in Gear.socket_limit(id): row[hole] = Gems.make_id(GEM_TYPES[hole + (4 if total_holes(progress.gear) >= 12 else 0)], gems)
@@ -333,6 +340,34 @@ func average_set(class_id: StringName, level: int, tier: int, source := 0, gems 
 					progress.gear.sockets[id] = row
 		total += power(progress)
 	return total / SETS
+
+func check_rings() -> void:
+	for class_id: StringName in Gear.ShopSets.NAMES:
+		var gear := Gear.new(class_id)
+		var physical := class_id in [&"brawler", &"guardian"]
+		var stat := "physical_attack" if physical else "curse_attack"
+		check(gear.primary_stat("jade_ring") == "curse_attack", "Nhẫn cũ phẩm Hiếm phải giữ nguyên")
+		for id: String in ["jade_ring@3", "jade_ring@4#1", "ruby_ring" if physical else "moon_ring"]:
+			check(gear.primary_stat(id) == stat, "%s sai loại công của %s" % [class_id, id])
+			gear.equipped["ring"] = id
+			check(gear.main_bonus(stat) == gear.primary_at(id, 0), "%s không nhận công từ %s" % [class_id, id])
+
+# Same build, level and enhancement, no rerolls or gems. Compare all six slots together.
+func check_shop_power() -> void:
+	var tier: int = Economy.GEAR_RATES.boss.keys().min()
+	for class_id: StringName in Gear.ShopSets.NAMES:
+		for band: int in BANDS:
+			var level := maxi(band, Gear.RARITIES[tier].required_level)
+			for upgrade: int in [0, Gear.RULES.MAX_LEVEL]:
+				var progress := farm_build(class_id, level)
+				var rng := random(level * 100 + upgrade)
+				for id in Gear.ShopSets.stock(class_id, band):
+					var piece := progress.gear.grant(id, band, Gear.item(id).lines)
+					wear(progress.gear, piece, upgrade, rng)
+				var boss := average_set(class_id, level, tier, 0, 0, upgrade)
+				var ratio := power(progress) / boss
+				var note := "%s cấp %d +%d: cửa hàng / boss %.3f công, %.3f thủ" % [class_id, level, upgrade, ratio.x, ratio.y]
+				check(ratio.x < 1.0 and ratio.y < 1.0, note)
 
 func total_holes(gear: Gear) -> int:
 	var total := 0

@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Nhẫn và cân bằng cửa hàng · thu/ngam-ban-nobara
+
+- **Save dùng chung với main**. Claude xác nhận `main` tại `25938eb` không đọc được save đã mua bộ mới (lỗi 30, hiện cấp 1 và 0 Yên, chặn ghi). Mở lại bằng nhánh thử để thấy tiến độ. Dùng save riêng khi thử. Cần cảnh báo lỗi đọc trên bản chính trước khi chuyển nhánh với save thật.
+- [Nhẫn](../world/equipment/hunt_equipment.gd) từ Sử thi trở lên của Yuji và Panda, kể cả đang mặc, đổi sang công thể thuật theo yêu cầu. Save không phân biệt nguồn rơi. Giữ nguyên nhẫn cấp phẩm thấp, dòng đã lưu, ngọc và mức cường hóa. [Cửa hàng](../world/equipment/shop_sets.gd) phân lại dòng phụ cho lần mua mới, nhắc khi công cơ bản bằng băng tay được tặng.
+- Đã xem [thông tin món](../world/ui/inventory/campus_item_tooltip.gd) trong Godot 4.5.1. Nhẫn ngọc bích Sử thi cấp 40 của Yuji và Megumi lần lượt hiện +10,9 công thể thuật và công chú thuật. Ảnh ở `.codex-attachments/gear-portraits/rings.png` của bản chính. Chờ Claude chạy [check_gear_progression](../tools/check_gear_progression.gd), so công và sức chịu đòn cả bộ với trung bình 60 bộ Sử thi cùng cấp, +0 và +15, chưa tẩy hay gắn ngọc. Tỉ trọng sát thương chú thuật của Nobara và Panda là giả định 80% và 20%.
+
 ## Hình trang bị cửa hàng · nhánh thử thu/ngam-ban-nobara
 
 - [72 hình](../world/ui/art/shop_gear.png) cho Yuji, Megumi, Nobara và Panda. Mỗi lớp có sáu ô ở ba phẩm, đổi hình tại cấp 10 và 30. [Tên món](../world/equipment/shop_sets.gd) khớp hình, gồm búa và bù nhìn của Nobara. [HUD](../world/ui/hud_art.gd) dùng chung hình trong cửa hàng, túi và bảng nhân vật. Giữ mã đồ, chỉ số, giá, đồ boss và save cũ.

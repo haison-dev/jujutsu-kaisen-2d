@@ -271,9 +271,12 @@ func restore_sockets(data: Variant) -> bool:
 	sockets.assign(data)
 	return true
 
-static func primary_stat(id: String) -> String:
+func primary_stat(id: String) -> String:
 	var row := item(id)
 	if row.has("primary"): return row.primary
+	# Drop origin isn't stored. Resolve epic and higher rings per wearer, including old copies.
+	if row.slot == "ring" and row.tier >= 3 and class_id in [&"brawler", &"guardian"]:
+		return "physical_attack"
 	if row.slot in ["hands", "ring"] and (StringName("caster") in row.get("classes", []) or row.has("ce")):
 		return "curse_attack"
 	return AFFIXES.primary_by_slot[row.slot]

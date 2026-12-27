@@ -226,7 +226,7 @@ func _line(shop, x: Vector2, y: int, text: String, color: Color, size := 18) -> 
 
 func _primary(id: String) -> String:
 	var row := Gear.item(id)
-	var stat := Gear.primary_stat(id)
+	var stat: String = row.primary
 	var value := Gear.AFFIXES.primary(stat, row.tier, row.band, 0)
 	return "%s  +%s" % [Gear.STAT_NAMES[stat], String.num(value, 1).replace(".", ",")]
 
@@ -251,7 +251,10 @@ func _gear_info(shop, at: Vector2) -> void:
 		if gear.levels.get(equipped, 0) > 0: comparison += "  +%d" % gear.levels[equipped]
 	_line(shop, at, 304, comparison, shop.CREAM, 17)
 	var hint := "%s   ·   Bộ %s" % [Gear.CLASSES[profession], Sets.NAMES[profession]]
-	if _can_wear(stage): hint = "Có thể trang bị ngay món vừa mua"
+	if _can_wear(stage):
+		hint = "Có thể trang bị ngay món vừa mua"
+	elif row.slot == "hands" and row.band == 1 and "wraps" in gear.owned and gear.primary_stat("wraps") == row.primary:
+		hint = "Công cơ bản bằng Băng tay tập luyện"
 	_line(shop, at, 336, hint, shop.MUTED, 16)
 
 func _supply_info(shop, at: Vector2, origin: Vector2) -> void:

@@ -11,11 +11,12 @@ const TITLES := {
 	&"caster": ["Búa", "Băng đô", "Áo khoác", "Bốt", "Bù nhìn", "Nhẫn"],
 	&"guardian": ["Quyền giáp", "Băng đô", "Võ phục", "Giày vuốt", "Bùa", "Nhẫn"],
 }
+# Leave room for boss rolls: mix utility into the guaranteed lines on new purchases.
 const PRIORITY := {
-	&"brawler": ["physical_attack", "attack_speed", "crit", "hp", "physical_guard", "curse_guard", "cooldown", "control"],
-	&"summoner": ["curse_attack", "cooldown", "energy_regen", "curse_guard", "hp", "physical_guard", "crit"],
-	&"caster": ["curse_attack", "crit", "accuracy", "cooldown", "hp", "dodge", "curse_guard"],
-	&"guardian": ["hp", "physical_guard", "curse_guard", "physical_attack", "control", "control_resist", "attack_speed"],
+	&"brawler": ["accuracy", "move_speed", "control_resist", "cooldown", "physical_guard", "physical_attack", "crit"],
+	&"summoner": ["energy_regen", "cooldown", "curse_guard", "control_resist", "curse_attack", "crit"],
+	&"caster": ["accuracy", "cooldown", "control", "crit", "control_resist", "curse_attack", "hp"],
+	&"guardian": ["control_resist", "move_speed", "control", "physical_guard", "hp", "physical_attack", "crit"],
 }
 static var bands: Array[int] = []
 static var pieces: Dictionary[String, Dictionary] = {}

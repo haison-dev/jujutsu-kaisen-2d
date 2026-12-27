@@ -76,14 +76,14 @@ static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 		hud.shop.label(effect(id, hud.g.progress), p + Vector2(17, 127), 16, GREEN)
 		return
 	hud.shop.label(Gear.class_label(id), p + Vector2(17, 127), 16, hud.GOLD)
-	var key := Gear.primary_stat(id)
+	var key := gear.primary_stat(id)
 	var primary: String = Gear.STAT_NAMES[key]
 	var amount := String.num(gear.primary_at(id, level), 1).replace(".", ",")
 	hud.shop.label("%s  +%s" % [primary, amount], p + Vector2(17, 152), 17, PALE)
 	var worn: String = gear.equipped.get(item.slot, "")
 	if worn == id:
 		hud.shop.label("Đang mặc", p + Vector2(224, 102), 16, GREEN)
-	elif not worn.is_empty() and Gear.primary_stat(worn) == key:
+	elif not worn.is_empty() and gear.primary_stat(worn) == key:
 		var change := gear.primary_at(id, level) - gear.primary_at(worn, gear.levels.get(worn, 0))
 		if absf(change) >= 0.05:
 			var delta := ("%+.1f" % change).replace(".", ",")
