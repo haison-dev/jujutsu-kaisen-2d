@@ -36,7 +36,7 @@ Cả **F5** và `./play.ps1` đều mở đăng nhập. Riêng khi phát triển
 | H / C hoặc nhấp vào bình thuốc | Hồi HP / CE. Hai loại thuốc có chung thời gian hồi 3 giây |
 | I hoặc biểu tượng chân dung | Xem nhân vật, chỉ số và túi đồ. I hoặc Esc đóng túi |
 | Túi đồ | Mở tab Tất cả. Khi đứng gần Maki, chọn thuốc HP, thuốc CE hoặc Mảnh nguyền và bấm Bán để bán từng món |
-| Biểu tượng quầy hàng | Xem hàng từ mọi nơi. Đến gần Maki để mua hàng hoặc đổi ấn |
+| Biểu tượng quầy hàng | Mua trực tiếp ở mọi khu. Chọn ô hàng, xem tổng tiền rồi bấm Mua |
 | Space | Đấm liên hoàn |
 | Tab hoặc nút tâm ngắm ở góc dưới phải | Chọn người rơm hoặc quái còn sống gần nhất trong màn hình. Bấm tiếp để đổi mục tiêu theo thứ tự từ gần đến xa |
 | 1–4 | Dùng kỹ năng |
@@ -134,6 +134,8 @@ Khi máu quái xuống còn một nửa và khi hạ quái, bạn có cơ hội 
 
 Bên trái bản đồ nhỏ, hàng đầu gồm **Kỹ năng, Cửa hàng, Túi đồ, Nhân vật**. Hàng dưới gồm **Cường hóa, Thiết lập, Cài đặt**. Bấm Kỹ năng ở bất kỳ khu nào để xem danh sách dọc, điểm còn lại, CE và hồi chiêu. Bấm Nâng khi đủ điều kiện và điểm. Hai bình thuốc bên trái kỹ năng 4 hiện số lượng và thời gian hồi chung. Mỗi giao dịch tự lưu vào hồ sơ nhân vật hiện tại.
 
+Trong **Cửa hàng**, chọn **Tất cả**, **Trang bị**, **Vật phẩm** hoặc **Đặc biệt**. Thuốc và bùa hồi sinh mua được từ 1 đến 99 món mỗi lượt. **Tối đa** tính theo số Yên đang có. Sáu món trang bị cơ bản có giá 60, 120 hoặc 240 Yên. Sau khi mua, bấm **Trang bị ngay** nếu đủ cấp hoặc vào **Túi đồ** để xem món vừa mua. Bán đồ và đổi ấn vẫn cần đến điểm giao dịch.
+
 Bấm **Áp dụng** để lưu tùy chọn riêng cho tài khoản. Esc hoặc Hủy bỏ thay đổi. Auto lấy chỗ bật làm tâm. Kéo hết sang phải để chọn toàn bản đồ. Mặc định Auto nhặt mọi loại đồ và không tự dùng thuốc. Kéo ngưỡng HP hoặc CE lên để tự dùng thuốc khi chỉ số bằng hoặc thấp hơn ngưỡng. HP được ưu tiên, hai thuốc hồi chung 3 giây. Khi tắt Auto, đi qua đồ vẫn nhặt được mọi loại và thuốc chỉ dùng theo thao tác của bạn.
 
 Khi hết HP, nhân vật hóa thành hồn ma trên bia mộ. Trận đấu tạm dừng và tự đánh tắt. Chọn **Về làng** để trở về Cao chuyên Tokyo miễn phí hoặc **Hồi sinh tại chỗ** để dùng 1 **Bùa hồi sinh** và tiếp tục trận đánh với lượng HP còn lại của quái. Cả hai lựa chọn đều hồi đầy HP cho nhân vật và bảo vệ trong 2 giây. Maki bán bùa với giá 100 Yên mỗi lá. Bùa xếp chồng trong túi và chỉ dùng được khi gục.
@@ -180,4 +182,5 @@ godot --headless --script res://tools/check_s05.gd
 godot --headless --script res://tools/check_regions.gd
 godot --headless --script res://tools/check_dungeons.gd
 godot --headless --script res://tools/verify_region_ui.gd
+godot --headless --script res://tools/check_shop_trade.gd
 ```

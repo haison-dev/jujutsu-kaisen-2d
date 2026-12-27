@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Mua hàng trực tiếp từ HUD
+
+- 27/12/2026 · Bấm **Cửa hàng** ở mọi khu, chọn ô, kiểm tra tổng tiền rồi bấm **Mua**. Bốn thẻ lọc, tối đa 99 thuốc hoặc bùa mỗi lượt. Sáu mẫu trang bị cơ bản giá 60/120/240 Yên. **Trang bị ngay** chọn đúng món vừa mua nếu đủ cấp. Bán đồ, đổi ấn và nhiệm vụ phụ vẫn cần đến điểm giao dịch.
+- [Khung cửa hàng](../world/campus_shop.gd) · [Lưới và chi tiết](../world/shop_catalog.gd) · [Túi đồ](../world/campus_bag.gd) · [Giao dịch](../world/hunt_economy.gd). `CampusGame.buy(id, quantity)` lưu theo nhân vật và hoàn tác khi ghi lỗi. Giữ nguyên định dạng save.
+- Chạy [mục 09](../QUY-CHUAN-CODING.md#tests) bằng Godot 4.5.1. Đạt 11/11 bộ, gồm 156 mục trong `check_campus.gd` và [kiểm thử giao dịch](../tools/check_shop_trade.gd) ở 31 khu, phó bản, hai lớp và ba nhân vật. Đã kiểm tra cửa sổ thật với save thử. Ảnh ở `.codex-attachments/roster-20261227/shop/Cua-hang.html`. Chạy `./play.ps1` để vào game.
+
 ## Bản đồ chi tiết bảy vùng
 
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ mục 09, gồm 155 mục trong `check_campus.gd`. [Kiểm thử giao diện](../tools/verify_region_ui.gd) kiểm tra cả hai lớp, 31 khu, 24 đường nội vùng, 12 chiều liên vùng, thanh thu phóng, thẻ, NPC và boss theo chương. Đã xem bảy vùng, nhiệm vụ và nhân vật mới trong cửa sổ game. `git diff --cached --check` đạt.

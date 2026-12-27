@@ -4426,6 +4426,7 @@ func run():
 	check_crowded_walks()
 	check_forest_map_clicks()
 	check_map_shortcuts()
+	check_remote_shop()
 	check_skill_preview()
 	check_bindings()
 	check_binding_panel()
@@ -5609,6 +5610,63 @@ func check_live_combat_with_panels() -> void:
 	stage.free()
 	print("OK: quest HUD, live Auto and cooldowns in shop, movement input isolation and defeat with map open")
 
+func shop_order(stage: CampusGame, id: String) -> void:
+	var shop := stage.hud.shop
+	var catalog := shop.catalog
+	var index := catalog.products.find(id)
+	assert(index >= 0)
+	click_at(stage, shop.origin() + catalog.cell(index).get_center())
+	assert(catalog.selected == id)
+	click_at(stage, shop.origin() + catalog.BUY.get_center())
+
+func check_remote_shop() -> void:
+	var path := test_dir + "/remote_shop.cfg"
+	var stage := create_test_stage(path)
+	stage.transfer(stage.FOREST)
+	stage.layout()
+	var hud := stage.hud
+	var bar := hud.shortcuts
+	var shop := hud.shop
+	var catalog := shop.catalog
+	var here := stage.hero.position
+	stage.progress.yen = 500
+	click_at(stage, bar.menu(hud, bar.Menu.SHOP).get_center())
+	assert(stage.shop_open and not stage.near_vendor() and not stage.approaching)
+	var origin := shop.origin()
+	var viewport := Rect2(Vector2.ZERO, hud.size_ui())
+	for i in catalog.LABELS.size():
+		var rect := catalog.side_tab(i)
+		rect.position += origin
+		assert(viewport.encloses(rect))
+		click_at(stage, rect.get_center())
+		assert(catalog.tab == i and not catalog.products.is_empty())
+	assert(catalog.products == [Economy.REVIVE, Economy.BAG])
+	click_at(stage, origin + catalog.side_tab(catalog.Tab.SUPPLIES).get_center())
+	assert(catalog.products == Economy.POTIONS)
+	click_at(stage, origin + catalog.MAXIMUM.get_center())
+	assert(catalog.quantity == 16 and catalog.total_price() == 480)
+	click_at(stage, origin + catalog.MORE.get_center())
+	click_at(stage, origin + catalog.BUY.get_center())
+	assert(stage.progress.yen == 500 and not stage.progress.inventory.has(Economy.HP))
+	click_at(stage, origin + catalog.cell(1).get_center())
+	assert(catalog.quantity == 1)
+	click_at(stage, origin + catalog.MORE.get_center())
+	click_at(stage, origin + catalog.BUY.get_center())
+	assert(stage.progress.yen == 450 and stage.progress.inventory[Economy.CE] == 2)
+	assert(stage.hero.position == here and not stage.destination.is_finite() and not stage.approaching)
+	click_at(stage, origin + catalog.side_tab(catalog.Tab.GEAR).get_center())
+	assert(catalog.products.size() == 6)
+	shop_order(stage, "wraps")
+	var copy := catalog.purchased
+	assert(copy != "wraps" and copy in stage.progress.gear.owned)
+	click_at(stage, origin + catalog.BAG.get_center())
+	assert(not stage.shop_open and hud.bag.open and hud.bag.selected == copy)
+	assert(stage.progress.gear.equipped.hands == copy)
+	assert(HuntSave.new(path).progress.gear.equipped.hands == copy)
+	stage.free()
+	DirAccess.remove_absolute(path)
+	print("OK: remote shop tabs, quantities, wallet, no movement and equipping the exact purchase after reload")
+
 func check_shortcuts(stage) -> void:
 	var hud = stage.hud
 	var bar = hud.shortcuts
@@ -5655,7 +5713,8 @@ func check_shortcuts(stage) -> void:
 	assert(stage.shop_open and not stage.dialogue)
 	var balance: int = stage.progress.yen
 	stage.progress.yen = 500
-	click_at(stage, hud.shop.buy_button(0).get_center())
+	click_at(stage, hud.shop.origin() + hud.shop.catalog.cell(1).get_center())
+	assert(hud.shop.catalog.selected == Economy.CE)
 	assert(stage.progress.yen == 500 and not stage.progress.inventory.has(Economy.HP))
 	stage.progress.yen = balance
 	for key in [KEY_I, KEY_M, KEY_SPACE, KEY_Q]: press_in_scene(stage, key)
@@ -5720,25 +5779,22 @@ func check_economy(stage) -> void:
 	var viewport := Rect2(Vector2.ZERO, stage.hud.size_ui())
 	assert(viewport.encloses(Rect2(shop.origin(), shop.PANEL)))
 	assert(not stage.hud.lessons.entry().intersects(stage.hud.choice()))
-	assert(shop.font.get_string_size(shop.FOOTER % Economy.POTION_DELAY, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x < 730)
-	assert(shop.card(0).position.y == shop.card(1).position.y)
-	assert(shop.card(0).position.x == shop.card(2).position.x)
-	assert(shop.card(1).position.x == shop.card(3).position.x)
-	assert(shop.products == [Economy.HP, Economy.CE, Economy.BAG, Economy.REVIVE])
-	for index in shop.products.size():
-		var box: Rect2 = shop.product_card(index)
-		assert(Rect2(shop.origin(), shop.PANEL).encloses(box))
+	var catalog = shop.catalog
+	assert(catalog.products.size() == 10)
+	for index in catalog.products.size():
+		var box: Rect2 = catalog.cell(index)
+		assert(Rect2(Vector2.ZERO, shop.PANEL).encloses(box) and not box.intersects(catalog.DETAIL))
 		for previous in index:
-			assert(not box.intersects(shop.product_card(previous)))
-		assert(box.encloses(shop.buy_button(index)))
-	print("OK: two-column shop, separate cards, button spacing and Vietnamese footer width")
+			assert(not box.intersects(catalog.cell(previous)))
+	assert(catalog.DETAIL.encloses(catalog.BUY) and not catalog.BAG.intersects(catalog.BUY))
+	print("OK: four-column shop, separate cards, detail and purchase controls")
 	var bag = stage.hud.bag
 	var shards: int = items[Economy.SHARD]
-	click_at(stage, shop.buy_button(0).get_center())
-	click_at(stage, shop.buy_button(1).get_center())
+	shop_order(stage, Economy.HP)
+	shop_order(stage, Economy.CE)
 	assert(stage.progress.yen == before + 5 and items[Economy.HP] == 1 and items[Economy.CE] == 1)
-	# The old sell area must not trigger either a sale or a purchase.
-	click_at(stage, shop.card(0).position + Vector2(390,106))
+	# Empty slots must not trigger either a sale or a purchase.
+	click_at(stage, shop.origin() + catalog.cell(11).get_center())
 	stage.sell_from_bag(Economy.HP)
 	assert(items[Economy.HP] == 1 and stage.progress.yen == before + 5)
 	press_in_scene(stage, KEY_ESCAPE)
@@ -5777,16 +5833,15 @@ func check_economy(stage) -> void:
 	press_in_scene(stage, KEY_I)
 	print("OK: bag-only sales, vendor range, rollback, repeated sales and last item")
 	click_maki_service(stage, shop.Service.BUY)
-	click_at(stage, shop.buy_button(0).get_center())
-	var bag_row: int = shop.products.find(Economy.BAG)
+	shop_order(stage, Economy.HP)
 	assert(stage.progress.bag_capacity == 32)
 	var balance: int = stage.progress.yen
 	var used: int = stage.progress.used_slots
-	click_at(stage, shop.buy_button(bag_row).get_center())
+	shop_order(stage, Economy.BAG)
 	assert(stage.progress.yen == balance - 200 and stage.progress.bag_capacity == 40)
 	assert(stage.progress.used_slots == used and not items.has(Economy.BAG))
 	assert(HuntSave.new(stage.save_path).progress.bag_capacity == 40)
-	click_at(stage, shop.card(bag_row).position + Vector2(390,106))
+	click_at(stage, shop.origin() + catalog.cell(3).get_center())
 	assert(stage.progress.yen == balance - 200 and stage.progress.bag_capacity == 40)
 	print("OK: shop expansion, immediate extra slots, wallet and reload")
 	press_in_scene(stage, KEY_ESCAPE)
@@ -6315,9 +6370,8 @@ func check_revival() -> void:
 	assert(stage.shop_open and not stage.dialogue and stage.near_vendor())
 	var price: int = Economy.CATALOG[Economy.REVIVE].buy
 	stage.progress.yen = price * 2
-	var row: int = shop.products.find(Economy.REVIVE)
 	for i in 2:
-		click_at(stage, shop.buy_button(row).get_center())
+		shop_order(stage, Economy.REVIVE)
 	assert(stage.progress.yen == 0)
 	assert(HuntSave.new(stage.save_path).progress.inventory[Economy.REVIVE] == 2)
 	press_in_scene(stage, KEY_ESCAPE)

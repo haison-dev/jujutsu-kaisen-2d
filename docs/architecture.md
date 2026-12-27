@@ -58,7 +58,7 @@
 | `world/campus.gd` | Điều phối input, chuyển map và thứ tự cập nhật mục tiêu, di chuyển, hit, camera trong mỗi tick. Các thuộc tính và phương thức mà HUD và bản đồ sử dụng vẫn được cung cấp tại scene. |
 | `world/ground_collision.gd` | Quét đường đi giữa hai vị trí chân trong mặt phẳng đã chia cho PROJECT. Bán kính tiếp xúc của NPC, người rơm, quái thường và boss lần lượt là 97, 80, 64 và 88. Đi phím trượt theo tiếp tuyến. Khi bị chặn trên đường tới đích, `campus_movement.gd` tìm đường vòng quanh các vật cản gần đó và tính lại sau mỗi 0,1 giây nếu cần. Auto và tiếp cận để đánh giữ quy tắc riêng. Khi bị kéo, quái dừng trước chân người chơi. |
 | `world/campus_movement.gd` | Quản lý hướng, hướng nhìn và đích di chuyển. Xử lý phím, đi tới đích, tránh NPC, người rơm và quái đang sống, giới hạn sân, di chuyển khi dùng Đấm áp sát và pose theo quãng đường. |
-| `world/campus_shortcuts.gd` | Dùng cùng tọa độ để vẽ và nhận thao tác trên bảy biểu tượng cạnh bản đồ nhỏ và hai ô vật phẩm cạnh kỹ năng 4. Cửa hàng có thể mở độc lập với hội thoại. Scene kiểm tra khoảng cách đến Maki khi giao dịch. |
+| `world/campus_shortcuts.gd` | Dùng cùng tọa độ để vẽ và nhận thao tác trên bảy biểu tượng cạnh bản đồ nhỏ và hai ô vật phẩm cạnh kỹ năng 4. Nút Cửa hàng mở thẳng bảng mua ở mọi khu. |
 | `world/campus_bindings.gd`, `world/campus_binding_panel.gd` | Bảng Gán nhận thao tác từ Kỹ năng và Túi đồ. Bốn ô chiêu và hai ô vật phẩm có phím riêng. Gán trùng đổi chỗ. Phím và chuột gọi `use_bound_skill()` hoặc `use_bound_item()`. Hồi chiêu, thành thục và Auto vẫn theo mã chiêu gốc. `game_settings.gd` lưu mục `bindings` trong tệp cài đặt của nhân vật, giữ nguyên phần `options`. |
 | `world/game_settings.gd` | Đọc và lưu tùy chọn trong tệp riêng theo đường dẫn save. Quản lý nhạc nền, âm hiệu ứng và kích thước cửa sổ. Auto và bộ lọc nhặt đồ đọc chung các giá trị đã áp dụng. |
 | `world/settings_panel.gd` | Giữ bản nháp Cài đặt và Thiết lập, nghe thử âm lượng, hủy hoặc áp dụng. Khi bảng mở, phím điều khiển chiến đấu bằng tay bị chặn và Auto vẫn chạy. |
@@ -86,7 +86,7 @@
 | `world/hunt_save.gd` | Đọc save cũ, kiểm tra phiên bản và ghi checkpoint qua tệp tạm. |
 | `world/hunt_progress.gd` | Quản lý tiến độ bài tập, lần dọn rừng đầu tiên, cấp, EXP, HP tối đa và số lượng vật phẩm theo ID. |
 | `world/hunt_economy.gd` | Quy định loot, giá mua bán, lượng hồi phục và thời gian hồi chung. Ghi ví và túi đồ cùng một checkpoint, hoàn tác giao dịch nếu ghi lỗi. |
-| `world/campus_shop.gd` | Vẽ cửa hàng và thanh thuốc trên HUD, dùng chung tọa độ cho hiển thị và thao tác chuột. |
+| `world/campus_shop.gd`, `world/shop_catalog.gd` | Khung cửa hàng, đổi ấn, nhiệm vụ phụ và thanh thuốc. Bảng mua dùng lưới bốn cột, bốn thẻ lọc và khung thông tin. Nút Trang bị ngay chuyển mã riêng của món vừa mua cho `campus_bag.show_purchase()`. |
 | `world/hunt_equipment.gd` | Danh mục trang bị, độ hiếm, thứ tự rơi, quyền sở hữu, ô đang mặc và các chỉ số cộng thêm. |
 | `world/campus_forge.gd` | Chọn trang bị đã sở hữu, xem chỉ số qua `Gear.bonus_at`, dùng chung giao dịch cường hóa với hành trang. |
 | `world/campus_bag.gd` | Vẽ ví ở đầu bảng và lưới 5 cột cuộn theo hàng. Hiện chi tiết khi rê chuột và mở menu thao tác khi bấm vật phẩm. |
@@ -154,7 +154,9 @@ Save phiên bản 5 ghi `gear_sockets` theo ID món và ô khảm. Ngọc rời 
 
 ## Phase B · Kinh tế tại sân trường
 
-Cửa hàng Maki chỉ liệt kê mặt hàng có giá mua. Khi bấm Maki, danh sách chức năng mở các bảng riêng để đổi ấn chú cụ, nhận hoặc trả nhiệm vụ phụ. Nút Bán nằm trong menu của vật phẩm có giá bán ở Túi đồ. Mua, bán và đổi ấn đều cần ở gần Maki. `curse_tools.gd` định nghĩa giá, chỉ số và thời gian hiệu lực. `hunt_economy.gd` ghi phần thưởng cùng chi phí và hoàn tác nếu ghi lỗi. Chọn Dùng trong túi để kích hoạt một ấn trong 300 giây. Save phiên bản 1 bổ sung `imprint` và `imprint_until` (giây Unix theo đồng hồ máy). Save cũ mặc định chưa học bậc II và chưa dùng ấn.
+Cửa hàng nhận đơn từ HUD hoặc từ NPC. `CampusGame.buy()` chỉ chạy khi mở bảng mua. `hunt_economy.gd` kiểm tra giá, số lượng, Yên và chỗ trống rồi lưu cả đơn một lần. Nếu lưu lỗi thì hoàn tác. Thuốc và bùa mua tối đa 99 mỗi lượt. Túi mở rộng và trang bị bán từng món. Sáu mẫu trong `SHOP_GEAR` dùng bậc 1 với dòng phụ cố định ở mức thấp nhất của phẩm chất. Trang bị rơi từ boss vẫn theo quy tắc riêng. Kiểm thử giao dịch bằng `tools/check_shop_trade.gd` và thao tác chuột bằng `check_remote_shop()` trong `check_campus.gd`.
+
+Bán từ Túi đồ cần ở gần người bán. Đổi ấn và nhiệm vụ phụ cần ở gần Maki hoặc Tủ tiếp tế. `curse_tools.gd` định nghĩa giá, chỉ số và thời gian hiệu lực. Chọn Dùng trong túi để kích hoạt một ấn trong 300 giây. Save phiên bản 1 bổ sung `imprint` và `imprint_until` (giây Unix theo đồng hồ máy). Save cũ mặc định chưa học bậc II và chưa dùng ấn.
 
 Tại Rừng trúc, Đền hoang và Dãy giam cũ, mỗi bản đồ đếm riêng 300–600 giây chơi tại đó. Khi đến hạn, lần hồi sinh quái thường kế tiếp chuyển một con thành tinh anh nếu chưa có tinh anh sống. Tinh anh có gấp đôi HP và thêm 2 sát thương cận chiến. Nó vẫn dùng điểm sinh của quái thường và không được tính là boss. Không cộng dồn nhiều lần xuất hiện khi chờ.
 

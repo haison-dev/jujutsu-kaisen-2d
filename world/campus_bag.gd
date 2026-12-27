@@ -76,6 +76,15 @@ func switch_view(next: View) -> void:
 	gear_filter.menu = GearFilter.Menu.CLOSED
 	_clear_selection()
 
+func show_purchase(id: String, equip: bool) -> void:
+	toggle()
+	var index := contents().find(id)
+	if index < 0: return
+	first_row = mini(floori(float(index) / COLUMNS), max_first_row())
+	_select(id, cell(index - first_row * COLUMNS).get_center())
+	if equip and Gear.is_gear(id) and stage.progress.gear.can_toggle(id, stage.level):
+		apply_selected()
+
 func _clear_selection() -> void:
 	hovered = ""
 	selected = ""

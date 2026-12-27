@@ -55,6 +55,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
 | HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd`, `world/campus_shortcuts.gd`, `world/hud_look.gd` |
 | Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_lessons.gd`, `world/campus_forge.gd` |
+| Cửa hàng, mua theo số lượng và trang bị ngay | `world/campus_shop.gd`, `world/shop_catalog.gd`, `world/hunt_economy.gd`, `world/campus_bag.gd`, `tools/check_shop_trade.gd` |
 | Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |
 | Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
 | Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
@@ -162,6 +163,7 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/check_s05.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_regions.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeons.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')
 git diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```

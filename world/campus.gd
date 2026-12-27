@@ -407,9 +407,10 @@ func sync_equipment_stats() -> void:
 	life = mini(life, max_life)
 	energy = minf(energy, progress.max_energy)
 
-func buy(id: String) -> void:
-	if shop_open and not hud.shop.exchanging and not hud.shop.quest_open and near_vendor():
-		hud.shop.notify_player(economy.trade(save, id, true))
+# The shop sells everywhere. Selling, exchanging and quests still need the NPC.
+func buy(id: String, quantity := 1) -> void:
+	if shop_open and not hud.shop.exchanging and not hud.shop.quest_open:
+		hud.shop.notify_player(economy.purchase(save, id, quantity))
 
 func sell_from_bag(id: String) -> String:
 	if not hud.bag.open or shop_open or hud.bag.selected != id:
@@ -445,7 +446,7 @@ func use_potion(id: String, automatic := false) -> void:
 	elif missing <= 0:
 		hud.shop.notify_player("HP đã đầy." if health else "CE đã đầy.")
 	else:
-		hud.shop.notify_player("Hết thuốc. Mua thêm ở khu an toàn.")
+		hud.shop.notify_player("Hết thuốc. Mua thêm trong Cửa hàng.")
 
 func auto_potion() -> void:
 	if not auto_enabled or economy.cooldown > 0 or life <= 0: return

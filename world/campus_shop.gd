@@ -13,7 +13,6 @@ const CREAM := Color("fff3d8")
 const GOLD := Color("f5cb80")
 const DARK := Color("24150e")
 const MUTED := Color("d5bcb3")
-const FOOTER := "Mỗi lần mua 1 món. Hai loại thuốc dùng chung hồi chiêu %d giây."
 const ACCENTS := {
 	Economy.HP: Color("ff897c"), Economy.CE: Color("5ce1df"),
 	Economy.SHARD: Color("cfadff"), Economy.BAG: GOLD,
@@ -29,14 +28,11 @@ var message := ""
 var remaining := 0.0
 var exchanging := false
 var quest_open := false
-var products: Array[String] = []
+var catalog := preload("res://world/shop_catalog.gd").new()
 
 func _init(owner_hud: CampusHUD) -> void:
 	hud = owner_hud
 	stage = hud.g
-	for id in Economy.CATALOG:
-		if Economy.CATALOG[id].buy > 0:
-			products.append(id)
 
 func notify_player(note: String) -> void:
 	message = note
@@ -53,6 +49,7 @@ func _select_service(service: Service) -> void:
 	quest_open = service == Service.QUEST
 	exchanging = service == Service.EXCHANGE
 	remaining = 0
+	if service == Service.BUY: catalog.select_tab(catalog.Tab.ALL)
 
 func available_services() -> int:
 	return SERVICE_LABELS.size() if stage.progress.forest_complete else Service.QUEST
@@ -67,7 +64,9 @@ func choose_service(point: Vector2) -> void:
 			return
 
 func origin() -> Vector2:
-	return ((hud.size_ui() - PANEL) * 0.5).round()
+	var center := ((hud.size_ui() - PANEL) * 0.5).round()
+	if stage.shop_open and not quest_open and not exchanging: center.x -= 70
+	return center
 
 # Currencies sit in the title bar, next to the cross.
 func wallet_position() -> Vector2:
@@ -88,18 +87,6 @@ func card(index: int) -> Rect2:
 func action_button(index: int) -> Rect2:
 	return Rect2(card(index).position + Vector2(311, 83), Vector2(158, 46))
 
-func product_card(index: int) -> Rect2:
-	var box := card(index)
-	if products.size() <= COLUMNS * 2:
-		box.size.y += 76
-		if index >= COLUMNS: box.position.y += 76
-	return box
-
-func buy_button(index: int) -> Rect2:
-	var box := product_card(index)
-	var bottom := 20.0 + (box.size.y - CARD_SIZE.y) * 0.25
-	return Rect2(box.position + Vector2(142, box.size.y - bottom - 46), Vector2(158, 46))
-
 func quick_button(index: int) -> Rect2:
 	return hud.shortcuts.potion(hud, index)
 
@@ -111,18 +98,19 @@ func click(point: Vector2) -> bool:
 		if close_button().has_point(point):
 			toggle()
 			return true
-		if not stage.near_vendor(): return true
+		if not exchanging and not quest_open:
+			catalog.click(self, point)
+			return true
+		if not stage.in_npc_range(stage.Npc.VENDOR): return true
 		if quest_open:
 			var q = stage.progress.quests
 			if quest_action().has_point(point) and (not q.accepted(q.SIDE) or q.ready(q.SIDE)):
 				stage.interact_quest(true)
 			return true
-		var ids := Economy.Tools.CATALOG.keys() if exchanging else products
+		var ids := Economy.Tools.CATALOG.keys()
 		for index in ids.size():
-			var button_rect := action_button(index) if exchanging else buy_button(index)
-			if button_rect.has_point(point):
-				if exchanging: stage.exchange(ids[index])
-				else: stage.buy(ids[index])
+			if action_button(index).has_point(point):
+				stage.exchange(ids[index])
 				return true
 		return true
 	return false
@@ -195,7 +183,7 @@ func draw_maki(center: Vector2, extent := 246.0) -> void:
 
 func draw_window() -> void:
 	var p := origin()
-	var nearby: bool = stage.near_vendor()
+	var nearby := stage.in_npc_range(stage.Npc.VENDOR)
 	if quest_open:
 		frame(p, PANEL, "NHIỆM VỤ PHỤ", close_button())
 		draw_quest(nearby)
@@ -205,38 +193,8 @@ func draw_window() -> void:
 		draw_exchange(nearby)
 		return
 	frame(p, PANEL, "CỬA HÀNG", close_button())
-	label("Mei Mei" if stage.npcs.has(stage.Npc.MEI_MEI) else vendor_name(), p + Vector2(58, 116), 23, GOLD)
 	draw_wallet(wallet_position())
-	for index in products.size():
-		var id := products[index]
-		var item: Dictionary = Economy.CATALOG[id]
-		var count: int = stage.progress.inventory.get(id, 0)
-		var box := product_card(index)
-		var at := box.position + Vector2(0,(box.size.y - CARD_SIZE.y) * 0.5)
-		var header := box.position.lerp(at, 0.5)
-		hud.Look.card(hud,box)
-		Art.tile(hud,id,at+Vector2(75,74),ACCENTS[id],96)
-		label(item.name, header+Vector2(142,44),23,GOLD)
-		var detail := ""
-		if item.restore > 0:
-			detail = "Hồi %d %s" % [Economy.potion_amount(stage.progress, id), "HP" if id == Economy.HP else "CE"]
-		elif id == Economy.BAG:
-			detail = "Mở ngay %d ô vĩnh viễn" % stage.progress.EXTRA_SLOTS
-		elif id == Economy.REVIVE:
-			detail = "Hồi sinh tại chỗ với đầy HP"
-		label(detail, at+Vector2(142,64),18,CREAM)
-		var stock := "%d ô" % stage.progress.bag_capacity if id == Economy.BAG else "Có %d" % count
-		centered(stock,Rect2(header+Vector2(355,18),Vector2(116,40)),18,CREAM)
-		hud.draw_line(at+Vector2(142,75),at+Vector2(490,75),BORDER,1)
-		var buy := buy_button(index)
-		button(buy,"Mua",true,nearby and stage.progress.yen >= item.buy)
-		Art.item(hud,"yen",buy.get_center()+Vector2(132,0),30)
-		label("%d Yên" % item.buy,buy.get_center()+Vector2(154,7),20,GOLD if stage.progress.yen >= item.buy else RED)
-	var footer := message if remaining > 0 else FOOTER % Economy.POTION_DELAY
-	if not nearby:
-		var at := "Mei Mei" if stage.npcs.has(stage.Npc.MEI_MEI) else vendor_name() + " ở Cao chuyên Tokyo"
-		footer = "Đang xem hàng  ·  Đến gần %s để mua hàng." % at
-	centered(footer,Rect2(p+Vector2(20,PANEL.y-86),Vector2(PANEL.x-40,62)),18,GOLD if remaining > 0 else CREAM)
+	catalog.draw(self)
 
 func draw_exchange(nearby: bool) -> void:
 	var p := origin()

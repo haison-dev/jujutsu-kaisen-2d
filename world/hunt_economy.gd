@@ -17,6 +17,11 @@ const CATALOG := {
 	BAG: {"name": "Túi mở rộng", "buy": 200, "sell": 0, "restore": 0},
 	REVIVE: {"name": "Bùa hồi sinh", "buy": 100, "sell": 0, "restore": 0},
 }
+# The six basic pieces, sold one at a time. Advanced pieces only drop from bosses.
+const SHOP_GEAR := {
+	"wraps": 60, "headband": 60, "jacket": 120, "tabi": 120, "amulet": 240, "jade_ring": 240,
+}
+const MAX_QUANTITY := 99
 const POTION_DELAY := 3.0
 const POTION_SHARE := 10
 const SAVE_ERROR := "Chưa thể lưu. Giao dịch đã hủy."
@@ -204,33 +209,78 @@ func remove_gem(save: Save, id: String, slot: int) -> Error:
 	gear.sockets[id] = current
 	return ERR_CANT_CREATE
 
+# Yen for one unit, or 0 for anything the shop does not sell.
+static func shop_price(id: String) -> int:
+	return SHOP_GEAR[id] if SHOP_GEAR.has(id) else CATALOG.get(id, {}).get("buy", 0)
+
+# Bag upgrades and gear are sold one at a time.
+static func purchase_limit(id: String) -> int:
+	return MAX_QUANTITY if id in POTIONS or id == REVIVE else 1
+
+# Saves require the line count of the rarity. Shop pieces take the first lines of the slot at the lowest quality.
+static func shop_lines(id: String) -> Dictionary[String, float]:
+	var row := Gear.item(id)
+	var rules := Gear.AFFIXES
+	var lines: Dictionary[String, float] = {}
+	for i in rules.lines_per_rarity[row.tier]:
+		var stat: String = rules.pools[row.slot][i]
+		lines[stat] = snappedf(rules.maximums[stat] * rules.minimum_quality[row.tier], 0.00001)
+	return lines
+
+# The whole order is paid, added and saved once, or nothing changes.
+func purchase(save: Save, id: String, quantity := 1) -> String:
+	var is_gear := SHOP_GEAR.has(id)
+	if not is_gear and not CATALOG.has(id): return "Vật phẩm không có trong cửa hàng."
+	if shop_price(id) <= 0: return "Không thể giao dịch vật phẩm này."
+	var limit := purchase_limit(id)
+	if quantity < 1 or quantity > limit:
+		return "Món này chỉ mua từng cái." if limit == 1 else "Mỗi lượt mua từ 1 đến %d món." % limit
+	var progress := save.progress
+	var price := shop_price(id) * quantity
+	if progress.yen < price: return "Còn thiếu %d Yên." % (price - progress.yen)
+	if id == BAG: return _expand_bag(save, price)
+	# Gear never stacks, so each piece needs a free slot.
+	if not progress.can_add_stack(id): return "Túi đã đầy. Hãy bán bớt đồ hoặc mua Túi mở rộng."
+	var saved := _buy_gear(save, id, price) if is_gear else _commit(save, id, quantity, -price)
+	if not saved: return SAVE_ERROR
+	var title: String = Gear.item(id).name if is_gear else CATALOG[id].name
+	return "Đã mua %s  ·  −%d Yên" % [title if quantity == 1 else "%d %s" % [quantity, title], price]
+
+func _expand_bag(save: Save, price: int) -> String:
+	var progress := save.progress
+	if progress.bag_upgrades >= progress.MAX_UPGRADES: return "Túi đã đạt sức chứa tối đa."
+	progress.yen -= price
+	progress.bag_upgrades += 1
+	if save.checkpoint() != OK:
+		progress.bag_upgrades -= 1
+		progress.yen += price
+		return SAVE_ERROR
+	return "Đã mở thêm %d ô  ·  Sức chứa mới %d ô" % [progress.EXTRA_SLOTS, progress.bag_capacity]
+
+func _buy_gear(save: Save, id: String, price: int) -> bool:
+	var gear := save.progress.gear
+	var piece := gear.grant(id, 1, shop_lines(id))
+	if piece.is_empty(): return false
+	save.progress.yen -= price
+	if save.checkpoint() == OK: return true
+	save.progress.yen += price
+	gear.owned.erase(piece)
+	gear.affixes.erase(piece)
+	gear.bands.erase(piece)
+	return false
+
 func trade(save: Save, id: String, buying: bool) -> String:
+	if buying: return purchase(save, id)
 	if not CATALOG.has(id):
 		return "Vật phẩm không có trong cửa hàng."
 	var item: Dictionary = CATALOG[id]
-	var price: int = item.buy if buying else item.sell
-	if price <= 0:
+	if item.sell <= 0:
 		return "Không thể giao dịch vật phẩm này."
-	if buying and save.progress.yen < price:
-		return "Còn thiếu %d Yên." % (price - save.progress.yen)
-	if id == BAG:
-		var progress := save.progress
-		if progress.bag_upgrades >= progress.MAX_UPGRADES:
-			return "Túi đã đạt sức chứa tối đa."
-		progress.yen -= price
-		progress.bag_upgrades += 1
-		if save.checkpoint() != OK:
-			progress.bag_upgrades -= 1
-			progress.yen += price
-			return SAVE_ERROR
-		return "Đã mở thêm %d ô  ·  Sức chứa mới %d ô" % [progress.EXTRA_SLOTS, progress.bag_capacity]
-	if buying and not save.progress.can_add_stack(id):
-		return "Túi đã đầy. Hãy bán bớt đồ hoặc mua Túi mở rộng."
-	if not buying and not save.progress.inventory.has(id):
+	if not save.progress.inventory.has(id):
 		return "Bạn chưa có vật phẩm này."
-	if not _commit(save, id, 1 if buying else -1, -price if buying else price):
+	if not _commit(save, id, -1, item.sell):
 		return SAVE_ERROR
-	return "Đã mua %s  ·  −%d Yên" % [item.name, price] if buying else "Đã bán %s  ·  +%d Yên" % [item.name, price]
+	return "Đã bán %s  ·  +%d Yên" % [item.name, item.sell]
 
 func exchange(save: Save, id: String) -> String:
 	if not Tools.CATALOG.has(id): return "Không có vật phẩm này."
