@@ -2,6 +2,14 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Ưu tiên 1 · Chỉnh độ mờ HUD ở sân trường
+
+- Chỉnh [bảng nhiệm vụ và tổ đội](../world/ui/campus_quest_panel.gd) trước khi làm hiệu ứng boss. Hiện cả hai bảng có thể mờ xuống 18% ngay cả khi chỉ che NPC.
+- Giữ độ hiển thị 18% khi bảng che người chơi, kể cả lúc che cả người chơi và NPC. Tăng lên 50% khi chỉ che NPC. Hiện 100% khi rê chuột vào bảng hoặc khi không che ai.
+- Giữ bảng cố định và vẫn cho phép bấm vào NPC phía sau danh sách. Nhờ Claude kiểm tra ở 720p và 1080p khi đi ngang hàng NPC, rê chuột, đổi thẻ và thu gọn bảng.
+
+### Ưu tiên 2 · Hiệu ứng kỹ năng và Mở rộng Lĩnh vực
+
 - Làm lại hiệu ứng kỹ năng và thêm **Mở rộng Lĩnh vực** riêng cho Sukuna, Todo, Toji, Hanami và Mahito. Đây là kế hoạch, chưa triển khai.
 - Đề xuất làm mẫu Sukuna trước. Xem rõ lúc lấy đà, vùng nguy hiểm và lúc trúng chiêu ở cả hai hướng. Đồng bộ hiệu ứng với chuyển động hiện có trong `characters/enemies/story/layers/`. Xem `duel_boss.gd` và `story_curse.gd` trong `characters/enemies/story/`.
 - Tra storyboard trước khi thiết kế. Với lĩnh vực sáng tạo riêng cho game, phân biệt rõ với nguyên tác. Điều kiện kích hoạt, thời lượng và tác động chiến đấu chưa chốt. Cho người dùng xem clip, giao Claude kiểm thử.
