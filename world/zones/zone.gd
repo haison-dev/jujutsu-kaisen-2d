@@ -1,6 +1,6 @@
 extends Resource
 
-const Encounter := preload("res://world/encounter_definition.gd")
+const Encounter := preload("res://world/encounters/encounter_definition.gd")
 
 # World units. A larger zone keeps the same aspect ratio, so the minimap frame still fits.
 const BASE_SIZE := Vector2(3520, 2136)
@@ -15,6 +15,7 @@ const REGION_LEVELS := [Vector2i(1, 19), Vector2i(20, 29), Vector2i(30, 39), Vec
 @export var area: int
 @export var title: String
 @export var background: Texture2D
+@export var background_tint := Color.WHITE
 @export var map_size := BASE_SIZE
 # The walkable area grows with the painting and covers the same part of every background.
 var growth: float:

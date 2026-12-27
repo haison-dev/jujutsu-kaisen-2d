@@ -6,7 +6,7 @@ const ATLAS := preload("res://characters/megumi/poses.tres")
 # Portrait on the HUD. The body never uses it.
 const HEAD := preload("res://characters/megumi/head.png")
 const FOOT := Vector2(192,290)
-const SCALE := preload("res://world/campus_movement.gd").HERO_SCALE
+const SCALE := preload("res://world/movement/campus_movement.gd").HERO_SCALE
 enum { RELAXED, READY, GUARD, HURT, WINDUP = 8, PUNCH, KNEE, KICK, GATHER, CROSSED, RAISED, CROUCH, RUN }
 const STRIDE := 240.0
 const STRIDE_STEPS := 8

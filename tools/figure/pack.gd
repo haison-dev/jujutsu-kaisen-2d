@@ -1,6 +1,6 @@
 extends SceneTree
 # Packs the cut pieces of one character at half size.
-# Usage: --script res://tools/figure/pack.gd -- res://tools/figure/yuji/art res://characters/yuji/parts
+# Usage: --script res://tools/figure/pack.gd -- res://characters/yuji/source/art res://characters/yuji/parts
 const Atlas := preload("res://characters/figure/part_atlas.gd")
 const ZOOM := 0.5
 const WIDTH := 2048

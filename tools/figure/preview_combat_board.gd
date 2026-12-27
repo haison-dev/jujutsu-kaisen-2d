@@ -1,7 +1,7 @@
 extends SceneTree
 # Print the 15 source poses side by side without loading a scene or a player save.
 # godot --windowed --script res://tools/figure/preview_combat_board.gd
-const FONT := preload("res://world/hud_art/FiraSansCondensed-Bold.ttf")
+const FONT := preload("res://world/ui/art/FiraSansCondensed-Bold.ttf")
 const OUT := "res://.codex-attachments/class-preview/"
 const INK := Color("201e29")
 const PAPER := Color("faf6ee")
@@ -52,7 +52,7 @@ void fragment() {
 			if j % 2: _rect(Vector2(x - 176, y), Vector2(352, 324), Color("efe9df"))
 			var id: String = ["guard", moves[3], moves[4], moves[5], "power"][j]
 			var caption: String = ["Thế thủ", moves[0], moves[1], moves[2], "Vận lực"][j]
-			var source := "res://tools/figure/%s/%s.png" % [who, id]
+			var source := "res://characters/%s/source/%s.png" % [who, id]
 			if not _pose(source, x, y + 264):
 				push_error("Unable to load " + source)
 				quit(1)

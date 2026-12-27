@@ -1,0 +1,30 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/port/background.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate18"]
+script = ExtResource("gate")
+destination = 18
+at = Vector2(330, 1077)
+arrival = Vector2(590, 1077)
+
+[sub_resource type="Resource" id="Gate20"]
+script = ExtResource("gate")
+destination = 20
+at = Vector2(3190, 1077)
+arrival = Vector2(2930, 1077)
+
+[resource]
+script = ExtResource("1")
+region = 4
+area = 19
+title = "Bến cảng Okinawa"
+background = ExtResource("2")
+background_tint = Color(0.90, 0.90, 0.91, 1)
+is_haven = true
+opens_after = "s09"
+gates = Array[ExtResource("gate")]([SubResource("Gate18"), SubResource("Gate20")])
+menu_row = 18
+walk_y = Vector2(505, 1650)

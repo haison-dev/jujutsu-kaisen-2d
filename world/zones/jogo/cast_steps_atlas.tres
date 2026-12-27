@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/jogo/cast_steps.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(54, 25, 285, 326), Rect2i(384, 25, 322, 326), Rect2i(727, 25, 343, 326), Rect2i(1080, 25, 350, 326), Rect2i(4, 380, 365, 292), Rect2i(378, 380, 329, 292), Rect2i(715, 380, 336, 292), Rect2i(1054, 380, 388, 292), Rect2i(62, 700, 228, 322), Rect2i(378, 700, 298, 322), Rect2i(712, 700, 342, 322), Rect2i(1064, 700, 366, 322)])
+foot_anchors = PackedVector2Array(196, 335, 548, 335, 899, 335, 1256, 335, 179, 644, 544, 644, 889, 644, 1278, 640, 178, 1001, 525, 1001, 875, 1001, 1228, 1001)
+frame_scales = PackedFloat64Array(0.5, 0.5, 0.5, 0.5, 0.46, 0.46, 0.46, 0.46, 0.22, 0.22, 0.22, 0.22)

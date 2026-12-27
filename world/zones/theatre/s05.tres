@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/story/s05/mission.gd" id="1"]
+[ext_resource type="Resource" path="res://world/zones/sewer/s05_encounter.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "s05"
+area = 9
+sewer_area = 10
+giver_area = 7
+min_level = 20
+title = "Dấu vết dưới rạp phim"
+enemy = "Ruồi đầu"
+boss = "Cụm chú lực"
+mob_hp = 90
+boss_hp = 900
+exp = 2272000
+yen = 250
+briefing = PackedStringArray("Ba học sinh chết bất thường trong một rạp phim ở Kawasaki.", "Hãy cùng Nanami lần theo tàn dư chú lực.")
+search = "Kiểm tra dấu vết"
+clue_positions = PackedVector2Array(1240, 1120, 2620, 1080)
+clue_notes = PackedStringArray("Ghế bị xô lệch. Tàn dư chú lực vẫn bám trên lưng ghế.", "Tàn dư đi qua cửa thoát rồi dẫn xuống cống ngầm.")
+encounter = PackedStringArray("Nanami nhận ra đây là một người đã bị biến đổi.", "Đừng đánh nạn nhân. Hãy phá hai cụm chú lực phía sau.")
+objective = "Phá hai cụm chú lực"
+turning_point = PackedStringArray("Hai cụm chú lực đã tan, bầy ruồi đầu cũng biến mất.", "Dấu vết dừng lại ở bức tường cạnh bậc thang.")
+finish = "Xem diễn biến tiếp"
+aftermath = PackedStringArray("Kẻ để lại dấu là Mahito, chú linh có gương mặt đầy đường khâu.", "Đầu mối tiếp theo là Junpei, học sinh trường Satozakura.")
+stairs = Vector2(3020, 1050)
+fight = ExtResource("2")

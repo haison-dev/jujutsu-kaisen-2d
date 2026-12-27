@@ -1,0 +1,183 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/encounters/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounters/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="sewer_0"]
+script = ExtResource("spawn")
+id = &"sewer_0"
+kind = 15
+position = Vector2(1165.2, 666.8)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_1"]
+script = ExtResource("spawn")
+id = &"sewer_1"
+kind = 1
+position = Vector2(1623.6, 694.8)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_2"]
+script = ExtResource("spawn")
+id = &"sewer_2"
+kind = 15
+position = Vector2(1972.8, 722.8)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_3"]
+script = ExtResource("spawn")
+id = &"sewer_3"
+kind = 1
+position = Vector2(2431.2, 680.8)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_4"]
+script = ExtResource("spawn")
+id = &"sewer_4"
+kind = 15
+position = Vector2(2780.4, 708.8)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_5"]
+script = ExtResource("spawn")
+id = &"sewer_5"
+kind = 1
+position = Vector2(3238.8, 666.8)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_6"]
+script = ExtResource("spawn")
+id = &"sewer_6"
+kind = 1
+position = Vector2(1392, 1086.5)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_7"]
+script = ExtResource("spawn")
+id = &"sewer_7"
+kind = 15
+position = Vector2(1741.2, 1114.5)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_8"]
+script = ExtResource("spawn")
+id = &"sewer_8"
+kind = 1
+position = Vector2(2199.6, 1072.5)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_9"]
+script = ExtResource("spawn")
+id = &"sewer_9"
+kind = 15
+position = Vector2(2548.8, 1100.5)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_10"]
+script = ExtResource("spawn")
+id = &"sewer_10"
+kind = 1
+position = Vector2(3007.2, 1058.5)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_11"]
+script = ExtResource("spawn")
+id = &"sewer_11"
+kind = 15
+position = Vector2(3356.4, 1086.5)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_12"]
+script = ExtResource("spawn")
+id = &"sewer_12"
+kind = 15
+position = Vector2(1258.8, 1506.3)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_13"]
+script = ExtResource("spawn")
+id = &"sewer_13"
+kind = 1
+position = Vector2(1608, 1464.3)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_14"]
+script = ExtResource("spawn")
+id = &"sewer_14"
+kind = 15
+position = Vector2(1957.2, 1492.3)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_15"]
+script = ExtResource("spawn")
+id = &"sewer_15"
+kind = 1
+position = Vector2(2415.6, 1450.3)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_16"]
+script = ExtResource("spawn")
+id = &"sewer_16"
+kind = 15
+position = Vector2(2764.8, 1478.3)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_17"]
+script = ExtResource("spawn")
+id = &"sewer_17"
+kind = 1
+position = Vector2(3223.2, 1506.3)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_18"]
+script = ExtResource("spawn")
+id = &"sewer_18"
+kind = 1
+position = Vector2(1376.4, 1856)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_19"]
+script = ExtResource("spawn")
+id = &"sewer_19"
+kind = 15
+position = Vector2(1834.8, 1884)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_20"]
+script = ExtResource("spawn")
+id = &"sewer_20"
+kind = 1
+position = Vector2(2184, 1842)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_21"]
+script = ExtResource("spawn")
+id = &"sewer_21"
+kind = 15
+position = Vector2(2533.2, 1870)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="sewer_22"]
+script = ExtResource("spawn")
+id = &"sewer_22"
+kind = 1
+position = Vector2(2991.6, 1898)
+title = "Chú linh cống"
+
+[sub_resource type="Resource" id="sewer_23"]
+script = ExtResource("spawn")
+id = &"sewer_23"
+kind = 15
+position = Vector2(3340.8, 1856)
+title = "Ruồi đầu"
+
+[resource]
+script = ExtResource("encounter")
+id = &"sewer"
+mob_level = 25
+boss_level = 25
+mob_hp = 373
+power = 3.79
+spawns = Array[ExtResource("spawn")]([SubResource("sewer_0"), SubResource("sewer_1"), SubResource("sewer_2"), SubResource("sewer_3"), SubResource("sewer_4"), SubResource("sewer_5"), SubResource("sewer_6"), SubResource("sewer_7"), SubResource("sewer_8"), SubResource("sewer_9"), SubResource("sewer_10"), SubResource("sewer_11"), SubResource("sewer_12"), SubResource("sewer_13"), SubResource("sewer_14"), SubResource("sewer_15"), SubResource("sewer_16"), SubResource("sewer_17"), SubResource("sewer_18"), SubResource("sewer_19"), SubResource("sewer_20"), SubResource("sewer_21"), SubResource("sewer_22"), SubResource("sewer_23")])
+individual_respawn = true
+respawn_seconds = 10.0

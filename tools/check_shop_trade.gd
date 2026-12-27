@@ -3,10 +3,10 @@ extends SceneTree
 # godot --headless --script res://tools/check_shop_trade.gd
 # Loading the campus before the scripts it shares lets Godot free them all on exit.
 const CAMPUS := preload("res://world/campus.tscn")
-const HuntSave := preload("res://world/hunt_save.gd")
-const Economy := preload("res://world/hunt_economy.gd")
-const Gear := preload("res://world/hunt_equipment.gd")
-const Accounts := preload("res://world/local_accounts.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Economy := preload("res://world/equipment/hunt_economy.gd")
+const Gear := preload("res://world/equipment/hunt_equipment.gd")
+const Accounts := preload("res://world/accounts/local_accounts.gd")
 const SUPPLIES := [Economy.HP, Economy.CE, Economy.REVIVE]
 const BASICS := ["wraps", "headband", "jacket", "tabi", "amulet", "jade_ring"]
 const CLASSES: Array[StringName] = [&"brawler", &"summoner"]

@@ -1,83 +1,88 @@
 # Bàn giao
 
+## Cấu trúc theo khu và nhân vật
+
+- Tra [31 khu và các thư mục](architecture.md#folders). Tệp riêng của khu nằm trong `world/zones/<khu>/`, tệp nhân vật ở `characters/<tên>/`, tranh gốc và lệnh cắt trong `source/`. Đổi đường dẫn cùng UID, giữ mã khu, lớp và định dạng save.
+- Chạy Godot 4.5.1 theo [mục 09](../QUY-CHUAN-CODING.md#tests). Đã nhập lại từ thư mục sạch, kiểm tra liên kết, UID và tệp nhị phân. [Kiểm tra cấu trúc](../tools/check_structure.gd) bắt được tệp đặt nhầm ở gốc `world/`. Bản chính đạt 13/13 bộ. Đã dựng lại 32 khung chạy từ nguồn của ba nhân vật, sai số cổ chân bằng 0. Nhánh thử vẫn tách riêng.
+
 ## Nobara vừa chạy vừa phóng đinh
 
-- 27/12/2026 · Nhánh thử cục bộ `thu/ngam-ban-nobara` tại `45c3cec`. Trên MSI vào `.codex-attachments/roster-20261227/classes/kiting/thu-nobara` và chạy `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. Video `../hit-and-run.mp4`. Dùng WASD hoặc bấm đất và giữ hay bấm liên tục Space. Chỉ áp dụng cho đòn thường. Nhân vật thử có save tạm.
-- Trong nhánh thử, xem `world/class_arts.gd`, `world/campus.gd`, `world/nobara_motion.gd` và `tools/check_kiting.gd`. Đạt 14 bộ mục 09, gồm chạy bắn 30/60/120 Hz. Đã mở bản thử toàn màn hình. Chờ duyệt hình trước khi đưa vào game chính.
+- 27/12/2026 · Nhánh thử cục bộ `thu/ngam-ban-nobara`. Trên MSI vào `.codex-attachments/roster-20261227/classes/kiting/thu-nobara` và chạy `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. Video `../hit-and-run.mp4`. Dùng WASD hoặc bấm đất và giữ hay bấm liên tục Space. Chỉ áp dụng cho đòn thường. Nhân vật thử có save tạm.
+- Trong nhánh thử, xem `world/combat/class_arts.gd`, `world/campus.gd`, `characters/nobara/motion.gd` và `tools/check_kiting.gd`. Đạt 14 bộ mục 09, gồm chạy bắn 30/60/120 Hz. Đã mở bản thử toàn màn hình. Chờ duyệt hình trước khi đưa vào game chính.
 
 ## Tranh chiến đấu của ba nhân vật
 
-- 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../tools/figure/megumi/), [Nobara](../tools/figure/nobara/) và [Panda](../tools/figure/panda/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
+- 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../characters/megumi/source/), [Nobara](../characters/nobara/source/) và [Panda](../characters/panda/source/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
 - Godot 4.5.1 nhập dự án thành công. Chạy `--windowed --script res://tools/figure/preview_combat_board.gd` từ gốc dự án để xem [bảng 15 dáng](../tools/figure/preview_combat_board.gd) ở `.codex-attachments/class-preview/combat.jpg`. Đã xem ảnh xuất và đối chiếu đủ 15 tệp với bản thử.
 - Chờ duyệt chuyển động trước khi đưa vào game. Trong `.codex-attachments/roster-20261227/` xem `yuji-review/chay-canh-yuji.mp4` và `combat/combat-mobile.mp4` (7 đòn mỗi người, hai hướng). Bản thử đã kiểm tra nằm ở `classes/merge80`. Các tệp ghép lớp, mã xem trước và nhật ký được giữ riêng ở `combat/ban-thu` trên máy này.
 - Tại `classes/merge80`, chạy Godot với `--headless --script res://tools/figure/check_fight.gd` và `--headless --script res://qa_timing.gd`. Đạt 22 động tác từ thế thủ và khi chạy ở 30/60/120 hình mỗi giây, gồm cả ấn Mahoraga. Đã đối chiếu thời điểm ra đòn và về thủ trong 528 lượt theo 8 hướng. Chạy `--windowed --script res://phone.gd -- <thư_mục_ảnh>` để xuất 647 khung dọc ở 30 hình mỗi giây. Chưa thử trong trận thật.
 
 ## Trang bị cấp 1–80 và đục lỗ
 
-- 27/12/2026 · Sáu ô trang bị có sáu phẩm, tối đa năm dòng phụ, tăng theo cấp nguồn từ 1 tới 80. Xem [bảng phẩm và ngọc](storyboard/character-classes.md#c07), [chỉ số](../world/equipment_affixes.tres) và [cơ chế](../world/hunt_equipment.gd). Bộ cũ giữ dòng đã có. Chưa thêm hiệu ứng đồng bộ khi mặc đủ bộ. Chỉ kiểm tra hai lớp đang chơi được.
-- Mở **Túi đồ → chọn trang bị → Đục lỗ / Khảm ngọc** hoặc vào Cường hóa. Chọn lỗ khóa kế tiếp, xác nhận phí, chọn ngọc rồi khảm. Tối đa 1/1/2/3/3/4 lỗ. [Giao diện](../world/campus_gem_panel.gd), [giá](../world/gem_rules.tres), [giao dịch](../world/hunt_economy.gd). Lưu thêm `gear_drilled` theo từng món. Phân giải hàng loạt giữ món đã đục.
+- 27/12/2026 · Sáu ô trang bị có sáu phẩm, tối đa năm dòng phụ, tăng theo cấp nguồn từ 1 tới 80. Xem [bảng phẩm và ngọc](storyboard/character-classes.md#c07), [chỉ số](../world/equipment/equipment_affixes.tres) và [cơ chế](../world/equipment/hunt_equipment.gd). Bộ cũ giữ dòng đã có. Chưa thêm hiệu ứng đồng bộ khi mặc đủ bộ. Chỉ kiểm tra hai lớp đang chơi được.
+- Mở **Túi đồ → chọn trang bị → Đục lỗ / Khảm ngọc** hoặc vào Cường hóa. Chọn lỗ khóa kế tiếp, xác nhận phí, chọn ngọc rồi khảm. Tối đa 1/1/2/3/3/4 lỗ. [Giao diện](../world/ui/inventory/campus_gem_panel.gd), [giá](../world/equipment/gem_rules.tres), [giao dịch](../world/equipment/hunt_economy.gd). Lưu thêm `gear_drilled` theo từng món. Phân giải hàng loạt giữ món đã đục.
 - [Mục 09](../QUY-CHUAN-CODING.md#tests) đạt 12/12 bộ sau khi sửa bài cửa hàng và chạy riêng lại đăng nhập. Bản ghép đã đối chiếu với dự án, 157 mục trong `check_campus.gd`. [Bài mới](../tools/check_gear_progression.gd) đạt 9 phần, gồm lưu cũ, hoàn tác, tỉ lệ rơi và mô phỏng 60 bộ mỗi phẩm. Đã thử Godot có hình, ảnh và số liệu trên MSI ở `.codex-attachments/gear-80/Trang-bi.html`. Chạy `./play.ps1` để mở game.
 
 ## Ba dáng chạy đang chờ duyệt
 
 - Kiểm thử chính đạt 11/11 bộ mục 09 sau khi chạy lại `check_campus.gd` (156 mục). Trong `check_growth`, một điểm nhanh nhẹn cộng 0,15% chí mạng kể cả khi tỉ lệ gốc bằng 0. Đã tái hiện đòn 28 thay vì 14 và cố định hạt giống cho riêng phép thử đòn thường. Không đổi sát thương trong game.
-- 27/12/2026 · [Bản thử](../tools/figure/preview_run.gd) của Megumi, Nobara và Panda dùng chung chuyển động và bộ khớp Yuji. Dựng lại theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã xem chuyển động trong Godot, cả ba không hụt bước ở 32 khung. Tranh gốc và lệnh cắt nằm trong `tools/figure/<tên>/`. Chưa thay Megumi trong game hay mở lớp mới.
-- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `chay.mp4`, `Ky-nang.html` và `pick-2.jpg`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/{entrance,class_preview,class_icons,class_effects,campus_hud,campus_lesson_panel}.gd`, hai ảnh `world/hud_art/*_icons.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
+- 27/12/2026 · [Bản thử](../tools/figure/preview_run.gd) của Megumi, Nobara và Panda dùng chung chuyển động và bộ khớp Yuji. Dựng lại theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã xem chuyển động trong Godot, cả ba không hụt bước ở 32 khung. Tranh gốc và lệnh cắt nằm trong `characters/<tên>/source/`. Chưa thay Megumi trong game hay mở lớp mới.
+- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `chay.mp4`, `Ky-nang.html` và `pick-2.jpg`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/ui/entrance/, world/ui/, world/combat/class_effects.gd`, hai ảnh `characters/<tên>/skills.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
 - Bản thử riêng đạt `branch_buttons.gd` (32 lựa chọn, khóa ở cấp chiêu 4, mở ở 5) và `tools/check_classes.gd` (học, trang bị, sát thương, lưu, hồi sinh, Auto). Nobara và Panda đều qua Rừng trúc, S07, S12, S17 và S19 không gục trong lượt thử.
 - Sau khi chốt dáng gốc, làm tiếp dáng thủ, ra đòn và vận lực. Đo tỉ lệ, duyệt chuyển động rồi mới đổi đồng bộ hình ở chọn lớp, chiến đấu, bảng nhân vật và hồi sinh. Kiểm tra lại Auto và lưu riêng trên bản tích hợp.
 
 ## Ký hiệu nhiệm vụ và mục tiêu trên bản đồ
 
-- 27/12/2026 · [Bản đồ M](../world/map/region_atlas.gd) đánh dấu việc phụ và sáu việc săn, hiện cấp còn thiếu lúc nhận việc. Nhãn BOSS chỉ địa điểm, chấm xanh là boss đang sống tại khu hiện tại. Phó bản ẩn các việc ngoài trận. [Bản đồ khu](../world/campus_map.gd) tách dấu vết, lối thoát, nạn nhân và vật cản, cập nhật chú giải theo đợt.
+- 27/12/2026 · [Bản đồ M](../world/map/region_atlas.gd) đánh dấu việc phụ và sáu việc săn, hiện cấp còn thiếu lúc nhận việc. Nhãn BOSS chỉ địa điểm, chấm xanh là boss đang sống tại khu hiện tại. Phó bản ẩn các việc ngoài trận. [Bản đồ khu](../world/map/campus_map.gd) tách dấu vết, lối thoát, nạn nhân và vật cản, cập nhật chú giải theo đợt.
 - Chạy [mục 09](../QUY-CHUAN-CODING.md#tests), đạt 11/11 bộ. Chạy lại [verify_region_ui](../tools/verify_region_ui.gd) sau khi chỉnh nhãn, đạt 21 mục. Ảnh thử bảy vùng trong `.codex-attachments/roster-20261227/classes/`. Khu ở xa không có dữ liệu sinh tồn theo thời gian thực.
 
 ## Mua hàng trực tiếp từ HUD
 
 - 27/12/2026 · Bấm **Cửa hàng** ở mọi khu, chọn ô, kiểm tra tổng tiền rồi bấm **Mua**. Bốn thẻ lọc, tối đa 99 thuốc hoặc bùa mỗi lượt. Sáu mẫu trang bị cơ bản giá 60/120/240 Yên. **Trang bị ngay** chọn đúng món vừa mua nếu đủ cấp. Bán đồ, đổi ấn và nhiệm vụ phụ vẫn cần đến điểm giao dịch.
-- [Khung cửa hàng](../world/campus_shop.gd) · [Lưới và chi tiết](../world/shop_catalog.gd) · [Túi đồ](../world/campus_bag.gd) · [Giao dịch](../world/hunt_economy.gd). `CampusGame.buy(id, quantity)` lưu theo nhân vật và hoàn tác khi ghi lỗi. Giữ nguyên định dạng save.
+- [Khung cửa hàng](../world/ui/inventory/campus_shop.gd) · [Lưới và chi tiết](../world/ui/inventory/shop_catalog.gd) · [Túi đồ](../world/ui/inventory/campus_bag.gd) · [Giao dịch](../world/equipment/hunt_economy.gd). `CampusGame.buy(id, quantity)` lưu theo nhân vật và hoàn tác khi ghi lỗi. Giữ nguyên định dạng save.
 - Chạy [mục 09](../QUY-CHUAN-CODING.md#tests) bằng Godot 4.5.1. Đạt 11/11 bộ, gồm 156 mục trong `check_campus.gd` và [kiểm thử giao dịch](../tools/check_shop_trade.gd) ở 31 khu, phó bản, hai lớp và ba nhân vật. Đã kiểm tra cửa sổ thật với save thử. Ảnh ở `.codex-attachments/roster-20261227/shop/Cua-hang.html`. Chạy `./play.ps1` để vào game.
 
 ## Bản đồ chi tiết bảy vùng
 
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ mục 09, gồm 155 mục trong `check_campus.gd`. [Kiểm thử giao diện](../tools/verify_region_ui.gd) kiểm tra cả hai lớp, 31 khu, 24 đường nội vùng, 12 chiều liên vùng, thanh thu phóng, thẻ, NPC và boss theo chương. Đã xem bảy vùng, nhiệm vụ và nhân vật mới trong cửa sổ game. `git diff --cached --check` đạt.
 - **M** mở thẳng bản đồ vùng hiện tại. Chọn một trong bảy thẻ bên phải hoặc bấm **Bảy vùng** rồi chọn đảo. Kéo thanh thu phóng bên trái hoặc cuộn chuột. **Vị trí của tôi** và **Tìm nhiệm vụ** chỉ định vị. Bấm mốc để đi bộ. **Lộ trình** giữ sơ đồ Tokyo–Kawasaki cũ. Bấm minimap vẫn mở bản đồ khu.
-- [Điều khiển](../world/campus_map.gd) · [Dữ liệu bản đồ](../world/map/region_atlas.gd) · [Khung và ký hiệu](../world/map/atlas_panel.gd). Nhãn NPC theo tiến độ. BOSS đánh dấu địa điểm, gồm cả trận mô phỏng và đấu lại. Giữ nguyên save và cơ chế đi bộ. Ảnh cùng album `Ban-do.html` ở `.codex-attachments/roster-20261227/map-hub/`.
+- [Điều khiển](../world/map/campus_map.gd) · [Dữ liệu bản đồ](../world/map/region_atlas.gd) · [Khung và ký hiệu](../world/map/atlas_panel.gd). Nhãn NPC theo tiến độ. BOSS đánh dấu địa điểm, gồm cả trận mô phỏng và đấu lại. Giữ nguyên save và cơ chế đi bộ. Ảnh cùng album `Ban-do.html` ở `.codex-attachments/roster-20261227/map-hub/`.
 
 ## Tuyến chơi đến cấp 80
 
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ headless mục 09, gồm 154 mục trong `check_campus.gd`, `tools/check_regions.gd`, `tools/check_dungeons.gd` và `tools/verify_region_ui.gd`. Đã chạy lại `check_regions.gd` sau khi bổ sung ca kiểm tra. `git diff --cached --check` đạt. Mô hình 27 quái/phút, chỉ tính EXP săn quái đúng bãi, ước tính 71,43 ngày liên tục tới cấp 80.
 - [Cách chơi](../README.md#từ-kawasaki-đến-shibuya) · Nhận thưởng S04 từ Gojo rồi gặp Nanami cấp 20 ở Phố ga. **M → Bảy vùng → Tìm nhiệm vụ** định vị khu. Bấm tên để đi, bấm bản đồ nhỏ để xem khu hiện tại. [31 khu](../world/zones/catalog.gd) gồm 22 nền mới và 10 bãi mới có 24 quái thường mỗi bãi. Từ cấp 40 mỗi vùng có hai bãi. Không đổi bảng EXP.
-- [S05](../world/s05/) và [S06–S19](../world/chapters/) dùng [tiến độ](../world/main_story.gd), [diễn biến](../world/story_director.gd) và [hướng dẫn](../world/region_guide.gd). Bản lưu đã trả S04 mở tiếp S05. Từ lúc nhận S18, [sổ tay](../characters/notebook.tres) thay Nanami ở Phố ga, vẫn đọc được hai trang chiến thuật.
+- [S05](../world/story/s05/) và [S06–S19](../world/zones/) dùng [tiến độ](../world/story/main_story.gd), [diễn biến](../world/story/story_director.gd) và [hướng dẫn](../world/story/region_guide.gd). Bản lưu đã trả S04 mở tiếp S05. Từ lúc nhận S18, [sổ tay](../characters/npcs/notebook.tres) thay Nanami ở Phố ga, vẫn đọc được hai trang chiến thuật.
 - Sau trận S13 và S16, [sân trường](../world/campus.gd) thay Gojo bằng Bảng liên lạc và Maki bằng Tủ tiếp tế, kể cả lúc chờ nhận thưởng. Dùng tiến độ có sẵn trong bản lưu. Đã kiểm tra cả hai lớp mở bài học, đổi ấn và nhận thưởng phụ qua giao diện. Ảnh kiểm tra gồm `notice.jpg`, `cabinet.jpg`, `barter.jpg`.
-- [Sáu phó bản](../world/dungeons.gd) từ cấp 20, ba lượt mỗi dải mỗi ngày cho từng nhân vật. Vào ở Ijichi hoặc bảng phó bản. Các điểm giao việc mới dùng bảng và máy liên lạc. [Hình trận](../world/foes/) gồm Mahito theo mẫu đã gửi và các vật thể cần phá. Một số trận dùng quái sẵn có, các nhân vật khác xuất hiện qua lời kể.
+- [Sáu phó bản](../world/dungeons/dungeons.gd) từ cấp 20, ba lượt mỗi dải mỗi ngày cho từng nhân vật. Vào ở Ijichi hoặc bảng phó bản. Các điểm giao việc mới dùng bảng và máy liên lạc. [Hình trận](../characters/enemies/skins/) gồm Mahito theo mẫu đã gửi và các vật thể cần phá. Một số trận dùng quái sẵn có, các nhân vật khác xuất hiện qua lời kể.
 - Kiểm tra hai lớp ở mọi ngưỡng cấp bằng cách cộng gộp EXP và đánh đòn cuối, lưu cấp 80 rồi tải lại. Ba ô cùng tài khoản giữ độc lập cuối S19, một dấu S05 và chưa tập. Đã xem ảnh màu và xám trên 22 nền. Thử Auto ở cấp 23, 33, 43, 53, 63, 73 với chiêu cấp 5, 40 Thể lực, còn lại Sức mạnh hoặc Tinh thần. Không đồ thắng 9/12 lượt, có đồ tối đa bậc 3 cường hóa +4 thắng 12/12. Mỗi trường hợp chỉ một lượt. Chưa thử nhiều người hay treo toàn bộ 1–80 theo thời gian thật.
 - Ảnh và nhật ký thử ở `.codex-attachments/roster-20261227/`. Công cụ riêng `auto80.gd` có một lần báo signal 11 khi thoát sau 10 bãi của Triệu hồi sư. Chạy lại ngắn hơn bằng `stable80.gd` nạp sẵn cảnh đã thoát bình thường.
 
 ## Chọn nhân vật sau khi đăng nhập
 
-- [Bảng kỹ năng](../world/campus_lesson_panel.gd), HUD, bảng gán và nhiệm vụ đọc `combat.profile`. Hai cột cấp dùng `combat.strength()`, hiển thị sát thương thức thần thay cho % tăng thêm. Ảnh hai lớp ở cấp kỹ năng 1 và 10 trong `.codex-attachments/roster-20261227/skill-*.jpg`. Godot 4.5.1 nhập tài nguyên, 10/10 bộ mục 09 và `git diff --check` đạt. Trong 155 mục của `check_campus.gd`, `check_skill_preview()` thử cả hai lớp ở cấp 1, 2 và 10 sau khi đổi phím.
+- [Bảng kỹ năng](../world/ui/campus_lesson_panel.gd), HUD, bảng gán và nhiệm vụ đọc `combat.profile`. Hai cột cấp dùng `combat.strength()`, hiển thị sát thương thức thần thay cho % tăng thêm. Ảnh hai lớp ở cấp kỹ năng 1 và 10 trong `.codex-attachments/roster-20261227/skill-*.jpg`. Godot 4.5.1 nhập tài nguyên, 10/10 bộ mục 09 và `git diff --check` đạt. Trong 155 mục của `check_campus.gd`, `check_skill_preview()` thử cả hai lớp ở cấp 1, 2 và 10 sau khi đổi phím.
 - Thử Auto Võ đấu sư không đồ và chưa cộng điểm, đủ chiêu cấp 1, mỗi bãi một lượt đến khi gục. Kính Đình Quyền và Hắc Thiểm lần lượt tăng 5 và 3 điểm thành thục ở Rừng trúc, 8 và 6 ở cả Cống ngầm Kawasaki và Đại lộ Shibuya. Chưa tái hiện tình trạng cả hai chiêu không tăng. Giữ nguyên Auto.
 
 - Chạy `./play.ps1` hoặc F5, đăng nhập rồi chọn nhân vật hoặc ô trống. **Cài đặt → Lưu và đăng xuất** để vào lại bằng nhân vật khác. F6 đã bỏ. Chỉ bản phát triển mới có tùy chọn `./play.ps1 -Login:$false`.
-- [Tài khoản](../world/local_accounts.gd) có ba ô trên máy, tên riêng dài 2–16 ký tự. Ô đầu giữ save cũ. Mỗi ô có tiến độ và thiết lập riêng. [Màn chọn](../world/entrance.gd) gán tên, lớp và đường dẫn trước khi khởi tạo sân trường. [Mã lớp](../world/character_classes.gd) xác định kỹ năng, bài tập, trang bị và chiến đấu. Triệu hồi sư luyện Cóc rồi Nue, giữ lớp khi qua cổng và hồi sinh.
+- [Tài khoản](../world/accounts/local_accounts.gd) có ba ô trên máy, tên riêng dài 2–16 ký tự. Ô đầu giữ save cũ. Mỗi ô có tiến độ và thiết lập riêng. [Màn chọn](../world/ui/entrance/entrance.gd) gán tên, lớp và đường dẫn trước khi khởi tạo sân trường. [Mã lớp](../characters/character_classes.gd) xác định kỹ năng, bài tập, trang bị và chiến đấu. Triệu hồi sư luyện Cóc rồi Nue, giữ lớp khi qua cổng và hồi sinh.
 - [Kiểm tra đăng nhập](../tools/check_entrance.gd) thử đủ ba ô, từ chối tên trùng và ô thứ tư, kiểm tra tiền và phím sau khi vào lại. Ảnh thử ở `.codex-attachments/roster-20261227/`.
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và cả 7 bộ mục 09 đạt, 151 mục OK trong `check_campus.gd`. Đã chạy lại `check_accounts()` với save chưa học chiêu và lớp sai. Đã xem danh sách, màn tạo, kỹ năng và cài đặt trong game. Tài khoản chỉ hoạt động trên máy này.
 
 ## Đã xong · Sân phong ấn
 
-- [Rừng trúc](../world/zones/forest.tres) có thêm cổng phải sang [Sân phong ấn](../world/zones/bamboo_boss.tres), nơi chỉ có Quỷ Sừng Đỏ. Cổng trái về trường và cổng dưới sang Đền hoang giữ nguyên. Sân là khu phụ mã 8, dùng chung mốc Rừng trúc trên bản đồ thế giới. Xem [quy chuẩn](../QUY-CHUAN-CODING.md#travel).
-- Chạy `./play.ps1`, vào rừng và bấm bản đồ nhỏ → **Tới Sân phong ấn** hoặc bấm dòng [nhiệm vụ](../world/campus_quest_panel.gd). Chọn cổng sẽ dừng Auto. Nhấn Q để đánh tiếp trong sân.
-- [Bộ đếm](../world/campus_encounters.gd) dùng chung `hunt` cho rừng và sân. Lượt đầu cần hạ quái tại 12 điểm khác nhau và hạ boss theo thứ tự bất kỳ. Giữ tiến độ khi về trường hoặc hồi sinh trong phiên. Không lưu lượt dở dang sau khi thoát. Phần thưởng, EXP và định dạng save giữ nguyên.
-- [Di chuyển](../world/campus_movement.gd) tìm [đường vòng](../world/ground_collision.gd) khi quái chặn lối. Nếu bị vây kín, cần chờ mở lối hoặc đánh. Claude đo Yuji và Megumi khi bị đuổi, trước sửa kẹt 58/316 lượt, sau sửa 0/426. Yuji cấp 1 hoàn thành 6/6 lượt ở 30, 60 và 120 Hz, cả khi có và chưa học đủ chiêu, mất 31–42 giây, không gục. Chưa thử tổ đội.
-- 27/12/2026 · Godot 4.5.1 import và cả 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt, `check_campus.gd` chạy nguyên khối đạt 149 mục. Đã xem [nền](../world/bamboo_boss.png) ở 200%, màu và ảnh xám. Đã thử giao diện 1280 × 720, hai thứ tự hạ quái, hồi sinh về trường, tải lại và chỉ nhận thưởng một lần.
+- [Rừng trúc](../world/zones/forest/zone.tres) có thêm cổng phải sang [Sân phong ấn](../world/zones/bamboo_boss/zone.tres), nơi chỉ có Quỷ Sừng Đỏ. Cổng trái về trường và cổng dưới sang Đền hoang giữ nguyên. Sân là khu phụ mã 8, dùng chung mốc Rừng trúc trên bản đồ thế giới. Xem [quy chuẩn](../QUY-CHUAN-CODING.md#travel).
+- Chạy `./play.ps1`, vào rừng và bấm bản đồ nhỏ → **Tới Sân phong ấn** hoặc bấm dòng [nhiệm vụ](../world/ui/campus_quest_panel.gd). Chọn cổng sẽ dừng Auto. Nhấn Q để đánh tiếp trong sân.
+- [Bộ đếm](../world/encounters/campus_encounters.gd) dùng chung `hunt` cho rừng và sân. Lượt đầu cần hạ quái tại 12 điểm khác nhau và hạ boss theo thứ tự bất kỳ. Giữ tiến độ khi về trường hoặc hồi sinh trong phiên. Không lưu lượt dở dang sau khi thoát. Phần thưởng, EXP và định dạng save giữ nguyên.
+- [Di chuyển](../world/movement/campus_movement.gd) tìm [đường vòng](../world/movement/ground_collision.gd) khi quái chặn lối. Nếu bị vây kín, cần chờ mở lối hoặc đánh. Claude đo Yuji và Megumi khi bị đuổi, trước sửa kẹt 58/316 lượt, sau sửa 0/426. Yuji cấp 1 hoàn thành 6/6 lượt ở 30, 60 và 120 Hz, cả khi có và chưa học đủ chiêu, mất 31–42 giây, không gục. Chưa thử tổ đội.
+- 27/12/2026 · Godot 4.5.1 import và cả 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt, `check_campus.gd` chạy nguyên khối đạt 149 mục. Đã xem [nền](../world/zones/bamboo_boss/background.png) ở 200%, màu và ảnh xám. Đã thử giao diện 1280 × 720, hai thứ tự hạ quái, hồi sinh về trường, tải lại và chỉ nhận thưởng một lần.
 - Công cụ riêng `solo-clear.gd` và `trials.gd` đôi khi báo signal 11 lúc thoát sau khi in kết quả. Chưa rõ nguyên nhân. Bản `solo-tick.gd` thoát bình thường. `trials-preload.gd` nạp sẵn cảnh và giải phóng trước khi thoát, đạt 17/17 đường trong cả 3 lần chạy. Ảnh và nhật ký ở `.codex-attachments/bamboo-boss-20261227/`.
 
 ## Rừng trúc · Mở rộng bãi săn
 
-- Người dùng đã duyệt màu [Cao chuyên Tokyo](../world/campus_pond.png). [Nền Rừng trúc](../world/bamboo_stream.png) giữ miếu, lối đá và suối. [Khu](../world/zones/forest.tres) tăng 20% mỗi chiều lên 4224 × 2563. Camera giữ cỡ nhân vật. Bản đồ và giới hạn di chuyển dùng kích thước từng khu.
-- [Bãi săn](../world/bamboo_forest.tres) có 12 cụm từ 2 đến 4 con, tổng cộng 18 Chú linh nhảy và 18 Chú linh bò. Game vẫn chơi đơn.
+- Người dùng đã duyệt màu [Cao chuyên Tokyo](../world/zones/campus/background.png). [Nền Rừng trúc](../world/zones/forest/background.png) giữ miếu, lối đá và suối. [Khu](../world/zones/forest/zone.tres) tăng 20% mỗi chiều lên 4224 × 2563. Camera giữ cỡ nhân vật. Bản đồ và giới hạn di chuyển dùng kích thước từng khu.
+- [Bãi săn](../world/zones/forest/encounter.tres) có 12 cụm từ 2 đến 4 con, tổng cộng 18 Chú linh nhảy và 18 Chú linh bò. Game vẫn chơi đơn.
 - Chạy `./play.ps1`, đi cổng phải ở trường, bấm bản đồ nhỏ để xem phân bố quái và Q thử Auto. Phím M mở bản đồ thế giới. Đã soi nền 200% và so Yuji với chú linh ở ba vùng sáng, tối và đậm màu nhất, cả ảnh màu lẫn ảnh xám. Mặt sân trong game có độ rực trung bình 0,19 và độ sáng trung vị 0,55. Ảnh JPEG nhẹ để gửi điện thoại trong `.codex-attachments/bamboo-review-20261227/`.
-- 27/12/2026 · [Bản đồ nhỏ](../world/campus_hud.gd) mở khu hiện tại, kể cả khi bấm dấu NPC, cổng hoặc quái. Chọn điểm đi bộ trong bản đồ khu. [Phím M](../world/campus_map.gd) mở thế giới từ HUD hoặc từ bản đồ khu, bấm lại để đóng. Godot 4.5.1 nhập tài nguyên và chạy đạt cả 7 bộ mục 09. `check_map_shortcuts()` kiểm tra Tokyo, Phố ga Kawasaki và Rừng trúc.
+- 27/12/2026 · [Bản đồ nhỏ](../world/ui/campus_hud.gd) mở khu hiện tại, kể cả khi bấm dấu NPC, cổng hoặc quái. Chọn điểm đi bộ trong bản đồ khu. [Phím M](../world/map/campus_map.gd) mở thế giới từ HUD hoặc từ bản đồ khu, bấm lại để đóng. Godot 4.5.1 nhập tài nguyên và chạy đạt cả 7 bộ mục 09. `check_map_shortcuts()` kiểm tra Tokyo, Phố ga Kawasaki và Rừng trúc.
 - Quái thường hồi sau 4 giây, boss sau 8 giây. Mô phỏng 60 giây với mỗi người hạ 1 con mỗi 1,5 giây, dùng bộ đếm hồi sinh thật của game. Đủ 200/200 lượt cho 5 người và 480/480 cho 12 người, có lúc 0 quái thường còn sống. Chưa tính thời gian di chuyển, tranh mục tiêu hoặc tải mạng.
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt cả 7 bộ kiểm thử. Đã thử cổng hai chiều, bản đồ nhỏ, Auto và 4 ca thoát vây có hoặc không có đồ rơi và chiêu lướt. Đứng ở lối vào 60 giây không mất máu. Công cụ chụp thử từng lỗi khi thoát, lần chạy cuối chụp đủ và thoát bình thường.
 - Giữ EXP mỗi quái. Mức tăng 25–45% khi chơi đơn mà Claude đo trước đây là khi tăng mật độ từ 12 lên 36 quái. Ảnh hưởng riêng của việc tách boss được đo dưới đây.
@@ -114,34 +119,34 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 ## Đã xong · Gán kỹ năng và vật phẩm
 
 - Chạy `./play.ps1`, chọn một kỹ năng đã học hoặc thuốc HP, CE, ấn trong Túi đồ. Bấm **Gán** để chọn ô hoặc kéo thẳng biểu tượng vào ô. **Đổi phím** nhận chữ hoặc số còn dùng được, phím trùng đổi chỗ. Esc hủy. Megumi dùng chung phím, giữ thứ tự chiêu riêng.
-- [Bảng Gán](../world/campus_binding_panel.gd) và [cấu hình](../world/campus_bindings.gd) lưu riêng theo nhân vật trong `*_settings.cfg`. Đã kiểm tra Godot 4.5.1, import và cả 7 bộ mục 09 đạt. Thử riêng `check_bindings()` và `check_binding_panel()` trên bản chỉ có thay đổi này. Đã xem cả hai bảng ở 1280 × 720 và mở bảng Gán kỹ năng toàn màn hình.
+- [Bảng Gán](../world/ui/campus_binding_panel.gd) và [cấu hình](../world/settings/campus_bindings.gd) lưu riêng theo nhân vật trong `*_settings.cfg`. Đã kiểm tra Godot 4.5.1, import và cả 7 bộ mục 09 đạt. Thử riêng `check_bindings()` và `check_binding_panel()` trên bản chỉ có thay đổi này. Đã xem cả hai bảng ở 1280 × 720 và mở bảng Gán kỹ năng toàn màn hình.
 
 ## Đã xong · HUD và thành thục kỹ năng
 
-- [HUD](../world/campus_hud.gd) và các cửa sổ dùng chung [khung giao diện](../world/hud_look.gd), chữ Fira Sans Condensed và icon kỹ năng cũ. Mở Kỹ năng, Cửa hàng, Túi đồ và Nhân vật từ dải nút góc phải. Cửa hàng cho xem từ xa, mua khi ở gần người bán.
+- [HUD](../world/ui/campus_hud.gd) và các cửa sổ dùng chung [khung giao diện](../world/ui/hud_look.gd), chữ Fira Sans Condensed và icon kỹ năng cũ. Mở Kỹ năng, Cửa hàng, Túi đồ và Nhân vật từ dải nút góc phải. Cửa hàng cho xem từ xa, mua khi ở gần người bán.
 - Nhận bài tập của Gojo, bấm **Kỹ năng → Học** khi có chấm đỏ, dùng phím 1 đánh người rơm rồi học Hắc Thiểm. Chiêu chưa học bị khóa cả khi bật Auto. Mỗi lần dùng chiêu trúng quái được 1 điểm thành thục. Người rơm không tính điểm. Chú lực tính khi bật lúc giao chiến hoặc Auto ngoài sân tập. Chọn nhánh từ cấp 5, tối đa cấp 10.
-- [Quy tắc học](../world/campus_lessons.gd) dùng `mastery_steps` trong [growth.tres](../world/growth.tres). [Save v6](../world/hunt_save.gd) ghi cấp và thành thục, chuyển hai định dạng cũ một lần, giữ cấp đã học và quy đổi điểm dư. Xem [kiến trúc](architecture.md).
+- [Quy tắc học](../world/progression/campus_lessons.gd) dùng `mastery_steps` trong [growth.tres](../world/progression/growth.tres). [Save v6](../world/accounts/hunt_save.gd) ghi cấp và thành thục, chuyển hai định dạng cũ một lần, giữ cấp đã học và quy đổi điểm dư. Xem [kiến trúc](architecture.md).
 - Ngày 27/12/2026, Codex chạy Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đều đạt. Đã thử tự động với tài khoản riêng từ đăng ký đến học, đánh người rơm và đăng nhập lại. Ảnh 720p và 1080p ở `.codex-attachments/hud-review-20261227/`. Claude đã chạy `check_window.gd` đạt. Chưa chơi tay từ tài khoản mới.
 - Mở lại bằng `./play.ps1` sau khi kết thúc phiên đang chơi. Bản đồ nhỏ có thể che tên boss sát mép phải và phần đầu Maki ở sân trường. Có thể bấm mũi tên thu gọn bản đồ.
 
 ## Đã xong · Bộ sáu dáng Yuji lấy dáng chạy làm chuẩn (`9077466`)
 
 - Trong trận, màn chọn lớp và bảng Nhân vật dùng chung [Figure](../characters/yuji/figure.gd). `skins.gd` căn tỉ lệ theo dáng chạy, `moves.gd` và `run_pose.gd` điều khiển chuyển động. [Bộ dựng hình](../characters/figure/) uốn các mảnh trong `parts.png` trên GPU. Đã thay bộ cũ cả khi hồi sinh và bật hào quang.
-- Khi sửa hình, dùng [sáu tranh gốc và lệnh cắt](../tools/figure/yuji/) theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã cắt lại 50 mảnh và đóng gói, `parts.png` và `parts.tres` khớp từng byte. Không dùng bản nháp trong `.codex-attachments/` hay đưa thư mục `art/` vào Git.
+- Khi sửa hình, dùng [sáu tranh gốc và lệnh cắt](../characters/yuji/source/) theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã cắt lại 50 mảnh và đóng gói, `parts.png` và `parts.tres` khớp từng byte. Không dùng bản nháp trong `.codex-attachments/` hay đưa thư mục `art/` vào Git.
 - Sau khi dọn bản nháp, Claude chạy lại Godot 4.5.1 import, 138 mục trong `check_campus.gd`, 6 bộ trong `tools/` theo [mục 09](../QUY-CHUAN-CODING.md#tests) và `git diff --check`, tất cả đều đạt.
 - Codex kiểm tra 8 hướng ở 30/60/120 Hz, chân trụ trượt tối đa 0,000122 đơn vị game. Đã xem 28 khung ở hai hướng tại 1920 × 1080 bằng save thử, ảnh cục bộ `.codex-attachments/yuji-qa-final/poses.png`.
 - `check_window.gd` đạt mọi kích thước. Khi thoát, Godot cảnh báo còn 6 `AudioStreamPlayer` do bài thử tạo `GameSettings` nhưng không gọi `setup()`. Chưa chơi thử bằng tay. Chạy `./play.ps1`, dùng WASD, dừng giữa bước, giữ Space gần người rơm và thử phím 1–4.
 
 ## Đã xong · Nanami và Ijichi
 
-- Chỉnh tỉ lệ đầu, vai, chân và nét pixel ở `characters/campus_npcs.png` (ô Ijichi) và `characters/nanami.png`. Hai atlas `.tres` cùng tỉ lệ 0,244. Gojo và Maki giữ nguyên từng pixel. Nanami dùng Nearest, không mipmap. Bảng việc và máy tiếp tế giữ lọc cũ trong `world/campus.gd`.
-- `world/campus_hud.gd` dời nhãn xuống dưới chân khi vướng cụm nút góc phải. Chạy `./play.ps1`, bấm Ijichi ở Cao chuyên Tokyo hoặc Nanami ở Phố ga Kawasaki sau thưởng S04 từ xa để thử tự đi và mở đúng bảng.
+- Chỉnh tỉ lệ đầu, vai, chân và nét pixel ở `characters/npcs/campus_npcs.png` (ô Ijichi) và `characters/npcs/nanami/nanami.png`. Hai atlas `.tres` cùng tỉ lệ 0,244. Gojo và Maki giữ nguyên từng pixel. Nanami dùng Nearest, không mipmap. Bảng việc và máy tiếp tế giữ lọc cũ trong `world/campus.gd`.
+- `world/ui/campus_hud.gd` dời nhãn xuống dưới chân khi vướng cụm nút góc phải. Chạy `./play.ps1`, bấm Ijichi ở Cao chuyên Tokyo hoặc Nanami ở Phố ga Kawasaki sau thưởng S04 từ xa để thử tự đi và mở đúng bảng.
 - Codex tự kiểm tra bằng save riêng. Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. Xem `check_npc_art()` và `check_distant_npc_click()` trong `check_campus.gd`. Đã so hai hướng ở 1280 × 720, chân lệch bóng dưới 4 đơn vị. Ảnh trên máy ở `.codex-attachments/npc-review/compare-hud.png` và `compare-clean.png`.
 
 ## Việc còn lại
 
 - **Nitta và Mei Mei ở Phố ga Kawasaki** · Đang dùng bảng việc săn và máy tiếp tế thay cho hai người. Codex chờ người dùng gửi ảnh nguồn trực tiếp vào khung chat. Ảnh có sẵn ở `.codex-attachments/mau-kawasaki/`. Vẽ sau khi chỉnh xong Nanami và Ijichi để cùng phong cách.
-- **Hình đối thủ** · Một số chương dùng lại quái trong game. Đối chiếu mẫu trước khi thêm atlas riêng theo `world/encounter_spawn.gd`.
+- **Hình đối thủ** · Một số chương dùng lại quái trong game. Đối chiếu mẫu trước khi thêm atlas riêng theo `world/encounters/encounter_spawn.gd`.
 - **Cân bằng Megumi** · Ở Dãy giam cũ, Megumi hạ quái chậm hơn Yuji khoảng 15% dù dự kiến treo máy nhanh nhất. Đo lại bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
 - **Hiệu ứng Yuji** · Chưa đo riêng lần tải hiệu ứng đầu tiên.
 

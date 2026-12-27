@@ -671,7 +671,7 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){arrived=-1;select(-1)}
   if(event.key==='Enter' && chosen>0 && event.target===document.body){arrived=chosen;select(-1)}
 })
-terrain.src='../../../world/map/world.png'
+terrain.src='../../../world/regions/tokyo/terrain.png'
 sprites.src='../../../world/map/landmarks.png'
 Promise.all([terrain.decode(),sprites.decode()]).then(()=>{ready=true;select(-1);updateView()}).catch(()=>{
   note.textContent='Không tải được ảnh bản đồ. Hãy kiểm tra world.png và landmarks.png trong thư mục world/map của dự án.'

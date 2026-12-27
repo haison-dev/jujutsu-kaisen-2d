@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/story/hunt_quest.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kyoto_hunt"
+title = "Dọn rừng giao lưu"
+boss = false
+goal = 200
+exp = 8400000
+yen = 260
+board = 12
+areas = PackedInt32Array(13)
+opens_after = "s06"

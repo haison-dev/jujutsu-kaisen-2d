@@ -2,7 +2,7 @@ extends SceneTree
 
 # godot --headless --script res://tools/check_dungeons.gd
 # Add -- --only=rules, --only=brawler or --only=summoner to run one part.
-const HuntSave := preload("res://world/hunt_save.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const TICK := 1.0 / 60.0
 
 var test_dir := "user://dungeons_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -226,7 +226,7 @@ func check_saves() -> void:
 # Every band is beaten on Auto within the limit.
 func check_auto(class_id: StringName) -> void:
 	for band in 6:
-		var haven: int = load("res://world/dungeons.gd").new().list[band].haven
+		var haven: int = load("res://world/dungeons/dungeons.gd").new().list[band].haven
 		var stage := create_stage("auto_%s_%d.cfg" % [class_id, band], 20 + band * 10 + 3, haven, class_id)
 		var lessons := stage.progress.lessons
 		for id in lessons.book: lessons.levels[id] = 5

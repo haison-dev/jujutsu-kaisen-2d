@@ -1,0 +1,29 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/meiji_station/background.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate22"]
+script = ExtResource("gate")
+destination = 22
+at = Vector2(330, 1121)
+arrival = Vector2(590, 1121)
+
+[sub_resource type="Resource" id="Gate24"]
+script = ExtResource("gate")
+destination = 24
+at = Vector2(3190, 1121)
+arrival = Vector2(2930, 1121)
+
+[resource]
+script = ExtResource("1")
+region = 5
+area = 23
+title = "Ga Meiji Jingumae"
+background = ExtResource("2")
+is_haven = true
+opens_after = "s11"
+gates = Array[ExtResource("gate")]([SubResource("Gate22"), SubResource("Gate24")])
+menu_row = 22
+walk_y = Vector2(592, 1650)

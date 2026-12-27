@@ -9,8 +9,8 @@ const IJICHI := Vector2(2660, NPC_ROW_Y)
 const GOJO_SIZE := Vector2(192,205)
 const MAKI_SIZE := Vector2(214,198)
 const NPC_POSITIONS: Array[Vector2] = [GOJO, MAKI, IJICHI]
-const NPC_ART := preload("res://characters/campus_npcs.tres")
-const ZoneNpc := preload("res://world/zone_npc.gd")
+const NPC_ART := preload("res://characters/npcs/campus_npcs.tres")
+const ZoneNpc := preload("res://characters/npcs/zone_npc.gd")
 enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI, ENVOY }
 var residents: Array[ZoneNpc] = []
 var npcs: Dictionary[int, ZoneNpc] = {}
@@ -22,7 +22,7 @@ const MAP_SIZE := Zones.Zone.BASE_SIZE
 const VIEW_HEIGHT := 1344.0
 const FIGHTER_VIEW := Vector2(1280, 720) # World units around the fighter, wide enough for every skill.
 const YARD := Zones.Zone.BASE_YARD
-const HOUSE_SCALE := 0.62
+const CampusGround := preload("res://world/zones/campus/ground.gd")
 const FOREST := 1
 const SHRINE := 2
 const DETENTION_WING := 6
@@ -32,26 +32,26 @@ var portals: Array[Node2D] = []
 var route_target := -1
 var route_replay := false
 const Zones := preload("res://world/zones/catalog.gd")
-const Story := preload("res://world/main_story.gd")
-const Trial := preload("res://world/jogo/trial.gd")
-const TrialFX := preload("res://world/jogo/trial_fx.gd")
+const Story := preload("res://world/story/main_story.gd")
+const Trial := preload("res://world/zones/jogo/trial.gd")
+const TrialFX := preload("res://world/zones/jogo/trial_fx.gd")
 var trial := Trial.new()
 var trial_layers := [TrialFX.new(-2), TrialFX.new(2)]
-var hit_fx := preload("res://world/enemy_fx.gd").new()
+var hit_fx := preload("res://characters/enemies/enemy_fx.gd").new()
 @onready var ground_grade: ShaderMaterial = $Ground.material
-var director := preload("res://world/story_director.gd").new()
-var guide := preload("res://world/region_guide.gd").new()
-var dungeons := preload("res://world/dungeons.gd").new()
-const Combat := preload("res://world/campus_combat.gd")
-const Progress := preload("res://world/hunt_progress.gd")
+var director := preload("res://world/story/story_director.gd").new()
+var guide := preload("res://world/story/region_guide.gd").new()
+var dungeons := preload("res://world/dungeons/dungeons.gd").new()
+const Combat := preload("res://world/combat/campus_combat.gd")
+const Progress := preload("res://world/progression/hunt_progress.gd")
 const Classes := Progress.Classes
-const EnemyField := preload("res://world/enemy_field.gd")
-const Encounters := preload("res://world/campus_encounters.gd")
-const HuntSave := preload("res://world/hunt_save.gd")
-const Economy := preload("res://world/hunt_economy.gd")
-const Movement := preload("res://world/campus_movement.gd")
-const AutoCombat := preload("res://world/campus_auto_combat.gd")
-const Strike := preload("res://world/campus_strike.gd")
+const EnemyField := preload("res://world/encounters/enemy_field.gd")
+const Encounters := preload("res://world/encounters/campus_encounters.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Economy := preload("res://world/equipment/hunt_economy.gd")
+const Movement := preload("res://world/movement/campus_movement.gd")
+const AutoCombat := preload("res://world/combat/campus_auto_combat.gd")
+const Strike := preload("res://world/combat/campus_strike.gd")
 var max_life := 100
 var hurt := 0.0
 var safe_time := 0.0
@@ -63,11 +63,11 @@ var encounters := Encounters.new(zones)
 var movement := Movement.new(PROJECT, YARD, [])
 var save: HuntSave
 var economy := Economy.new()
-var loot := preload("res://world/ground_loot.gd").new(PROJECT)
-var revival := preload("res://world/campus_revival.gd").new()
+var loot := preload("res://world/equipment/ground_loot.gd").new(PROJECT)
+var revival := preload("res://world/combat/campus_revival.gd").new()
 var shop_open := false
 var speaker := Npc.TEACHER
-const NOTEBOOK_PATH := "res://characters/notebook.tres"
+const NOTEBOOK_PATH := "res://characters/npcs/notebook.tres"
 # From the moment S18 is accepted only the notebook of Nanami is left in Kawasaki.
 var nanami_gone: bool:
 	get: return progress.story.accepted("s18")
@@ -112,7 +112,7 @@ var is_farm_zone: bool:
 # The forest and its boss area share the first forest quest.
 var in_forest_hunt: bool:
 	get: return map_index == FOREST or map_index == FOREST_BOSS
-var transition := preload("res://world/zone_transition.gd").new()
+var transition := preload("res://world/zones/zone_transition.gd").new()
 var zone: Zones.Zone:
 	get: return zones[map_index]
 var map_size: Vector2:
@@ -127,8 +127,8 @@ var level: int:
 var life := 100
 var save_path := "user://hunt.cfg"
 var player_name := "Yuji Itadori"
-var settings := preload("res://world/game_settings.gd").new()
-var bindings := preload("res://world/campus_bindings.gd").new()
+var settings := preload("res://world/settings/game_settings.gd").new()
+var bindings := preload("res://world/settings/campus_bindings.gd").new()
 
 # Scene properties used by the HUD, map and existing smoke tests.
 var auto_target: int:
@@ -538,12 +538,12 @@ func _ready() -> void:
 	var coordinator := ZoneNpc.new(0, Npc.COORDINATOR, "Ijichi Kiyotaka", "Phó bản", IJICHI, Vector2(174, 265))
 	coordinator.bind($Coordinator, $CoordinatorShadow, NPC_ART, Npc.COORDINATOR)
 	residents.assign([teacher, vendor, coordinator])
-	var services := preload("res://world/station_services.tres")
+	var services := preload("res://characters/npcs/station_services.tres")
 	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", Vector2(1100, 990), services, 0)
 	add_service(KAWASAKI, Npc.COORDINATOR, "Bảng phó bản", "Phó bản", Vector2(1435, 990), services, 0)
 	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", Vector2(1770, 990), services, 1)
-	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", Vector2(2440, 990), preload("res://characters/nanami.tres"), 0)
-	preload("res://world/haven_staff.gd").add_to(self, services)
+	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", Vector2(2440, 990), preload("res://characters/npcs/nanami/nanami.tres"), 0)
+	preload("res://characters/npcs/haven_staff.gd").add_to(self, services)
 	load_ground()
 	$Overlay.draw.connect(draw_teacher)
 	max_life = progress.max_life
@@ -582,7 +582,7 @@ func load_residents() -> void:
 			movement.ground.fixed.append(resident.feet)
 
 func _replace_missing(resident: ZoneNpc) -> void:
-	var services: ZoneNpc.Sheet = preload("res://world/station_services.tres")
+	var services: ZoneNpc.Sheet = preload("res://characters/npcs/station_services.tres")
 	match resident.id:
 		Npc.TEACHER:
 			if gojo_gone: resident.leave_behind("Bảng liên lạc", "Tin và báo cáo", services, 0)
@@ -671,26 +671,10 @@ func draw_ground(layer: CanvasItem, rect: Rect2) -> void:
 		TrialFX.background(layer,tex,rect,trial.domain)
 		return
 	if map_index!=0:
-		layer.draw_texture_rect(tex, rect, false, RegionArt.tint(tex))
+		layer.draw_texture_rect(tex, rect, false, zone.background_tint)
 		RegionArt.draw_clues(self, layer, rect)
 		return
-	var size := tex.get_size()
-	var deck := 326.0
-	var top := rect.size.y*deck/size.y*HOUSE_SCALE
-	var width := rect.size.x*HOUSE_SCALE
-	var margin := (rect.size.x-width)*0.5
-	var column := 55.0
-	var inset := column*width/size.x
-	var wing := margin/width*size.x
-	var origin := rect.position
-	# Continue the side bays to the edges at the same scale as the central hall.
-	layer.draw_texture_rect_region(tex,Rect2(origin,Vector2(-margin-inset,top)),Rect2(column,0,wing,deck))
-	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(margin+inset,0),Vector2(width-inset,top)),Rect2(column,0,size.x-column,deck))
-	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(margin+width,0),Vector2(-margin,top)),Rect2(size.x-wing,0,wing,deck))
-	var bank := 700.0
-	var shore := rect.size.y*bank/size.y
-	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(0,top),Vector2(rect.size.x,shore-top)),Rect2(0,deck,size.x,bank-deck))
-	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(0,shore),Vector2(rect.size.x,rect.size.y-shore)),Rect2(0,bank,size.x,size.y-bank))
+	CampusGround.draw(layer, tex, rect)
 
 # Megumi fights the targets of one zone, so each zone gets a new one.
 func summon_megumi() -> void:

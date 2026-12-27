@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/story/hunt_quest.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "outer_shibuya_hunt"
+title = "Dọn lối ngầm"
+boss = false
+goal = 300
+exp = 312000000
+yen = 600
+board = 23
+areas = PackedInt32Array(24, 25)
+opens_after = "s11"

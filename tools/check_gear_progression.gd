@@ -3,9 +3,9 @@ extends SceneTree
 # godot --headless --script res://tools/check_gear_progression.gd
 # Loading the campus before the scripts it shares lets Godot free them all on exit.
 const CAMPUS := preload("res://world/campus.tscn")
-const HuntSave := preload("res://world/hunt_save.gd")
-const Economy := preload("res://world/hunt_economy.gd")
-const Gear := preload("res://world/hunt_equipment.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Economy := preload("res://world/equipment/hunt_economy.gd")
+const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const Affixes := Gear.AFFIXES
 const Gems := Gear.GEMS
 const CLASSES: Array[StringName] = [&"brawler", &"summoner"]

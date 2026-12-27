@@ -1,21 +1,21 @@
 extends Node2D
 
-const Dummy := preload("res://world/training_post.gd")
-const HitFX := preload("res://world/enemy_fx.gd")
+const Dummy := preload("res://world/zones/campus/training_post.gd")
+const HitFX := preload("res://characters/enemies/enemy_fx.gd")
 var hit_fx: HitFX
-const Post := preload("res://world/combat_target.gd")
+const Post := preload("res://world/combat/combat_target.gd")
 const Mahoraga := preload("res://characters/megumi/mahoraga.gd")
 const SummonMotion := preload("res://characters/megumi/summon_motion.gd")
 var summons := SummonMotion.new()
 var mahoraga := Mahoraga.new()
-const SCHOOL := preload("res://world/campus_pond.png")
+const SCHOOL := preload("res://world/zones/campus/background.png")
 var shadow_fx := preload("res://characters/megumi/shadow_fx.gd").new()
 const Motion := preload("res://characters/megumi/motion.gd")
 const NueFlight := preload("res://characters/megumi/nue_flight.gd")
 var nue := NueFlight.new()
 const ICONS := preload("res://characters/megumi/skills.png")
-const Classes := preload("res://world/character_classes.gd")
-const CombatProfile := preload("res://world/combat_profile.gd")
+const Classes := preload("res://characters/character_classes.gd")
+const CombatProfile := preload("res://world/combat/combat_profile.gd")
 const CENTERS := [Vector2(269,253), Vector2(765,253), Vector2(1261,253), Vector2(269,756), Vector2(1257,756)]
 const NAMES := ["Thể thuật", "Ngọc Khuyển", "Cóc", "Nue", "Chú lực", "Ma Hư La"]
 const RITUAL := 5
@@ -34,7 +34,7 @@ var owner_hp := 100
 const NUE_IMPACT := NueFlight.IMPACT
 const CYAN := Color("73ebff")
 const INK := Color("0e182bf2")
-const Ground := preload("res://world/ground_collision.gd")
+const Ground := preload("res://world/movement/ground_collision.gd")
 var footing := Ground.new(Vector2(1,0.7071),Rect2(90,435,1740,430))
 var bounds := Rect2(140,345,1640,505)
 var attack_bonus := 0
@@ -64,7 +64,7 @@ var moving := false
 var cast_age := 0.0
 var action := -1
 var queued_slots: Array[int] = []
-var focus := preload("res://world/campus_targeting.gd").new(Vector2.ONE)
+var focus := preload("res://world/combat/campus_targeting.gd").new(Vector2.ONE)
 var approaching := false
 var holds_group := false
 var tracking := false
@@ -214,7 +214,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if focus.manual:
 				select_post(-1)
 				return
-			get_tree().change_scene_to_file("res://world/entrance.tscn")
+			get_tree().change_scene_to_file("res://world/ui/entrance/entrance.tscn")
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
 		for slot in NAMES.size():

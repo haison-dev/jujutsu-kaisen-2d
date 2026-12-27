@@ -1,0 +1,192 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/dungeons/dungeon.gd" id="dungeon"]
+[ext_resource type="Script" path="res://world/encounters/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounters/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="run70_0_0"]
+script = ExtResource("spawn")
+id = &"run70_0_0"
+kind = 7
+position = Vector2(1080, 871.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_0_1"]
+script = ExtResource("spawn")
+id = &"run70_0_1"
+kind = 7
+position = Vector2(1304.3, 1338.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_0_2"]
+script = ExtResource("spawn")
+id = &"run70_0_2"
+kind = 7
+position = Vector2(1528.6, 1071.9)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_0_3"]
+script = ExtResource("spawn")
+id = &"run70_0_3"
+kind = 7
+position = Vector2(1752.9, 871.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_0_4"]
+script = ExtResource("spawn")
+id = &"run70_0_4"
+kind = 7
+position = Vector2(1977.1, 1338.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_0_5"]
+script = ExtResource("spawn")
+id = &"run70_0_5"
+kind = 7
+position = Vector2(2201.4, 1071.9)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_0_6"]
+script = ExtResource("spawn")
+id = &"run70_0_6"
+kind = 7
+position = Vector2(2425.7, 871.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_0_7"]
+script = ExtResource("spawn")
+id = &"run70_0_7"
+kind = 7
+position = Vector2(2650, 1338.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="run70_1_0"]
+script = ExtResource("spawn")
+id = &"run70_1_0"
+kind = 0
+position = Vector2(1080, 871.7)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_1"]
+script = ExtResource("spawn")
+id = &"run70_1_1"
+kind = 0
+position = Vector2(1276.3, 1338.7)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_2"]
+script = ExtResource("spawn")
+id = &"run70_1_2"
+kind = 0
+position = Vector2(1472.5, 1071.9)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_3"]
+script = ExtResource("spawn")
+id = &"run70_1_3"
+kind = 0
+position = Vector2(1668.8, 871.7)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_4"]
+script = ExtResource("spawn")
+id = &"run70_1_4"
+kind = 1
+position = Vector2(1865, 1338.7)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_5"]
+script = ExtResource("spawn")
+id = &"run70_1_5"
+kind = 1
+position = Vector2(2061.3, 1071.9)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_6"]
+script = ExtResource("spawn")
+id = &"run70_1_6"
+kind = 1
+position = Vector2(2257.5, 871.7)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_7"]
+script = ExtResource("spawn")
+id = &"run70_1_7"
+kind = 1
+position = Vector2(2453.8, 1338.7)
+wave = 1
+
+[sub_resource type="Resource" id="run70_1_8"]
+script = ExtResource("spawn")
+id = &"run70_1_8"
+kind = 1
+position = Vector2(2650, 1071.9)
+wave = 1
+
+[sub_resource type="Resource" id="run70_2_0"]
+script = ExtResource("spawn")
+id = &"run70_2_0"
+kind = 6
+position = Vector2(2100, 1094.1)
+title = "Khối dị hồn"
+hp = 26405
+wave = 2
+armor = 0.4
+
+[sub_resource type="Resource" id="run70_2_1"]
+script = ExtResource("spawn")
+id = &"run70_2_1"
+kind = 7
+position = Vector2(1080, 871.7)
+title = "Dị nhân"
+wave = 2
+
+[sub_resource type="Resource" id="run70_2_2"]
+script = ExtResource("spawn")
+id = &"run70_2_2"
+kind = 7
+position = Vector2(1603.3, 1338.7)
+title = "Dị nhân"
+wave = 2
+
+[sub_resource type="Resource" id="run70_2_3"]
+script = ExtResource("spawn")
+id = &"run70_2_3"
+kind = 7
+position = Vector2(2126.7, 1071.9)
+title = "Dị nhân"
+wave = 2
+
+[sub_resource type="Resource" id="run70_2_4"]
+script = ExtResource("spawn")
+id = &"run70_2_4"
+kind = 7
+position = Vector2(2650, 871.7)
+title = "Dị nhân"
+wave = 2
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"run70"
+mob_level = 75
+boss_level = 75
+mob_hp = 1832
+boss_hp = 26405
+power = 9.34
+spawns = Array[ExtResource("spawn")]([SubResource("run70_0_0"), SubResource("run70_0_1"), SubResource("run70_0_2"), SubResource("run70_0_3"), SubResource("run70_0_4"), SubResource("run70_0_5"), SubResource("run70_0_6"), SubResource("run70_0_7"), SubResource("run70_1_0"), SubResource("run70_1_1"), SubResource("run70_1_2"), SubResource("run70_1_3"), SubResource("run70_1_4"), SubResource("run70_1_5"), SubResource("run70_1_6"), SubResource("run70_1_7"), SubResource("run70_1_8"), SubResource("run70_2_0"), SubResource("run70_2_1"), SubResource("run70_2_2"), SubResource("run70_2_3"), SubResource("run70_2_4")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("dungeon")
+title = "Mô phỏng Hố sụt"
+boss = "Khối dị hồn"
+levels = Vector2i(70, 80)
+area = 30
+haven = 27
+seconds = 300.0
+exp = 86600000
+yen = 1200
+stones = 10
+shards = 16
+fight = SubResource("fight")

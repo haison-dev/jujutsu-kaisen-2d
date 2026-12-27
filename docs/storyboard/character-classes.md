@@ -50,7 +50,7 @@ Hệ số né tránh nhân với giá trị gốc. Ví dụ, nếu xác suất g
 <a id="c03"></a>
 ## C03 · Bộ chỉ số chi tiết
 
-**Trạng thái** · Bản PvE dùng `world/build_rules.tres`. Các chỉ số PK có dữ liệu và hiển thị trong bảng Nhân vật để dùng khi có đối kháng. Mọi con số là mức khởi điểm để thử.
+**Trạng thái** · Bản PvE dùng `world/progression/build_rules.tres`. Các chỉ số PK có dữ liệu và hiển thị trong bảng Nhân vật để dùng khi có đối kháng. Mọi con số là mức khởi điểm để thử.
 
 | Nhóm | Chỉ số | Tác dụng | Nguồn chính | Giới hạn |
 |---|---|---|---|---:|
@@ -151,7 +151,7 @@ Giữ bốn tiềm năng và 3 điểm mỗi cấp. Mỗi điểm cộng theo **
 <a id="c06"></a>
 ## C06 · Trang bị và dòng chỉ số
 
-**Trạng thái** · Dòng phụ lấy từ `world/equipment_affixes.tres`. Phần trăm từ đồ và ngọc **cộng chung** với tiềm năng cùng loại. Người đã dồn nhiều Sức mạnh sẽ lợi hơn khi tìm chí mạng, tốc đánh hoặc xuyên thủ thay vì thêm Công thể thuật.
+**Trạng thái** · Dòng phụ lấy từ `world/equipment/equipment_affixes.tres`. Phần trăm từ đồ và ngọc **cộng chung** với tiềm năng cùng loại. Người đã dồn nhiều Sức mạnh sẽ lợi hơn khi tìm chí mạng, tốc đánh hoặc xuyên thủ thay vì thêm Công thể thuật.
 
 Mỗi món có một **chỉ số chính** cố định theo ô và các **dòng phụ** ngẫu nhiên.
 
@@ -184,7 +184,7 @@ Mỗi món có một **chỉ số chính** cố định theo ô và các **dòng
 | Hồi CE | 12% | Hồi HP / Tốc chạy | 0,3% / 4% |
 | Sát thương lên quái | 1,5% | Sát thương lên boss | 1,5% |
 
-Hai dòng sát thương lên quái và boss bắt đầu từ Huyền thoại. Từng ô có nhóm dòng riêng trong [bảng phẩm](../../world/equipment_affixes.tres). Khi tẩy, khóa dòng cũ muốn giữ nếu dòng đó không còn rơi ở phẩm hiện tại.
+Hai dòng sát thương lên quái và boss bắt đầu từ Huyền thoại. Từng ô có nhóm dòng riêng trong [bảng phẩm](../../world/equipment/equipment_affixes.tres). Khi tẩy, khóa dòng cũ muốn giữ nếu dòng đó không còn rơi ở phẩm hiện tại.
 
 - Một món không có hai dòng giống nhau.
 - Cường hóa chỉ tăng chỉ số chính. Mốc +5, +10 và +15 nâng một dòng phụ ngẫu nhiên thêm 10%.
@@ -229,7 +229,7 @@ Mọi phẩm đều đục được lỗ bằng Yên, thành công 100%. Mở **
 | Nobara nổ chú lực | Lên quái, Hút máu, Công chú thuật, Giảm hồi chiêu |
 | Panda lì đòn PK | Lên người chơi, Tốc đánh, Giáp, Công thể thuật |
 
-Icon ngọc trong `world/hud_art/socket_gem.png` dùng ImageGen tích hợp. Mô tả tạo ảnh dùng một tinh thể ngọc trắng đục có mặt cắt, vết mực và ánh chú lực xanh nhạt, buộc bằng giấy phong ấn và dây đỏ sẫm trên nền trong suốt. Biến thể loại ngọc dùng màu và tên trong game. [Mẫu tham khảo họa tiết chú vật](https://jujutsukaisen.jp/goods/goods5634.php)
+Icon ngọc trong `world/ui/art/socket_gem.png` dùng ImageGen tích hợp. Mô tả tạo ảnh dùng một tinh thể ngọc trắng đục có mặt cắt, vết mực và ánh chú lực xanh nhạt, buộc bằng giấy phong ấn và dây đỏ sẫm trên nền trong suốt. Biến thể loại ngọc dùng màu và tên trong game. [Mẫu tham khảo họa tiết chú vật](https://jujutsukaisen.jp/goods/goods5634.php)
 
 **Thứ tự triển khai** · Công thức C03 và tiềm năng C04 trước, tiếp theo là nhánh kỹ năng C08, dòng phụ C06, cuối cùng là ngọc C07. Dòng phụ cần lưu từng món riêng, vì save hiện chỉ giữ một ID cho mỗi loại đồ. Đồ cũ giữ nguyên cấp cường hóa và nhận dòng phụ một lần khi chuyển save.
 
@@ -289,7 +289,7 @@ Các chuỗi dùng chung khung chuẩn bị và thu thế. Nhịp chuyển độ
 
 **Đề xuất thiết kế** · Học sinh năm nhất Cao chuyên Tokyo, sử dụng Thập Chủng Ảnh Pháp. Người chơi điều khiển Megumi ở tầm trung, chọn vị trí để gom đàn và quyết định lúc tiêu chú lực (CE). Khi bị áp sát, Megumi phải tự kéo giãn khoảng cách.
 
-- **Cấp 1** lấy 100 HP và 100 CE từ [growth.tres](../../world/growth.tres) làm gốc. Megumi bắt đầu với 90 HP và 100 CE. Không nhân hệ số máu lần nữa khi mặc đồ.
+- **Cấp 1** lấy 100 HP và 100 CE từ [growth.tres](../../world/progression/growth.tres) làm gốc. Megumi bắt đầu với 90 HP và 100 CE. Không nhân hệ số máu lần nữa khi mặc đồ.
 - **Thức thần** dùng chung mục tiêu và chủ sở hữu với Megumi. Chỉ Ngọc Khuyển tồn tại lâu, tự tấn công trong thời hạn và thu hút quái thường. Các thức thần khác xuất hiện trong một đòn. Boss và người chơi không bị ép đổi mục tiêu.
 - **Tạo hình** · [Bản phác thảo pixel art](megumi-concept.png) theo bốn ảnh mẫu người dùng gửi, gồm Megumi đứng thủ và đưa tay thi triển, Ngọc Khuyển đen, Ngọc Khuyển trắng và Nue. Hai màu là mẫu ngoại hình, ô 1 vẫn chỉ gọi một thức thần mỗi lần. Mẫu bổ sung cho ô 2 là Cóc xanh có cánh trắng, bụng màu kem và dấu tròn. Trước khi tích hợp, chỉnh tay kết ấn sát mẫu cổ tay bắt chéo, kiểm tra tỷ lệ với Yuji và neo chân ở kích thước chơi.
 
@@ -322,7 +322,7 @@ Design one polished original game HUD icon sheet. Use the attached Yuji and Megu
 
 </details>
 
-Giữ một đòn thường và bốn ô như [hồ sơ chiến đấu hiện tại](../../world/campus_combat.tres). Các con số dưới đây là giá trị khởi điểm để thử. 100% ATK là một lần sức tấn công của Megumi sau hệ số class, trước phòng thủ mục tiêu.
+Giữ một đòn thường và bốn ô như [hồ sơ chiến đấu hiện tại](../../characters/yuji/combat.tres). Các con số dưới đây là giá trị khởi điểm để thử. 100% ATK là một lần sức tấn công của Megumi sau hệ số class, trước phòng thủ mục tiêu.
 
 | Phím | Chiêu | CE | Hồi | Tác dụng |
 |---|---|---:|---:|---|

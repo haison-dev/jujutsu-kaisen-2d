@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --script res://tools/check_safe_zone.gd
-const HuntSave := preload("res://world/hunt_save.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const TICK := 1.0 / 60.0
 const HUNT_CHAPTER := 2
 

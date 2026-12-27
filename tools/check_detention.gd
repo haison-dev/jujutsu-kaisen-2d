@@ -2,8 +2,8 @@ extends SceneTree
 
 # godot --headless --script res://tools/check_detention.gd
 # Add "-- --measure=20" to print the Auto EXP rate at one level. Add "--megumi" to use him.
-const Definition := preload("res://world/encounter_definition.gd")
-const ZONE_PATH := "res://world/zones/detention_wing.tres"
+const Definition := preload("res://world/encounters/encounter_definition.gd")
+const ZONE_PATH := "res://world/zones/detention_wing/zone.tres"
 const MOB_LEVEL := 20
 const MIN_SPAWNS := 10
 const TICK := 1.0 / 60.0
@@ -121,7 +121,7 @@ func measure(stage, level: int) -> void:
 
 func run() -> void:
 	started = true
-	wing = load("res://world/detention_wing.tres")
+	wing = load("res://world/zones/detention_wing/encounter.tres")
 	check_layout()
 	if check(DirAccess.make_dir_absolute(test_dir) == OK, "Không tạo được thư mục save thử"):
 		var stage = load("res://world/campus.tscn").instantiate()
@@ -131,9 +131,7 @@ func run() -> void:
 		stage.set_physics_process(false)
 		for id: String in stage.progress.lessons.book: stage.progress.lessons.levels[id] = 1
 		var area := find_area(stage)
-		if not ResourceLoader.exists(ZONE_PATH):
-			print("Bỏ qua phần trong khu: chưa có " + ZONE_PATH)
-		elif check(area >= 0, "Khu chưa có trong load_zones()"):
+		if check(ResourceLoader.exists(ZONE_PATH), "Thiếu " + ZONE_PATH) and check(area >= 0, "Khu chưa có trong load_zones()"):
 			check_positions(stage, area)
 			check(stage.zone_locked(area), "Save mới phải bị khóa khu")
 			stage.progress.story.chapter = 2

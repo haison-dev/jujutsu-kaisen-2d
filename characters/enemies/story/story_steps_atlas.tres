@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/story/story_steps.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(22, 20, 286, 274), Rect2i(335, 20, 282, 274), Rect2i(640, 20, 277, 274), Rect2i(919, 20, 331, 274), Rect2i(28, 317, 255, 300), Rect2i(325, 317, 269, 300), Rect2i(654, 317, 239, 300), Rect2i(910, 317, 333, 300), Rect2i(27, 623, 261, 334), Rect2i(340, 623, 257, 334), Rect2i(630, 623, 266, 334), Rect2i(906, 623, 346, 334), Rect2i(25, 975, 287, 253), Rect2i(331, 975, 298, 253), Rect2i(630, 975, 272, 253), Rect2i(902, 975, 350, 253)])
+foot_anchors = PackedVector2Array(179, 270, 484, 271, 789, 272, 1116, 274, 166, 600, 471, 598, 772, 601, 1102, 600, 181, 938, 491, 938, 777, 938, 1105, 938, 178, 1200, 491, 1196, 777, 1200, 1115, 1200)
+frame_scales = PackedFloat64Array(1.04, 1.01, 1.06, 1.02, 0.68, 0.68, 0.68, 0.64, 0.99, 1.02, 0.99, 0.98, 0.71, 0.71, 0.71, 0.71)

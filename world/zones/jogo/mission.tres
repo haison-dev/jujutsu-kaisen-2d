@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/story/story_mission.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "jogo"
+area = 5
+title = "Bài học về lãnh địa"
+enemy = "Chú linh tro"
+boss = "Jogo"
+mob_hp = 70
+boss_hp = 320
+exp = 2602817
+yen = 200
+briefing = PackedStringArray("Hôm nay em sẽ đấu với Jogo trong mô phỏng.", "Dẹp chú linh, phá hai nguồn chú lực rồi đối đầu Jogo.")
+search = "Hạ chú linh tro và hỏa trùng"
+encounter = PackedStringArray("Nhiệt độ trên đường núi đang tăng.", "Phá hai nguồn chú lực để tìm Jogo.")
+objective = "Đánh bại Jogo trong mô phỏng"
+turning_point = PackedStringArray("Jogo đã mở Cái Quan Thiết Vi Sơn.", "Quan sát ranh giới và né đá lửa.")
+finish = "Báo cáo với Gojo"
+aftermath = PackedStringArray("Lãnh địa mạnh hơn có thể lấn át lãnh địa yếu hơn.", "Tiếp theo là đầu mối từ rạp phim.")

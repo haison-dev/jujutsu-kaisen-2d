@@ -2,14 +2,7 @@ extends RefCounted
 
 const Sheet := preload("res://characters/sprite_atlas.gd")
 
-# Bright beaches share the same sprite palette as the city at night.
-static func tint(texture: Texture2D) -> Color:
-	match texture.resource_path.get_file():
-		"island.png": return Color(0.78, 0.80, 0.83)
-		"port.png", "lagoon.png", "town.png", "river.png": return Color(0.90, 0.90, 0.91)
-	return Color.WHITE
-
-const PROPS := [preload("res://world/foes/seat.tres"), preload("res://world/foes/exit.tres")]
+const PROPS := [preload("res://characters/enemies/skins/seat.tres"), preload("res://characters/enemies/skins/exit.tres")]
 const TITLES := ["Ghế bị xô lệch", "Cửa thoát hiểm"]
 
 static func draw_clues(g: CampusGame, layer: CanvasItem, rect: Rect2) -> void:
