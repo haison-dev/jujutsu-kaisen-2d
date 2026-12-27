@@ -13,6 +13,7 @@ const Classes := Progress.Classes
 const Rules := Progress.BUILDS
 const Gear := Progress.Gear
 const Target := preload("res://world/combat/combat_target.gd")
+const GearPreview := preload("res://characters/figure/fighter.gd")
 const TICK := 1.0 / 60.0
 const NEW: Array[StringName] = [Classes.NOBARA, Classes.PANDA]
 const FARM := 28
@@ -502,6 +503,11 @@ func check_interruptions(class_id: StringName) -> void:
 		stage.combat.shield = 0
 		stage.receive_damage(5000, stage.targets[0].position, false, stage.level, 0.0, stage.targets[0])
 	check(not stage.acting, "Gục thì ngắt đòn")
+	var sheet := preload("res://characters/nobara/parts.tres") if class_id == Classes.NOBARA else preload("res://characters/panda/parts.tres")
+	var preview := stage.hud.bag.character.rig
+	var head := stage.hero.respawn.head
+	check(preview is GearPreview and preview.parts == sheet and preview != stage.hero.class_fighter, "Sai hình nhân vật trong túi đồ")
+	check(head.texture == sheet.texture and head.region_rect == sheet.region(&"guard_head"), "Sai đầu hồn hồi sinh")
 	var hp: int = stage.targets[0].hp
 	stage.cast(1)
 	run_for(stage, 1.0)

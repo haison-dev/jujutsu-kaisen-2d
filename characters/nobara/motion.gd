@@ -32,6 +32,7 @@ func _setup() -> void:
 	add_child(legs)
 	fighter = Fighter.new(course, SHEET)
 	add_child(fighter)
+	game.hero.class_fighter = fighter
 	game.arts.started.connect(_begin)
 	game.arts.stopped.connect(_stop)
 	_update()
@@ -51,7 +52,7 @@ func _process(_delta: float) -> void:
 func _update() -> void:
 	var hero := game.hero
 	hero.rig.hide()
-	visible = not game.revival.waiting and not (hero.respawn and hero.respawn.visible)
+	visible = not game.revival.waiting and not (hero.is_respawning() and hero.respawn.spirit.visible)
 	var dt := clampf(game.clock - last_clock, 0.0, 0.12)
 	last_clock = game.clock
 	if not visible or area != game.map_index or not previous.is_finite() or hero.position.distance_to(previous) > 130.0:

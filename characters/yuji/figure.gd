@@ -106,7 +106,7 @@ func planted(side: int) -> bool:
 # Where the head joins the collar.
 func neck() -> Vector2:
 	var d: Dictionary = _sets[look].set_data
-	return _canvas.to_global(pose.collar + ((d.chin - d.hood_at) * d.head_size).rotated(pose.hood - d.hood))
+	return _canvas.to_global(Pieces.head_at(d, pose))
 
 func clear_trails() -> void:
 	for ghost in _ghosts: ghost.hide()

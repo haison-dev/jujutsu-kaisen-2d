@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Hình trong túi đồ và khi hồi sinh · thu/ngam-ban-nobara
+
+- [Bảng nhân vật](../world/ui/inventory/campus_character_panel.gd) tạo riêng dáng nghỉ của Nobara và Panda cho cả hai thẻ. [Hiệu ứng hồi sinh](../characters/yuji/respawn_effect.gd) dùng đầu và điểm nối cổ của dáng thủ tương ứng. Ẩn đinh và vòng đỏ của Nobara trong lúc hồn nhập lại. Không đổi điều kiện hồi sinh hay dữ liệu lưu.
+- Đã xem ảnh Godot 4.5.1 ở 1080p. Ảnh ghép `.codex-attachments/gear-portraits/actors.png` ở bản chính. Chờ Claude kiểm tra ở 720p, cả hai hướng nhìn, hồi sinh tại chỗ và về nhà, nhất là lúc đổi từ hồn sang người. Xem `tools/check_classes.gd` và `check_campus.gd`.
+
 ## Nhẫn và cân bằng cửa hàng · thu/ngam-ban-nobara
 
 - **Save dùng chung với main**. Claude xác nhận `main` tại `25938eb` không đọc được save đã mua bộ mới (lỗi 30, hiện cấp 1 và 0 Yên, chặn ghi). Mở lại bằng nhánh thử để thấy tiến độ. Dùng save riêng khi thử. Cần cảnh báo lỗi đọc trên bản chính trước khi chuyển nhánh với save thật.
@@ -17,11 +22,11 @@
 - [Bảng bộ đồ](../world/equipment/shop_sets.gd) có 4 lớp × 9 bậc × 6 ô. Cấp 1–9 bán phẩm Thường, 10–29 bán Không phổ biến và 30–80 bán Hiếm. Dòng phụ cố định theo lớp, giá gốc 60/120/240 Yên nhân thứ tự bậc từ 1 đến 9. Giữ đồ cũ và bảng rơi boss từ Sử thi. Không cộng thưởng khi mặc đủ bộ.
 - Đã mở Godot 4.5.1, xuất ảnh bốn lớp ở 1080p trong `.codex-attachments/shop-sets/` của bản chính. Chờ Claude kiểm thử bản sao commit theo mục 09, chú ý `check_remote_shop()`, `tools/check_shop_trade.gd` và `tools/check_gear_progression.gd`.
 
-## Hào quang bao quanh nhân vật · chờ Claude kiểm thử lại
+## Hào quang bao quanh nhân vật · 3fa15a3
 
 - Sau phản hồi về `7e96f21`, shader đọc hai khung trực tiếp trong `fragment()` để tránh lỗi sampler khi chạy headless. [Megumi](../characters/megumi/practice.gd) vẽ dải sáng ngay sau nhân vật ở cùng độ sâu, kể cả lúc kết ấn. Khi gục, [forest_farm.gd](../characters/megumi/forest_farm.gd) ẩn cả hai lớp.
-- Đã xem ảnh Godot 4.5.1 ở 1080p khi đứng, khi quái đứng lệch (40, 34) và khi dùng chiêu 1 tại `.codex-attachments/aura-wrap/depth.png` của bản chính. Dải sáng đúng lớp. Tên quái và tên nhân vật còn chồng nhau khi đứng sát. Chờ Claude kiểm tra log `--headless --script res://tools/check_travel.gd` và các ca mới trong `check_campus.gd`.
-- Lỗi hồi sinh có từ trước, chưa sửa trong lần này. Hồn Panda và Nobara dùng đầu Yuji trong `characters/yuji/respawn_effect.gd`. Đinh và vòng đỏ của Nobara vẫn quay khi hồn nhập lại trong `characters/nobara/fx.gd`.
+- Đã xem ảnh Godot 4.5.1 ở 1080p khi đứng, khi quái đứng lệch (40, 34) và khi dùng chiêu 1 tại `.codex-attachments/aura-wrap/depth.png` của bản chính. Dải sáng đúng lớp. Tên quái và tên nhân vật còn chồng nhau khi đứng sát. Claude báo `3fa15a3` đạt 17/17 bài, hết lỗi sampler. Chưa đo FPS và chưa xem liên tục.
+- Đã sửa phần hình hồi sinh của Panda và Nobara ở đầu tài liệu, chờ kiểm thử lại trên commit mới.
 
 - Trên nhánh `thu/ngam-ban-nobara`, [energy_aura.gd](../characters/figure/energy_aura.gd) thêm lớp sáng phía trước chân. [Shader](../characters/figure/energy_aura.gdshader) nối hai bên lửa qua đầu. Giữ bảng màu và thời gian cường hóa. Đã xuất ảnh xem trước tại `.codex-attachments/aura-wrap/aura2.png` ở thư mục gốc bản chính.
 - Claude Code kiểm thử trên bản sao riêng của commit, dùng save tạm và chạy đủ bộ theo mục 09 cùng các ca hình ảnh ở mục 13. Xem cả bốn nhân vật khi đứng, chạy, đổi hướng, ra đòn, hồi sinh và hết chiêu. Chú ý lớp trước chân ở tư thế triệu hồi của Megumi, độ rõ của tên, mặt và nắm tay, cùng màu vàng của Panda. Báo kết quả và ca chưa kiểm tra. Kết quả kiểm thử bên dưới thuộc phiên bản trước.

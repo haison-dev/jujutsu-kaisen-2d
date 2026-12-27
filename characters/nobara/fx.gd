@@ -56,7 +56,7 @@ func land(index: int) -> void:
 
 func _draw() -> void:
 	var game := motion.game
-	if game.revival.waiting: return
+	if game.hero.is_respawning(): return
 	var arts := game.arts
 	if game.hero.buff > 0.0: _orbit(game.hero.position, game.clock, minf(1, game.hero.buff * 3))
 	if arts.action >= VOLLEY and arts.elapsed < arts.impact_time():

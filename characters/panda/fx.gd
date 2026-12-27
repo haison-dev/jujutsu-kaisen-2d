@@ -123,7 +123,7 @@ func _ground() -> void:
 					floor_fx.crescent(hit.at, Vector2(1, .4) * (68 + sqrt(t) * 140), i * TAU / 3 + 2 * t, 2.28, 20 * (1 - t), SUN, 1 - t)
 
 func _draw() -> void:
-	if game.revival.waiting: return
+	if game.hero.is_respawning(): return
 	if armor > 0 or guard_flash > 0: _guard()
 	var a := game.arts
 	if a.action >= 0 and a.elapsed < a.impact_time():

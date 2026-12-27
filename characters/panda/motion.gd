@@ -17,6 +17,7 @@ func attach(stage: CampusGame) -> void:
 func _setup() -> void:
 	game.hero.add_child(self)
 	add_child(fighter)
+	game.hero.class_fighter = fighter
 	game.arts.started.connect(fighter.attack)
 	game.arts.stopped.connect(reset)
 	update_pose()
@@ -31,7 +32,7 @@ func _process(_delta: float) -> void:
 func update_pose() -> void:
 	var hero := game.hero
 	hero.rig.hide()
-	visible = not game.revival.waiting and not (hero.respawn and hero.respawn.visible)
+	visible = not game.revival.waiting and not (hero.is_respawning() and hero.respawn.spirit.visible)
 	var dt := clampf(game.clock - last_time, 0.0, Fighter.SETTLE)
 	last_time = game.clock
 	var delta := hero.position - previous

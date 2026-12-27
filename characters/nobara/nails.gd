@@ -91,7 +91,7 @@ func _burst(p: Vector2, t: float, index: int) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0)
 
 func _draw() -> void:
-	if game.revival.waiting: return
+	if game.hero.is_respawning(): return
 	for actor in game.targets:
 		if actor.hp <= 0 or actor.nails == 0: continue
 		for i in actor.nails:

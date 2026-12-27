@@ -6,7 +6,7 @@ func _init() -> void:
 	shader = preload("res://characters/yuji/energy_rim.gdshader")
 
 func sync(hero: Hero, actor: Sprite2D) -> void:
-	var hidden := hero.vanished() or (hero.respawn != null and hero.respawn.visible)
+	var hidden := hero.vanished() or hero.is_respawning()
 	hero.flames.sync(hero.buff_seconds - hero.buff, 0.0 if hidden else hero.buff, self)
 	if not hero.flames.visible:
 		if actor.material == self:
