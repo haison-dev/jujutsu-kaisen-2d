@@ -1,4 +1,4 @@
-# Hướng dẫn coding cho AI · Sakura Passage
+# Hướng dẫn coding cho AI · Jujutsu Kaisen 2D
 
 Đọc [AGENTS.md](AGENTS.md) trước khi làm việc. Chỉ sửa phần được yêu cầu. Giữ tương thích save và lối chơi một nhân vật.
 

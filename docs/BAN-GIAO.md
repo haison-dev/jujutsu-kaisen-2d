@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Tên game và thư mục lưu
+
+- Tên hiển thị là **Jujutsu Kaisen 2D**. Trong [project.godot](../project.godot), giữ `config/use_custom_user_dir=true` và `config/custom_user_dir_name="Godot/app_userdata/Sakura Passage"` để `user://` tiếp tục trỏ tới tài khoản và nhân vật cũ.
+- Godot 4.5.1 chạy ẩn trên cả hai nhánh. Đã đối chiếu đường dẫn trước và sau khi đổi tên, ba tệp trong `accounts` giữ nguyên nội dung. Chạy `--headless --script res://tools/check_entrance.gd` và `--headless --script res://tools/check_travel.gd` đều đạt. Chưa xem tiêu đề cửa sổ trực tiếp.
+
 ## Cấu trúc theo khu và nhân vật
 
 - Tra [31 khu và các thư mục](architecture.md#folders). Tệp riêng của khu nằm trong `world/zones/<khu>/`, tệp nhân vật ở `characters/<tên>/`, tranh gốc và lệnh cắt trong `source/`. Đổi đường dẫn cùng UID, giữ mã khu, lớp và định dạng save.

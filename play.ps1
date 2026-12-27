@@ -1,4 +1,4 @@
-# Single-window launcher for Sakura Passage. Leave editors and other projects alone.
+# Single-window launcher for Jujutsu Kaisen 2D. Leave editors and other projects alone.
 [CmdletBinding()]
 param(
     [switch] $CloseOnly,
@@ -20,7 +20,7 @@ foreach ($instance in $running) {
     $game = Get-Process -Id $instance.ProcessId -ErrorAction SilentlyContinue
     if (!$game -or $game.MainWindowTitle -notmatch '^(Sakura Passage|Jujutsu Kaisen)') { continue }
     if (!$game.CloseMainWindow() -or !$game.WaitForExit(6000)) {
-        throw "The existing Sakura Passage game is still open. No second window was started."
+        throw "The existing Jujutsu Kaisen 2D game is still open. No second window was started."
     }
 }
 if ($CloseOnly) { return }
