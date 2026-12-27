@@ -189,6 +189,7 @@ func objectives(g: CampusGame) -> Array[String]:
 		if g.dungeons.active and not g.dungeons.over and Time.get_ticks_msec() < g.hud.dungeons.confirm_until:
 			rows[1] = "Xác nhận rời phó bản"
 		return rows
+	var school := "Về bảng liên lạc" if g.gojo_gone else "Về trường gặp Gojo"
 	var quests := g.progress.quests
 	var hunt := "Nhận việc săn · Nitta"
 	if quests.paid(quests.HUNT): hunt = "Đã xong việc săn"
@@ -196,7 +197,7 @@ func objectives(g: CampusGame) -> Array[String]:
 	elif quests.accepted(quests.HUNT): hunt = "Việc săn · " + quests.tally(quests.HUNT)
 	if g.director.passing:
 		var next := g.onward_area()
-		var action := "Về trường gặp Gojo" if next == 0 else "Đi tới " + g.zones[next].title
+		var action := school if next == 0 else "Đi tới " + g.zones[next].title
 		return [action, "Đấu lại " + g.zone.title]
 	if g.map_index == g.DETENTION_WING:
 		var goal := "Tìm quái cấp %d" % g.zone.encounter.mob_level
@@ -218,7 +219,7 @@ func objectives(g: CampusGame) -> Array[String]:
 	if g.in_forest_hunt:
 		if g.progress.forest_complete:
 			var next := _forest_goal(g, 0)
-			return ["Tới " + g.zones[next].title, "Về trường gặp Gojo"]
+			return ["Tới " + g.zones[next].title, school]
 		var remaining := g.encounters.mobs_owed()
 		var mobs := "Đã dọn đủ quái" if remaining == 0 else "Rừng trúc · Còn %d điểm quái" % remaining
 		var boss := ("Đã hạ " if g.encounters.boss_owed() == 0 else "Hạ ") + g.forest_boss_name()
@@ -228,7 +229,7 @@ func objectives(g: CampusGame) -> Array[String]:
 		return [mobs, boss]
 	if g.map_index == g.Story.JOGO: return g.trial.objectives(g)
 	if g.progress.story.has_area(g.map_index):
-		if g.director.replay: return ["Ôn lại trận chiến", "Về trường gặp Gojo"]
+		if g.director.replay: return ["Ôn lại trận chiến", school]
 		if s.step == s.Step.SEARCH: return [s.current.search, "Tìm trong tòa nhà" if s.chapter == 0 else "Khám xét khu giam giữ"]
 		if s.step == s.Step.REPORT: return ["Đã hoàn thành  ·  Về trường", "Gặp Gojo nhận thưởng"]
 		if g.map_index == g.Story.EISHU:
@@ -246,18 +247,20 @@ func objectives(g: CampusGame) -> Array[String]:
 		var rows: Array[String] = [objective]
 		for quest in q.ALL:
 			var npc := "Gojo" if quest.boss else "Maki"
+			if quest.boss and g.gojo_gone: npc = "Bảng liên lạc"
+			if not quest.boss and g.maki_gone: npc = "Tủ tiếp tế"
 			if q.paid(quest): rows.append("Đã hoàn thành · " + quest.title)
 			elif q.ready(quest): rows.append("Trả nhiệm vụ · " + npc)
 			elif q.accepted(quest): rows.append(quest.title + " · " + q.tally(quest))
 			else: rows.append(npc + " · " + quest.title)
 		return rows
-	var main := "Gặp Gojo nhận việc ở đền"
+	var main := "Bảng liên lạc · Nhận việc ở đền" if g.gojo_gone else "Gặp Gojo nhận việc ở đền"
 	if q.paid(q.MAIN): main = "Đã hoàn thành  ·  " + q.MAIN.title
-	elif q.ready(q.MAIN): main = "Trả nhiệm vụ cho Gojo"
+	elif q.ready(q.MAIN): main = "Trả việc tại bảng liên lạc" if g.gojo_gone else "Trả nhiệm vụ cho Gojo"
 	elif q.accepted(q.MAIN):
 		main = "Hạ %s  %s" % [q.MAIN.title, q.tally(q.MAIN)]
-	var side := "Nhiệm vụ phụ  ·  Gặp Maki"
+	var side := "Việc phụ · Tủ tiếp tế" if g.maki_gone else "Nhiệm vụ phụ  ·  Gặp Maki"
 	if q.paid(q.SIDE): side = "Đã hoàn thành  ·  " + q.SIDE.title
-	elif q.ready(q.SIDE): side = "Nhận thưởng tại Maki"
+	elif q.ready(q.SIDE): side = "Nhận thưởng tại tủ tiếp tế" if g.maki_gone else "Nhận thưởng tại Maki"
 	elif q.accepted(q.SIDE): side = "Phụ  ·  Quái thường ở đền  " + q.tally(q.SIDE)
 	return [main, side]

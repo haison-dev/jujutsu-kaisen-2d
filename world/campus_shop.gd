@@ -179,11 +179,14 @@ func draw_quest(nearby: bool) -> void:
 	Art.item(hud,"yen",p+Vector2(421,386),34)
 	label(quest.reward(),p+Vector2(452,393),21,GOLD)
 	button(quest_action(),caption,true,nearby and (not q.accepted(quest) or q.ready(quest)))
-	var hint := "Nhận nhiệm vụ chính từ Gojo để mở Đền hoang."
-	if q.accepted(q.MAIN): hint = "Gặp Gojo để đến đền. Quay lại gặp Maki để nhận thưởng."
+	var hint := "Nhận nhiệm vụ ở trường để mở Đền hoang."
+	if q.accepted(q.MAIN): hint = "Đến Đền hoang rồi quay lại đây để nhận thưởng."
 	if q.paid(quest): hint = "Đã hoàn thành nhiệm vụ phụ."
-	if not nearby: hint = "Gặp Maki ở trường để nhận hoặc trả nhiệm vụ."
+	if not nearby: hint = "Đến gần %s ở trường để nhận hoặc trả nhiệm vụ." % vendor_name()
 	centered(message if remaining > 0 else hint,Rect2(p+Vector2(0,562),Vector2(PANEL.x,40)),18,CREAM)
+
+func vendor_name() -> String:
+	return "Tủ tiếp tế" if stage.maki_gone else "Maki Zenin"
 
 func draw_maki(center: Vector2, extent := 246.0) -> void:
 	var portrait: Texture2D = stage.vendor_portrait
@@ -202,7 +205,7 @@ func draw_window() -> void:
 		draw_exchange(nearby)
 		return
 	frame(p, PANEL, "CỬA HÀNG", close_button())
-	label("Mei Mei" if stage.npcs.has(stage.Npc.MEI_MEI) else "Maki Zenin", p + Vector2(58, 116), 23, GOLD)
+	label("Mei Mei" if stage.npcs.has(stage.Npc.MEI_MEI) else vendor_name(), p + Vector2(58, 116), 23, GOLD)
 	draw_wallet(wallet_position())
 	for index in products.size():
 		var id := products[index]
@@ -231,7 +234,8 @@ func draw_window() -> void:
 		label("%d Yên" % item.buy,buy.get_center()+Vector2(154,7),20,GOLD if stage.progress.yen >= item.buy else RED)
 	var footer := message if remaining > 0 else FOOTER % Economy.POTION_DELAY
 	if not nearby:
-		footer = "Đang xem hàng  ·  Đến gần Mei Mei để mua hàng." if stage.npcs.has(stage.Npc.MEI_MEI) else "Đang xem hàng  ·  Đến gặp Maki bên phải Gojo ở Cao chuyên Tokyo để mua hàng."
+		var at := "Mei Mei" if stage.npcs.has(stage.Npc.MEI_MEI) else vendor_name() + " ở Cao chuyên Tokyo"
+		footer = "Đang xem hàng  ·  Đến gần %s để mua hàng." % at
 	centered(footer,Rect2(p+Vector2(20,PANEL.y-86),Vector2(PANEL.x-40,62)),18,GOLD if remaining > 0 else CREAM)
 
 func draw_exchange(nearby: bool) -> void:
@@ -257,11 +261,11 @@ func draw_exchange(nearby: bool) -> void:
 		i += 1
 	hud.Look.panel(hud, Rect2(p+Vector2(36,315),Vector2(1040,265)))
 	draw_maki(p+Vector2(187,448))
-	label("Maki Zenin",p+Vector2(312,379),24,GOLD)
-	label("Mang Mảnh nguyền từ Rừng trúc về đây. Tôi sẽ đổi cho cậu một ấn.",p+Vector2(312,426),20)
+	label(vendor_name(),p+Vector2(312,379),24,GOLD)
+	label("Dùng Mảnh nguyền từ Rừng trúc để đổi ấn.",p+Vector2(312,426),20)
 	label("Mở Túi đồ, chọn ấn rồi bấm Dùng trước khi vào trận.",p+Vector2(312,467),20)
 	label("Mỗi lần dùng một ấn. Hiệu lực kéo dài 5 phút theo giờ thực.",p+Vector2(312,525),18,MUTED)
 	var note := "Chọn ấn tăng Công hoặc Phòng thủ."
 	if remaining > 0: note = message
-	if not nearby: note = "Đến gặp Maki bên phải Gojo ở Cao chuyên Tokyo để đổi ấn."
+	if not nearby: note = "Đến gần %s ở Cao chuyên Tokyo để đổi ấn." % vendor_name()
 	centered(note,Rect2(p+Vector2(20,598),Vector2(PANEL.x-40,58)),19,GOLD)

@@ -88,6 +88,8 @@ Nhận thưởng S04 từ Gojo rồi tới Phố ga Kawasaki. Ở cấp 20, nói
 
 Nhấn **M → Bảy vùng** để xem cấp gợi ý và chọn nơi đến. Bấm khu khóa để xem yêu cầu. Khi chênh quá 10 cấp với quái ở bãi săn, bấm **Gợi ý bãi săn** dưới bản đồ nhỏ. Mỗi vùng từ Kawasaki có nơi nhận nhiệm vụ, bảng việc săn, máy tiếp tế và bảng phó bản. Khi gục, có thể về khu an toàn trong vùng.
 
+Sau trận S13, bấm **Bảng liên lạc** tại chỗ Gojo để học kỹ năng, trả việc ở đền hoặc đấu lại Jogo. Sau trận S16, **Tủ tiếp tế** thay Maki ở vị trí cũ. Bạn vẫn có thể mua đồ, đổi ấn, nhận và trả nhiệm vụ phụ tại đây. Để bán đồ, đứng gần tủ rồi mở Túi đồ.
+
 **Gợi ý khi mới tới Cống ngầm** · Ở cấp 25, thử cộng 40 điểm Thể lực để mở hồi máu. Dùng 32 điểm còn lại cho Sức mạnh nếu chơi Võ đấu sư hoặc Tinh thần nếu chơi Triệu hồi sư. Trong lần thử Auto 10 phút với chiêu cấp 1 và không trang bị, cả hai lớp đều trụ được với cách chia này.
 
 ## Khu phụ

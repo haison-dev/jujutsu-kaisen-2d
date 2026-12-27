@@ -21,7 +21,8 @@ static func effect(id: String, progress: CampusGame.Progress) -> String:
 	if id == Economy.STONE: return "Dùng cùng Yên để cường hóa trang bị"
 	if id == CampusGame.Progress.CHARM: return "Vật phẩm nhiệm vụ Rừng trúc"
 	if id == Economy.REVIVE: return "Hồi sinh tại chỗ với đầy HP"
-	if id == Economy.SHARD: return "Đổi ấn chú cụ tại Maki"
+	if id == Economy.SHARD:
+		return "Đổi ấn tại tủ tiếp tế" if progress.story.fought("s16") else "Đổi ấn chú cụ tại Maki"
 	if id in Economy.POTIONS:
 		return "Hồi %d %s" % [Economy.potion_amount(progress, id), "HP" if id == Economy.HP else "CE"]
 	if Economy.Tools.CATALOG.has(id): return Economy.Tools.effect(id) + " trong 5 phút · Không cộng dồn"

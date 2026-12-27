@@ -618,7 +618,7 @@ func draw_route_choice() -> void:
 		action = "Chưa mở"
 		caption += "   ·   " + requirement
 	elif target == g.progress.story.current.area and g.progress.story.step == g.Story.Step.REPORT:
-		action = "Gặp Gojo"
+		action = "Trả nhiệm vụ"
 	label(self, caption, Vector2(575, 612), 17, INK)
 	if selected_stop < 0: return
 	panel(CONTINUE_BUTTON, Color("554959") if not requirement.is_empty() else WINE, GOLD, 9)
@@ -718,7 +718,7 @@ func _draw() -> void:
 		label(self, "Nhấn vào sân để di chuyển", Vector2(750, 93), 17, INK)
 	panel(AREA.grow(4),INK,GOLD)
 	panel(Rect2(949,251,207,333),PAPER,INK)
-	var actor := "Gojo Satoru" if g.map_index==0 else "quái gần nhất"
+	var actor := g.npcs[g.Npc.TEACHER].title if g.map_index == 0 else "quái gần nhất"
 	if g.map_index == g.FOREST_BOSS: actor = g.forest_boss_name()
 	if g.map_index == g.KAWASAKI: actor = "bảng việc săn"
 	if g.director.passing: actor = g.zones[g.onward_area()].title

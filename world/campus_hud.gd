@@ -536,13 +536,13 @@ func draw_nearby_npc(mid: float) -> void:
 		var near := g.near_teacher() if teacher else g.in_npc_range(id)
 		if not (g.approaching and g.npc_target == id) and not near: continue
 		var resident := g.npcs[id]
-		if teacher:
+		if teacher and resident.turns:
 			var at := target_frame().position
 			var bar := Rect2(at + Vector2(50, 8), Vector2(282, 25))
 			Look.strip(self, Rect2(at + Vector2(44, 37), Vector2(292, 28)), Color("1c0d0ac8"), 0, 110)
 			Look.bar(self, bar, 1.0, Look.GREEN)
 			text("100/100", bar.get_center() + Vector2(8, 7), 18, Color.WHITE, 5)
-			text("Gojo Satoru", at + Vector2(178, 58), 19, Color.WHITE, 5)
+			text(resident.title, at + Vector2(178, 58), 19, Color.WHITE, 5)
 			icon(1, at + Vector2(36, 38), 29)
 			Look.coin(self, self, at + Vector2(9, 64), 14, "100")
 			return
@@ -705,16 +705,22 @@ func dialog_title(title: String, start: Vector2) -> void:
 	text(title, start + Vector2(118 + width * 0.5, 27), 24, Color.WHITE, 6)
 
 func draw_vendor_choices(start: Vector2) -> void:
-	dialog_title("Maki Zenin", start)
+	dialog_title(g.npcs[g.Npc.VENDOR].title, start)
 	shop.draw_maki(start+Vector2(9,82),182.0)
 	text("Cần tiếp tế hay muốn đổi ấn chú cụ?",start+Vector2(393,95),23)
-	text("Muốn bán vật phẩm thì mở Túi đồ khi ở gần tôi.",start+Vector2(393,134),20,IVORY)
+	text("Đứng gần điểm tiếp tế và mở Túi đồ để bán vật phẩm.",start+Vector2(393,134),20,IVORY)
 	for i in shop.available_services():
 		shop.button(service_button(i),shop.SERVICE_LABELS[i],i == shop.Service.BUY)
 
 func draw_teacher_choices(start: Vector2) -> void:
-	dialog_title("Gojo Satoru", start)
-	icon(1,start+Vector2(9,89),91)
+	var teacher := g.npcs[g.Npc.TEACHER]
+	dialog_title(teacher.title, start)
+	if teacher.turns:
+		icon(1,start+Vector2(9,89),91)
+	else:
+		var art := teacher.sprite.texture
+		var size := art.get_size() * (114.0 / art.get_height())
+		draw_texture_rect(art, Rect2(start + Vector2(76, 109) - size * 0.5, size), false)
 	var label := "Bắt đầu tập   ›" if g.training == 0 else "Tiếp tục tập   ›"
 	if g.training == 3:
 		var s = g.progress.story

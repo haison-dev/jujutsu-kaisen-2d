@@ -272,6 +272,42 @@ func check_roster() -> void:
 	DirAccess.remove_absolute(roster)
 	print("OK: three independent slots at the end, mid-investigation and before training")
 
+func check_school(stage: CampusGame) -> void:
+	var hud := stage.hud
+	var shop := hud.shop
+	var p := stage.progress
+	var q := p.quests
+	p.forest_complete = true
+	p.inventory[stage.Economy.SHARD] = 8
+	stage.transfer(0)
+	assert(stage.gojo_gone and stage.maki_gone and shop.vendor_name() == "Tủ tiếp tế")
+	assert("Gojo" not in " ".join(hud.quest_panel.objectives(stage)))
+	for npc in [stage.Npc.TEACHER, stage.Npc.VENDOR]:
+		stage.hero.position = stage.constrain(stage.npcs[npc].feet + Vector2(-120, 60))
+		stage.open_npc(npc)
+		stage.layout()
+		assert(stage.dialogue and not stage.npcs[npc].turns)
+		if npc == stage.Npc.TEACHER:
+			click(stage, hud.lessons.entry().get_center())
+			assert(hud.lessons.open)
+			hud.lessons.open = false
+			stage.dialogue = false
+	click(stage, hud.service_button(shop.Service.EXCHANGE).get_center())
+	assert(shop.exchanging and stage.shop_open)
+	click(stage, shop.action_button(0).get_center())
+	assert(p.inventory.get("cloud_imprint", 0) == 1)
+	click(stage, shop.close_button().get_center())
+	for claimed in [false, true]:
+		if claimed: q.counts[q.SIDE.id] = q.SIDE.goal
+		stage.open_npc(stage.Npc.VENDOR)
+		click(stage, hud.service_button(shop.Service.QUEST).get_center())
+		assert(shop.quest_open and stage.shop_open)
+		var yen := p.yen
+		click(stage, shop.quest_action().get_center())
+		assert(q.accepted(q.SIDE) and q.paid(q.SIDE) == claimed)
+		assert(p.yen == yen + (q.SIDE.yen if claimed else 0))
+	print("OK: late school lessons, exchange and side quest payment")
+
 func run() -> void:
 	assert(DirAccess.make_dir_absolute(folder) == OK)
 	check_roster()
@@ -289,6 +325,7 @@ func run() -> void:
 		check_hint(stage)
 		check_havens(stage)
 		check_run_controls(stage)
+		check_school(stage)
 		stage.free()
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))

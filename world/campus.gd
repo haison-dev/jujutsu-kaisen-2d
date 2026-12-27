@@ -71,6 +71,12 @@ const NOTEBOOK_PATH := "res://characters/notebook.tres"
 # From the moment S18 is accepted only the notebook of Nanami is left in Kawasaki.
 var nanami_gone: bool:
 	get: return progress.story.accepted("s18")
+# Sealed at the end of S13. A notice board takes the reports from then on.
+var gojo_gone: bool:
+	get: return progress.story.fought("s13")
+# Hurt in S16. A supply cabinet keeps every trade open.
+var maki_gone: bool:
+	get: return progress.story.fought("s16")
 var npc_target := Npc.TEACHER
 var heading_to_shop: bool:
 	get: return approaching and npc_target == Npc.VENDOR
@@ -412,7 +418,7 @@ func sell_from_bag(id: String) -> String:
 	if not hud.bag.open or shop_open or hud.bag.selected != id:
 		return ""
 	if not near_vendor():
-		return "Đến gần Mei Mei để bán vật phẩm." if npcs.has(Npc.MEI_MEI) else "Đến gần Maki để bán vật phẩm."
+		return "Đến gần Mei Mei để bán vật phẩm." if npcs.has(Npc.MEI_MEI) else "Đến gần %s để bán vật phẩm." % ("tủ tiếp tế" if maki_gone else "Maki")
 	return economy.trade(save, id, false)
 
 func exchange(id: String) -> void:
@@ -570,14 +576,22 @@ func load_residents() -> void:
 		var present := resident.area == map_index
 		if present and resident.id == Npc.NANAMI:
 			present = progress.story.completed(Story.JOGO)
-			if nanami_gone and resident.turns:
-				var sheet: ZoneNpc.Sheet = load(NOTEBOOK_PATH if ResourceLoader.exists(NOTEBOOK_PATH) else "res://world/station_services.tres")
-				resident.leave_behind("Sổ tay của Nanami", "Chiến thuật", sheet, 0)
+		if present and resident.turns: _replace_missing(resident)
 		resident.sprite.visible = present
 		resident.shadow.visible = present
 		if present:
 			npcs[resident.id] = resident
 			movement.ground.fixed.append(resident.feet)
+
+func _replace_missing(resident: ZoneNpc) -> void:
+	var services: ZoneNpc.Sheet = preload("res://world/station_services.tres")
+	match resident.id:
+		Npc.TEACHER:
+			if gojo_gone: resident.leave_behind("Bảng liên lạc", "Tin và báo cáo", services, 0)
+		Npc.VENDOR:
+			if maki_gone: resident.leave_behind("Tủ tiếp tế", resident.role, services, 1)
+		Npc.NANAMI:
+			if nanami_gone: resident.leave_behind("Sổ tay của Nanami", "Chiến thuật", load(NOTEBOOK_PATH), 0)
 
 func npc_at(point: Vector2, radius := 0.0) -> int:
 	for id in npcs:

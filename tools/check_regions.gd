@@ -262,6 +262,48 @@ func check_notebook() -> void:
 		check_reading(stage, at, box)
 		stage.free()
 
+# The school changes with the story too, and every service there stays open.
+func check_absences() -> void:
+	for case in [["s13", 2, false, false], ["s13", 3, true, false], ["s16", 0, true, false], ["s16", 3, true, true], ["s19", 4, true, true]]:
+		var path := test_dir + "/absent_%s_%d.cfg" % [case[0], case[1]]
+		var saved := HuntSave.new(path, &"brawler")
+		var progress := saved.progress
+		progress.tutorial.progress = progress.Tutorial.Progress.COMPLETE
+		progress.forest_complete = true
+		progress.level = 80
+		progress.earned_points = 79 * progress.GROWTH.points_per_level
+		progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+		progress.quests.counts[progress.quests.MAIN.id] = progress.quests.MAIN.goal
+		progress.inventory["curse_shard"] = 20
+		progress.yen = 1000
+		check(progress.story.restore(stage_story(case[0], case[1]), true) and saved.checkpoint() == OK, "Không lưu được mốc %s" % [case])
+		var stage := create_stage(path.get_file())
+		var note := "Trường ở %s bước %d: " % [case[0], case[1]]
+		if not check(stage.save.load_error == OK, note + "không tải được save"):
+			stage.free()
+			continue
+		var teacher := stage.npcs[stage.Npc.TEACHER]
+		var vendor := stage.npcs[stage.Npc.VENDOR]
+		check(stage.gojo_gone == case[2] and teacher.title == ("Bảng liên lạc" if case[2] else "Gojo Satoru") and teacher.turns != case[2], note + "sai người ở chỗ Gojo")
+		check(stage.maki_gone == case[3] and vendor.title == ("Tủ tiếp tế" if case[3] else "Maki Zenin") and vendor.turns != case[3], note + "sai người ở chỗ Maki")
+		check(teacher.feet == stage.GOJO and vendor.feet == stage.MAKI and teacher.sprite.visible and vendor.sprite.visible, note + "đổi chỗ hoặc bị ẩn")
+		check("".join(stage.progress.story.teacher_lines()).contains("ghim") or not case[2] or case[1] == 4, note + "bảng vẫn nói lời của Gojo")
+		# The forest quest is paid, the shop trades and the old lesson can be fought again.
+		stand_by(stage, stage.Npc.TEACHER)
+		var yen := stage.progress.yen
+		stage.interact_quest(false)
+		check(stage.progress.yen == yen + stage.progress.quests.MAIN.yen, note + "không trả được nhiệm vụ đền")
+		stand_by(stage, stage.Npc.TEACHER)
+		stage.director.depart(stage)
+		check(stage.route_target == stage.Story.JOGO, note + "không ôn lại được với Jogo")
+		stage.cancel_route()
+		stand_by(stage, stage.Npc.VENDOR)
+		stage.shop_open = true
+		yen = stage.progress.yen
+		stage.buy(stage.Economy.HP)
+		check(stage.progress.yen == yen - stage.Economy.CATALOG[stage.Economy.HP].buy, note + "không mua được thuốc")
+		stage.free()
+
 func stage_story(id: String, step: int) -> Dictionary:
 	return {"id": id, "step": step}
 
@@ -592,6 +634,7 @@ func run() -> void:
 		if only in ["", "saves"]:
 			check_zones()
 			check_notebook()
+			check_absences()
 			check_potions()
 			check_growth()
 			check_saves()

@@ -64,6 +64,11 @@ func finished(id: String) -> bool:
 	var index := index_of(id)
 	return index >= 0 and _is_done(index)
 
+# Its fight is over, even if the reward is still waiting.
+func fought(id: String) -> bool:
+	var index := index_of(id)
+	return index >= 0 and (_is_done(index) or (index == chapter and step == Step.REPORT))
+
 func _is_done(index: int) -> bool:
 	return index < chapter or (index == chapter and step == Step.COMPLETE)
 
@@ -97,6 +102,9 @@ func report() -> void:
 		step = Step.COMPLETE
 
 func teacher_lines() -> PackedStringArray:
+	if fought("s13"):
+		var news := "Hồ sơ Shibuya đã khép lại." if step == Step.COMPLETE else "Tin mới nhất ghim trên bảng. Mở bản đồ để xem đường đi."
+		return PackedStringArray([news, "Bài ôn với Jogo vẫn còn trong hồ sơ."])
 	if current.giver_area != 0:
 		var next := "Mọi hồ sơ đã khép lại. Em làm tốt lắm." if step == Step.COMPLETE else "Việc tiếp theo ở xa trường. Mở bản đồ để xem đường đi."
 		return PackedStringArray([next, "Trước khi đi, em có thể ôn lại bài học với Jogo."])
