@@ -2622,6 +2622,8 @@ func check_growth() -> void:
 	var dummy = stage.targets[0]
 	stage.hero.position = dummy.position - Vector2(125,0)
 	stage.movement.facing = 1
+	# The point in agility still grants crit even with zero base crit. Test a normal hit.
+	stage.combat.rng.seed = 42
 	stage.hero.cast(0)
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
