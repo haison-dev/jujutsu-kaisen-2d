@@ -13,26 +13,10 @@ func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 func contains_point(point: Vector2) -> bool:
 	return hp > 0 and Rect2(position - Vector2(92, 293), Vector2(184, 300)).has_point(point)
 
-# The short lunge is visual. Collision and damage stay on the original mark.
-func draw_frame(id: int, tint: Color) -> void:
-	if (charging > 0 or recovery > 0) and opponent in [&"todo", &"toji"]:
-		var phase := attack_phase()
-		var weight := smoothstep(0.80, 1.0, phase) * (1.0 - smoothstep(1.22, 1.68, phase))
-		var reach := 197.0 if opponent == &"todo" else 212.0
-		var dx := clampf((position.x - mark.x) * facing - reach, 0, 94)
-		var offset := Vector2((motion.offset.x - dx * weight) * facing, motion.offset.y)
-		draw_set_transform(offset, 0, Vector2(facing, 1))
-	super(id, tint)
-
 func draw_slam() -> void:
 	if hp <= 0: return
 	if charging > 0:
-		var progress := 1.0 - charging / TIMING.slam_charge_duration
-		ground_fx.draw_set_transform(mark - position, 0, field.projection)
-		ground_fx.draw_circle(Vector2.ZERO, SLAM_RADIUS, Color(0.63, 0.025, 0.06, 0.16 + progress * 0.18))
-		ground_fx.draw_arc(Vector2.ZERO, SLAM_RADIUS, 0, TAU, 64, Color("ff6655"), 4, true)
-		ground_fx.draw_arc(Vector2.ZERO, SLAM_RADIUS, -PI / 2, TAU * progress - PI / 2, 64, Color("ffecac"), 5, true)
-		ground_fx.draw_set_transform(Vector2.ZERO)
+		draw_warning()
 		return
 	if recovery <= 0: return
 	var t := 1.0 - recovery / TIMING.slam_recovery_duration

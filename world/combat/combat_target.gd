@@ -96,9 +96,9 @@ static func make_shadow() -> GradientTexture2D:
 	texture.fill_to = Vector2(1, 0.5)
 	return texture
 
-func draw_contact(radius: float) -> void:
+func draw_contact(radius: float, offset := Vector2.ZERO) -> void:
 	var half := radius * Vector2(1.22, 0.30)
-	draw_texture_rect(shadow, Rect2(-half, half * 2), false)
+	draw_texture_rect(shadow, Rect2(offset - half, half * 2), false)
 	if not selected: return
 	draw_set_transform(Vector2.ZERO, 0, Vector2(1, 0.23))
 	draw_arc(Vector2.ZERO, radius + 10, 0, TAU, 48, Color("28152bd9"), 11, true)

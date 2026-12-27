@@ -2,6 +2,8 @@ extends SceneTree
 
 # godot --headless --script res://tools/check_regions.gd
 # Add -- --only=saves, --only=brawler, --only=summoner, --only=auto-brawler or --only=auto-summoner to run one part.
+const CAMPUS := preload("res://world/campus.tscn")
+const BossRig := preload("res://characters/enemies/story/layers/motion.gd")
 const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const TICK := 1.0 / 60.0
 const FIRST_AREA := 9
@@ -30,7 +32,7 @@ func check(condition: bool, note: String) -> bool:
 	return condition
 
 func create_stage(file_name: String, class_id := &"brawler") -> CampusGame:
-	var stage: CampusGame = load("res://world/campus.tscn").instantiate()
+	var stage: CampusGame = CAMPUS.instantiate()
 	stage.class_id = class_id
 	stage.save_path = test_dir + "/" + file_name
 	root.add_child(stage)
@@ -231,6 +233,35 @@ func check_potions() -> void:
 	stage.free()
 
 # Nanami is gone once S18 is accepted. The notebook keeps the two pages and never offers a talk.
+func check_boss_motion() -> void:
+	for id in [&"sukuna", &"todo", &"toji", &"hanami", &"mahito"]:
+		var rig := BossRig.new(id, load("res://characters/enemies/skins/%s.tres" % id).scale)
+		for side in [-1, 1]:
+			for fps in [30, 60, 120]:
+				rig.reset(Vector2.ZERO, -side)
+				var previous := Vector2.ZERO
+				var last := -1
+				var slip := 0.0
+				var swaps := 0
+				for frame in range(1, fps * 2 + 1):
+					var at := Vector2(side * 115.0 * frame / fps, 0)
+					rig.gait.advance(1.0 / fps, at, CampusGame.PROJECT, side, rig.size, rig.profile)
+					rig.sample(side, -1.0, false, 0.0)
+					var foot := rig.gait.planted
+					if not check(foot >= 0, "%s thiếu chân trụ" % id): break
+					var contact := at + rig.active.feet[foot] * rig.scale
+					if last == foot: slip = maxf(slip, previous.distance_to(contact))
+					elif last >= 0: swaps += 1
+					last = foot
+					previous = contact
+				check(swaps >= 2 and slip < 0.05, "%s hướng %d ở %d FPS đổi chân %d lần, trượt %.4f" % [id, side, fps, swaps, slip])
+			rig.reset(Vector2.ZERO, -side)
+			rig.sample(side, 1.0, false, 160.0)
+			var hook: float = rig.pose.upper[1]
+			rig.sample(side, 1.0, true, 160.0)
+			check(rig.active == rig.release and absf(hook - rig.pose.upper[1]) > 0.1, "%s trùng dáng hai đòn" % id)
+		rig.free()
+
 func check_sukuna() -> void:
 	var stage := create_stage("sukuna.cfg")
 	finish_tokyo(stage)
@@ -242,6 +273,7 @@ func check_sukuna() -> void:
 	var hunt := stage.progress.sukuna
 	stage.jump_to(hunt.AREA)
 	var boss := stage.encounters.sukuna
+	check(boss.layers != null, "Sukuna thiếu các lớp chuyển động")
 	check(boss.hp == 0, "Sukuna ra trước khi trả S17")
 	story.chapter += 1
 	story.step = story.Step.OFFER
@@ -695,12 +727,12 @@ func check_road() -> void:
 func run() -> void:
 	started = true
 	if check(DirAccess.make_dir_absolute(test_dir) == OK, "Không tạo được thư mục save thử"):
-		load("res://world/campus.tscn")
 		var only := ""
 		for argument in OS.get_cmdline_user_args():
 			if argument.begins_with("--only="): only = argument.get_slice("=", 1)
 		if only in ["", "saves"]:
 			check_zones()
+			check_boss_motion()
 			check_notebook()
 			check_sukuna()
 			check_absences()

@@ -3,6 +3,7 @@ extends "res://world/combat/combat_target.gd"
 signal loot_roll(at: Vector2, is_boss: bool, lethal: bool)
 
 const Ground := preload("res://world/movement/ground_collision.gd")
+const Layers := preload("res://characters/enemies/story/layers/motion.gd")
 const Motion := preload("res://characters/enemies/enemy_motion.gd")
 const Effects := preload("res://characters/enemies/enemy_fx.gd")
 const Atlas := preload("res://characters/sprite_atlas.gd")
@@ -33,6 +34,7 @@ const EYES := [
 const KNUCKLES := [Vector2(-107,-35), Vector2(-100,-32), Vector2(-100,-48), Vector2(-115,-65),
 	Vector2(-111,-60), Vector2(-99,-68), Vector2(-83,-68), Vector2(-103,-23)]
 var motion := Motion.new()
+var layers: Layers
 const POSE_ATLAS := preload("res://characters/enemies/forest/forest_pose_atlas.tres")
 const MOTION_ATLAS := preload("res://characters/enemies/forest/forest_motion_atlas.tres")
 const TIMING := preload("res://characters/enemies/forest_attack_timing.tres")
@@ -121,6 +123,9 @@ func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 		skin = load(spawn.skin_path())
 		_rename(spawn.skin_title)
 		set_portrait(skin.texture, skin.frame_rects[0])
+		if boss and Layers.Skins.SHAPES.has(spawn.skin):
+			layers = Layers.new(spawn.skin, skin.scale)
+			add_child(layers)
 	reset()
 
 func _rename(label: String) -> void:
@@ -143,6 +148,7 @@ func reset() -> void:
 	summon_target = null
 	_targets_summon = false
 	position = home
+	if layers: layers.reset(home, facing)
 	motion = Motion.new(GAITS[kind])
 	stride = 0
 	slam_cd = 0
@@ -312,6 +318,14 @@ func _walk_to(dt: float, goal: Vector2, speed: float) -> void:
 	if absf(step.x) > 2: facing = 1 if step.x < 0 else -1
 	position = next
 
+func draw_warning() -> void:
+	var progress := 1.0 - charging / TIMING.slam_charge_duration
+	ground_fx.draw_set_transform(mark - position, 0, field.projection)
+	ground_fx.draw_circle(Vector2.ZERO, SLAM_RADIUS, Color(0.63, 0.025, 0.06, 0.16 + progress * 0.18))
+	ground_fx.draw_arc(Vector2.ZERO, SLAM_RADIUS, 0, TAU, 64, Color("ff6655"), 4, true)
+	ground_fx.draw_arc(Vector2.ZERO, SLAM_RADIUS, -PI / 2, TAU * progress - PI / 2, 64, Color("ffecac"), 5, true)
+	ground_fx.draw_set_transform(Vector2.ZERO)
+
 func draw_slam() -> void:
 	if hp<=0 or recovery<=0: return
 	var fx := ground_fx
@@ -326,7 +340,10 @@ func draw_slam() -> void:
 func animate(dt: float, on_screen := true) -> void:
 	if hp <= 0: return
 	clock += dt
-	motion.advance(dt, animation_frame(), clock, stride, moving, attack_drive(), 1.45 if boss else 1.0)
+	if layers:
+		layers.advance(dt, self, on_screen)
+	else:
+		motion.advance(dt, animation_frame(), clock, stride, moving, attack_drive(), 1.45 if boss else 1.0)
 	if on_screen: queue_redraw()
 
 func attack_drive() -> float:
@@ -414,15 +431,19 @@ func draw_atlas(atlas: Atlas, id: int, tint: Color, factor := 1.0, step := -1) -
 	motion.draw_pose(self, atlas.texture, src, dest, tint, head, paw)
 
 func draw_body(tint: Color) -> void:
+	if layers:
+		layers.modulate = tint
+		return
 	motion.apply(self, facing)
 	if motion.blend < 1.0:
 		draw_frame(motion.previous, motion.tint(tint, true))
 	draw_frame(motion.frame if motion.frame >= 0 else animation_frame(), motion.tint(tint, false))
 
 func _draw() -> void:
+	if layers: layers.visible = hp > 0
 	if hp<=0: return
 	var radius := 138.0 if boss else 68.0
-	draw_contact(radius)
+	draw_contact(radius, layers.position if layers else Vector2.ZERO)
 	var tint := Color(1.7,0.6,0.6) if flash>0 else Color.WHITE
 	if shrine_boss and not skin and flash <= 0: tint = Color(1.3,0.85,0.78)
 	draw_body(tint)

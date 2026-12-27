@@ -87,10 +87,29 @@ func _finish_hold() -> void:
 	queue_redraw()
 
 func draw_slam() -> void:
+	if layers and hp > 0:
+		if charging > 0: draw_warning()
+		elif recovery > 0: _stitches()
+		return
 	if not special:
 		super()
 	elif hp > 0:
 		special.ground(ground_fx, field.projection)
+
+# Mahito's stitches close across the marked area during recovery.
+func _stitches() -> void:
+	var t := 1.0 - recovery / TIMING.slam_recovery_duration
+	var alpha := 1.0 - smoothstep(0.40, 0.96, t)
+	ground_fx.draw_set_transform(mark - position, 0, field.projection)
+	ground_fx.draw_circle(Vector2.ZERO, SLAM_RADIUS, Color(0.19, 0.08, 0.28, 0.52 * alpha))
+	for i in 3:
+		var axis := Vector2.from_angle(float(i) * PI / 3.0 + 0.25)
+		ground_fx.draw_line(-axis * SLAM_RADIUS, axis * SLAM_RADIUS, Color(0.08, 0.03, 0.14, alpha), 12, true)
+		for j in range(-5, 6):
+			var center := axis * j * 26.0
+			var half := axis.rotated(1.26) * (16.0 + 12.0 * (1.0 - smoothstep(0.0, 0.45, t)))
+			ground_fx.draw_line(center - half, center + half, Color(0.71, 0.90, 1.0, alpha), 5, true)
+	ground_fx.draw_set_transform(Vector2.ZERO)
 
 func attack_drive() -> float:
 	if not special or not special.active: return super()
@@ -159,9 +178,10 @@ func draw_frame(id: int, tint: Color) -> void:
 		draw_atlas(ATLASES[chapter], id, tint)
 
 func _draw() -> void:
+	if layers: layers.visible = hp > 0
 	if hp <= 0: return
 	var r := 117.0 if boss else 62.0
-	draw_contact(r)
+	draw_contact(r, layers.position if layers else Vector2.ZERO)
 	draw_body(Color(1.65,0.61,0.45) if flash>0 else Color.WHITE)
 	if special: special.hand(self)
 	draw_set_transform(Vector2.ZERO)

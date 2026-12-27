@@ -1,0 +1,74 @@
+extends RefCounted
+# Positions in the original left-facing sheets, at half size. Each arm is
+# shoulder, elbow and wrist. The last arm comes from the release picture.
+const BASE := preload("res://characters/yuji/skins.gd")
+const SHAPES := {
+	&"sukuna": {
+		"root": [131, 157, 257], "neck": [133, 86], "sockets": [103, 118, 163, 114],
+		"far": [102, 126, 89, 139, 78, 117], "near": [413, 112, 437, 126, 437, 146],
+		"cast": [341, 378, 313, 365, 282, 361], "leg": [116, 174, 104, 200, 105, 225, 85, 255],
+		"stance": [14, 31, 7], "stride": 134.0, "lift": 18.0, "sway": 0.29},
+	&"todo": {
+		"root": [124, 154, 254], "neck": [128, 91], "sockets": [95, 125, 153, 104],
+		"far": [91, 126, 73, 141, 62, 117], "near": [405, 93, 439, 119, 444, 147],
+		"cast": [325, 362, 296, 361, 263, 360], "leg": [111, 174, 92, 202, 96, 231, 74, 253],
+		"stance": [15, 37, 6], "stride": 148.0, "lift": 20.0, "sway": 0.46},
+	&"toji": {
+		"root": [135, 154, 251], "neck": [127, 91], "sockets": [101, 129, 165, 120],
+		"far": [103, 132, 94, 140, 86, 129], "near": [423, 112, 443, 132, 445, 154],
+		"cast": [332, 375, 312, 375, 299, 371], "leg": [119, 175, 103, 204, 104, 229, 82, 249],
+		"stance": [15, 34, 6], "stride": 143.0, "lift": 21.0, "sway": 0.39},
+	&"hanami": {
+		"root": [123, 144, 246], "neck": [119, 79], "sockets": [90, 116, 163, 101],
+		"far": [88, 116, 72, 129, 58, 109], "near": [164, 101, 186, 130, 182, 157],
+		"cast": [338, 355, 312, 357, 283, 355], "leg": [101, 170, 83, 196, 82, 222, 57, 244],
+		"stance": [19, 40, 6], "stride": 153.0, "lift": 17.0, "sway": 0.31},
+	&"mahito": {
+		"root": [128, 165, 250], "neck": [128, 96], "sockets": [96, 135, 157, 113],
+		"far": [348, 136, 345, 141, 341, 133], "near": [158, 112, 163, 143, 161, 165],
+		"cast": [338, 385, 316, 383, 288, 383], "leg": [115, 177, 114, 204, 114, 230, 100, 248],
+		"stance": [10, 20, 3], "stride": 113.0, "lift": 15.0, "sway": 0.51}
+}
+
+static func point(row: Array, i := 0, origin := 256, top := 0) -> Vector2:
+	return Vector2(origin - row[i], row[i + 1] - top) * 4.0
+
+static func build(id: StringName, casting: bool) -> Dictionary:
+	var r: Dictionary = SHAPES[id]
+	var d: Dictionary = BASE.COMMON.duplicate(true)
+	var key := String(id) + "_"
+	d.id = key + ("release" if casting else "rest")
+	d.scale = 0.25
+	d.head_size = d.scale
+	d.origin = point(r.root)
+	d.neck = point(r.neck)
+	d.chin = d.neck
+	d.hood_at = d.neck
+	d.floor_y = r.root[2] * 4.0
+	d.art = {"head": key + "head", "torso": key + "body", "arm": [key + ("cast" if casting else "far"), key + "near"],
+		"leg": [key + "leg", key + "leg"], "shoe": [key + "shoe", key + "shoe"]}
+	d.far_leg = Color(0.78, 0.76, 0.82)
+	d.far_arm = Color(0.95, 0.93, 0.96)
+	d.shoe_over = false
+	d.pelvis = Vector2(-30, 49)
+	d.leg_soft = 65.0
+	d.sock = Vector2(10, 62)
+	d.arm_soft = [37.0, 45.0]
+	var arm: Array = r.cast if casting else r.far
+	var left := 512 if casting or id == &"mahito" else 256
+	var top := 256 if casting else 0
+	var right := 256 if id in [&"mahito", &"hanami"] else 512
+	for i in 3:
+		d[["shoulder", "elbow", "wrist"][i]] = [point(arm, i * 2, left, top), point(r.near, i * 2, right)]
+	d.hand = [d.wrist[0] - d.elbow[0], d.wrist[1] - d.elbow[1]]
+	d.cuff = d.wrist
+	d.palm = [Vector3(d.wrist[0].x, d.wrist[0].y, 125), Vector3(d.wrist[1].x, d.wrist[1].y, 95)]
+	for i in 4:
+		var p := point(r.leg, i * 2)
+		d[["hip", "knee", "ankle", "ball"][i]] = [p, p]
+	# A little reserve lets the supporting knee straighten without pulling its toe off the ground.
+	var leg: float = d.hip[0].distance_to(d.knee[0]) + d.knee[0].distance_to(d.ankle[0])
+	d.leg = [1.0, 1.0]
+	var factor: float = (r.leg[5] - r.leg[1] + r.stance[2]) * 4.0 / leg
+	d.leg.fill(factor)
+	return d

@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Chuyển động của năm boss
+
+- [Clip so sánh](../.codex-attachments/npc-hd/boss-layers.mp4) đặt Sukuna, Todo, Toji, Hanami và Mahito cạnh nhau. [Cảnh Sukuna tung chiêu](../.codex-attachments/npc-hd/corner-layer-hit.png) chụp trong game với dữ liệu thử sau S17. Dùng `./play.ps1` để vào game.
+- [Chuyển động](../characters/enemies/story/layers/motion.gd) gồm thở, bước luân phiên, đánh thường và tung chiêu theo nhịp giao chiến cũ. Để cắt lại, trong `characters/enemies/story/layers/` chạy từng `source/cut_*.gd` bằng Godot từ gốc dự án, rồi chạy `tools/figure/pack.gd` với hai đối số `source/art` và `parts` theo đường dẫn đầy đủ từ `res://characters/enemies/story/layers/`. Chỉ lưu atlas và mã cắt vào Git.
+- Đã xem ảnh hai hướng và kiểm tra cú pháp `check_campus.gd`, `tools/check_regions.gd`. Chờ Claude chạy đủ bộ, kiểm tra khớp, sát thương và FPS đông quái. Lệnh `godot --headless --audio-driver Dummy --script res://tools/check_regions.gd -- --only=saves` có bài đo chân trụ hai hướng ở 30, 60 và 120 FPS.
+
 ## Megumi · Đòn gối, đá và kiểm thử
 
 - [Chuyển động](../characters/megumi/motion.gd) và [sân tập](../characters/megumi/practice.gd) dùng chung cho game. Tầm bước hình của đòn gối đổi từ 112 sang 167 px. Bóng, vòng dưới chân và hai lớp hào quang theo cổ chân trụ khi nhấc chân. Giữ nguyên vị trí chiến đấu, sát thương và thời điểm trúng.

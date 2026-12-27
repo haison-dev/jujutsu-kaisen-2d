@@ -23,11 +23,12 @@ func _init(data: Dictionary, sheet: Atlas) -> void:
 		for id: String in (["leg", "shoe"] if data.shoe_over else ["shoe", "leg"]): _part(id + str(side), art[id][side], tint)
 	_part("torso", art.torso)
 	_part("arm1", art.arm[1])
-	_part("hood", art.hood)
+	if art.has("hood"): _part("hood", art.hood)
 	_part("head", art.head)
 	# The forearm passes in front of the hood, the shoulder stays under it.
-	_part("forearm", art.arm[1], Color.WHITE, data.front)
-	parts.forearm.material = parts.arm1.material
+	if data.has("front"):
+		_part("forearm", art.arm[1], Color.WHITE, data.front)
+		parts.forearm.material = parts.arm1.material
 	for side in 2:
 		_bone("arm" + str(side), data.shoulder[side], data.elbow[side], data.wrist[side], data.arm[side], data.arm_soft[side], data.arm_girth[side])
 		_bone("leg" + str(side), data.hip[side], data.knee[side], data.ankle[side], data.leg[side], data.leg_soft, data.leg_girth[side])
@@ -40,7 +41,7 @@ func _init(data: Dictionary, sheet: Atlas) -> void:
 			"size": data.shoe_size[side] * data.scale, "ball": data.ball[side], "toe_axis": toes})
 	var axis: Vector2 = (data.neck - data.origin).normalized()
 	_give("torso", {"joint": data.origin, "axis_a": axis, "axis_b": axis, "size": data.scale, "sway_line": Vector4(data.origin.x, 0, data.origin.x - 140, 0)})
-	_give("hood", {"joint": data.hood_at, "size": data.head_size, "sway_line": Vector4(data.hood_at.x - 20, 0, data.hood_at.x - 160, 0)})
+	if parts.has("hood"): _give("hood", {"joint": data.hood_at, "size": data.head_size, "sway_line": Vector4(data.hood_at.x - 20, 0, data.hood_at.x - 160, 0)})
 	_give("head", {"joint": data.chin, "size": data.head_size, "sway_line": Vector4(0, data.chin.y - 165, 0, data.chin.y - 375)})
 
 const ALL := Rect2(0, 0, 9999, 9999)
@@ -125,7 +126,7 @@ func show_pose(pose: Body) -> void:
 		_give("arm" + n, {"at": pose.shoulder[side] + (joint - root).rotated(a) * d.arm[side] * d.scale, "turn": Vector2(a, wrapf(b - a, -PI, PI)), "hand": Vector2(d.fist[side], pose.wrist[side])})
 		_leg(side, pose)
 	_give("torso", {"at": pose.hips, "turn": Vector2(pose.lean - d.lean, 0), "stretch": Vector2.ONE * d.spine * pose.spine, "sway": Vector2(0, 5) * pose.bounce})
-	_give("hood", {"at": pose.collar, "turn": Vector2(pose.hood - d.hood, 0), "sway": Vector2(0, 8) * pose.bounce})
+	if parts.has("hood"): _give("hood", {"at": pose.collar, "turn": Vector2(pose.hood - d.hood, 0), "sway": Vector2(0, 8) * pose.bounce})
 	_give("head", {"at": head_at(d, pose), "turn": Vector2(pose.head, 0), "sway": Vector2(-3, 5) * pose.bounce})
 
 # Two bones from the hip to the ankle, knee forward.
