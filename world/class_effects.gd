@@ -80,7 +80,7 @@ func _wave(p: Vector2, radius: float, tint: Color, squash: float) -> void:
 	draw_set_transform(p, 0.0, Vector2(1.0,squash))
 	draw_arc(Vector2.ZERO, radius, 0, TAU, 52, Color(tint, tint.a*0.23), 17,true)
 	draw_arc(Vector2.ZERO, radius, 0, TAU, 52, tint, 4,true)
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO, 0.0)
 
 func _burst(p: Vector2, t: float, index: int) -> void:
 	var fade := 1.0-t
@@ -95,6 +95,8 @@ func _burst(p: Vector2, t: float, index: int) -> void:
 		_wave(p, 84*bloom,tint,1)
 		if not caster and t > 0.44: _wave(p, (t-0.44)*180,Color(GOLD,fade),1)
 	var power := 0.45 if index < 3 else 1.0
+	# Keep tiny fading triangles near the local origin to avoid cancellation at large map coordinates.
+	draw_set_transform(p, 0.0)
 	for i in 12:
 		var axis := Vector2.from_angle(TAU*i/12 + index*0.38)
 		var end := axis * (44.0 + (i*43)%71) * power * bloom
@@ -104,8 +106,9 @@ func _burst(p: Vector2, t: float, index: int) -> void:
 			root.y *= 0.42
 			end.y *= 0.42
 		if (end - root).length_squared() < 0.25 or width.length_squared() < 0.01: continue
-		draw_colored_polygon([p+root+width,p+end,p+root-width],tint)
-		draw_line(p+root,p+end,Color(Color.WHITE,fade),1.8,true)
+		draw_colored_polygon([root+width,end,root-width],tint)
+		draw_line(root,end,Color(Color.WHITE,fade),1.8,true)
+	draw_set_transform(Vector2.ZERO, 0.0)
 
 func _draw() -> void:
 	if game.revival.waiting: return
