@@ -2,9 +2,9 @@
 
 ## Bản đồ chi tiết bảy vùng
 
-- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ mục 09, gồm 155 mục trong `check_campus.gd`. [Kiểm thử giao diện](../tools/verify_region_ui.gd) đối chiếu 31 khu, 24 đường nội vùng và 6 cặp cổng liên vùng với `zone.gates`. Đã thử cả hai lớp, bấm đủ 12 chiều, kiểm tra khóa khu, thu phóng, kéo, tìm nhiệm vụ và đi bộ. Đã xem cả bảy bản đồ trong game với nhân vật thử. `git diff --cached --check` đạt.
-- **M → Bảy vùng → bấm đảo** mở bản đồ vùng. Bấm mốc hoặc tên khu để đi, bấm ổ khóa để xem điều kiện, kéo và cuộn để xem địa hình. Mũi tên ở mép mở vùng kế bên, giữ nguyên đích đi. Bản đồ vùng Tokyo hiện nhánh Rừng trúc → Sân phong ấn. Trên bản đồ thế giới gốc hai khu vẫn chung một mốc.
-- [Giao diện](../world/campus_map.gd) · [tọa độ, đường nối và xem trước](../world/map/region_atlas.gd) · [sáu nền mới](../world/map/terrain/). Chỉ thay giao diện, không đổi dữ liệu lưu hoặc đường đi. Ảnh cửa sổ thật ở `.codex-attachments/roster-20261227/region-nav/`.
+- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ mục 09, gồm 155 mục trong `check_campus.gd`. [Kiểm thử giao diện](../tools/verify_region_ui.gd) kiểm tra cả hai lớp, 31 khu, 24 đường nội vùng, 12 chiều liên vùng, thanh thu phóng, thẻ, NPC và boss theo chương. Đã xem bảy vùng, nhiệm vụ và nhân vật mới trong cửa sổ game. `git diff --cached --check` đạt.
+- **M** mở thẳng bản đồ vùng hiện tại. Chọn một trong bảy thẻ bên phải hoặc bấm **Bảy vùng** rồi chọn đảo. Kéo thanh thu phóng bên trái hoặc cuộn chuột. **Vị trí của tôi** và **Tìm nhiệm vụ** chỉ định vị. Bấm mốc để đi bộ. **Lộ trình** giữ sơ đồ Tokyo–Kawasaki cũ. Bấm minimap vẫn mở bản đồ khu.
+- [Điều khiển](../world/campus_map.gd) · [Dữ liệu bản đồ](../world/map/region_atlas.gd) · [Khung và ký hiệu](../world/map/atlas_panel.gd). Nhãn NPC theo tiến độ. BOSS đánh dấu địa điểm, gồm cả trận mô phỏng và đấu lại. Giữ nguyên save và cơ chế đi bộ. Ảnh cùng album `Ban-do.html` ở `.codex-attachments/roster-20261227/map-hub/`.
 
 ## Tuyến chơi đến cấp 80
 

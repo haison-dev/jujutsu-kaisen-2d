@@ -4,8 +4,16 @@ extends RefCounted
 const Zone := preload("res://world/zones/zone.gd")
 const SEA := preload("res://world/regions/atlas.png")
 const Trail := preload("res://world/map/trail.gd")
+const AtlasPanel := preload("res://world/map/atlas_panel.gd")
+const Spawn := preload("res://world/encounter_spawn.gd")
 const TAB := Rect2(796, 75, 137, 36)
-const CHAPTER := Rect2(46, 590, 228, 38)
+const CHAPTER := Rect2(730, 606, 203, 48)
+const LOCAL := Rect2(380, 75, 145, 36)
+const LOCATE := Rect2(657, 75, 130, 36)
+const CLOSE := Vector2(927, 22)
+const TRACK := Rect2(-26, 218, 44, 276)
+const PLUS := Vector2(-4, 177)
+const MINUS := Vector2(-4, 535)
 const ISLANDS := [
 	Vector2(118, 108), Vector2(333, 108), Vector2(553, 108), Vector2(772, 108),
 	Vector2(739, 318), Vector2(443, 318), Vector2(164, 318)
@@ -26,7 +34,6 @@ const POINTS := {
 	23: Vector2(139, 201), 24: Vector2(352, 346), 25: Vector2(562, 152), 26: Vector2(733, 287),
 	27: Vector2(145, 313), 28: Vector2(369, 143), 29: Vector2(575, 349), 30: Vector2(747, 157)
 }
-const BACK := Rect2(960, 520, 185, 48)
 const TEAL := Color("165359")
 const NAVY := Color("101f34ec")
 # A hunt more than ten levels away still drops loot but no longer grants experience.
@@ -43,11 +50,74 @@ var terrain: Texture2D
 var places: Array[int] = []
 var paths: Array[Vector2i] = []
 var exits: Array[Vector2i] = []
+var sliding := false
+var bosses: Dictionary[int, String] = {}
+var residents: Dictionary[int, PackedStringArray] = {}
+
+func tab_rect(index: int) -> Rect2:
+	return Rect2(961, 123 + index * 66, 270 if index == selected else 254, 59)
+
+func slide(view, y: float) -> void:
+	var amount := clampf((TRACK.end.y - y) / TRACK.size.y, 0.0, 1.0)
+	view.magnify(lerpf(1.0, view.WORLD_MAX_ZOOM, amount) - view.zoom, view.AREA.size * 0.5)
+
+func press(view, cursor: Vector2) -> void:
+	if cursor.distance_to(CLOSE) < 30:
+		view.hide()
+	elif LOCAL.has_point(cursor):
+		view.open_map(false)
+	elif TAB.has_point(cursor):
+		select(view, -1)
+	elif LOCATE.has_point(cursor):
+		select(view, view.g.zone.region)
+		view.selected_stop = view.g.map_index
+	elif CHAPTER.has_point(cursor):
+		locate_chapter(view)
+	elif view.AREA.has_point(cursor):
+		if overview:
+			var island := island_at(cursor - view.AREA.position)
+			if island >= 0: select(view, island)
+		else:
+			view.pressed = cursor
+			view.dragging = false
+	elif not overview and TRACK.grow(8).has_point(cursor):
+		sliding = true
+		slide(view, cursor.y)
+	elif not overview and (cursor.distance_to(PLUS) <= 24 or cursor.distance_to(MINUS) <= 24):
+		view.magnify(view.ZOOM_STEP if cursor.y < TRACK.position.y else -view.ZOOM_STEP, view.AREA.size * 0.5)
+	else:
+		for i in ISLANDS.size():
+			var tab := tab_rect(i)
+			var cut := 20.0 * (cursor.y - tab.position.y) / tab.size.y
+			if tab.has_point(cursor) and cursor.x < tab.end.x - cut:
+				select(view, i)
+				return
+
+# Mark encounter sites, including replayable chapters. Obstacles have no boss.
+func _boss_at(game: CampusGame, area: int) -> String:
+	var chapter := game.progress.story.fight_at(area, true)
+	if chapter == null: return game.encounters.boss_name(area)
+	for spawn in chapter.fight.spawns:
+		if spawn.kind not in [Spawn.Kind.FOREST_BOSS, Spawn.Kind.SHRINE_BOSS, Spawn.Kind.HOSTAGE_CURSE, Spawn.Kind.FINGER_BEARER]: continue
+		if not spawn.skin.is_empty() and ResourceLoader.exists("res://world/foes/%s.tres" % spawn.skin):
+			return spawn.skin_title
+		return spawn.title
+	return ""
+
+func _collect_residents(game: CampusGame) -> void:
+	residents.clear()
+	for npc in game.residents:
+		if npc.area not in places or not npc.turns: continue
+		if npc.id == game.Npc.TEACHER and game.gojo_gone: continue
+		if npc.id == game.Npc.VENDOR and game.maki_gone: continue
+		if npc.id == game.Npc.NANAMI and (game.nanami_gone or not game.progress.story.completed(game.Story.JOGO)): continue
+		if not residents.has(npc.area): residents[npc.area] = PackedStringArray()
+		residents[npc.area].append(npc.title)
 
 func chapter_target(g: CampusGame) -> int:
 	var story := g.progress.story
 	if g.dungeons.active or story.step == story.Step.COMPLETE: return -1
-	if g.training < g.Progress.Tutorial.Progress.COMPLETE: return -1
+	if g.training < g.Progress.Tutorial.Progress.COMPLETE: return 0
 	return g.guide.chapter_area(g)
 
 func locate_chapter(view) -> void:
@@ -70,6 +140,8 @@ func suggest(view) -> void:
 func select(view, index: int) -> void:
 	selected = index
 	active = true
+	sliding = false
+	bosses.clear()
 	places.clear()
 	paths.clear()
 	exits.clear()
@@ -84,6 +156,8 @@ func select(view, index: int) -> void:
 		for zone: Zone in view.g.zones:
 			if zone.region != selected: continue
 			places.append(zone.area)
+			var boss := _boss_at(view.g, zone.area)
+			if not boss.is_empty(): bosses[zone.area] = boss
 			# Both gates describe the same road. Keep just one copy inside a region.
 			for gate in zone.gates:
 				var edge := Vector2i(zone.area, gate.destination)
@@ -91,6 +165,7 @@ func select(view, index: int) -> void:
 					exits.append(edge)
 				elif zone.area < gate.destination:
 					paths.append(edge)
+	_collect_residents(view.g)
 	view.refresh()
 
 func island_at(p: Vector2) -> int:
@@ -151,15 +226,13 @@ func paint(view) -> void:
 		_trail(art, point(view, edge.x), rect.get_center())
 		art.draw_style_box(_exit_style(), rect)
 		view.label(art, "‹  " + title if region < selected else title + "  ›", rect.get_center(), 16, view.PAPER)
+	var objective := chapter_target(view.g)
 	for i in places:
 		var pos := point(view, i)
 		if selected == Zone.Region.TOKYO: _tokyo_icon(view, i, pos)
 		var focus: bool = view.hovered == i or view.selected_stop == i
 		if focus: art.draw_circle(pos, 17, Color("ffdf9155"), true, -1, true)
-		if i == view.g.map_index:
-			view.mark(art, pos, 0, 12)
-		else:
-			view.mark(art, pos, 2, 11 if focus else 9)
+		AtlasPanel.draw_site(view, pos, i, objective, focus)
 		view.draw_destination(art, caption(view, i), i)
 
 func _exit_style() -> StyleBoxFlat:
@@ -174,7 +247,6 @@ func _tokyo_icon(view, area: int, pos: Vector2) -> void:
 	var zone: Zone = view.g.zones[area]
 	if area == view.g.FOREST_BOSS:
 		const Boss := preload("res://characters/forest_pose_atlas.tres")
-		const Spawn := preload("res://world/encounter_spawn.gd")
 		var src := Rect2(Boss.frame_rects[Spawn.Kind.FOREST_BOSS * 3])
 		var size: Vector2 = src.size * (68.0 * view.zoom / src.size.y)
 		view.art.draw_texture_rect_region(Boss.texture, Rect2(pos - size * Vector2(0.5, 1), size), src)
@@ -222,38 +294,4 @@ func preview_area(view) -> int:
 	return places[0]
 
 func draw_panel(view) -> void:
-	var area := preview_area(view)
-	var zone: Zone = view.g.zones[area]
-	var header := Rect2(954, 255, 197, 36)
-	view.panel(header, TEAL)
-	view.label(view, Zone.REGION_TITLES[zone.region], header.get_center(), 17, view.PAPER)
-	var picture := Rect2(960, 302, 185, 110)
-	view.panel(picture.grow(2), view.INK, view.INK, 2)
-	view.draw_texture_rect(zone.background, picture, false)
-	view.label(view, zone.title, Vector2(1053, 434), 17, view.INK)
-	var kind := "Khu an toàn" if zone.is_haven else "Cốt truyện"
-	if zone.is_side_area: kind = "Boss  ·  Cấp %d" % zone.encounter.boss_level
-	elif zone.encounter and zone.encounter.individual_respawn:
-		kind = "Bãi săn  ·  Cấp %d" % zone.encounter.mob_level
-	view.label(view, kind, Vector2(1053, 462), 16, TEAL)
-	var note := "Đang ở đây" if area == view.g.map_index else "Đã mở"
-	if view.g.zone_locked(area): note = "Chưa mở"
-	view.label(view, note, Vector2(1053, 493), 16, view.WINE)
-	view.panel(BACK, view.WINE, view.GOLD, 8)
-	view.label(view, "Vùng hiện tại" if overview else "‹  Bảy vùng", BACK.get_center(), 19, view.PAPER)
-	var goal := chapter_target(view.g)
-	var center := Vector2(597, 610)
-	if goal >= 0:
-		var mission := "Tìm nhiệm vụ  ·  " + String(view.g.progress.story.current.id).to_upper()
-		view.panel(CHAPTER, view.WINE, view.GOLD, 8)
-		view.label(view, mission, CHAPTER.get_center(), 18, view.PAPER)
-		center.x = 713
-	var tip := "Chọn đảo để mở bản đồ vùng   •   M / Esc đóng" if overview else "Bấm mốc để đi   •   Cuộn để thu phóng   •   Kéo để xem"
-	if not overview and (view.selected_stop >= 0 or view.hovered >= 0):
-		var i := area
-		var action: String = view.route_requirement(i)
-		if action.is_empty():
-			action = "Đang ở đây" if i == view.g.map_index else "Bấm mốc để đi tới"
-			if goal == i: action = view.g.progress.story.current.title + "   •   " + action
-		tip = view.g.zones[i].title + "   •   " + action
-	view.label(view, tip, center, 18, view.INK)
+	AtlasPanel.draw(view)

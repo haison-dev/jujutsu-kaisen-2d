@@ -88,15 +88,58 @@ func check_region_paths(stage: CampusGame, index: int) -> void:
 		click(stage, atlas.position + atlas.AREA.position + rect.get_center())
 		assert(atlas.visible and regions.selected == stage.zones[edge.y].region and atlas.selected_stop == edge.y)
 		assert(stage.route_target == -1 and not stage.destination.is_finite())
-		click(stage, atlas.position + regions.BACK.get_center())
+		click(stage, atlas.position + regions.TAB.get_center())
 		click(stage, atlas.position + atlas.AREA.position + regions.ISLANDS[index])
 		assert(regions.selected == index)
+
+func check_controls(stage: CampusGame) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var origin := atlas.position
+	assert(regions.selected == stage.zone.region and regions.residents[0].size() == 3)
+	assert(regions.bosses[stage.FOREST_BOSS] == stage.forest_boss_name())
+	assert(stage.FOREST not in regions.bosses and stage.DETENTION_WING not in regions.bosses)
+	for i in Zone.REGION_TITLES.size():
+		click(stage, origin + regions.tab_rect(i).get_center())
+		assert(regions.selected == i and not regions.overview and atlas.zoom == 1)
+		assert(not stage.destination.is_finite() and atlas.selected_stop == -1)
+	click(stage, origin + regions.PLUS)
+	assert(atlas.zoom == 1 + atlas.ZOOM_STEP)
+	click(stage, origin + regions.MINUS)
+	assert(atlas.zoom == 1)
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.position = (origin + regions.TRACK.get_center()) * stage.hud.scale
+	button.pressed = true
+	stage._unhandled_input(button)
+	assert(regions.sliding and is_equal_approx(atlas.zoom, (1 + atlas.WORLD_MAX_ZOOM) / 2))
+	var motion := InputEventMouseMotion.new()
+	motion.position = (origin + regions.PLUS) * stage.hud.scale
+	stage._unhandled_input(motion)
+	assert(atlas.zoom == atlas.WORLD_MAX_ZOOM)
+	# Drop on a caption after dragging all the way down. It must not start a walk.
+	button.position = (origin + atlas.AREA.position + regions.POINTS[29] + Vector2(0, 35)) * stage.hud.scale
+	button.pressed = false
+	stage._unhandled_input(button)
+	assert(not regions.sliding and atlas.zoom == 1 and atlas.pan == Vector2.ZERO)
+	assert(atlas.visible and atlas.selected_stop == -1 and not stage.destination.is_finite())
+	assert(regions.area_at(atlas, button.position / stage.hud.scale - origin - atlas.AREA.position) == 29)
+	click(stage, origin + regions.LOCATE.get_center())
+	assert(regions.selected == stage.zone.region and atlas.selected_stop == stage.map_index)
+	click(stage, origin + regions.LOCAL.get_center())
+	assert(atlas.visible and not atlas.world)
+	show_world(stage)
+	click(stage, origin + regions.CLOSE)
+	assert(not atlas.visible)
+	show_world(stage)
+	print("OK: seven side tabs, zoom slider bounds, locate, markers and area map")
 
 func check_regions(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
 	var origin := atlas.AREA.position
 	show_world(stage)
+	check_controls(stage)
 	assert(Zone.REGION_TITLES.size() == 7 and Zone.REGION_LEVELS.back().y == 80)
 	var seen: Array[int] = []
 	var pictures: Array[Texture2D] = []
@@ -129,7 +172,7 @@ func check_regions(stage: CampusGame) -> void:
 			assert(atlas.visible and atlas.selected_stop == area and not stage.destination.is_finite())
 			assert(not atlas.route_requirement(area).is_empty())
 		check_map_drag(stage, stage.SHRINE if i == Zone.Region.TOKYO else regions.places.front())
-		click(stage, atlas.position + regions.BACK.get_center())
+		click(stage, atlas.position + regions.TAB.get_center())
 		assert(regions.overview and atlas.zoom == 1 and atlas.pan == Vector2.ZERO)
 	assert(seen.size() == stage.zones.size() and pictures.size() == 7)
 	assert(roads == 24 and crossings == 12)
@@ -138,6 +181,7 @@ func check_regions(stage: CampusGame) -> void:
 	assert(not atlas.visible and stage.route_target == stage.FOREST_BOSS)
 	stage.cancel_route()
 	show_world(stage)
+	click(stage, atlas.position + atlas.CAMPUS.get_center())
 	click(stage, atlas.position + origin + atlas.caption_rect(stage.FOREST).get_center())
 	assert(not atlas.visible and stage.route_target == stage.FOREST)
 	print("OK: seven island maps, distinct terrain, marker and caption hits, locks, zoom, back and walking")
@@ -383,6 +427,24 @@ func check_school(stage: CampusGame) -> void:
 	p.inventory[stage.Economy.SHARD] = 8
 	stage.transfer(0)
 	assert(stage.gojo_gone and stage.maki_gone and shop.vendor_name() == "Tủ tiếp tế")
+	var atlas := hud.atlas
+	show_world(stage)
+	assert(atlas.regions.residents[0] == PackedStringArray(["Ijichi Kiyotaka"]))
+	click(stage, atlas.position + atlas.regions.tab_rect(1).get_center())
+	assert(stage.KAWASAKI not in atlas.regions.residents)
+	click(stage, atlas.position + atlas.regions.tab_rect(6).get_center())
+	assert(30 not in atlas.regions.bosses)
+	var ending := p.story.chapter
+	p.story.chapter = p.story.index_of("s18")
+	p.story.step = p.story.Step.BOSS
+	click(stage, atlas.position + atlas.regions.CHAPTER.get_center())
+	assert(atlas.selected_stop == 30 and atlas.regions.bosses[30] == "Mahito")
+	p.story.step = p.story.Step.REPORT
+	click(stage, atlas.position + atlas.regions.CHAPTER.get_center())
+	assert(atlas.selected_stop == p.story.current.giver_area and not stage.destination.is_finite())
+	p.story.chapter = ending
+	p.story.step = p.story.Step.COMPLETE
+	atlas.hide()
 	assert("Gojo" not in " ".join(hud.quest_panel.objectives(stage)))
 	for npc in [stage.Npc.TEACHER, stage.Npc.VENDOR]:
 		stage.hero.position = stage.constrain(stage.npcs[npc].feet + Vector2(-120, 60))

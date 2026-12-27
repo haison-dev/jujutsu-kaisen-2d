@@ -60,7 +60,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
 | S05 · Điều tra và cống ngầm | `world/s05/progress.gd`, `world/s05/mission.tres`, `world/s05/sewer.gd`, `world/s05/encounter.tres`, `tools/check_s05.gd` |
 | S06–S19 · Nhiệm vụ, đợt quái và diễn biến | `world/chapters/`, `world/main_story.gd`, `world/story_director.gd`, `tools/check_regions.gd` |
-| Bảy vùng · Nền, vật chứng, bản đồ và kiểm thử đến cấp 80 | `world/regions/`, `world/foes/`, `world/map/region_art.gd`, `world/map/region_atlas.gd`, `tools/verify_region_ui.gd` |
+| Bảy vùng · Nền, vật chứng, bản đồ và kiểm thử đến cấp 80 | `world/regions/`, `world/foes/`, `world/map/region_art.gd`, `world/map/region_atlas.gd`, `world/map/atlas_panel.gd`, `tools/verify_region_ui.gd` |
 | Eishu · Dãy giam cũ (khu 6, luyện cấp 15–30) | `world/zones/detention_wing.tres`, `world/detention_wing.tres`, `world/campus_map.gd`, `tools/check_detention.gd` |
 | Megumi trong các khu, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
 | Hào quang Megumi, vệt bóng, tia điện và va chạm của thức thần | `characters/megumi/shadow_aura.gdshader`, `characters/megumi/shadow_fx.gd` |

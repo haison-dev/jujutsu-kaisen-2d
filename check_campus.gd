@@ -334,6 +334,7 @@ func check_map_shortcuts() -> void:
 			if local: click_at(stage, mini.get_center())
 			press_in_scene(stage, KEY_M)
 			assert(atlas.visible and atlas.world)
+			assert(atlas.regions.active and atlas.regions.selected == stage.zone.region)
 			press_in_scene(stage, KEY_M)
 			assert(not atlas.visible)
 		press_in_scene(stage, KEY_M)
@@ -349,6 +350,10 @@ func check_map_shortcuts() -> void:
 	click_at(stage, hud.minimap().get_center())
 	press_in_scene(stage, KEY_M)
 	assert(atlas.world and stage.route_target == 0 and stage.destination == goal)
+	click_at(stage, atlas.position + atlas.regions.tab_rect(6).get_center())
+	assert(atlas.regions.selected == 6 and stage.route_target == 0 and stage.destination == goal)
+	click_at(stage, atlas.position + atlas.regions.LOCATE.get_center())
+	assert(atlas.selected_stop == stage.map_index and stage.route_target == 0 and stage.destination == goal)
 	atlas.hide()
 	# Collapsed, the remaining strip still opens the area map.
 	click_at(stage, hud.minimap_toggle().get_center())
@@ -1755,6 +1760,7 @@ func check_station() -> void:
 	var exit := stage.zone.gate_to(stage.Story.JOGO)
 	stage.hero.position = exit.arrival
 	hud.atlas.open_map(true)
+	click_at(stage, hud.atlas.position + hud.atlas.regions.tab_rect(stage.zones[station].region).get_center())
 	click_at(stage, hud.atlas.position + hud.atlas.link(station).get_center())
 	assert(stage.destination == exit.at and not hud.atlas.visible)
 	wait_for_area(stage, stage.Story.JOGO, 180)
@@ -1890,6 +1896,8 @@ func check_world_map_walks() -> void:
 	stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
 	stage.progress.story.chapter = 2
 	stage.progress.story.step = stage.Story.Step.COMPLETE
+	atlas.open_map(true)
+	assert(atlas.world_areas.size() == stage.FOREST_BOSS)
 	for area in atlas.world_areas.slice(1):
 		assert(not stage.zone_locked(area))
 		for source in ["list", "caption", "landmark", "stop"]:
@@ -1897,6 +1905,7 @@ func check_world_map_walks() -> void:
 			stage.hero.position = stage.SPAWN
 			stage.layout()
 			atlas.open_map(true)
+			click_at(stage, atlas.position + atlas.CAMPUS.get_center())
 			var origin := atlas.position + atlas.AREA.position
 			match source:
 				"list": click_at(stage, atlas.position + atlas.link(area).get_center())
@@ -4511,6 +4520,8 @@ func run():
 	click_at(stage,atlas.position+atlas.AREA.get_center(),MOUSE_BUTTON_WHEEL_UP)
 	assert(atlas.zoom>1)
 	click_at(stage,atlas.position+atlas.TABS[1].get_center())
+	assert(atlas.regions.active and atlas.regions.selected == stage.zone.region)
+	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
 	assert(atlas.world and atlas.zoom == atlas.CAMPUS_ZOOM)
 	var initial_pan: Vector2 = atlas.pan
 	var prior_goal: Vector2 = stage.destination
@@ -4543,6 +4554,7 @@ func run():
 	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
 	assert(atlas.selected_stop == 1 and atlas.pan == initial_pan and atlas.zoom == atlas.CAMPUS_ZOOM)
 	atlas.open_map(true)
+	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
 	var viewport := Rect2(Vector2.ZERO, atlas.AREA.size)
 	for i in atlas.world_areas:
 		var icon: Rect2 = atlas.landmark_rect(i)
@@ -4611,16 +4623,19 @@ func run():
 	assert(atlas.lift[1] < 1.0 and atlas.lift[2] > 0.0)
 	atlas.open_map(true)
 	assert(atlas.hovered == -1 and atlas.lift[2] == 0.0)
+	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
 	print("OK: world landmarks, hover lift, stationary captions, trails, bridges and hit regions at overview and campus zoom")
 	await snap("world")
 	check_route_stops(stage)
 	stage.destination = Vector2.INF
 	atlas.open_map(true)
+	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
 	click_at(stage,atlas.position+atlas.AREA.position+atlas.landmark_rect(1).get_center())
 	assert(not atlas.visible and stage.destination==stage.zones[0].gate)
 	stage.hero.position = stage.GOJO-Vector2(220,0)
 	wait_for_area(stage, 1, 350)
 	atlas.open_map(true)
+	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
 	click_at(stage, atlas.position + atlas.AREA.position + atlas.stop_center(1))
 	assert(atlas.selected_stop == 1 and atlas.visible)
 	click_at(stage, atlas.position + atlas.CONTINUE_BUTTON.get_center())
