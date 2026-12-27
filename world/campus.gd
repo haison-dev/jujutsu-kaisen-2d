@@ -16,12 +16,12 @@ var residents: Array[ZoneNpc] = []
 var npcs: Dictionary[int, ZoneNpc] = {}
 const SPAWN := Vector2(1080,720)
 const PROJECT := Vector2(1,0.7071)
-# Shared world coordinates for every zone, including the HUD and atlas.
+# Smallest zone size, which also sets the camera zoom. Use map_size and yard for the current zone.
 # New backgrounds use the 3520:2136 aspect ratio. Keep the walkable band clear.
-const MAP_SIZE := Vector2(3520,2136)
+const MAP_SIZE := Zones.Zone.BASE_SIZE
 const VIEW_HEIGHT := 1344.0
 const FIGHTER_VIEW := Vector2(1280, 720) # World units around the fighter, wide enough for every skill.
-const YARD := Rect2(196,465,3128,1221)
+const YARD := Zones.Zone.BASE_YARD
 const HOUSE_SCALE := 0.62
 const SHRINE := 2
 const DETENTION_WING := 6
@@ -91,6 +91,10 @@ var is_farm_zone: bool:
 var transition := preload("res://world/zone_transition.gd").new()
 var zone: Zones.Zone:
 	get: return zones[map_index]
+var map_size: Vector2:
+	get: return zone.map_size
+var yard: Rect2:
+	get: return zone.yard
 var flash := 0.0
 var queued_skill := 0
 var energy := 100.0
@@ -323,7 +327,7 @@ func change_potential(index: int) -> Error:
 	return result
 
 func remaining_spawns() -> int:
-	return targets.size() - encounters.defeated.size()
+	return encounters.remaining()
 
 func toggle_gear(id: String) -> bool:
 	if not hud.bag.open or not progress.gear.toggle(id, level, save.checkpoint):
@@ -417,7 +421,7 @@ func _ready() -> void:
 		push_error("Invalid campus combat profile: " + profile_error)
 		get_tree().quit(1)
 		return
-	var encounter_error := Zones.validation_error(YARD, zones)
+	var encounter_error := Zones.validation_error(zones)
 	if encounter_error.is_empty():
 		encounter_error = encounters.validation_error()
 	if not encounter_error.is_empty():
@@ -455,7 +459,7 @@ func _ready() -> void:
 	for layer in trial_layers: add_child(layer)
 	var field := EnemyField.new(hero, PROJECT, hud.font, constrain)
 	encounters.populate(self, field, progress.story, trial)
-	$Ground.draw.connect(func(): draw_ground($Ground,Rect2(Vector2.ZERO,MAP_SIZE)))
+	$Ground.draw.connect(func(): draw_ground($Ground,Rect2(Vector2.ZERO,map_size)))
 	var teacher := ZoneNpc.new(0, Npc.TEACHER, "Gojo Satoru", "", GOJO, GOJO_SIZE + Vector2(0, 65))
 	teacher.faces_left = false
 	teacher.bind($Gojo, $TeacherShadow, NPC_ART, Npc.TEACHER)
@@ -567,9 +571,9 @@ func layout() -> void:
 	# Rasterize letters at their size on screen. Otherwise the scaled HUD stretches them.
 	get_viewport().oversampling_override = hud.scale.y
 	var screen_anchor := Vector2(0.5, 0.66 if map_index == KAWASAKI else 0.57)
-	var camera: Vector2 = (hero.camera_focus()*ratio-screen*screen_anchor).clamp(Vector2.ZERO,MAP_SIZE*ratio-screen)
+	var camera: Vector2 = (hero.camera_focus()*ratio-screen*screen_anchor).clamp(Vector2.ZERO,map_size*ratio-screen)
 	if map_index == Story.JOGO and trial.shake>0:
-		camera = (camera+Vector2(sin(139*trial.time),cos(124*trial.time))*trial.shake*42).clamp(Vector2.ZERO,MAP_SIZE*ratio-screen)
+		camera = (camera+Vector2(sin(139*trial.time),cos(124*trial.time))*trial.shake*42).clamp(Vector2.ZERO,map_size*ratio-screen)
 	get_viewport().canvas_transform = Transform2D(0,Vector2.ONE*ratio,0,-camera.round()+Vector2(7*sin(hit_pause*165),4*sin(hit_pause*246))*smoothstep(0,0.062,hit_pause))
 
 func constrain(p: Vector2) -> Vector2:
@@ -637,12 +641,13 @@ func replay_story() -> void:
 
 func load_ground(replay_requested := false) -> void:
 	leave_forest_style()
+	movement.enter(zone)
 	hud.growth.clear_hits()
 	hit_fx.clear_hits()
 	loot.clear()
 	$Ground.queue_redraw()
 	$Ground.material = null if map_index == Story.JOGO else ground_grade
-	ground_grade.set_shader_parameter("map_size", MAP_SIZE)
+	ground_grade.set_shader_parameter("map_size", map_size)
 	ground_grade.set_shader_parameter("school", map_index == 0)
 	ground_grade.set_shader_parameter("bamboo", map_index == 1)
 	var passing := progress.story.completed(map_index) and not replay_requested
@@ -892,15 +897,32 @@ func live_targets() -> Dictionary:
 	return result
 
 func auto_skip() -> Dictionary:
-	# Do not loop on early respawns during the first forest quest.
+	# Do not loop on early respawns or spare enemies during the first forest quest.
 	if map_index == DETENTION_WING or (map_index == 1 and progress.forest_complete):
 		return {}
-	return encounters.defeated
+	return encounters.settled()
+
+# During the first forest quest Auto passes enemies it no longer needs. One of them may wall off the way.
+var blocker := -1
+
+func is_blocking(index: int) -> bool:
+	if index < 0 or targets[index].hp <= 0 or not auto_combat.contains(targets[index].position): return false
+	return ((targets[index].position - hero.position) / PROJECT).length() < 300.0
+
+# Too close to step back for a clean hit, so swing from here.
+func is_pinned() -> bool:
+	return movement.blocked and auto_target == blocker and is_blocking(blocker) and strike.in_reach(0, hero.position, targets[blocker].position)
 
 func nearest_target() -> int:
+	if auto_enabled and map_index == 1 and not progress.forest_complete:
+		if movement.blocked and blocker < 0: blocker = auto_combat.nearest_target(targets, hero.position)
+		if is_blocking(blocker): return blocker
+	blocker = -1
 	return auto_combat.nearest_target(targets, hero.position, auto_skip() if auto_enabled else {})
 
 func auto_pickup() -> Vector2:
+	# Break out first. The drops can wait.
+	if is_blocking(blocker): return Vector2.INF
 	var point := loot.nearest(hero.position,progress,auto_combat,movement.ground.bodies)
 	if is_farm_zone and point.is_finite() and auto_target >= 0:
 		var gap: Vector2 = (targets[auto_target].position-hero.position)/PROJECT
@@ -921,6 +943,7 @@ func cycle_target() -> void:
 
 func stop_auto(clear_lock := false) -> void:
 	cancel_route()
+	blocker = -1
 	if megumi:
 		megumi.approaching = false
 		megumi.queued_slots.clear()
@@ -1130,8 +1153,11 @@ func move_player(dt: float) -> void:
 		elif strike.pending > 0: cast(strike.pending)
 		elif attack_pressed or strike.pending == 0: cast(0)
 		elif auto_enabled:
-			var pickup := auto_pickup()
-			auto_combat.advance(hero, movement, targets, energy, cast, pickup, progress.lessons)
+			if is_pinned():
+				direction = Vector2(1 if targets[blocker].position.x >= hero.position.x else -1, 0)
+				cast(0, true)
+			else:
+				auto_combat.advance(hero, movement, targets, energy, cast, auto_pickup(), progress.lessons)
 	var was_attacking := hero.action >= 0 and hero.action < 6
 	hero.attack_speed = progress.stat("attack_speed")
 	var move_bonus := progress.stat("move_speed")
@@ -1238,5 +1264,5 @@ func gate_label_obscured(title: String, baseline: Vector2) -> bool:
 	return false
 
 func draw_teacher() -> void:
-	if flash>0: $Overlay.draw_rect(Rect2(Vector2.ZERO,MAP_SIZE),Color(0.76,0.98,1,flash*2))
+	if flash>0: $Overlay.draw_rect(Rect2(Vector2.ZERO,map_size),Color(0.76,0.98,1,flash*2))
 	hud.draw_names($Overlay)

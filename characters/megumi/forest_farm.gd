@@ -11,7 +11,7 @@ func _ready() -> void:
 	set_process_unhandled_input(false)
 	stage = get_parent()
 	hit_fx = stage.hit_fx
-	bounds = stage.YARD
+	bounds = stage.yard
 	if stage.zone.walk_y != Vector2.ZERO:
 		bounds.position.y = stage.zone.walk_y.x
 		bounds.end.y = stage.zone.walk_y.y

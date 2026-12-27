@@ -2,6 +2,10 @@ extends Resource
 
 const Encounter := preload("res://world/encounter_definition.gd")
 
+# World units. A larger zone keeps the same aspect ratio, so the minimap frame still fits.
+const BASE_SIZE := Vector2(3520, 2136)
+const BASE_YARD := Rect2(196, 465, 3128, 1221)
+
 enum Region { TOKYO, KAWASAKI }
 const REGION_TITLES := ["Tokyo", "Kawasaki"]
 # Suggested story levels only. Access is determined by mission progress.
@@ -11,6 +15,12 @@ const REGION_LEVELS := [Vector2i(1, 19), Vector2i(20, 29)]
 @export var area: int
 @export var title: String
 @export var background: Texture2D
+@export var map_size := BASE_SIZE
+# The walkable area grows with the painting and covers the same part of every background.
+var growth: float:
+	get: return map_size.x / BASE_SIZE.x
+var yard: Rect2:
+	get: return Rect2(BASE_YARD.position * growth, BASE_YARD.size * growth)
 # Safe zones have no encounter.
 @export var encounter: Encounter
 const Gate := preload("res://world/zones/gate.gd")
@@ -28,7 +38,7 @@ var destination: int:
 # Offsets from the straight line between landmark bases in 1632 × 964 terrain units.
 @export var trail_offsets: PackedVector2Array
 @export var menu_row: int
-# Zero uses the full shared yard.
+# Zero uses the full yard.
 @export var walk_y := Vector2.ZERO
 
 func gate_to(target: int) -> Gate:
@@ -41,10 +51,12 @@ func constrain(point: Vector2) -> Vector2:
 		point.y = clampf(point.y, walk_y.x, walk_y.y)
 	return point
 
-func validation_error(yard: Rect2, count: int) -> String:
+func validation_error(count: int) -> String:
 	if region < 0 or region >= REGION_TITLES.size(): return "Unknown region."
 	if title.strip_edges().is_empty() or not background:
 		return "Missing title or background."
+	if not map_size.is_finite() or map_size.x < BASE_SIZE.x or absf(map_size.aspect() / BASE_SIZE.aspect() - 1.0) > 0.001:
+		return "Invalid map size."
 	if gates.is_empty(): return "Missing gate."
 	var seen: Array[int] = []
 	for exit in gates:

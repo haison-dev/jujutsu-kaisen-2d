@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Gate := preload("res://world/zones/gate.gd")
+const Zone := preload("res://world/zones/zone.gd")
 const Hero := preload("res://characters/yuji/yuji.gd")
 
 const SPEED := 450.0
@@ -12,6 +13,9 @@ var facing := 1.0
 
 var _projection: Vector2
 var _yard: Rect2
+var _growth := 1.0
+# The last step toward a goal was stopped short by someone's body.
+var blocked := false
 const Ground := preload("res://world/ground_collision.gd")
 var ground: Ground
 
@@ -21,6 +25,11 @@ func _init(projection: Vector2, yard: Rect2, npcs: Array[Vector2]) -> void:
 	ground = Ground.new(projection,yard)
 	ground.fixed = npcs
 
+func enter(zone: Zone) -> void:
+	_yard = zone.yard
+	_growth = zone.growth
+	ground.bounds = _yard
+
 func input_axis() -> Vector2:
 	var x := int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	var y := int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
@@ -29,8 +38,8 @@ func input_axis() -> Vector2:
 func constrain(point: Vector2) -> Vector2:
 	var bounded := point.clamp(_yard.position, _yard.end)
 	# Keep the lower corners clear of waterside rocks, shrubs and lanterns.
-	var edge := minf(bounded.x-_yard.position.x, _yard.end.x-bounded.x)
-	bounded.y = minf(bounded.y, _yard.end.y-136*(1-smoothstep(90,580,edge)))
+	var edge := minf(bounded.x-_yard.position.x, _yard.end.x-bounded.x)/_growth
+	bounded.y = minf(bounded.y, _yard.end.y-136*_growth*(1-smoothstep(90,580,edge)))
 	return bounded
 
 func face_npc(hero: Hero, at: Vector2) -> void:
@@ -75,5 +84,6 @@ func advance(dt: float, hero: Hero, old: Vector2, axis: Vector2, in_campus: bool
 	hero.scale = Vector2(facing, 1)*HERO_SCALE
 	hero.heading = Vector2(direction.x*facing, direction.y)
 	var travel: float = ((hero.position-old)/_projection).length()
+	blocked = goal.is_finite() and hero.action < 0 and travel < stride * 0.1 and not hero.position.is_equal_approx(goal)
 	var axis_local: Vector2 = (hero.position - old) * Vector2(facing, 1) / travel if travel > 0 else Vector2.ZERO
 	hero.pose(dt, travel, travel>0 and hero.action<0, axis_local)

@@ -1,14 +1,17 @@
 # Bàn giao
 
-## Chờ duyệt · Nền mẫu Cao chuyên Tokyo
+## Rừng trúc · Mở rộng bãi săn
 
-- Đã vẽ lại [hiên trường, sân tập và hồ cá](../world/campus_pond.png) theo [mục 16](../QUY-CHUAN-CODING.md#map-art). Giữ 1610 × 977, cách ghép nền, NPC và cổng. **Chờ người dùng duyệt mẫu trước khi vẽ bảy khu còn lại.**
-- Ngày 27/12/2026, Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. Xem lại bằng `./play.ps1` tại trường. Đã soi nền 200%, kiểm tra hai góc hồ, cổng, màn chọn nhân vật, sân tập Megumi và so Yuji với Gojo ở ba vùng sáng, tối và đậm màu nhất. Ảnh 720p và bản xám trong `.codex-attachments/tokyo-review-20261227/`.
-- Trong game, mặt sân có độ rực trung bình 0,11 và độ sáng trung vị 0,71, nhỉnh hơn mốc đề xuất 0,70. Hai nhân vật vẫn rõ trên bản xám. Bảng dưới là số đo của Claude cho bảy nền chưa sửa. Đối chiếu [storyboard](storyboard/JJK-Storyboard.json) và [cấu hình khu](../world/zones/) trước khi vẽ.
+- Người dùng đã duyệt màu [Cao chuyên Tokyo](../world/campus_pond.png). [Nền Rừng trúc](../world/bamboo_stream.png) giữ miếu, lối đá và suối. [Khu](../world/zones/forest.tres) tăng 20% mỗi chiều lên 4224 × 2563. Camera giữ cỡ nhân vật. Bản đồ và giới hạn di chuyển dùng kích thước từng khu.
+- [Bãi săn](../world/bamboo_forest.tres) có 12 cụm từ 2 đến 4 con, tổng cộng 18 Chú linh nhảy, 18 Chú linh bò và một boss Quỷ Sừng Đỏ đứng riêng. Lượt đầu cần hạ quái tại 12 điểm thường khác nhau và boss theo thứ tự bất kỳ. Bấm dòng nhiệm vụ đầu để đến mục tiêu còn thiếu. Rời rừng trước khi xong sẽ tính lại. Giữ save và phần thưởng cũ. Game vẫn chơi đơn.
+- Chạy `./play.ps1`, đi cổng phải ở trường, bấm M xem phân bố quái và Q thử Auto. Đã soi nền 200% và so Yuji với chú linh ở ba vùng sáng, tối và đậm màu nhất, cả ảnh màu lẫn ảnh xám. Mặt sân trong game có độ rực trung bình 0,19 và độ sáng trung vị 0,55. Ảnh JPEG nhẹ để gửi điện thoại trong `.codex-attachments/bamboo-review-20261227/`.
+- Quái thường hồi sau 4 giây, boss sau 8 giây. Mô phỏng 60 giây với mỗi người hạ 1 con mỗi 1,5 giây, dùng bộ đếm hồi sinh thật của game. Đủ 200/200 lượt cho 5 người và 480/480 cho 12 người, có lúc 0 quái thường còn sống. Chưa tính thời gian di chuyển, tranh mục tiêu hoặc tải mạng.
+- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt cả 7 bộ kiểm thử. Đã thử cổng hai chiều, bản đồ nhỏ, Auto và 4 ca thoát vây có hoặc không có đồ rơi và chiêu lướt. Đứng ở lối vào 60 giây không mất máu. Công cụ chụp thử từng lỗi khi thoát, lần chạy cuối chụp đủ và thoát bình thường.
+- Giữ EXP mỗi quái. Theo thử nghiệm của Claude, tốc độ kiếm EXP khi farm một mình có thể tăng khoảng 25–45%. Cần kiểm tra lại khi có tổ đội.
+- Sáu nền còn lại chưa sửa. Đối chiếu [storyboard](storyboard/JJK-Storyboard.json) và [cấu hình khu](../world/zones/) khi người dùng yêu cầu tiếp.
 
 | Khu | Ảnh nền trong `world/` | Độ rực trung bình | Độ sáng trung vị |
 |---|---|---:|---:|
-| Rừng trúc | `bamboo_stream.png` | 0,85 | 0,61 |
 | Đường núi | `jogo/road.png` | 0,65 | 0,17 |
 | Dãy giam cũ | `detention_wing.png` | 0,50 | 0,36 |
 | Trại Eishu | `eishu.png` | 0,46 | 0,36 |

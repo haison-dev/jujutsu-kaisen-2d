@@ -31,7 +31,7 @@ static func next_gate(zones: Array[Zone], origin: int, goal: int) -> Zone.Gate:
 			frontier.append(exit.destination)
 	return null
 
-static func validation_error(yard: Rect2, zones: Array[Zone]) -> String:
+static func validation_error(zones: Array[Zone]) -> String:
 	if zones.is_empty(): return "Missing zones."
 	var rows: Array[int] = []
 	var regions := PackedInt32Array()
@@ -46,7 +46,7 @@ static func validation_error(yard: Rect2, zones: Array[Zone]) -> String:
 			return "Invalid or duplicate menu row in zone %d." % i
 		rows.append(zone.menu_row)
 		regions[zone.menu_row] = zone.region
-		var error := zone.validation_error(yard, zones.size())
+		var error := zone.validation_error(zones.size())
 		if not error.is_empty():
 			return "%s: %s" % [zone.title, error]
 	for row in range(1, regions.size()):

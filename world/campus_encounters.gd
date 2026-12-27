@@ -30,6 +30,9 @@ var _respawn_elapsed := 0.0
 var _dead_time: Dictionary[int, float] = {}
 # A respawn does not undo a kill for the current forest visit.
 var defeated: Dictionary[int, bool] = {}
+var _settled: Dictionary[int, bool] = {}
+var _mobs_owed := 0
+var _bosses_owed := 0
 var elite: Curse
 var elite_wait: Dictionary[StringName,float] = {}
 var elite_rng := RandomNumberGenerator.new()
@@ -120,16 +123,16 @@ func _create_curse(kind: Spawn.Kind) -> Curse:
 func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
 	var is_elite: bool = elite != null and elite == _active_targets[slot]
 	if lethal:
-		defeated[slot] = true
+		_tally(slot)
 		enemy_defeated.emit(boss)
 	loot_roll.emit(at, boss, lethal, is_elite)
 
 func activate(index: int, peaceful := false) -> Array:
 	_dead_time.clear()
-	defeated.clear()
 	_respawn_elapsed = 0.0
 	_active_definition = null if peaceful else _zones[index].encounter
 	_active_targets = [] if peaceful else _groups[index]
+	_start_tally()
 	elite = null
 	if _active_definition and _active_definition.individual_respawn and not elite_wait.has(_active_definition.id):
 		schedule_elite()
@@ -140,6 +143,44 @@ func activate(index: int, peaceful := false) -> Array:
 				actor.reset()
 	return _active_targets
 
+
+# What the first clear still needs. Killing the same spawn twice counts once.
+func mobs_owed() -> int:
+	return _mobs_owed
+
+func boss_owed() -> int:
+	return _bosses_owed
+
+func remaining() -> int:
+	return _mobs_owed + _bosses_owed
+
+# Spawns that no longer help the first clear. Shared and read every frame, so do not change it.
+func settled() -> Dictionary[int, bool]:
+	return _settled
+
+func _start_tally() -> void:
+	defeated.clear()
+	_settled.clear()
+	_mobs_owed = 0
+	_bosses_owed = 0
+	for actor: Target in _active_targets:
+		if actor.boss: _bosses_owed += 1
+		else: _mobs_owed += 1
+	if _active_definition and _active_definition.clear_goal > 0: _mobs_owed = _active_definition.clear_goal
+
+func _tally(slot: int) -> void:
+	if defeated.has(slot): return
+	defeated[slot] = true
+	_settled[slot] = true
+	if _active_targets[slot].boss:
+		_bosses_owed -= 1
+		return
+	if _mobs_owed == 0: return
+	_mobs_owed -= 1
+	if _mobs_owed > 0: return
+	# Enough regular enemies are down, so only the boss is left to find.
+	for i in _active_targets.size():
+		if not _active_targets[i].boss: _settled[i] = true
 
 func tick_respawn(dt: float, player_busy: bool) -> bool:
 	if not _active_definition or _active_definition.single_wave: return false

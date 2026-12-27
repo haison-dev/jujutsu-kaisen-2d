@@ -348,16 +348,20 @@ func select_point(p: Vector2) -> void:
 			selected_stop = -1
 			refresh()
 	else:
-		var uv := (p-pan)/(AREA.size*zoom)
-		if select_campus_point(uv * g.MAP_SIZE, 100.0 / zoom): return
-		for pos in g.live_targets().values():
-			if ((uv-pos/g.MAP_SIZE)*AREA.size*zoom).length()<25:
-				hud.request_walk(pos-Vector2(130,0))
-				return
-		if ((uv-g.zone.gate/g.MAP_SIZE)*AREA.size*zoom).length()<25:
-			go_to(1)
-			return
-		hud.request_walk(uv*g.MAP_SIZE)
+		var pixels_per_unit := AREA.size * zoom / g.map_size
+		var place := (p - pan) / pixels_per_unit
+		if select_campus_point(place, 100.0 * g.zone.growth / zoom): return
+		# Nearby markers can share a click radius in dense groups.
+		var closest := 25.0
+		var goal := place
+		for actor in g.targets:
+			if actor.hp <= 0: continue
+			var offset: Vector2 = (actor.position - place) * pixels_per_unit
+			var distance := offset.length()
+			if distance < closest:
+				closest = distance
+				goal = actor.position - Vector2(130, 0)
+		hud.request_walk(goal)
 
 func label(node: CanvasItem,s: String,p: Vector2,sz: int,c: Color,outline:=0) -> void:
 	var start := p+Vector2(-300,sz*0.34)
@@ -384,13 +388,14 @@ func mark(node: CanvasItem,p: Vector2,kind: int,r: float) -> void:
 		node.draw_colored_polygon([p-y,p+x,p+y,p-x],[INK,Color.WHITE,MARK_COLORS[kind]][i])
 
 func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
+	var pixels_per_unit := r.size / g.map_size
 	for id in g.npcs:
 		var resident := g.npcs[id]
-		var spot := r.position + resident.feet / g.MAP_SIZE * r.size
+		var spot := r.position + resident.feet * pixels_per_unit
 		mark(node, spot, 1, 6 if mini else 13)
 		if not mini: label(node, resident.title, spot - Vector2(0,33), 18, Color.WHITE, 5)
 	for exit in g.zone.gates:
-		var at := r.position + exit.at / g.MAP_SIZE * r.size
+		var at := r.position + exit.at * pixels_per_unit
 		mark(node, at, 2, 6 if mini else 13)
 		if not mini:
 			var caption := at + Vector2(0, 33 if exit.bottom_edge else -33)
@@ -398,7 +403,7 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 			label(node, zone_title(exit.destination), caption, 18, Color.WHITE, 5)
 	for actor in g.targets:
 		if actor.hp <= 0: continue
-		var at: Vector2 = r.position+actor.position/g.MAP_SIZE*r.size
+		var at: Vector2 = r.position + actor.position * pixels_per_unit
 		var kind := 5 if g.map_index == 0 else (4 if actor.boss else 3)
 		if actor is Curse and actor.elite: kind = 6
 		if mini and kind == 3 and not actor.selected:
@@ -411,7 +416,7 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 		var radius := 8 if actor.boss else (6 if kind == 6 else 4)
 		mark(node, at, kind, radius if mini else radius * 2)
 		if not mini and actor.boss: label(node,actor.boss_name,at-Vector2(0,33),18,Color.WHITE,5)
-	var player := r.position + g.hero.position / g.MAP_SIZE * r.size
+	var player := r.position + g.hero.position * pixels_per_unit
 	if mini: node.draw_circle(player, 9, Color("13182dcc"))
 	mark(node, player, 0, 6 if mini else 13)
 	if not mini:

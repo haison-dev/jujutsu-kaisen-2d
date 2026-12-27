@@ -24,6 +24,7 @@
 ## Mở rộng bản đồ và kết nối các hệ thống
 
 - `world/zones/catalog.gd` nạp danh sách khu sau khi khởi tạo script. Mỗi scene giữ một danh sách chỉ đọc. Godot có thể dùng chung các tài nguyên bên trong, vì vậy trạng thái thay đổi theo lượt chơi nằm ở scene, `campus_encounters.gd` và tiến độ người chơi.
+- `zone.map_size` mặc định là 3520 × 2136. [Rừng trúc](../world/zones/forest.tres) dùng 4224 × 2563. `zone.yard` và khoảng lùi ở hai góc dưới tăng theo cùng tỉ lệ. Camera giữ cỡ nhân vật. Nền, shader, bản đồ nhỏ và bản đồ khu dùng `CampusGame.map_size` của khu hiện tại để quy đổi tọa độ.
 - Mỗi tệp `world/zones/*.tres` chứa mã khu, tên, nền, cổng, khu đích, điểm trên bản đồ thế giới, thứ tự menu, giới hạn đi lại và liên kết tới cấu hình quái. Tên trên cổng lấy từ khu đích. `CampusGame.zone_locked()` dùng chung cho bản đồ và thao tác chuyển khu. `world/zones/gate.gd` lưu khu đích, tâm cổng và điểm xuất hiện tại khu hiện tại khi đi chiều ngược lại. Cổng đầu tiên xác định `zone.gate` và `zone.destination` trên bản đồ.
 - Khu 6 (`world/zones/detention_wing.tres`) mở sau khi nhận thưởng Eishu. Vào từ cổng song sắt giữa Eishu. Sau khi nhận thưởng, đi ngang Roppongi, Trại Eishu hoặc Đường núi ở chế độ `director.passing` sẽ không sinh quái hay kích hoạt trận Jogo. Bấm dòng “Đấu lại” trên bảng nhiệm vụ gọi `replay_story()`. Chọn đấu lại tại Gojo giữ yêu cầu tới đúng cổng cuối. Cấp 15–30 là gợi ý. `world/detention_wing.tres` dùng lại quái Eishu cấp 20, hồi sinh riêng, không có boss. Khu không thuộc danh sách chương nên `StoryDirector` bỏ qua mọi lượt hạ quái ở đây.
 - `world/zones/zone.gd` khai báo `Region`, tên và cấp gợi ý từng vùng. Xếp `menu_row` liên tiếp theo thứ tự vùng. Tokyo cấp 1–19 gồm khu 0–6. Kawasaki cấp 20–29 gồm khu 7 trên đất phía đông qua cầu. Nút vùng chỉ đổi góc nhìn. Chọn địa điểm mới bắt đầu đi bộ. Mở khu theo tiến độ cốt truyện, giữ cấp gợi ý riêng của từng bãi săn.
@@ -102,7 +103,7 @@
 
 ## Xác minh
 
-Sáu người rơm đứng cùng một hàng ở nửa dưới sân và dùng chung bộ đếm 6 giây, tính lại khi nhân vật đánh hoặc Auto đang theo mục tiêu. Ở Rừng trúc, `bamboo_forest.tres` bật `individual_respawn` với 5 giây cho từng quái thường và 8 giây cho boss. Quái hồi sinh tại điểm gốc với đầy HP kể cả khi Auto đang đánh. Bộ đếm tiếp tục khi mở bảng giao diện và ngừng trong lúc chờ hồi sinh hoặc dừng hình khi trúng đòn.
+Sáu người rơm đứng cùng một hàng ở nửa dưới sân và dùng chung bộ đếm 6 giây, tính lại khi nhân vật đánh hoặc Auto đang theo mục tiêu. Ở Rừng trúc, `bamboo_forest.tres` bật `individual_respawn` với 4 giây cho từng quái thường và 8 giây cho boss. Quái hồi sinh tại điểm gốc với đầy HP kể cả khi Auto đang đánh. Bộ đếm tiếp tục khi mở bảng giao diện và ngừng trong lúc chờ hồi sinh hoặc dừng hình khi trúng đòn.
 
 `check_campus.gd` kiểm tra tuần tra, quay về điểm gốc, hồi sinh lệch thời điểm, nhặt đồ khi túi đầy, trang bị duy nhất, quay lại mục tiêu sau khi nhặt và phần thưởng nhiệm vụ một lần.
 
@@ -115,8 +116,8 @@ Nghiệm thu tích hợp đã chạy `godot --headless --import` và `godot --he
 Yuji dùng bộ kỹ năng và rotation của class Brawler (Võ đấu sư) trong `campus_combat.tres`. Class khai báo danh sách nhân vật tương thích. Bấm biểu tượng nhiệm vụ dưới thanh HP để xem mục tiêu và số mảnh bùa trong túi.
 
 1. Nhận bài tập từ Gojo. Đánh trúng người rơm bằng Đấm áp sát rồi Hắc Thiểm để nhận 365.000 EXP.
-2. Qua cổng hoặc nói chuyện với Gojo để vào rừng. Hạ quái ở đủ 12 điểm thường và điểm boss trong một lượt vào rừng để nhận 1.460.000 EXP và 2 mảnh bùa trúc. Mỗi phần thưởng nhiệm vụ chỉ cấp một lần.
-3. Mỗi lần đổi bước nhiệm vụ, game ghi cấp vào `[hunt]` và ghi class, tiến độ, EXP, túi đồ vào `[campus_progress]` phiên bản 2. Save cũ giữ giáp và các khóa khác. Mở lại game bắt đầu ở sân trường với tiến độ đã lưu. Trong một lượt vào rừng, `campus_encounters.gd` ghi nhận từng điểm đã hạ. Quái hồi sinh vẫn được tính là đã hạ tại điểm đó. Auto ưu tiên những điểm chưa hoàn thành khi chọn mục tiêu kế tiếp.
+2. Qua cổng phía đông vào Rừng trúc. Trong một lượt, hạ quái tại 12 trong 36 điểm thường khác nhau và hạ Quỷ Sừng Đỏ theo thứ tự bất kỳ. Phần thưởng một lần gồm 1.460.000 EXP và 2 mảnh bùa trúc.
+3. [Cấu hình rừng](../world/bamboo_forest.tres) đặt `clear_goal` cho quái thường. [Bộ đếm](../world/campus_encounters.gd) ghi nhận mỗi điểm một lần cho đến khi rời khu. Auto và dòng đầu bảng nhiệm vụ ưu tiên mục tiêu còn thiếu. Khi đã đủ số điểm thường, cả hai hướng tới boss nếu chưa hạ. Sau khi hoàn thành, người chơi có thể tiếp tục farm toàn khu.
 
 Nếu gặp phiên bản lạ hoặc dữ liệu lỗi, game hiển thị cảnh báo và chặn ghi đè. Khi ghi checkpoint thất bại do lỗi I/O, scene thử lại sau 5 giây chơi. Smoke test dùng thư mục save riêng để kiểm tra chuyển đổi, tiếp tục bài tập, tải lại và chống nhận thưởng trùng. Phần hình ảnh còn chờ kiểm tra với renderer.
 

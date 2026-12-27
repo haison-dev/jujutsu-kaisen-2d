@@ -10,6 +10,8 @@ const Spawn := preload("res://world/encounter_spawn.gd")
 @export var respawn_seconds: float
 @export var individual_respawn := false
 @export var single_wave := false
+# Regular enemies needed for the first clear. Zero requires all of them. Bosses always count.
+@export var clear_goal := 0
 @export var boss_respawn_seconds := 8.0
 
 
@@ -29,6 +31,9 @@ func validation_error() -> String:
 		if not spawn.position.is_finite() or spawn.kind not in Spawn.Kind.values():
 			return "Invalid position or actor kind for spawn %s." % spawn.id
 		seen.append(spawn.id)
+	var regular := spawns.filter(func(spawn: Spawn) -> bool: return spawn.kind not in [Spawn.Kind.FOREST_BOSS, Spawn.Kind.SHRINE_BOSS]).size()
+	if clear_goal < 0 or clear_goal > regular or (clear_goal > 0 and single_wave):
+		return "Invalid first clear goal."
 	if id == &"jogo":
 		var order := [Spawn.Kind.ASH, Spawn.Kind.EMBER_INSECT, Spawn.Kind.VENT, Spawn.Kind.VENT, Spawn.Kind.JOGO]
 		if not single_wave or individual_respawn or spawns.size() != order.size():

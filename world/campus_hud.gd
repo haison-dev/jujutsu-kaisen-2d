@@ -465,8 +465,8 @@ func click(p: Vector2) -> bool:
 	if minimap_frame().has_point(p):
 		if minimap_toggle().has_point(p): collapsed = not collapsed
 		elif not collapsed and m.has_point(p):
-			var place := (p-m.position)/m.size*g.MAP_SIZE
-			if not atlas.select_campus_point(place, 130.0): request_walk(place)
+			var place := (p - m.position) / m.size * g.map_size
+			if not atlas.select_campus_point(place, 130.0 * g.zone.growth): request_walk(place)
 		else: atlas.open_map()
 		return true
 	if quest_panel.click(self,p): return true

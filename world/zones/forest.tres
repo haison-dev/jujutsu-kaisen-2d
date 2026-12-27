@@ -10,14 +10,14 @@
 [sub_resource type="Resource" id="Gate0"]
 script = ExtResource("gate")
 destination = 0
-at = Vector2(370, 1002)
-arrival = Vector2(630, 1002)
+at = Vector2(444, 1202)
+arrival = Vector2(756, 1202)
 
 [sub_resource type="Resource" id="Gate2"]
 script = ExtResource("gate")
 destination = 2
-at = Vector2(2220, 1620)
-arrival = Vector2(2220, 1290)
+at = Vector2(2664, 1944)
+arrival = Vector2(2664, 1548)
 
 [sub_resource type="AtlasTexture" id="Landmark"]
 atlas = ExtResource("4")
@@ -29,6 +29,7 @@ script = ExtResource("1")
 area = 1
 title = "Rừng trúc"
 background = ExtResource("2")
+map_size = Vector2(4224, 2563)
 encounter = ExtResource("3")
 gates = Array[ExtResource("gate")]([SubResource("Gate0"), SubResource("Gate2")])
 landmark = Vector2(0.48039216, 0.55809129)

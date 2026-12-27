@@ -88,6 +88,9 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 			stage.walk_to_zone(0)
 		else:
 			walk_to_target(hud,stage.trial.phase == stage.Trial.Phase.BOSS)
+	elif stage.map_index == 1 and index == 0 and stage.training >= 3 and not stage.progress.forest_complete:
+		var target := stage.auto_combat.focus.nearest(stage.targets, stage.hero.position, stage.auto_skip())
+		if target >= 0: hud.request_walk(stage.targets[target].position - Vector2(130, 0))
 	elif stage.map_index == 1 or stage.director.replay or stage.progress.story.step == stage.Story.Step.REPORT:
 		stage.walk_to_zone(0)
 	else:
@@ -180,7 +183,13 @@ func objectives(g: CampusGame) -> Array[String]:
 	var q = g.progress.quests
 	var s = g.progress.story
 	if g.map_index == 1:
-		return ["Đã dọn Rừng trúc" if g.progress.forest_complete else "Còn %d điểm quái trong rừng" % g.remaining_spawns(), "Về trường gặp Gojo"]
+		var objective := "Đã dọn Rừng trúc"
+		if not g.progress.forest_complete:
+			var remaining := g.encounters.mobs_owed()
+			objective = "Còn %d điểm quái" % remaining
+			if g.encounters.boss_owed() > 0:
+				objective = "Hạ " + g.targets.back().boss_name if remaining == 0 else objective + " và boss"
+		return [objective, "Về trường gặp Gojo"]
 	if g.map_index == g.Story.JOGO: return g.trial.objectives(g)
 	if g.progress.story.has_area(g.map_index):
 		if g.director.replay: return ["Ôn lại trận chiến", "Về trường gặp Gojo"]

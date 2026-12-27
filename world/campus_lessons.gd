@@ -11,7 +11,7 @@ const LESSONS := {
 		"power": 3, "extra": 2, "note": "Cú đấm hai nhịp, chú lực đến sau một nhịp.", "effect": "Sát thương hai nhịp"},
 	"black_flash": {"title": "Hắc Thiểm", "step": 2, "min_character_level": 0, "goal": "Đấm áp sát người rơm",
 		"power": 8, "extra": 4, "note": "Dồn chú lực đúng khoảnh khắc va chạm.", "effect": "Sát thương"},
-	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Dọn sạch Rừng trúc",
+	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
 		"power": 10, "extra": 5, "note": "Bọc chú lực quanh người để tăng sát thương.", "effect": "Sát thương khi bật"},
 }
 # Older saves awarded this many points per character level, starting at the given level.
