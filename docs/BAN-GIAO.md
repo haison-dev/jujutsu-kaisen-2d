@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Panda · nhánh thử thu/ngam-ban-nobara
+
+- [Chuyển động](../characters/panda/motion.gd) ghép từ bộ tranh đã có của dự án tại `classes/merge80`. [Hiệu ứng](../characters/panda/fx.gd) theo đòn trúng, bán kính Đập đất, lượng khiên, tín hiệu dư chấn và thời gian cường hóa. Tách phần đinh của Nobara về thư mục nhân vật. Giữ nguyên chỉ số, nhịp chiêu và save.
+- Godot 4.5.1 chạy 15 bộ cũ mục 09 và bài Nobara với `--checks-only` đều đạt. Sau khi chỉnh vệt đấm, vòng Đập đất và tia lửa, nhập lại tài nguyên và chạy `--headless --script res://tools/check_panda_fx.gd` đạt cả hai hướng. Chưa kiểm tra bằng mắt, độ che khuất và FPS khi đánh đông quái. Chưa đưa vào bản chính.
+
 ## Cấu trúc theo khu và nhân vật
 
 - Tra [31 khu và các thư mục](architecture.md#folders). Tệp riêng của khu nằm trong `world/zones/<khu>/`, tệp nhân vật ở `characters/<tên>/`, tranh gốc và lệnh cắt trong `source/`. Đổi đường dẫn cùng UID, giữ mã khu, lớp và định dạng save.
@@ -14,7 +19,7 @@
 - [Quay thử](../tools/preview_nobara_fx.gd) theo [mục 09](../QUY-CHUAN-CODING.md#tests) đạt 768 khung ở cả hai hướng, mỗi lượt lần lượt trúng 3, 3, 1, 0 quái. Đã thử 9 quái, Loạt đinh trúng 5 và Mưa đinh trúng 8. Kiểm tra riêng sát thương lan, ngắt chiêu, tải lại cùng khu và so HP, số đinh khi gắn hoặc tháo hiệu ứng ở 30/60/120 Hz.
 
 - Trong thư mục của nhánh thử, dùng `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. [Cảnh thử](../characters/nobara/kite_preview.gd) đặt Nobara ở Đại lộ Shibuya với một quái tập đánh nhiều HP và thư mục lưu riêng. Vẫn chờ duyệt hình trước khi đưa vào bản chính.
-- Giữ hoặc nhấn liên tục Space khi di chuyển bằng WASD, phím mũi tên hoặc chuột. Tốc chạy và nhịp combo giữ nguyên. Chỉ đòn thường được vừa chạy vừa đánh. Trong tầm 520 ưu tiên mục tiêu đã chọn. Khi chạy ra xa, đinh đã phóng vẫn trúng, không tự đổi đường để đuổi. Nhả rồi bấm lại khi đứng yên để tiếp cận. [Nhận phím và di chuyển](../world/campus.gd), [chọn mục tiêu](../world/combat/class_arts.gd), [chân chạy và thân ngắm](../characters/nobara/motion.gd), [đường bay](../world/combat/class_effects.gd).
+- Giữ hoặc nhấn liên tục Space khi di chuyển bằng WASD, phím mũi tên hoặc chuột. Tốc chạy và nhịp combo giữ nguyên. Chỉ đòn thường được vừa chạy vừa đánh. Trong tầm 520 ưu tiên mục tiêu đã chọn. Khi chạy ra xa, đinh đã phóng vẫn trúng, không tự đổi đường để đuổi. Nhả rồi bấm lại khi đứng yên để tiếp cận. [Nhận phím và di chuyển](../world/campus.gd), [chọn mục tiêu](../world/combat/class_arts.gd), [chân chạy và thân ngắm](../characters/nobara/motion.gd), [đường bay](../characters/nobara/nails.gd).
 - Bài [check_kiting.gd](../tools/check_kiting.gd) đạt ở 30/60/120 Hz, kể cả bấm sớm 0,2 giây, đổi hướng, mất mục tiêu, qua cổng và mở túi. [Lệnh kiểm tra](../QUY-CHUAN-CODING.md#tests). Đã quay Godot bằng sự kiện phím và chuột mô phỏng. Trong 8 giây dùng WASD, tốc thấp nhất khi ném là 449,998 so với 450 đơn vị/giây. Hai điểm bấm chuột sau đó đều tới đúng đích. Đạt 14 bộ của mục 09 và đã mở cửa sổ thử trên MSI.
 
 ## Nhánh thử riêng cho Nobara
@@ -38,7 +43,7 @@
 
 - Kiểm thử chính đạt 11/11 bộ mục 09 sau khi chạy lại `check_campus.gd` (156 mục). Trong `check_growth`, một điểm nhanh nhẹn cộng 0,15% chí mạng kể cả khi tỉ lệ gốc bằng 0. Đã tái hiện đòn 28 thay vì 14 và cố định hạt giống cho riêng phép thử đòn thường. Không đổi sát thương trong game.
 - 27/12/2026 · [Bản thử](../tools/figure/preview_run.gd) của Megumi, Nobara và Panda dùng chung chuyển động và bộ khớp Yuji. Dựng lại theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã xem chuyển động trong Godot, cả ba không hụt bước ở 32 khung. Tranh gốc và lệnh cắt nằm trong `characters/<tên>/source/`. Chưa thay Megumi trong game hay mở lớp mới.
-- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `Ky-nang.html`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/ui/entrance/, world/ui/, world/combat/class_effects.gd`, hai ảnh `characters/<tên>/skills.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
+- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `Ky-nang.html`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/ui/entrance/, world/ui/, characters/nobara/nails.gd`, hai ảnh `characters/<tên>/skills.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
 - Bản thử riêng đạt `branch_buttons.gd` (32 lựa chọn, khóa ở cấp chiêu 4, mở ở 5) và `tools/check_classes.gd` (học, trang bị, sát thương, lưu, hồi sinh, Auto). Nobara và Panda đều qua Rừng trúc, S07, S12, S17 và S19 không gục trong lượt thử.
 - Sau khi chốt dáng gốc, làm tiếp dáng thủ, ra đòn và vận lực. Đo tỉ lệ, duyệt chuyển động rồi mới đổi đồng bộ hình ở chọn lớp, chiến đấu, bảng nhân vật và hồi sinh. Kiểm tra lại Auto và lưu riêng trên bản tích hợp.
 

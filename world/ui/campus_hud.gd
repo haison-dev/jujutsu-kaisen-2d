@@ -88,8 +88,12 @@ func _ready() -> void:
 	add_child(_growth_layer)
 	add_child(atlas)
 	bag.character.attach(self)
-	if g.arts:
-		var effects := preload("res://world/combat/class_effects.gd").new()
+	if g.class_id == g.Classes.PANDA:
+		var guardian := preload("res://characters/panda/fx.gd").new()
+		guardian.attach(g)
+		growth.hits_cleared.connect(guardian.reset)
+	elif g.class_id == g.Classes.NOBARA:
+		var effects := preload("res://characters/nobara/nails.gd").new()
 		effects.attach(g)
 		growth.hits_cleared.connect(effects.reset)
 

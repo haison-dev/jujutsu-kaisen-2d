@@ -1,0 +1,56 @@
+extends Node2D
+
+const Fighter := preload("res://characters/figure/fighter.gd")
+const Moves := preload("res://characters/panda/moves.gd")
+const SHEET := preload("res://characters/panda/parts.tres")
+
+var game: CampusGame
+var fighter := Fighter.new(Moves.new(), SHEET)
+var previous := Vector2.INF
+var last_time := -1.0
+
+func attach(stage: CampusGame) -> void:
+	game = stage
+	if stage.is_node_ready(): _setup()
+	else: stage.ready.connect(_setup, CONNECT_ONE_SHOT)
+
+func _setup() -> void:
+	game.hero.add_child(self)
+	add_child(fighter)
+	game.arts.started.connect(fighter.attack)
+	game.arts.stopped.connect(reset)
+	update_pose()
+
+func reset() -> void:
+	previous = Vector2.INF
+	fighter.rest(game.clock)
+
+func _process(_delta: float) -> void:
+	if game.clock != last_time or game.revival.waiting: update_pose()
+
+func update_pose() -> void:
+	var hero := game.hero
+	hero.rig.hide()
+	visible = not game.revival.waiting and not (hero.respawn and hero.respawn.visible)
+	var dt := clampf(game.clock - last_time, 0.0, Fighter.SETTLE)
+	last_time = game.clock
+	var delta := hero.position - previous
+	previous = hero.position
+	if not visible: return
+	scale = Vector2.ONE * Fighter.UNIT
+	if game.arts.action >= 0:
+		fighter.strike(game.arts.elapsed)
+		return
+	if fighter.action >= 0: fighter.rest(game.clock)
+	if not delta.is_finite() or delta.length() > 130.0:
+		fighter.idle(game.clock)
+	elif delta.length_squared() < 0.0001:
+		fighter.idle(game.clock, dt)
+	else:
+		var distance := (delta / game.PROJECT).length()
+		var axis := Vector2(delta.x * signf(hero.scale.x), delta.y) / distance
+		fighter.run(distance / absf(hero.scale.x), axis)
+
+func fist(side: int) -> Vector2:
+	var hand := fighter.skin().fist(fighter.pose, side)
+	return game.hero.position + hand * Fighter.UNIT * game.hero.scale

@@ -1,0 +1,78 @@
+extends "res://characters/figure/fight_moves.gd"
+const GUARD := {"origin": Vector2(545, 830), "neck": Vector2(600, 340), "lean": 0.14, "hood": 0.19,
+	"shoulder": [Vector2(800, 520), Vector2(430, 400)], "elbow": [Vector2(865, 665), Vector2(195, 460)], "wrist": [Vector2(960, 595), Vector2(222, 632)], "arm_soft": [55.0, 80.0],
+	"hand": [Vector2(0.45, -0.89), Vector2(0.55, 0.83)], "palm": [Vector3(960, 595, 999), Vector3(222, 632, 999)],
+	"hip": [Vector2(640, 830), Vector2(430, 830)], "knee": [Vector2(870, 930), Vector2(318, 985)], "ankle": [Vector2(870, 1130), Vector2(162, 1130)],
+	"ball": [Vector2(1010, 1232), Vector2(150, 1240)], "sock": Vector2(-75, 40), "front": Rect2(0, 0, 330, 9999), "collar": Vector2(640, 330), "chin": Vector2(665, 335), "ground": 1258.0,
+	"scale": 1.06, "head_size": 1.04, "arm_girth": [0.82, 0.80], "fist": [0.78, 0.80], "rise": 40.0, "toe_soft": 1.0, "bend_axis": Vector2(0, -1)}
+
+const PUNCH := {"origin": Vector2(560, 790), "neck": Vector2(680, 290), "hood": 0.19, "lean": 0.26, "scale": 1.12,
+	"shoulder": [Vector2(850, 440), Vector2(630, 415)], "elbow": [Vector2(935, 495), Vector2(860, 435)], "wrist": [Vector2(985, 370), Vector2(1070, 428)], "arm_soft": [50.0, 80.0], "arm": [0.80, 0.80],
+	"cuff": [Vector2(985, 360), Vector2(1072, 428)], "hand": [Vector2(0, -1), Vector2(1, 0)], "palm": [Vector3(985, 360, 999), Vector3(1072, 428, 999)],
+	"hip": [Vector2(640, 790), Vector2(475, 785)], "knee": [Vector2(930, 800), Vector2(300, 930)], "ankle": [Vector2(985, 1005), Vector2(135, 1005)],
+	"ball": [Vector2(1110, 1100), Vector2(115, 1100)], "sole": [0.0, 0.8], "toe": [0.0, 0.8], "sock": Vector2(-75, 40), "front": Rect2(0, 0, 9999, 9999), "collar": Vector2(695, 285), "chin": Vector2(716, 285), "ground": 1118.0, "shoe_size": [1.0, 1.08],
+	"head_size": 1.34, "arm_girth": [0.80, 0.74], "fist": [0.70, 0.66]}
+
+const RUSH := {"origin": Vector2(690, 640), "neck": Vector2(1180, 250), "lean": 0.93, "hood": 0.19, "scale": 1.0, "spine": 0.80,
+	"shoulder": [Vector2(875, 165), Vector2(1110, 350)], "elbow": [Vector2(690, 185), Vector2(925, 580)], "wrist": [Vector2(545, 195), Vector2(1100, 580)], "arm_soft": [60.0, 75.0], "arm": [0.85, 0.72],
+	"cuff": [Vector2(545, 195), Vector2(1085, 580)], "hand": [Vector2(-1, 0.25), Vector2(0.97, 0.24)], "palm": [Vector3(545, 195, 999), Vector3(1085, 580, 999)],
+	"hip": [Vector2(860, 680), Vector2(570, 660)], "knee": [Vector2(1285, 680), Vector2(335, 765)], "ankle": [Vector2(1070, 860), Vector2(130, 850)], "leg": [0.82, 1.0], "wide": 0.95, "toe_soft": 1.0, "bend_axis": Vector2(0, -1),
+	"ball": [Vector2(1200, 935), Vector2(150, 935)], "sole": [0.0, 0.0], "sock": Vector2(-75, 40), "front": Rect2(0, 455, 9999, 9999), "collar": Vector2(1205, 300), "chin": Vector2(1250, 330), "ground": 951.0, "fist": [0.84, 0.88], "shoe_size": [1.05, 1.16],
+	"head_size": 1.19}
+
+const SLAM := {"origin": Vector2(400, 620), "neck": Vector2(950, 290), "lean": 1.06, "hood": 0.19, "scale": 0.90, "spine": 0.78,
+	"shoulder": [Vector2(1140, 505), Vector2(820, 340)], "elbow": [Vector2(1235, 660), Vector2(940, 640)], "wrist": [Vector2(1308, 800), Vector2(1040, 825)], "arm_soft": [70.0, 80.0], "arm": [0.80, 0.88],
+	"cuff": [Vector2(1300, 785), Vector2(1030, 805)], "hand": [Vector2(0.35, 0.94), Vector2(0.4, 0.92)], "palm": [Vector3(1300, 785, 999), Vector3(1030, 805, 999)],
+	"hip": [Vector2(560, 680), Vector2(300, 600)], "knee": [Vector2(800, 740), Vector2(470, 740)], "ankle": [Vector2(715, 890), Vector2(185, 890)], "leg": [1.1, 0.93],
+	"ball": [Vector2(850, 960), Vector2(200, 975)], "sock": Vector2(-75, 40), "front": Rect2(0, 0, 9999, 9999), "collar": Vector2(985, 330), "chin": Vector2(1020, 330), "ground": 988.0, "fist": [0.90, 0.90], "shoe_size": [1.12, 1.06], "toe_soft": 1.0, "bend_axis": Vector2(0, -1),
+	"head_size": 0.90}
+
+const POWER := {"origin": Vector2(545, 880), "neck": Vector2(590, 340), "lean": 0.11, "hood": 0.19,
+	"shoulder": [Vector2(780, 510), Vector2(400, 440)], "elbow": [Vector2(885, 620), Vector2(185, 580)], "wrist": [Vector2(925, 735), Vector2(145, 695)], "arm_soft": [55.0, 80.0],
+	"cuff": [Vector2(915, 725), Vector2(145, 685)], "hand": [Vector2(0.4, 0.92), Vector2(0.15, 0.99)], "palm": [Vector3(915, 725, 999), Vector3(145, 685, 999)],
+	"hip": [Vector2(630, 880), Vector2(430, 880)], "knee": [Vector2(870, 1010), Vector2(310, 1060)], "ankle": [Vector2(850, 1260), Vector2(160, 1255)],
+	"ball": [Vector2(980, 1345), Vector2(150, 1350)], "sock": Vector2(-75, 40), "front": Rect2(0, 0, 330, 9999), "collar": Vector2(580, 345), "chin": Vector2(605, 345), "ground": 1368.0, "shoe_size": [1.0, 1.05], "toe_soft": 1.0, "bend_axis": Vector2(0, -1),
+	"head_size": 1.10, "arm_girth": [0.82, 0.80], "fist": [0.78, 0.80]}
+
+func _init() -> void:
+	who = "panda"
+	rows = {"guard": GUARD, "punch": PUNCH, "rush": RUSH, "slam": SLAM, "power": POWER}
+	# The same picture with the whole near arm in front of the head, for blows from above.
+	rows.lift = POWER.duplicate()
+	rows.lift.merge({"front": Rect2(0, 0, 450, 9999), "art": {"torso": "power_torso", "arm": ["power_far_arm", "power_arm"], "leg": ["power_far_leg", "power_leg"],
+		"shoe": ["power_far_shoe", "power_shoe"], "hood": "power_hood", "head": "power_head"}}, true)
+	calm = {"cycle": 4.8, "breath": 9.0, "guard": 0.8, "press": 9.0}
+	actions = [{"name": "đấm thẳng", "time": 0.40, "impact": 0.16}, {"name": "móc tay trước", "time": 0.44, "impact": 0.18}, {"name": "đấm nặng", "time": 0.56, "impact": 0.24},
+		{"name": "lao húc", "time": 0.70, "impact": 0.30}, {"name": "đập đất", "time": 0.74, "impact": 0.34, "air": true, "fists": true}, {"name": "xuyên giáp", "time": 0.88, "impact": 0.42},
+		{"name": "vận lực", "time": 0.80, "impact": 0.32}]
+
+# Both arms over the head before they come down.
+func _overhead(offset: Vector2, hop: float) -> Body:
+	var pose := on("lift", 1, offset, -0.10)
+	arm(pose, 0, 2.55, 2.75, Vector2(-30, -20))
+	arm(pose, 1, 2.75, 2.95, Vector2(20, -50))
+	pose.head = -0.10
+	for i in 2: pose.ankle[i].y -= hop
+	return pose
+
+func keys(action: int, rest: Body) -> Array:
+	var row := actions[action]
+	var back := wind(Vector2(-22, 24), -0.10, Vector2(0.55, 2.10), Vector2(-1.60, -0.12)) # The near fist drawn back.
+	match action:
+		0: return blow(rest, action, "punch", back, on("punch", 1), {"load": 0.5, "swap": 0.18})
+		1:
+			var hook := on("power", 1, Vector2(70, 20), 0.18, 20.0)
+			arm(hook, 0, 1.45, 1.58, Vector2(4, 0))
+			arm(hook, 1, -1.05, -0.35)
+			return blow(rest, action, "power", wind(Vector2(-18, 30), -0.10, Vector2(-0.45, 1.55)), hook, {"load": 0.5, "swap": 0.18})
+		2: return blow(rest, action, "punch", wind(Vector2(-40, 40), -0.18, Vector2(0.75, 2.15), Vector2(-1.75, -0.25)), on("punch", 1, Vector2(0, 8), 0.05, 34.0), {"load": 0.6, "swap": 0.18, "hold": 0.08, "follow": Vector2(18, 5)})
+		3:
+			var charge := on("rush", 1, Vector2(0, 0), 0.0, 40.0)
+			return [[0.0, rest, "guard", ""], [0.10, wind(Vector2(-20, 70), 0.22, Vector2(0.30, 1.90), Vector2(-1.25, 0.22)), "guard", "out"], [0.18, on("rush", 1, Vector2(-10, 10), 0.0, 40.0), "rush", "in", 0.12],
+				[row.impact, charge, "rush", ""], [0.36, press(charge, "rush", Vector2(16, 12), 0.03), "rush", "out"], [0.46, press(charge, "rush", Vector2(6, 5)), "rush", ""], [row.time, idle(0.0), "guard", "", 0.50]]
+		4:
+			var down := on("slam", 1)
+			return [[0.0, rest, "guard", ""], [0.09, wind(Vector2(-6, 60), 0.12, Vector2(0.2, 1.6), Vector2(-1.10, 0.38)), "guard", "out"], [0.22, _overhead(Vector2(6, -46), 40.0), "lift", "out", 0.30],
+				[row.impact, down, "slam", "in", 0.32], [0.38, then(down, Vector2(2, 5)), "slam", "out"], [0.52, down, "slam", ""], [row.time, idle(0.0), "guard", "", 0.42]]
+		5: return blow(rest, action, "punch", wind(Vector2(-52, 58), -0.20, Vector2(0.95, 1.90), Vector2(-1.85, -0.32)), on("punch", 1, Vector2(0, 14), 0.06, 56.0), {"load": 0.72, "swap": 0.18, "hold": 0.16, "follow": Vector2(20, 6)})
+	return surge(rest, action, "power", wind(Vector2(0, 56), 0.12, Vector2(0.20, 2.10), Vector2(-1.15, 0.30)), on("power", 0))

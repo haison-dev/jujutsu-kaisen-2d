@@ -41,7 +41,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 |---|---|
 | Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/ui/entrance/entrance.tscn`, `world/ui/entrance/entrance.gd`, `world/ui/entrance/class_preview.gd`, `world/accounts/local_accounts.gd`, `characters/character_classes.gd`, `characters/megumi/combat.tres` |
 | Điều phối scene, input, chuyển khu | `world/campus.gd` |
-| Bản thử Nobara vừa chạy vừa ném | `world/combat/class_arts.gd`, `characters/nobara/arts.gd`, `characters/nobara/motion.gd`, `world/combat/class_effects.gd`, `characters/nobara/kite_preview.gd` |
+| Bản thử Nobara vừa chạy vừa ném | `world/combat/class_arts.gd`, `characters/nobara/arts.gd`, `characters/nobara/motion.gd`, `characters/nobara/nails.gd`, `characters/nobara/kite_preview.gd` |
 | Hiệu ứng bốn kỹ năng Nobara | `characters/nobara/fx.gd`, `characters/nobara/brush.gd`, `tools/preview_nobara_fx.gd` |
 | Màn chuyển cảnh khi qua cổng | `world/zones/zone_transition.gd` |
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/settings/game_settings.gd`, `world/ui/settings_panel.gd`, `world/combat/campus_auto_combat.gd`, `world/equipment/ground_loot.gd` |
@@ -172,6 +172,7 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_classes.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_kiting.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_panda_fx.gd')
 git diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```

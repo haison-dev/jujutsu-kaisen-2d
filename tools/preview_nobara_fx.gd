@@ -1,6 +1,6 @@
 extends "res://tools/check_classes.gd"
 # Capture the same three-target sequence from both sides, one simulation tick per image.
-const ClassFX := preload("res://world/combat/class_effects.gd")
+const ClassFX := preload("res://characters/nobara/nails.gd")
 const FONT := preload("res://world/ui/art/FiraSansCondensed-Bold.ttf")
 const LABELS := ["Loạt đinh", "Trâm", "Cộng Hưởng", "Hình nhân rơm"]
 const ACCENTS := [Color("6feeff"), Color("ff9963"), Color("ff72af"), Color("ffd179")]
