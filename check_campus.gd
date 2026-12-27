@@ -4919,6 +4919,15 @@ func check_hud_art(stage) -> void:
 			assert(Rect2(Vector2.ZERO, sheet.grid).has_point(cell) and not used.has(key))
 			used[key] = id
 		assert(matches == 1)
+	var regions := {}
+	var atlas := Rect2(Vector2.ZERO, Art.SHOP_GEAR.get_size())
+	for row: Dictionary in Gear.ShopSets.pieces.values():
+		var region := Art.shop_region(row)
+		var style := [row.classes[0], row.slot, row.tier]
+		assert(atlas.encloses(region) and region.has_area())
+		assert(regions.get(region, style) == style)
+		regions[region] = style
+	assert(regions.size() == 72)
 	print("OK: EXP bar and unique inventory, shop and currency artwork")
 
 func give_supported_templates(gear) -> void:

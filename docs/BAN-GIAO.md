@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Hình trang bị cửa hàng · nhánh thử thu/ngam-ban-nobara
+
+- [72 hình](../world/ui/art/shop_gear.png) cho Yuji, Megumi, Nobara và Panda. Mỗi lớp có sáu ô ở ba phẩm, đổi hình tại cấp 10 và 30. [Tên món](../world/equipment/shop_sets.gd) khớp hình, gồm búa và bù nhìn của Nobara. [HUD](../world/ui/hud_art.gd) dùng chung hình trong cửa hàng, túi và bảng nhân vật. Giữ mã đồ, chỉ số, giá, đồ boss và save cũ.
+- Đã import và xem cửa hàng trong Godot 4.5.1 ở 1080p. Xem ảnh ghép `.codex-attachments/gear-portraits/all.png` ở bản chính. Chờ Claude chạy `check_hud_art()` trong `check_campus.gd` và kiểm tra hiển thị sau khi mua, mặc, cường hóa, tải lại save và ở 720p.
+
 ## Cửa hàng theo lớp và bậc cấp · nhánh thử thu/ngam-ban-nobara
 
 - Vào **Cửa hàng → Trang bị** hoặc **Xem bộ theo cấp**. [Danh mục](../world/ui/inventory/shop_catalog.gd) chọn sẵn bậc của nhân vật. Có thể xem trước bậc cao hơn. [Giao dịch](../world/equipment/hunt_economy.gd) kiểm tra lại lớp và cấp tối thiểu.
