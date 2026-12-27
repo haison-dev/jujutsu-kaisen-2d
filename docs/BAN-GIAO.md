@@ -9,22 +9,23 @@
 ## Ping và FPS
 
 - Chạy `./play.ps1` rồi vào sân trường. Góc dưới trái [HUD](../world/ui/campus_hud.gd) hiển thị FPS và ping mỗi giây. Game hiện chạy cục bộ nên hiện **PING —**. Chỉ đọc độ trễ khi có kết nối máy khách ENet.
-- Đã xem ảnh chụp 1080p ở giới hạn thử 45 FPS. Giữ nguyên cấu hình game 120 FPS. Chờ Claude chạy `check_campus.gd` và đối chiếu 720p, 1080p. Chưa kiểm tra kết nối ENet thực.
+- Đã xem ảnh 1080p. Claude xác nhận `check_campus.gd` đạt, ô không chạm thanh EXP ở 720p, 4:3 và màn siêu rộng, ẩn khi mở bảng. Chưa thử ping với máy chủ ENet thật.
 
 ## Đục tối đa sáu lỗ mỗi món
 
-- Chạy `./play.ps1` rồi vào **Cường hóa → Đục lỗ / Khảm**. Xem [quy tắc](../docs/storyboard/character-classes.md#c07). Đã xem ảnh xác nhận lỗ 2, lỗ 6 và khảm đủ 6 viên trên dữ liệu thử. Godot kiểm tra cú pháp đạt. Chờ Claude chạy `check_campus.gd`, `tools/check_gear_progression.gd`, `tools/check_classes.gd` và `tools/check_builds.gd`. Thử lưu cũ có ngọc, trượt, thiếu Yên, ghi lỗi và chặn lỗ 7.
+- Chạy `./play.ps1` rồi vào **Cường hóa → Đục lỗ / Khảm**. Xem [quy tắc](storyboard/character-classes.md#c07). Claude xác nhận cả 5 bài liên quan đạt trên `de1d6d3`. Save `7e96f21` giữ ngọc cũ ở cả sáu phẩm, đục tiếp đủ sáu lỗ và lưu lại được. Trượt mất đúng phí, bấm đúp không trừ thêm.
+- Ở cấp 80, khảm đủ ngọc cao nhất tăng công 37–42% so với không ngọc trên Yuji và Megumi. Chưa đo ảnh hưởng tới độ khó boss. Thần thoại có sẵn ba lỗ nên chi phí trung bình để đủ sáu lỗ thấp hơn Sử thi.
 
 ## Hình toàn thân khi tạo và chọn nhân vật
 
 - [Màn chọn lớp](../world/ui/entrance/class_preview.gd) và túi đồ dùng chung [dáng nghỉ theo lớp](../world/ui/character_preview.gd). Đã thay ảnh tròn ở giữa bằng mô hình toàn thân của Nobara và Panda. Giữ ảnh nhỏ trong danh sách.
-- Chạy `./play.ps1`, đăng nhập, chọn nhân vật đã lưu hoặc ô trống. Đã nhập tài nguyên và xem ảnh cả bốn lớp ở màn tạo 1080p. Chờ Claude chạy `tools/check_entrance.gd`, `tools/check_classes.gd` và kiểm tra đổi lớp, chọn nhân vật đã lưu ở 720p và 1080p.
+- Chạy `./play.ps1`, đăng nhập, chọn nhân vật đã lưu hoặc ô trống. Claude xác nhận `tools/check_entrance.gd` và `tools/check_classes.gd` đạt trên `3fd4b31`. Màn tạo dựng đủ bốn lớp ở 720p và 1080p. Màn chọn nhân vật đã lưu mới kiểm tra tự động.
 
 ## Cường hóa một lượt và ×5
 
 - Chạy `./play.ps1`, mở **Cường hóa** hoặc từ **Túi đồ → chọn trang bị → Cường hóa → Xem trước / Cường hóa ×5**. [Cửa sổ](../world/ui/inventory/campus_forge.gd) có lọc đồ đang mặc, thẻ tẩy dòng và đục lỗ / khảm. [Bảng so sánh](../world/ui/inventory/forge_preview.gd) hiển thị chỉ số, xác suất và phí cho hai lựa chọn.
 - [Gói ×5](../world/equipment/hunt_economy.gd) tính đủ Yên và đá năm lượt theo cấp ban đầu. Xác suất thành công là `1 − (1 − p)⁵`. Trúng ít nhất một lần thì tăng đúng một cấp, trượt cả năm giữ cấp. Lưu một lần, hoàn tác nếu lỗi. Giữ trần +15 và định dạng lưu cũ.
-- Godot 4.5.1 đã import, kiểm tra cú pháp `check_campus.gd` và chụp [màn +12 lên +13](../.codex-attachments/forge-review/enhance1920.png) bằng dữ liệu thử cục bộ. Chờ Claude chạy các ca mới trong `check_campus.gd`, kiểm tra trang bị, giao dịch và thao tác cửa sổ.
+- Claude xác nhận cả 5 bài liên quan đạt trên `8d27a12`. Đã thử bốn lớp từ +0 tới +14, thiếu tài nguyên, hoàn tác khi ghi lỗi và thao tác cửa sổ ở 720p, 1080p. Từ +0 tới +2, một lượt đã chắc chắn thành công, ×5 vẫn thu đủ năm lượt.
 
 ## Bản chính · bốn nhân vật và trang bị theo lớp
 
@@ -34,7 +35,8 @@
 - [Nhẫn](../world/equipment/hunt_equipment.gd) từ Sử thi trở lên của Yuji và Panda cộng công thể thuật, kể cả nhẫn đã lưu. Save không phân biệt nguồn rơi. Giữ nguyên ngọc, cường hóa và dòng phụ đã có. Chỉ đổi cách chọn dòng phụ khi mua mới. Tránh dùng bản cũ `25938eb` với save có đồ mới vì bản đó không đọc được mã món.
 - Godot 4.5.1 nhập tài nguyên trên `main` không báo lỗi. Đã mở toàn màn hình từ thư mục gốc, cửa sổ vào Cao chuyên Tokyo và phản hồi. Claude báo `3fa15a3` đạt 17/17 bài, `01721ce` đã kiểm tra giao dịch 216 món và ảnh ở 720p, 1080p. Ảnh đối chiếu nằm tại `.codex-attachments/gear-portraits/` trong bản làm việc gốc.
 - Claude đã xác minh nhẫn cũ, 216 món và [cân bằng](../tools/check_gear_progression.gd) ở +0, +7, +15. Cả bốn lớp đều có công và thủ của bộ cửa hàng thấp hơn trung bình 60 bộ Sử thi boss cùng bậc. Tỉ trọng sát thương chú thuật của Nobara và Panda tạm lấy 80% và 20%.
-- Đã sửa [ra đòn lúc hồn đang nhập lại](../world/combat/class_arts.gd) của Nobara và Panda. Đòn được chấp nhận kết thúc hiệu ứng hồi sinh trước tín hiệu `started`. Chờ Claude chạy lại [check_classes](../tools/check_classes.gd) và xem Space, 1–4 ngay sau khi chọn hồi sinh tại chỗ. Bộ 17 bài của `5f5fc2f` đang chạy. Tên quái và tên nhân vật có thể chồng nhau khi đứng sát. Chưa đo FPS hào quang mới.
+- Claude xác nhận `5f5fc2f` đạt 17/17 bài, không có dòng ERROR. Sau khi sửa [ra đòn lúc hồn đang nhập lại](../world/combat/class_arts.gd) ở `c6fb7c2`, [check_classes](../tools/check_classes.gd) đạt. Nobara và Panda hiện thân ngay khi đánh thường hoặc dùng chiêu 1, 4 sau hồi sinh. Chưa thử riêng chiêu 2, 3.
+- Khi bỏ giới hạn 120 FPS, bật hào quang và có một quái, Claude đo thấp nhất 148 FPS ở 1080p và 156 FPS ở 720p trước khi thay hình Megumi. Chưa đo lúc đông quái. Tên quái và tên nhân vật có thể chồng nhau khi đứng sát.
 
 ## Tên game và thư mục lưu
 

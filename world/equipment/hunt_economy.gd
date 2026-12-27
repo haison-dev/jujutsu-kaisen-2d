@@ -211,7 +211,6 @@ func socket_gem(save: Save, id: String, slot: int, gem: String) -> Error:
 	else: gear.sockets[id] = current
 	return ERR_CANT_CREATE
 
-# Always works. The socket stays with the piece and its price is never returned.
 # FAILED means a paid miss. A rejected request or a write error never costs Yen.
 func drill_socket(save: Save, id: String, roll: int = rng.randi_range(1, 100)) -> Error:
 	var progress := save.progress
