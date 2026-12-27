@@ -175,7 +175,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 
 4. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
 
-Khi thay hiệu ứng Nobara, chạy thêm bằng Godot có hình. Lệnh sau ghi 768 khung JPEG ở 60 bước mỗi giây, kiểm tra số mục tiêu trúng từng chiêu ở cả hai hướng. Phát 384 khung đầu ở tốc độ thật và 384 khung sau ở nửa tốc độ.
+Dùng `--headless --script res://tools/preview_nobara_fx.gd -- --checks-only` để kiểm tra vệt đinh, sát thương lan, đổi khu và số đinh khi bật hoặc tắt hiệu ứng. Khi thay hiệu ứng Nobara, chạy thêm bằng Godot có hình. Lệnh sau ghi 768 khung JPEG ở 60 bước mỗi giây, kiểm tra số mục tiêu trúng từng chiêu ở cả hai hướng. Phát 384 khung đầu ở tốc độ thật và 384 khung sau ở nửa tốc độ.
 
 ```powershell
 & $godot --path . --windowed --resolution 1280x720 --script res://tools/preview_nobara_fx.gd --audio-driver Dummy --disable-vsync --quit-after 880 -- "$env:TEMP/nobara-fx"

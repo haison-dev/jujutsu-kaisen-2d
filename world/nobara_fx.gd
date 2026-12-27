@@ -78,7 +78,7 @@ func _windup() -> void:
 				_swing(center, arts.facing, arts.elapsed / arts.release_time())
 			else:
 				var progress := (arts.elapsed - arts.release_time()) / (arts.impact_time() - arts.release_time())
-				_fan(launch, aim, progress, 1.0)
+				_fan(launch, aim, volley_points(), progress, 1.0)
 		HAIRPIN:
 			_prime(aim, t, _primary_count())
 			for mob in game.targets:
@@ -97,13 +97,8 @@ func _windup() -> void:
 func _afterglow(hit: Dictionary, t: float) -> void:
 	match hit.id:
 		VOLLEY:
-			if t < 0.53: _fan(hit.from, hit.aim, 1.0, 1.0 - t / 0.53)
-			for point: Vector2 in hit.points:
-				var at := point + CHEST
-				if at != hit.aim and t < 0.36:
-					draw_set_transform(hit.aim, 0)
-					trace([ZERO, at - hit.aim], BLUE, ICE, 7, 1.0 - t / 0.36)
-				_pierce(at, t)
+			if t < 0.53: _fan(hit.from, hit.aim, hit.points, 1.0, 1.0 - t / 0.53)
+			for point: Vector2 in hit.points: _pierce(point + CHEST, t)
 		HAIRPIN:
 			for point: Vector2 in hit.points: _explode(point + CHEST, t, hit.pins.get(point, 0))
 		RESONANCE:
@@ -122,18 +117,35 @@ func _swing(center: Vector2, face: float, t: float) -> void:
 		draw_arc(ZERO, radius, start, finish, 32, Color(ICE, t), 4, true)
 		glint(Vector2.from_angle(finish) * radius, 29, ICE, t, angle)
 
-func _fan(start: Vector2, end: Vector2, progress: float, alpha: float) -> void:
-	var delta := end - start
-	draw_set_transform(start, delta.angle())
-	var length := maxf(delta.length(), 1.0)
+# Preview moving targets only during flight. Landed replaces these with actual contacts.
+func volley_points() -> Array[Vector2]:
+	var arts := motion.game.arts
+	var branch := arts._branch()
+	var radius: float = arts.VOLLEY_RADIUS * (1.0 + float(branch.get("radius_bonus", 0.0)))
+	var limit: int = arts.VOLLEY_TARGETS + int(branch.get("targets", 0))
+	var points: Array[Vector2] = []
+	for mob in arts._around(arts.aim, radius):
+		if points.size() == limit: break
+		points.append(mob.position)
+	return points
+
+func _fan(start: Vector2, aim: Vector2, points: Array[Vector2], progress: float, alpha: float) -> void:
+	if points.is_empty() or progress <= 0.001: return
+	var angle := start.angle_to_point(aim)
+	var ends: Array[Vector2] = []
+	for point in points: ends.append((point + CHEST - start).rotated(-angle))
+	# Spare nails converge on the primary. Sort across the shot to avoid crossing trails.
+	while ends.size() < motion.game.arts.VOLLEY_TARGETS: ends.append(ends[0])
+	ends.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y < b.y)
+	draw_set_transform(start, angle)
 	halo(ZERO, 82, BLUE, alpha)
-	for strand in range(-2, 3):
+	for i in ends.size():
+		var bend := lerpf(-95, 95, float(i) / (ends.size() - 1))
 		var path := PackedVector2Array()
 		for j in 17:
 			var u := progress * j / 16.0
-			var height := strand * (sin(PI * u) * 42 + 22 * u)
-			path.append(Vector2(length * u, height))
-		if progress <= 0.001: continue
+			path.append(ends[i] * u + Vector2.DOWN * sin(PI * u) * bend)
+		if path[-1].distance_squared_to(path[-2]) < 0.0001: continue
 		trace(path, BLUE, ICE, 11 * alpha + 1, alpha * 0.81)
 		draw_polyline(path, Color(Color.WHITE, alpha), 2, true)
 		var tip := path[-1]

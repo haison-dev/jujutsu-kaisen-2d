@@ -29,8 +29,12 @@ func run() -> void:
 		return
 	DirAccess.make_dir_absolute(test_dir)
 	output = OS.get_cmdline_user_args()[0]
-	DirAccess.make_dir_recursive_absolute(output)
 	check_splash()
+	check_trails()
+	if output == "--checks-only":
+		finish()
+		return
+	DirAccess.make_dir_recursive_absolute(output)
 	await capture(1)
 	replay = true
 	await capture(-1)
@@ -40,6 +44,50 @@ func effects(stage: CampusGame) -> ClassFX:
 	for node in stage.arts.get_children():
 		if node is ClassFX: return node
 	return null
+
+func check_trails() -> void:
+	var offsets := [Vector2.ZERO]
+	for i in 8:
+		offsets.append(Vector2.from_angle(TAU * i / 8) * (100 + i * 10) * CampusGame.PROJECT)
+	var stage := arena(Classes.NOBARA, offsets)
+	var fx := effects(stage)
+	for wide in [false, true]:
+		var limit := 8 if wide else 5
+		if wide: stage.progress.skill_branches.assign({"nail_volley": "a"})
+		stage.cast(1)
+		for i in 14:
+			hold(stage)
+			stage.advance(TICK)
+		check(fx.spells.volley_points().size() == limit, "Số vệt đinh khi có chín quái")
+		for i in 6:
+			hold(stage)
+			stage.advance(TICK)
+		check(stage.arts.points.size() == limit, "Số điểm trúng khi có chín quái")
+		if check(not fx.spells.echoes.is_empty(), "Có vệt sau khi trúng"):
+			check(fx.spells.echoes.back().points == stage.arts.points, "Vệt sáng kết thúc tại đúng điểm trúng")
+		stage.arts.clear()
+		stage.hero.cooldowns.fill(0.0)
+		check(fx.spells.echoes.is_empty(), "Ngắt chiêu xóa vệt đinh")
+	stage.free()
+	var reference := sequence(60, false)
+	for hz in [30, 60, 120]:
+		check(sequence(hz, true) == reference, "Hiệu ứng không đổi sát thương và đinh ở %d Hz" % hz)
+
+func sequence(hz: int, enabled: bool) -> Array:
+	seed(423)
+	var game := arena(Classes.NOBARA, [Vector2.ZERO, Vector2(115, 119), Vector2(140, -104)])
+	var fx := effects(game)
+	if not enabled: fx.free()
+	var result := []
+	for skill in range(1, 5):
+		game.cast(skill)
+		for frame in hz:
+			hold(game)
+			game.advance(1.0 / hz)
+			if enabled: fx.spells.tick()
+		for mob in game.targets: result.append([mob.hp, mob.nails])
+	game.free()
+	return result
 
 func check_splash() -> void:
 	var game := arena(Classes.NOBARA, [Vector2.ZERO, Vector2(104, 0)])
