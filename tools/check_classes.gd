@@ -514,8 +514,12 @@ func check_interruptions(class_id: StringName) -> void:
 	check(not stage.acting and stage.targets[0].hp == hp, "Đang gục thì không đánh")
 	stage.revival.choose(stage, true)
 	check(not stage.revival.waiting and stage.life == stage.max_life, "Hồi sinh tại chỗ")
-	stage.hero.cooldowns.fill(0.0)
+	check(stage.hero.is_respawning(), "Hồn đang nhập lại trước khi ra đòn")
+	stage.hero.position = stage.targets[0].position - Vector2(60, 0)
 	stage.auto_combat.select_target(0, stage.targets, true)
+	stage.arts.started.connect(func(_action: int) -> void:
+		check(not stage.hero.is_respawning(), "Phải ẩn hồn và bia mộ trước khi bắt đầu đòn đánh")
+	, CONNECT_ONE_SHOT)
 	check(perform(stage, 0)[0] > 0, "Hồi sinh xong đánh tiếp được")
 	stage.free()
 	print("OK: zones and falls of ", class_id)

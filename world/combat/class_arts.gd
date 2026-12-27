@@ -139,6 +139,7 @@ func cast(slot: int) -> void:
 	leap_from = stage.hero.position
 	aim = stage.targets[_victim].position if _victim >= 0 else stage.hero.position
 	_face()
+	stage.hero.stop_respawn()
 	started.emit(action)
 
 # The stage moves and poses a fighter whose feet are running.
