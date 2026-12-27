@@ -8,7 +8,26 @@
 - 27/12/2026 · [Bản đồ nhỏ](../world/campus_hud.gd) mở khu hiện tại, kể cả khi bấm dấu NPC, cổng hoặc quái. Chọn điểm đi bộ trong bản đồ khu. [Phím M](../world/campus_map.gd) mở thế giới từ HUD hoặc từ bản đồ khu, bấm lại để đóng. Godot 4.5.1 nhập tài nguyên và chạy đạt cả 7 bộ mục 09. `check_map_shortcuts()` kiểm tra Tokyo, Phố ga Kawasaki và Rừng trúc.
 - Quái thường hồi sau 4 giây, boss sau 8 giây. Mô phỏng 60 giây với mỗi người hạ 1 con mỗi 1,5 giây, dùng bộ đếm hồi sinh thật của game. Đủ 200/200 lượt cho 5 người và 480/480 cho 12 người, có lúc 0 quái thường còn sống. Chưa tính thời gian di chuyển, tranh mục tiêu hoặc tải mạng.
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt cả 7 bộ kiểm thử. Đã thử cổng hai chiều, bản đồ nhỏ, Auto và 4 ca thoát vây có hoặc không có đồ rơi và chiêu lướt. Đứng ở lối vào 60 giây không mất máu. Công cụ chụp thử từng lỗi khi thoát, lần chạy cuối chụp đủ và thoát bình thường.
-- Giữ EXP mỗi quái. Theo thử nghiệm của Claude, tốc độ kiếm EXP khi farm một mình có thể tăng khoảng 25–45%. Cần kiểm tra lại khi có tổ đội.
+- Giữ EXP mỗi quái. Mức tăng 25–45% khi chơi đơn mà Claude đo trước đây là khi tăng mật độ từ 12 lên 36 quái. Ảnh hưởng riêng của việc tách boss được đo dưới đây.
+
+### EXP khi tách Quỷ Sừng Đỏ
+
+Claude đo trên bản sao ngày 27/12/2026. Mỗi ô là nghìn EXP/phút, trung bình 2 lượt Auto solo, mỗi lượt 4 phút trong game, đã học đủ chiêu. Hai cột cuối chỉ có trong bản thử.
+
+| Nhân vật | Rừng còn boss | Rừng tách boss | Sân phong ấn |
+|---|---:|---:|---:|
+| Yuji cấp 1 | 125 | 129 | 130 (gục 5 lần) |
+| Yuji cấp 5 | 176 | 168 | 135 (gục 2 lần) |
+| Yuji cấp 10 | 206 | 198 | 155 (gục 1 lần) |
+| Megumi cấp 5 | 126 | 126¹ | 69 |
+| Megumi cấp 10 | 125 | 125 | 93 |
+
+¹ Khi gục, Megumi chuyển về Yuji. Bảng bỏ qua Megumi cấp 1 vì lý do này. Một trong hai lượt cấp 5 ở rừng tách boss cũng đã chuyển nhân vật nên số đo đó chỉ để tham khảo. Megumi không gục hay kẹt trong sân boss.
+
+Đề xuất giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% ở ba cấp đã đo. Ở cấp 5 và 10, Yuji kiếm EXP nhanh hơn trong rừng so với sân boss. Chưa đo tổ đội hoặc người mới chưa học đủ chiêu.
+
+### Nền khu còn lại
+
 - Sáu nền còn lại chưa sửa. Đối chiếu [storyboard](storyboard/JJK-Storyboard.json) và [cấu hình khu](../world/zones/) khi người dùng yêu cầu tiếp.
 
 | Khu | Ảnh nền trong `world/` | Độ rực trung bình | Độ sáng trung vị |
