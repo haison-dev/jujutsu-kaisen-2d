@@ -209,7 +209,7 @@ func objectives(g: CampusGame) -> Array[String]:
 		if g.map_index != 0: task = "Về sân tập để tiếp tục bài tập"
 		elif g.training > 0:
 			var id := g.progress.tutorial.skill()
-			var slot := g.COMBAT_PROFILE.skill_slots.find(id)
+			var slot := g.combat.profile.skill_slots.find(id)
 			task = "Học %s · Kỹ năng" % g.skill_title(slot)
 			if g.progress.lessons.is_learned(id):
 				task = "%s [%s] vào người rơm" % [g.skill_title(slot), g.bindings.skill_label(slot)]

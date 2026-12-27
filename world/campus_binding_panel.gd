@@ -188,7 +188,7 @@ func _name(skill: int, item: String) -> String:
 func _icon(skill: int, item: String, at: Vector2, radius: float) -> void:
 	if skill:
 		hud.icon(skill + 2, at, radius)
-		if not hud.g.progress.lessons.is_learned(hud.g.COMBAT_PROFILE.skill_slots[skill]):
+		if not hud.g.progress.lessons.is_learned(hud.g.combat.profile.skill_slots[skill]):
 			hud.draw_circle(at, radius, Color("150e0ac0"))
 			Look.lock(hud, at, radius)
 	else:

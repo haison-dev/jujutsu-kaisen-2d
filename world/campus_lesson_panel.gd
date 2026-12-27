@@ -1,6 +1,5 @@
 extends RefCounted
 
-const LessonBook := preload("res://world/campus_lessons.gd")
 const LIST := Rect2(40, 92, 430, 546)
 const DETAIL := Rect2(488, 92, 584, 546)
 const ROW_GAP := 10.0
@@ -16,7 +15,7 @@ var _announced: Array[String] = []
 
 func _init(owner_hud: CampusHUD) -> void:
 	hud = owner_hud
-	_skill_ids.assign(hud.g.COMBAT_PROFILE.skill_slots.slice(1))
+	_skill_ids.assign(hud.g.combat.profile.skill_slots.slice(1))
 
 func toggle() -> void:
 	hud.binding_panel.close()
@@ -118,7 +117,7 @@ func draw() -> void:
 	_draw_detail()
 
 func _draw_icon(id: String, at: Vector2, radius: float) -> void:
-	hud.icon(hud.g.COMBAT_PROFILE.skill_slots.find(StringName(id)) + 2, at, radius)
+	hud.icon(hud.g.combat.profile.skill_slots.find(StringName(id)) + 2, at, radius)
 	if hud.g.progress.lessons.is_learned(id): return
 	hud.draw_circle(at, radius, Color("140b07b0"), true, -1, true)
 	if not learnable(id): hud.Look.lock(hud, at, radius)
@@ -153,12 +152,18 @@ func _draw_mastery(id: String, box: Rect2, size: int) -> void:
 	var caption := "%s / %s" % [hud.grouped(points), hud.grouped(goal)] if goal > 0 else "Đã thành thục"
 	hud.text(caption, box.get_center() + Vector2(0, size * 0.36), size, Color.WHITE, 5)
 
+func rank_values(rank: int) -> PackedStringArray:
+	var combat := hud.g.combat
+	return PackedStringArray([
+		combat.strength(selected, rank),
+		"%d CE" % combat.profile.energy_cost(selected, rank),
+		_seconds(combat.cooldown_duration(selected, hud.g.progress, rank))
+	])
+
 func _draw_detail() -> void:
 	var id := _skill_ids[selected - 1]
 	var lesson: Dictionary = hud.g.progress.lessons.book[id]
-	var stage := hud.g
-	var progress := stage.progress
-	var lessons := progress.lessons
+	var lessons := hud.g.progress.lessons
 	var shop := hud.shop
 	var level := lessons.level_for(id)
 	var learned := lessons.is_learned(id)
@@ -174,12 +179,11 @@ func _draw_detail() -> void:
 	if learned: _draw_mastery(id, Rect2(at + Vector2(170, 144), Vector2(394, 28)), 18)
 	else: shop.label("Học xong mới bắt đầu tích lũy", at + Vector2(170, 164), 18, SOFT)
 
-	var slot := stage.COMBAT_PROFILE.skill_slots.find(StringName(id))
 	var shown := maxi(level, 1)
 	var next := mini(shown + 1, lessons.MAX_LEVEL)
-	var rows := [[lesson.effect, func(rank: int) -> String: return _strength(id, slot, rank)],
-		["Tốn chú lực", func(rank: int) -> String: return "%d CE" % stage.COMBAT_PROFILE.energy_cost(slot, rank)],
-		["Hồi chiêu", func(rank: int) -> String: return _seconds(stage.combat.cooldown_duration(slot, progress, rank))]]
+	var rows := PackedStringArray([lesson.effect, "Tốn chú lực", "Hồi chiêu"])
+	var current := rank_values(shown)
+	var upgraded := rank_values(next) if next > shown else PackedStringArray()
 	var table := Rect2(at + Vector2(20, 192), Vector2(544, 152))
 	hud.draw_rect(Rect2(table.position, Vector2(table.size.x, 38)), Color("6b4319"))
 	shop.centered("Cấp %d" % shown, Rect2(table.position + Vector2(224, 0), Vector2(150, 38)), 19, shop.CREAM)
@@ -187,11 +191,11 @@ func _draw_detail() -> void:
 	for i in rows.size():
 		var line := Rect2(table.position + Vector2(0, 38 * (i + 1)), Vector2(table.size.x, 38))
 		if i % 2 == 0: hud.draw_rect(line, Color("ffffff0e"))
-		shop.label(rows[i][0], line.position + Vector2(14, 26), 19, SOFT)
-		shop.centered(rows[i][1].call(shown), Rect2(line.position + Vector2(224, 0), Vector2(150, 38)), 20, shop.CREAM)
+		shop.label(rows[i], line.position + Vector2(14, 26), 19, SOFT)
+		shop.centered(current[i], Rect2(line.position + Vector2(224, 0), Vector2(150, 38)), 20, shop.CREAM)
 		if next == shown: continue
 		hud.Look.arrow_right(hud, line.position + Vector2(384, 19), 12)
-		shop.centered(rows[i][1].call(next), Rect2(line.position + Vector2(394, 0), Vector2(150, 38)), 20, shop.CREAM if i == 1 else READY)
+		shop.centered(upgraded[i], Rect2(line.position + Vector2(394, 0), Vector2(150, 38)), 20, shop.CREAM if i == 1 else READY)
 	hud.draw_rect(table, hud.Look.TAN, false, 1.5)
 	_draw_branches(id, at)
 	if learnable(id): shop.button(learn_button(), "Học", true)
@@ -219,15 +223,6 @@ func _draw_branches(id: String, at: Vector2) -> void:
 		shop.button(button, options[key].label, chosen == key, opened and (chosen.is_empty() or chosen == key))
 		if button.has_point(hud.get_local_mouse_position()): note = options[key].note
 	shop.label(note, at + Vector2(20, 468), 18, SOFT)
-
-# Damage before the attack rating, or the share the aura adds.
-func _strength(id: String, slot: int, rank: int) -> String:
-	var profile := hud.g.COMBAT_PROFILE
-	var power := LessonBook.power_at(id, rank)
-	if id == "energy_buff": return "+%d%%" % (roundi((profile.buff_multiplier - 1.0) * 100) + power)
-	if hud.g.megumi: return "+%d%%" % power
-	var damage: int = profile.action_damage[slot + 2] + power
-	return "%d + %d" % [damage, profile.echo_damage + power] if id == "double_hit" else str(damage)
 
 static func _seconds(seconds: float) -> String:
 	return String.num(seconds, 2).trim_suffix(".0").replace(".", ",") + " giây"

@@ -99,9 +99,6 @@ var spirit_delays: Array[float] = []
 var hound_rest: Array[float] = [0.0,0.0]
 var auto_combat: AutoCombat
 var strike: Strike
-# Panels still read the profile under this name.
-var COMBAT_PROFILE: Combat.Profile:
-	get: return combat.profile
 # The class of this character. Set it before the scene enters the tree.
 var class_id := Classes.YUJI:
 	set(value):

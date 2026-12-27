@@ -650,7 +650,7 @@ func _draw() -> void:
 		var p := skill_center(slot)
 		var r := skill_radius(slot)
 		if over_skill(slot,mouse): hover = i
-		if i > 0 and not g.progress.lessons.is_learned(g.COMBAT_PROFILE.skill_slots[i]):
+		if i > 0 and not g.progress.lessons.is_learned(g.combat.profile.skill_slots[i]):
 			draw_circle(p, r, Color("140b07b8"), true, -1, true)
 			Look.lock(self, p, r * 0.9)
 			continue
@@ -670,7 +670,7 @@ func _draw() -> void:
 		var skill_name: String = "Thể thuật" if g.megumi else "Đấm"
 		if hover > 0:
 			skill_name = g.skill_title(hover)
-			var rank := g.progress.lessons.level_for(g.COMBAT_PROFILE.skill_slots[hover])
+			var rank := g.progress.lessons.level_for(g.combat.profile.skill_slots[hover])
 			skill_name += " · Cấp %d" % rank if rank > 0 else " · Chưa học"
 		text(skill_name,tip,18)
 	if not g.dialogue:
@@ -736,7 +736,7 @@ func draw_teacher_choices(start: Vector2) -> void:
 			shop.button(shrine_button(),caption)
 	else:
 		var id: StringName = g.progress.tutorial.skills[maxi(g.training - 1, 0)]
-		var slot := g.COMBAT_PROFILE.skill_slots.find(id)
+		var slot := g.combat.profile.skill_slots.find(id)
 		var title := g.skill_title(slot)
 		var instruction := "Học %s [%s] rồi dùng lên người rơm." % [title, g.bindings.skill_label(slot)]
 		text("Tốt lắm! Tiếp tục nào." if g.training == 2 else "Luyện tập với dãy người rơm dưới sân nhé.",start+Vector2(393,95),23)

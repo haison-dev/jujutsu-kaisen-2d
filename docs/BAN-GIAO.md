@@ -12,6 +12,9 @@
 
 ## Chọn nhân vật sau khi đăng nhập
 
+- [Bảng kỹ năng](../world/campus_lesson_panel.gd), HUD, bảng gán và nhiệm vụ đọc `combat.profile`. Hai cột cấp dùng `combat.strength()`, hiển thị sát thương thức thần thay cho % tăng thêm. Ảnh hai lớp ở cấp kỹ năng 1 và 10 trong `.codex-attachments/roster-20261227/skill-*.jpg`. Godot 4.5.1 nhập tài nguyên, 10/10 bộ mục 09 và `git diff --check` đạt. Trong 155 mục của `check_campus.gd`, `check_skill_preview()` thử cả hai lớp ở cấp 1, 2 và 10 sau khi đổi phím.
+- Thử Auto Võ đấu sư không đồ và chưa cộng điểm, đủ chiêu cấp 1, mỗi bãi một lượt đến khi gục. Kính Đình Quyền và Hắc Thiểm lần lượt tăng 5 và 3 điểm thành thục ở Rừng trúc, 8 và 6 ở cả Cống ngầm Kawasaki và Đại lộ Shibuya. Chưa tái hiện tình trạng cả hai chiêu không tăng. Giữ nguyên Auto.
+
 - Chạy `./play.ps1` hoặc F5, đăng nhập rồi chọn nhân vật hoặc ô trống. **Cài đặt → Lưu và đăng xuất** để vào lại bằng nhân vật khác. F6 đã bỏ. Chỉ bản phát triển mới có tùy chọn `./play.ps1 -Login:$false`.
 - [Tài khoản](../world/local_accounts.gd) có ba ô trên máy, tên riêng dài 2–16 ký tự. Ô đầu giữ save cũ. Mỗi ô có tiến độ và thiết lập riêng. [Màn chọn](../world/entrance.gd) gán tên, lớp và đường dẫn trước khi khởi tạo sân trường. [Mã lớp](../world/character_classes.gd) xác định kỹ năng, bài tập, trang bị và chiến đấu. Triệu hồi sư luyện Cóc rồi Nue, giữ lớp khi qua cổng và hồi sinh.
 - [Kiểm tra đăng nhập](../tools/check_entrance.gd) thử đủ ba ô, từ chối tên trùng và ô thứ tư, kiểm tra tiền và phím sau khi vào lại. Ảnh thử ở `.codex-attachments/roster-20261227/`.

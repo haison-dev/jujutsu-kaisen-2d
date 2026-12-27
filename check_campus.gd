@@ -402,6 +402,24 @@ func skill_from_key(stage: CampusGame, key: Key) -> int:
 		if stage.hero.cooldown(slot) > 0.0: return slot
 	return 0
 
+func check_skill_preview() -> void:
+	for id: StringName in HuntSave.Progress.Classes.PROFILES:
+		var stage := create_test_stage(test_dir + "/preview_%s.cfg" % id, id)
+		var panel := stage.hud.lessons
+		panel.selected = 3
+		var summoner := id == HuntSave.Progress.Classes.MEGUMI
+		assert(panel.rank_values(1)[0] == ("16" if summoner else "39"))
+		assert(panel.rank_values(1)[1] == ("18 CE" if summoner else "20 CE"))
+		assert(panel.rank_values(2)[0] == ("19,2" if summoner else "47"))
+		assert(stage.bindings.assign_skill(1, 3) == OK)
+		assert(panel.rank_values(10)[0] == ("32" if summoner else "79"))
+		panel.selected = 2
+		assert(panel.rank_values(1)[0] == ("6" if summoner else "13 + 18"))
+		panel.selected = 4
+		assert(panel.rank_values(1)[0] == "+30%")
+		stage.free()
+	print("OK: both classes show combat values through rank ten regardless of key bindings")
+
 func check_bindings() -> void:
 	const Bindings := preload("res://world/campus_bindings.gd")
 	var path := test_dir + "/bindings.cfg"
@@ -4399,6 +4417,7 @@ func run():
 	check_crowded_walks()
 	check_forest_map_clicks()
 	check_map_shortcuts()
+	check_skill_preview()
 	check_bindings()
 	check_binding_panel()
 	check_boss_approach()
