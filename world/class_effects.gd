@@ -6,6 +6,8 @@ const GOLD := Color("ffb12a")
 const DARK := Color("20142d")
 const CHEST := Vector2(0,-88)
 var game: CampusGame
+const NobaraMotion := preload("res://world/nobara_motion.gd")
+var motion: NobaraMotion
 var caster := false
 var impacts: Array[Dictionary] = []
 var origin := Vector2.ZERO
@@ -21,6 +23,9 @@ func attach(stage: CampusGame) -> void:
 	game.arts.stopped.connect(_reset)
 	z_index = 2
 	game.arts.add_child(self)
+	if caster:
+		motion = NobaraMotion.new()
+		motion.attach(stage)
 
 func _reset() -> void:
 	impacts.clear()
@@ -33,7 +38,7 @@ func _process(_dt: float) -> void:
 	queue_redraw()
 
 func _release(_index: int) -> void:
-	origin = game.hero.position + Vector2(game.arts.facing*93,-115)
+	origin = motion.hammer() if motion else game.hero.position + Vector2(game.arts.facing*93,-115)
 	shot = true
 
 func _impact(index: int) -> void:
@@ -64,7 +69,8 @@ func _flight() -> void:
 	var progress := clampf((arts.elapsed-arts.release_time()) / maxf(0.001,arts.impact_time()-arts.release_time()),0,1)
 	var point := arts.aim + CHEST
 	var dir := origin.direction_to(point)
-	var fan := 1 if arts.action == 3 else 0
+	if dir.is_zero_approx(): return
+	var fan := 2 if arts.action == 3 else 0
 	for i in range(-fan,fan+1):
 		var offset := dir.orthogonal()*i*34.0
 		var p := origin.lerp(point,progress) + offset * sin(progress*PI)
@@ -97,6 +103,7 @@ func _burst(p: Vector2, t: float, index: int) -> void:
 		if not caster and index in [3,4]:
 			root.y *= 0.42
 			end.y *= 0.42
+		if (end - root).length_squared() < 0.25 or width.length_squared() < 0.01: continue
 		draw_colored_polygon([p+root+width,p+end,p+root-width],tint)
 		draw_line(p+root,p+end,Color(Color.WHITE,fade),1.8,true)
 

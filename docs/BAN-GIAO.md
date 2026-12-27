@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Nobara vừa chạy vừa phóng đinh
+
+- Trong thư mục của nhánh thử, dùng `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. [Cảnh thử](../kite_preview.gd) đặt Nobara ở Đại lộ Shibuya với một quái tập đánh nhiều HP và thư mục lưu riêng. Vẫn chờ duyệt hình trước khi đưa vào bản chính.
+- Giữ hoặc nhấn liên tục Space khi di chuyển bằng WASD, phím mũi tên hoặc chuột. Tốc chạy và nhịp combo giữ nguyên. Chỉ đòn thường được vừa chạy vừa đánh. Trong tầm 520 ưu tiên mục tiêu đã chọn. Khi chạy ra xa, đinh đã phóng vẫn trúng, không tự đổi đường để đuổi. Nhả rồi bấm lại khi đứng yên để tiếp cận. [Nhận phím và di chuyển](../world/campus.gd), [chọn mục tiêu](../world/class_arts.gd), [chân chạy và thân ngắm](../world/nobara_motion.gd), [đường bay](../world/class_effects.gd).
+- Bài [check_kiting.gd](../tools/check_kiting.gd) đạt ở 30/60/120 Hz, kể cả bấm sớm 0,2 giây, đổi hướng, mất mục tiêu, qua cổng và mở túi. [Lệnh kiểm tra](../QUY-CHUAN-CODING.md#tests). Đã quay Godot bằng sự kiện phím và chuột mô phỏng. Trong 8 giây dùng WASD, tốc thấp nhất khi ném là 449,998 so với 450 đơn vị/giây. Hai điểm bấm chuột sau đó đều tới đúng đích. Đạt 14 bộ của mục 09 và đã mở cửa sổ thử trên MSI. Video tại `../hit-and-run.mp4` tính từ gốc thư mục thử trên MSI.
+
 ## Nhánh thử riêng cho Nobara
 
 - Nhánh cục bộ `thu/ngam-ban-nobara` dùng phần khung bốn lớp đã thử trong `classes/merge80` để có hồ sơ, dữ liệu và các đòn của Nobara. Cơ chế dùng chung của hai lớp thử nằm trong [class_arts.gd](../world/class_arts.gd), ca kiểm tra ở [check_classes.gd](../tools/check_classes.gd). Đã chạy cả ba phần của bộ này với bản chạy bắn. Hình nhân vật mới chưa được duyệt và chưa có trong `main`.

@@ -15,6 +15,14 @@ const COMBO := 3
 const BOOST := 6
 const BOOST_SLOT := 4
 const COMBO_REST := 0.48
+# A press during a throw starts the next one. After the last throw the body keeps
+# facing the target for a moment, so tapping slowly does not make it flip.
+const PRESS_BUFFER := 0.2
+const LOOK_HOLD := 0.12
+# Stopping to turn around must not become a chase.
+const TURN_PAUSE := 0.25
+# How much closer someone else has to be before a running fighter leaves the last victim.
+const SWITCH_MARGIN := 120.0
 
 var stage: CampusGame
 var action := -1
@@ -28,6 +36,13 @@ var connected: bool:
 	get: return not points.is_empty()
 var facing: float:
 	get: return stage.movement.facing
+# Basic attacks do not stop the feet of this class.
+var kites := false
+# From the feet of the fighter to the feet of the target, on screen.
+var shot_direction: Vector2:
+	get:
+		var way := stage.hero.position.direction_to(aim)
+		return Vector2(facing, 0) if way.is_zero_approx() else way
 # One row per action: whole length, moment of the blow, and moment a nail leaves the hand.
 var moves: Array[Dictionary] = []
 # How far each slot reaches. Zero means a blow by hand.
@@ -36,6 +51,10 @@ var _victim := -1
 var _combo := 0
 var _combo_until := 0.0
 var _resolved := false
+var _pressed_until := -1.0
+var _look_until := -1.0
+var _turning_until := -1.0
+var _held_from_run := false
 
 static func create(class_id: StringName) -> Node2D:
 	match class_id:
@@ -60,10 +79,57 @@ func clear() -> void:
 	_combo = 0
 	_resolved = false
 	points.clear()
+	forget_press()
+	_look_until = -1.0
+	_turning_until = -1.0
+	_held_from_run = false
 	if interrupted: stopped.emit()
+
+func press() -> void:
+	_pressed_until = stage.clock + PRESS_BUFFER
+
+func is_pressed() -> bool:
+	return stage.clock < _pressed_until
+
+func forget_press() -> void:
+	_pressed_until = -1.0
+
+func feet_free() -> bool:
+	return kites and action >= 0 and action < COMBO
+
+# Which way the body must face while the feet run. Zero lets the feet decide.
+func look() -> float:
+	return facing if feet_free() or stage.clock < _look_until else 0.0
+
+func track_run(running: bool, held: bool) -> void:
+	if running:
+		_turning_until = stage.clock + TURN_PAUSE
+		_held_from_run = held
+	elif not held:
+		_held_from_run = false
+
+# Attack only what is already in reach. A new press after stopping may walk up to a target.
+func stays_put() -> bool:
+	return _held_from_run or stage.clock < _turning_until
+
+# The selected target, else the last victim or someone clearly closer.
+func pick_in_reach() -> int:
+	var origin := stage.hero.position
+	var focus := stage.auto_combat.focus
+	if _can_reach(focus.index): return focus.index
+	var nearest := focus.nearest(stage.targets, origin)
+	if not _can_reach(nearest): return -1
+	if not _can_reach(_victim): return nearest
+	var lead := sqrt(_distance(stage.targets[_victim], origin)) - sqrt(_distance(stage.targets[nearest], origin))
+	return nearest if lead > SWITCH_MARGIN else _victim
+
+func _can_reach(index: int) -> bool:
+	return _alive(index) and stage.strike.in_reach(0, stage.hero.position, stage.targets[index].position)
 
 func cast(slot: int) -> void:
 	if stage.clock > _combo_until: _combo = 0
+	forget_press()
+	_look_until = -1.0
 	action = _combo if slot == 0 else slot + 2
 	_combo = (_combo + 1) % COMBO if slot == 0 else 0
 	elapsed = 0.0
@@ -75,17 +141,18 @@ func cast(slot: int) -> void:
 	_face()
 	started.emit(action)
 
-func advance(dt: float) -> void:
+# The stage moves and poses a fighter whose feet are running.
+func advance(dt: float, running := false) -> void:
 	var before := elapsed
 	elapsed += dt * stage.progress.stat("attack_speed") if action < COMBO else dt
 	if action < BOOST and not _resolved:
-		if not _alive(_victim): _victim = stage.auto_combat.focus.nearest(stage.targets, stage.hero.position, {}, stage.hero.position, stage.Strike.RANGE)
+		if not _alive(_victim): _victim = pick_in_reach() if feet_free() else stage.auto_combat.focus.nearest(stage.targets, stage.hero.position, {}, stage.hero.position, stage.Strike.RANGE)
 		if _victim >= 0: aim = stage.targets[_victim].position
 		_move(before)
 		stage.hero.position = stage.constrain(stage.hero.position)
 		_face()
 	if moves[action].has("release") and before < release_time() and elapsed >= release_time(): released.emit(action)
-	stage.hero.pose(dt, 0.0, false)
+	if not running: stage.hero.pose(dt, 0.0, false)
 
 # The blow itself. Returns the action that hit something, or -1.
 func resolve() -> int:
@@ -102,6 +169,7 @@ func resolve() -> int:
 	if action >= 0 and elapsed >= duration():
 		if not connected and action < BOOST: stage.combat.reset_chain()
 		_combo_until = stage.clock + COMBO_REST
+		if feet_free() and stage.movement.velocity != Vector2.ZERO: _look_until = stage.clock + LOOK_HOLD
 		action = -1
 		elapsed = 0.0
 	return current if hit else -1

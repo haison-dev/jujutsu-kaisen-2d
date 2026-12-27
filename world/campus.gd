@@ -965,6 +965,14 @@ func cast(slot: int, automatic:=false) -> void:
 	if slot > 0 and not progress.lessons.is_learned(combat.profile.skill_slots[slot]):
 		if not automatic: hud.shop.notify_player("Chưa học %s  ·  Mở bảng Kỹ năng" % skill_title(slot))
 		return
+	if slot == 0 and not automatic and arts and arts.kites:
+		if auto_enabled: stop_auto()
+		if acting:
+			arts.press()
+			return
+		if is_travelling(input_axis()) or arts.stays_put():
+			attack_in_stride()
+			return
 	if not automatic: stop_auto()
 	approaching = false
 	if acting:
@@ -1010,6 +1018,18 @@ func cast(slot: int, automatic:=false) -> void:
 	settings.play_attack(hero.action)
 	# The aura hits nothing itself, so it counts when it is used during a fight.
 	if slot == Strike.BUFF_SLOT and (auto_enabled or combat.engaged > 0.0): practice(slot)
+
+# The player is on the way somewhere. Walking up to a victim does not count.
+func is_travelling(axis: Vector2) -> bool:
+	return axis != Vector2.ZERO or (destination.is_finite() and strike.pending < 0)
+
+# A basic attack that keeps the current path and never walks up to anyone.
+func attack_in_stride() -> void:
+	var victim := arts.pick_in_reach()
+	if victim < 0: return
+	strike.clear()
+	strike.victim = victim
+	arts.cast(0)
 
 func skill_title(slot: int) -> String:
 	return progress.lessons.book[String(combat.profile.skill_slots[slot])].title
@@ -1298,23 +1318,31 @@ func move_player(dt: float) -> void:
 	var can_control := not (hud.has_browsing_panel() or hud.atlas.visible or dialogue)
 	var axis := input_axis() if can_control else Vector2.ZERO
 	var attack_pressed := can_control and Input.is_key_pressed(KEY_SPACE)
-	if axis != Vector2.ZERO or attack_pressed: stop_auto()
+	var kiting := arts != null and arts.kites and not auto_enabled
+	if axis != Vector2.ZERO or (attack_pressed and not (kiting and is_travelling(axis))): stop_auto()
+	if arts and arts.kites:
+		if can_control: arts.track_run(not auto_enabled and is_travelling(axis), attack_pressed)
+		else: arts.forget_press()
+	movement.velocity = Vector2.ZERO
 	movement.detours = not auto_enabled and strike.pending < 0 and not (megumi and megumi.approaching)
 	if megumi:
 		megumi.advance(dt, axis, attack_pressed)
 		return
+	if axis != Vector2.ZERO and (not acting or (arts and arts.feet_free())):
+		approaching = false
+		direction = axis
+		destination = Vector2.INF
+		# Steering away from the victim cancels an attack that is still on its way.
+		# Whoever attacks on the run steers alone, so any step cancels a basic one.
+		if strike.pending >= 0 and strike.victim >= 0:
+			if (strike.pending == 0 and arts and arts.kites) or axis.dot(targets[strike.victim].position - hero.position) <= 0.0: strike.clear()
 	if not acting:
-		if axis!=Vector2.ZERO:
-			approaching = false
-			direction = axis
-			destination = Vector2.INF
-			# Steering away from the victim cancels an attack that is still on its way.
-			if strike.pending >= 0 and strike.victim >= 0 and axis.dot(targets[strike.victim].position - hero.position) <= 0.0: strike.clear()
 		if queued_skill>0:
 			cast(queued_skill)
 			queued_skill = 0
 		elif strike.pending > 0: cast(strike.pending)
 		elif attack_pressed or strike.pending == 0: cast(0)
+		elif arts and arts.is_pressed(): attack_in_stride()
 		elif auto_enabled:
 			if arts:
 				arts.automate()
@@ -1325,8 +1353,10 @@ func move_player(dt: float) -> void:
 				auto_combat.advance(hero, movement, targets, energy, cast, auto_pickup(), progress.lessons)
 	var was_attacking := hero.action >= 0 and hero.action < 6
 	hero.attack_speed = progress.stat("attack_speed")
-	if arts and arts.action >= 0: arts.advance(dt)
-	else: movement.advance(dt, hero, old, axis, not npcs.is_empty(), live_targets, selected_target if selected_target >= 0 else strike.victim, move_bonus())
+	var on_the_run := arts != null and arts.feet_free() and not auto_enabled and (axis != Vector2.ZERO or destination.is_finite())
+	if arts and arts.action >= 0: arts.advance(dt, on_the_run)
+	if on_the_run or not arts or arts.action < 0:
+		movement.advance(dt, hero, old, axis, not npcs.is_empty(), live_targets, selected_target if selected_target >= 0 else strike.victim, move_bonus(), arts.look() if arts and not auto_enabled else 0.0)
 	strike.blocked = strike.pending >= 0 and axis == Vector2.ZERO and hero.position.is_equal_approx(old)
 	strike.follow(hero, targets, auto_combat.focus, constrain)
 	if was_attacking and hero.action < 0 and not hero.connected: combat.reset_chain()

@@ -41,6 +41,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 |---|---|
 | Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/entrance.tscn`, `world/entrance.gd`, `world/class_preview.gd`, `world/local_accounts.gd`, `world/character_classes.gd`, `world/summoner_combat.tres` |
 | Điều phối scene, input, chuyển khu | `world/campus.gd` |
+| Bản thử Nobara vừa chạy vừa ném | `world/class_arts.gd`, `world/nobara_arts.gd`, `world/nobara_motion.gd`, `world/class_effects.gd`, `kite_preview.gd` |
 | Màn chuyển cảnh khi qua cổng | `world/zone_transition.gd` |
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/game_settings.gd`, `world/settings_panel.gd`, `world/campus_auto_combat.gd`, `world/ground_loot.gd` |
 | Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*.tres`, `zone.gd`, `gate.gd`, `catalog.gd` trong cùng thư mục |
@@ -165,6 +166,8 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/check_regions.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeons.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_classes.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_kiting.gd')
 git diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```

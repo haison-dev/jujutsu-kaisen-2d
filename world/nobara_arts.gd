@@ -20,6 +20,7 @@ var _step_until := 0.0
 var _step_after := 0.0
 
 func _init() -> void:
+	kites = true
 	moves = [
 		{"time": 0.36, "release": 0.10, "impact": 0.17},
 		{"time": 0.36, "release": 0.10, "impact": 0.17},

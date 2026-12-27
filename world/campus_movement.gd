@@ -10,6 +10,8 @@ const HERO_SCALE := 0.98
 var destination := Vector2.INF
 var direction := Vector2.RIGHT
 var facing := 1.0
+# Ground covered on screen per second in the last step. Zero while standing.
+var velocity := Vector2.ZERO
 
 var _projection: Vector2
 var _yard: Rect2
@@ -71,7 +73,7 @@ func arrive(hero: Hero, gate: Gate) -> void:
 	hero.heading = Vector2(direction.x * facing, direction.y)
 	hero.scale = Vector2(facing, 1)*HERO_SCALE
 
-func advance(dt: float, hero: Hero, old: Vector2, axis: Vector2, in_campus: bool, live_targets: Callable, preferred := -1, speed_bonus := 0) -> void:
+func advance(dt: float, hero: Hero, old: Vector2, axis: Vector2, in_campus: bool, live_targets: Callable, preferred := -1, speed_bonus := 0, look := 0.0) -> void:
 	var goal := destination if axis == Vector2.ZERO else Vector2.INF
 	var stride := (SPEED + speed_bonus) * dt
 	_detour_wait = maxf(0.0, _detour_wait - dt)
@@ -94,11 +96,14 @@ func advance(dt: float, hero: Hero, old: Vector2, axis: Vector2, in_campus: bool
 	hero.position = constrain(hero.position)
 	if hero.action < 0 and hero.position != old:
 		hero.position = constrain(ground.move(old,hero.position,in_campus,aim))
-	if absf(direction.x)>0.01:
+	if look != 0.0:
+		facing = look
+	elif absf(direction.x)>0.01:
 		facing = signf(direction.x)
 	hero.scale = Vector2(facing, 1)*HERO_SCALE
 	hero.heading = Vector2(direction.x*facing, direction.y)
 	var travel: float = ((hero.position-old)/_projection).length()
+	velocity = (hero.position-old)/dt if hero.action < 0 and dt > 0.0 else Vector2.ZERO
 	blocked = goal.is_finite() and hero.action < 0 and travel < stride * 0.1 and not hero.position.is_equal_approx(aim)
 	if not _detour.is_empty() and hero.position.is_equal_approx(aim): _detour.pop_front()
 	# Bodies keep moving, so a detour is only good for a moment.
