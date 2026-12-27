@@ -179,13 +179,13 @@ func check_forest_map_clicks() -> void:
 	var goal := Vector2(3800, 900)
 	assert(goal.x > stage.YARD.end.x and stage.constrain(goal) == goal)
 	stage.hero.position = goal - Vector2(500, 0)
-	var mini: Rect2 = stage.hud.minimap()
-	click_at(stage, mini.position + goal / stage.map_size * mini.size)
-	assert(stage.destination.distance_to(goal) < 0.01)
+	var atlas = stage.hud.atlas
+	atlas.open_map()
+	click_at(stage, atlas.position + atlas.AREA.position + goal / stage.map_size * atlas.AREA.size)
+	assert(not atlas.visible and stage.destination.distance_to(goal) < 0.01)
 	for i in 120: stage.advance(1.0 / 60)
 	assert(stage.hero.position.distance_to(goal) < 1.0)
 	# Both markers lie within reach of the cursor, so the nearer one wins in either order.
-	var atlas = stage.hud.atlas
 	var scale: Vector2 = atlas.AREA.size / stage.map_size
 	for order in [[0, 1], [1, 0]]:
 		var near: Node2D = stage.targets[order[0]]
@@ -198,7 +198,83 @@ func check_forest_map_clicks() -> void:
 		assert(not atlas.visible and stage.destination.distance_to(near.position - Vector2(130, 0)) < 0.01)
 	DirAccess.remove_absolute(stage.save_path)
 	stage.free()
-	print("OK: minimap reaches the added ground and the nearest of two close enemies is chosen")
+	print("OK: area map reaches the added ground and the nearest of two close enemies is chosen")
+
+# The minimap only opens the current area. M always leads to the world map.
+func check_map_shortcuts() -> void:
+	var stage := create_test_stage(test_dir + "/map_shortcuts.cfg")
+	stage.progress.tutorial.progress = stage.progress.Tutorial.Progress.COMPLETE
+	stage.progress.story.chapter = 2
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	var hud := stage.hud
+	var atlas = hud.atlas
+	for area in [0, stage.KAWASAKI, 1]:
+		stage.transfer(area)
+		stage.safe_time = 60.0
+		var spots: Array[Vector2] = [Vector2(0.5, 0.7) * stage.map_size]
+		for id in stage.npcs: spots.append(stage.npcs[id].feet)
+		for exit in stage.zone.gates: spots.append(exit.at)
+		if area == 1: spots.append(stage.targets[0].position)
+		assert(spots.size() > 2)
+		var mini: Rect2 = hud.minimap()
+		var points: Array[Vector2] = [hud.area_badge().get_center(), hud.place_tab().get_center()]
+		for spot in spots: points.append(mini.position + spot / stage.map_size * mini.size)
+		for point in points:
+			var start: Vector2 = stage.hero.position
+			click_at(stage, point)
+			assert(atlas.visible and not atlas.world)
+			for i in 20: stage.advance(1.0 / 60)
+			assert(stage.hero.position == start and not stage.destination.is_finite())
+			assert(not stage.approaching and stage.route_target == -1 and not stage.dialogue)
+			press_in_scene(stage, KEY_ESCAPE)
+			assert(not atlas.visible)
+		for local in [false, true]:
+			if local: click_at(stage, mini.get_center())
+			press_in_scene(stage, KEY_M)
+			assert(atlas.visible and atlas.world)
+			press_in_scene(stage, KEY_M)
+			assert(not atlas.visible)
+		press_in_scene(stage, KEY_M)
+		press_in_scene(stage, KEY_ESCAPE)
+		assert(not atlas.visible)
+	# Looking at the map stops neither Auto nor a walk already under way.
+	stage.toggle_auto()
+	click_at(stage, hud.minimap().get_center())
+	assert(atlas.visible and stage.auto_enabled)
+	atlas.hide()
+	stage.walk_to_zone(0)
+	var goal: Vector2 = stage.destination
+	click_at(stage, hud.minimap().get_center())
+	press_in_scene(stage, KEY_M)
+	assert(atlas.world and stage.route_target == 0 and stage.destination == goal)
+	atlas.hide()
+	# Collapsed, the remaining strip still opens the area map.
+	click_at(stage, hud.minimap_toggle().get_center())
+	assert(hud.collapsed and not atlas.visible)
+	click_at(stage, hud.place_tab().get_center())
+	assert(atlas.visible and not atlas.world)
+	atlas.hide()
+	click_at(stage, hud.minimap_toggle().get_center())
+	assert(not hud.collapsed and not atlas.visible)
+	stage.transfer(0)
+	# The full area map still walks to residents and gates.
+	stage.hero.position = stage.SPAWN
+	for spot: Vector2 in [stage.MAKI, stage.zone.gate]:
+		click_at(stage, hud.minimap().get_center())
+		click_at(stage, atlas.position + atlas.AREA.position + spot / stage.map_size * atlas.AREA.size)
+		assert(not atlas.visible and stage.destination.is_finite())
+		assert(stage.approaching == (spot == stage.MAKI))
+		assert(stage.route_target == (-1 if spot == stage.MAKI else 1))
+	stage.cancel_route()
+	stage.hero.position = stage.GOJO + Vector2(120, 60)
+	stage.talk()
+	assert(stage.dialogue)
+	press_in_scene(stage, KEY_M)
+	click_at(stage, hud.minimap().get_center())
+	assert(stage.dialogue and not atlas.visible)
+	stage.free()
+	DirAccess.remove_absolute(test_dir + "/map_shortcuts.cfg")
+	print("OK: minimap opens the current area without moving, M opens and closes the world map")
 
 func check_boss_approach() -> void:
 	var stage := create_test_stage(test_dir + "/boss_approach.cfg")
@@ -3493,6 +3569,7 @@ func run():
 	check_forest_layout()
 	check_forest_goal()
 	check_forest_map_clicks()
+	check_map_shortcuts()
 	check_boss_approach()
 	check_combat_profile()
 	check_animation_resources()
@@ -3566,8 +3643,8 @@ func run():
 	assert(not stage.hud.area_badge().intersects(stage.hud.place_tab()))
 	var fraction := Vector2(0.56, 0.43)
 	click_at(stage, mini.position + mini.size * fraction)
-	assert(stage.destination.distance_to(stage.constrain(stage.MAP_SIZE * fraction)) < 0.01)
-	stage.destination = Vector2.INF
+	assert(atlas.visible and not atlas.world and not stage.destination.is_finite())
+	atlas.hide()
 	click_at(stage, stage.hud.area_badge().get_center())
 	assert(atlas.visible)
 	atlas.hide()
@@ -3577,7 +3654,7 @@ func run():
 		assert(stage.hud.minimap_frame().encloses(tab) and not tab.intersects(stage.hud.minimap_toggle()))
 	click_at(stage, stage.hud.minimap_toggle().get_center())
 	assert(not stage.hud.collapsed)
-	print("OK: compact minimap, coordinate projection, badge and collapse")
+	print("OK: compact minimap, badge and collapse")
 	click_at(stage, stage.hud.place_tab().get_center())
 	assert(atlas.visible)
 	await snap("local")

@@ -224,9 +224,9 @@ func magnify(change: float, anchor: Vector2) -> void:
 
 func handle(e: InputEvent) -> bool:
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode==KEY_M and not g.dialogue:
-			if visible: hide()
-			else: open_map()
+		if e.keycode == KEY_M and not g.dialogue:
+			if visible and world: hide()
+			else: open_map(true)
 			return true
 		if visible and e.keycode==KEY_ESCAPE:
 			hide()
@@ -501,7 +501,7 @@ func continue_route() -> void:
 func draw_route_choice() -> void:
 	var i := selected_stop if selected_stop > 0 else hovered_stop
 	if i < 0:
-		label(self, "Cấp vùng chỉ để gợi ý    •    Bấm địa điểm để đi bộ    •    Cuộn để thu phóng", Vector2(655, 612), 17, INK)
+		label(self, "Cấp vùng chỉ để gợi ý  •  Bấm để đi bộ  •  Cuộn để thu phóng  •  M / Esc đóng", Vector2(655, 612), 17, INK)
 		return
 	var target := g.zone.destination if i == g.map_index else i
 	var caption: String = g.zones[i].stop_name + "   →   " + g.zones[target].title
@@ -636,4 +636,4 @@ func _draw() -> void:
 	if world:
 		draw_route_choice()
 	else:
-		label(self,"Cuộn để thu phóng   •   Kéo để xem   •   M / Esc đóng",Vector2(605,612),17,INK)
+		label(self,"Cuộn để thu phóng   •   Kéo để xem   •   M mở thế giới   •   Esc đóng",Vector2(605,612),17,INK)

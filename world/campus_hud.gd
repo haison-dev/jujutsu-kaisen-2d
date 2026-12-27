@@ -325,7 +325,7 @@ const MINI_SIZE := Vector2(232, 141)
 const MINI_TOP := 74.0
 const MINI_FOOTER := 32.0
 
-# The inner rectangle is shared by terrain, markers and click-to-walk.
+# Terrain and markers share the inner rectangle.
 func minimap() -> Rect2:
 	return Rect2(Vector2(size_ui().x - MINI_SIZE.x - 14, MINI_TOP), MINI_SIZE)
 
@@ -461,13 +461,9 @@ func click(p: Vector2) -> bool:
 	if over_auto(p):
 		g.toggle_auto()
 		return true
-	var m := minimap()
 	if minimap_frame().has_point(p):
 		if minimap_toggle().has_point(p): collapsed = not collapsed
-		elif not collapsed and m.has_point(p):
-			var place := (p - m.position) / m.size * g.map_size
-			if not atlas.select_campus_point(place, 130.0 * g.zone.growth): request_walk(place)
-		else: atlas.open_map()
+		else: atlas.open_map(false)
 		return true
 	if quest_panel.click(self,p): return true
 	for i in 5:
