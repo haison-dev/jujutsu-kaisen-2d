@@ -4,7 +4,8 @@
 
 - 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../tools/figure/megumi/), [Nobara](../tools/figure/nobara/) và [Panda](../tools/figure/panda/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
 - Godot 4.5.1 nhập dự án thành công. Chạy `--windowed --script res://tools/figure/preview_combat_board.gd` từ gốc dự án để xem [bảng 15 dáng](../tools/figure/preview_combat_board.gd) ở `.codex-attachments/class-preview/combat.jpg`. Đã xem ảnh xuất và đối chiếu đủ 15 tệp với bản thử.
-- Bản chạy cũ bị bác. Bản cắt lại cạnh Yuji có tại `.codex-attachments/roster-20261227/yuji-review/chay-canh-yuji.mp4`. Claude đang ghép lớp và kiểm tra chuyển động trong `%TEMP%/claude/s/166736586246/scratchpad/ve`. Chưa duyệt và chưa đổi nhân vật trong game.
+- Chờ duyệt chuyển động trước khi đưa vào game. Trong `.codex-attachments/roster-20261227/` xem `yuji-review/chay-canh-yuji.mp4` và `combat/combat-mobile.mp4` (7 đòn mỗi người, hai hướng). Bản thử đã kiểm tra nằm ở `classes/merge80`. Các tệp ghép lớp, mã xem trước và nhật ký được giữ riêng ở `combat/ban-thu` trên máy này.
+- Tại `classes/merge80`, chạy Godot với `--headless --script res://tools/figure/check_fight.gd` và `--headless --script res://qa_timing.gd`. Đạt 22 động tác từ thế thủ và khi chạy ở 30/60/120 hình mỗi giây, gồm cả ấn Mahoraga. Đã đối chiếu thời điểm ra đòn và về thủ trong 528 lượt theo 8 hướng. Chạy `--windowed --script res://phone.gd -- <thư_mục_ảnh>` để xuất 647 khung dọc ở 30 hình mỗi giây. Chưa thử trong trận thật.
 
 ## Trang bị cấp 1–80 và đục lỗ
 
