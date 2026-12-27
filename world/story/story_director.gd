@@ -22,6 +22,11 @@ var event_over := false
 func sparring() -> bool:
 	return _before_practice > 0
 
+func _end_practice(g: CampusGame) -> void:
+	if not sparring(): return
+	g.life = mini(_before_practice, g.max_life)
+	_before_practice = 0
+
 func restart_practice(g: CampusGame) -> void:
 	g.stop_auto(true)
 	g.destination = Vector2.INF
@@ -70,7 +75,7 @@ func settle(g: CampusGame) -> void:
 
 func enter(g: CampusGame, peaceful := false) -> void:
 	scene = Scene.NONE
-	_before_practice = 0
+	_end_practice(g)
 	replay = false
 	event_over = false
 	passing = peaceful
@@ -178,9 +183,7 @@ func _reach(g: CampusGame, step: Story.Step) -> void:
 	g.checkpoint()
 
 func _finish(g: CampusGame) -> void:
-	if sparring():
-		g.life = mini(_before_practice, g.max_life)
-		_before_practice = 0
+	_end_practice(g)
 	_reach(g, Story.Step.REPORT)
 	scene = Scene.RESCUE
 	leaving = false

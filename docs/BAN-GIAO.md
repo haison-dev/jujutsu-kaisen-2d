@@ -10,14 +10,14 @@
 
 - [Chuyển động](../characters/megumi/motion.gd) và [sân tập](../characters/megumi/practice.gd) dùng chung cho game. Tầm bước hình của đòn gối đổi từ 112 sang 167 px. Bóng, vòng dưới chân và hai lớp hào quang theo cổ chân trụ khi nhấc chân. Giữ nguyên vị trí chiến đấu, sát thương và thời điểm trúng.
 - [check_campus.gd](../check_campus.gd) nạp cảnh trước các script dùng chung từ `fabde8b`. Đặt lại `yard.elapsed` trước mỗi hướng để đo nhịp thở từ cùng một pha. Claude đã chạy trọn bài trên bản sao `5cc0067` có hai thay đổi này, không có ERROR.
-- Trên main, kiểm tra cú pháp đạt. Đã xem [ảnh cách quái 150 px](../.codex-attachments/npc-hd/corrected.png) khi bật và tắt hào quang. Chờ Claude chạy lại `godot --headless --audio-driver Dummy --script res://check_campus.gd` và kiểm tra cả ERROR lẫn Assertion failed. Dùng `./play.ps1 -Megumi` để thử combo ở sân tập.
+- Trên main, kiểm tra cú pháp đạt. Đã xem [ảnh cách quái 150 px](../.codex-attachments/npc-hd/corrected.png) khi bật và tắt hào quang. Claude đã xác nhận `check_campus`, `check_classes`, `check_kiting` đạt ở `10beafc` và xem bóng cả hai hướng. Dùng `./play.ps1 -Megumi` để thử combo ở sân tập.
 
 ## Đối thủ cốt truyện và Giao lộ Shibuya
 
-- Chạy `./play.ps1`. Ở S07, thua Todo thì đấu lại tại chỗ, không tốn bùa. Todo không rơi đồ. S08 phá hai gốc rễ rồi cầm chân Hanami. S11 đấu Toji trong hồi ức. Các chương đã xong có thể đấu lại. Hai phó bản tương ứng cũng dùng Hanami và Toji. Đã tăng kích thước Mahito. Xem [bốn boss](../.codex-attachments/npc-hd/four-boss.png) và [hiệu ứng](../characters/enemies/story/duel_boss.gd).
+- Chạy `./play.ps1`. Ở S07, thua Todo thì đấu lại tại chỗ, không tốn bùa. `campus.gd` hồi máu khi tải khu trước khi `StoryDirector.enter()` trả HP nếu bỏ trận tập. `tools/check_regions.gd` có ca rời trận sau khi thua rồi quay lại, chờ Claude chạy. Todo không rơi đồ. S08 phá hai gốc rễ rồi cầm chân Hanami. S11 đấu Toji trong hồi ức. Các chương đã xong có thể đấu lại. Hai phó bản tương ứng cũng dùng Hanami và Toji. Đã tăng kích thước Mahito. Xem [bốn boss](../.codex-attachments/npc-hd/four-boss.png) và [hiệu ứng](../characters/enemies/story/duel_boss.gd).
 - [Sukuna ở góc trên bên phải](../.codex-attachments/npc-hd/corner.png), tách khỏi đường săn. Auto và thức thần Megumi bỏ qua khi tìm mục tiêu, kể cả khi hết quái thường. Bấm chọn Sukuna trước rồi bật Auto để chủ động đấu. Đòn đánh lan vẫn có thể trúng boss. Khi đồng hồ máy bị chỉnh lùi, bộ đếm đang chạy không tăng, khi nạp lại tối đa 20 phút.
 - Sau khi trả S17, bấm dòng Sukuna ở Trạm chỉ huy rồi tại Giao lộ Shibuya. Boss 15 ngón cấp 75 có 40.000 HP. Mốc thử 10.000 sát thương tự thưởng 10.000 Yên một lần. Hạ boss mới bắt đầu đếm 20 phút thực. [Tiến độ](../world/story/sukuna_hunt.gd) riêng từng nhân vật, giữ máu và hạn hồi qua đổi khu hoặc thoát game. Save cũ không cần khóa `sukuna`.
-- Đã import, kiểm tra cú pháp Godot và xem ảnh trong game với dữ liệu riêng. Chờ Claude chạy đủ bộ, nhất là [check_regions.gd](../tools/check_regions.gd) (có thể lọc `-- --only=saves` để thử Sukuna), `check_classes`, `check_dungeons` và `verify_region_ui`. Chưa đo cân bằng thực chiến.
+- Claude đã thử lưu, hồi boss, Auto và thưởng trên `10beafc` với bản sửa nạp cảnh trước, nay đã có trong [check_regions.gd](../tools/check_regions.gd) từ `e3ce71c`. Cấp 80 đồ bậc 5 hạ Sukuna trong 8–20 giây. Chờ thử riêng 120.000 HP, nhất là Megumi. Bản chơi vẫn giữ 40.000 HP.
 
 ## Chạy thẳng bằng W hoặc S
 

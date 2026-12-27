@@ -494,6 +494,10 @@ func play_waves(stage: CampusGame, mission: CampusGame.Story.Mission) -> void:
 				check(not stage.revival.waiting and stage.life == stage.max_life, note + "đấu tập mở hồi sinh")
 				check(close_scenes(stage) == [int(scenes.ENCOUNTER)], note + "thiếu lời mời đấu lại")
 				check(stage.targets.back().hp == stage.targets.back().max_hp, note + "Todo chưa về vạch")
+				stage.transfer(mission.giver_area)
+				check(stage.map_index == mission.giver_area and stage.life == 20 and not stage.director.sparring(), note + "rời trận tập không trả lại HP")
+				stage.transfer(mission.fight_area())
+				check(stage.director.sparring() and stage.life == stage.max_life and stage.director.wave == 1, note + "quay lại trận tập sai")
 			else:
 				check(stage.revival.waiting, note + "không gục được")
 				var home := stage.home_area()
@@ -516,6 +520,10 @@ func play_waves(stage: CampusGame, mission: CampusGame.Story.Mission) -> void:
 				if stage.director.scene != scenes.NONE: break
 		else:
 			clear_wave(stage)
+			if mission.id == "s07" and wave == 0:
+				stage.life = 20
+				stage.director.tick(stage)
+				check(stage.life == stage.max_life, note + "chưa hồi đầy khi vào trận tập")
 			advance(stage, 0.05)
 		if wave == mission.fight.last_wave: break
 		var expected: Array[int] = []

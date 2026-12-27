@@ -763,6 +763,8 @@ func load_ground(replay_requested := false) -> void:
 	var hunting := training == Progress.Tutorial.Progress.COMPLETE and not progress.forest_complete
 	targets = encounters.activate(map_index, passing, hunting, special)
 	movement.ground.bodies = targets if map_index != Story.JOGO else []
+	# Leaving a practice fight restores pre-fight HP over the usual zone heal.
+	life = max_life
 	director.enter(self, passing)
 	if in_trial:
 		for layer in trial_layers:
@@ -774,7 +776,6 @@ func load_ground(replay_requested := false) -> void:
 	hero.stop_respawn()
 	hurt = 0
 	safe_time = revival.PROTECTION
-	life = max_life
 	reset_hero_tint()
 	hit_pause = 0
 	combat.reset_chain()
