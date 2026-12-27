@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform float seconds;
+uniform bool foreground = false;
 uniform vec3 edge : source_color;
 uniform vec3 light_color : source_color;
 
@@ -16,9 +17,19 @@ vec2 cell_uv(vec2 p, float frame) {
 	return (cell + clamp(p, vec2(.003), vec2(.997))) / vec2(4.0, 2.0);
 }
 
-// Stretch the painted wisps upward. A second, sharper contour rises through the glow.
-void fragment() {
-	vec2 uv = UV * vec2(4.0, 2.0);
+// The upper wisps turn in over the head. Leave a gap below the player name.
+float crest(float x, float h) {
+	float turn = 9.0 * x - seconds * 4.1;
+	float top = .652 - .36 * x * x - .64 * pow(abs(x), 4.0);
+	top += .019 * sin(turn) + .011 * sin(turn * 2.1 + .6);
+	float inside = top - h;
+	float wisps = .054 * pow(.5 + .5 * sin(2.8 * turn + 6.0 * h), 4.0);
+	float flame = smoothstep(-.02, .006, inside + wisps) * (1.0 - smoothstep(.02, .14, inside));
+	float glint = exp(-abs(inside - .013) * 115.0) * (.65 + .35 * cos(turn));
+	return (flame + glint) * smoothstep(.26, .49, h);
+}
+
+vec4 plume(sampler2D sheet, vec2 uv) {
 	float h = .877 - uv.y;
 	float x = (uv.x - .5) * 2.0;
 	float wave = h * 16.0 - seconds * 7.6 + x * 1.3;
@@ -26,8 +37,8 @@ void fragment() {
 	sample_uv.x += h * .025 * sin(wave);
 	float phase = mod(seconds * 12.0, 8.0);
 	float frame = floor(phase);
-	vec4 a = texture(TEXTURE, cell_uv(sample_uv, frame));
-	vec4 b = texture(TEXTURE, cell_uv(sample_uv, mod(frame + 1.0, 8.0)));
+	vec4 a = texture(sheet, cell_uv(sample_uv, frame));
+	vec4 b = texture(sheet, cell_uv(sample_uv, mod(frame + 1.0, 8.0)));
 	vec4 ink = mix(vec4(a.rgb * a.a, a.a), vec4(b.rgb * b.a, b.a), smoothstep(0.0, 1.0, fract(phase)));
 
 	float y = clamp(h / .865, 0.0, 1.0);
@@ -55,5 +66,44 @@ void fragment() {
 	alpha *= 1.0 - smoothstep(.58 + .10 * radius, .78 + .07 * radius, h);
 	color = mix(color, light_color, .23 * (1.0 - flame));
 	color = mix(color, mix(light_color, vec3(1.0), .76), foot);
-	COLOR = vec4(color, clamp(alpha,0.0,1.0) * fade_out);
+	float crown = crest(x, h);
+	color = mix(color, light_color, smoothstep(.0, 1.0, crown));
+	color = mix(color, vec3(1.0), smoothstep(1.04, 1.76, crown));
+	alpha = max(alpha, .86 * crown);
+	return vec4(color, clamp(alpha, 0.0, 1.0));
+}
+
+// A low crescent passes the ankles, then turns up into the painted side flames.
+vec4 sweep(vec2 uv) {
+	float x = (uv.x - .5) * 2.0;
+	float h = .877 - uv.y;
+	float phase = x * 4.5 - seconds * 5.4;
+	float radius = abs(x + .018 * sin(phase));
+	float turn = pow(radius, 3.0);
+	float base = -.024 + .22 * turn + .013 * sin(phase);
+	float arch = base + .036 + .15 * turn + .035 * cos(phase * .76);
+	float band = abs(h - base);
+	float tip = abs(h - arch);
+	float ends = 1.0 - smoothstep(.62, .80, radius);
+	float width = .009 + .034 * turn + .005 * sin(phase + .7);
+	float ribbon = 1.0 - smoothstep(width, width + .009, band);
+	float spark = exp(-tip * 120.0) * (.5 + .5 * cos(phase + .25));
+	float glow = exp(-band * 26.0) + .58 * exp(-tip * 38.0);
+	float brush = smoothstep(.3, .64, radius) * smoothstep(base, base + .024, h);
+	brush *= 1.0 - smoothstep(arch, arch + .022, h);
+	float core = exp(-band * 185.0) + spark;
+	vec3 color = mix(edge, light_color, clamp(ribbon + brush + glow * .45, 0.0, 1.0));
+	color = mix(color, vec3(1.0), smoothstep(.27, .94, core));
+	float alpha = .44 * glow + .74 * ribbon + .35 * brush + .8 * spark;
+	return vec4(color, min(alpha, 1.0) * ends * smoothstep(-.12, -.065, h));
+}
+
+void fragment() {
+	vec2 uv = UV * vec2(4.0, 2.0);
+	if (foreground) {
+		COLOR = sweep(uv);
+	} else {
+		COLOR = plume(TEXTURE, uv);
+	}
+	COLOR.a *= fade_out;
 }

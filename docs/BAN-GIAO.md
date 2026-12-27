@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Hào quang bao quanh nhân vật · chờ Claude Code kiểm thử
+
+- Trên nhánh `thu/ngam-ban-nobara`, [energy_aura.gd](../characters/figure/energy_aura.gd) thêm lớp sáng phía trước chân. [Shader](../characters/figure/energy_aura.gdshader) nối hai bên lửa qua đầu. Giữ bảng màu và thời gian cường hóa. Đã xuất ảnh xem trước tại `.codex-attachments/aura-wrap/aura2.png` ở thư mục gốc bản chính.
+- Claude Code kiểm thử trên bản sao riêng của commit, dùng save tạm và chạy đủ bộ theo mục 09 cùng các ca hình ảnh ở mục 13. Xem cả bốn nhân vật khi đứng, chạy, đổi hướng, ra đòn, hồi sinh và hết chiêu. Chú ý lớp trước chân ở tư thế triệu hồi của Megumi, độ rõ của tên, mặt và nắm tay, cùng màu vàng của Panda. Báo kết quả và ca chưa kiểm tra. Kết quả kiểm thử bên dưới thuộc phiên bản trước.
+
 ## Hào quang chiêu 4 · nhánh thử thu/ngam-ban-nobara
 
 - [Bảng màu](../characters/figure/energy_aura.gd) áp dụng cho lửa, ánh hắt và viền nhân vật. Panda vàng, Nobara hồng đỏ, Yuji xanh lam, Megumi xanh ngọc. [Shader](../characters/figure/energy_aura.gdshader) dùng tám khung lửa của dự án, neo dưới chân, sáng mạnh lúc bật và mờ dần khi hết chiêu.
