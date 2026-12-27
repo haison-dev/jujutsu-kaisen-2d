@@ -9,11 +9,27 @@ const ROW_HEIGHT := 38
 const LIST := Rect2(27, 203, 225, ROWS * ROW_HEIGHT)
 const LABELS := [["Nv. Chính", "Nv. Ngày"], ["Tổ đội", "Bang hội"]]
 
+# Keep both panels in one of two fixed positions so they never follow the player's steps.
+var origin := Vector2.ZERO
 var first := 0
 var zone := -1
 var daily := false
 var social_open := true
 var guild := false
+
+func place(hud: CampusHUD) -> void:
+	var next := _campus_offset(hud) if hud.g.map_index == 0 else Vector2.ZERO
+	if origin == next: return
+	origin = next
+	hud.queue_redraw()
+
+func _campus_offset(hud: CampusHUD) -> Vector2:
+	var g := hud.g
+	var camera := hud.get_viewport().canvas_transform
+	var player := (camera * g.hero.position) / hud.scale
+	var doctor := (camera * g.SHOKO) / hud.scale
+	var left := Rect2(-70, ICON.position.y - 12, MINIMIZE.end.x + 140, 322)
+	return Vector2(0, 330) if left.has_point(player) or left.has_point(doctor) else Vector2.ZERO
 
 func social_offset(hud: CampusHUD) -> Vector2:
 	return Vector2(0, 124 if hud.expanded else 48)
@@ -22,12 +38,13 @@ func expand_button() -> Rect2:
 	return Rect2(47, 174, 30, 32)
 
 func scroll(hud: CampusHUD, point: Vector2, direction: int) -> void:
-	if not hud.expanded or daily or not PANEL.has_point(point): return
+	if not hud.expanded or daily or not PANEL.has_point(point - origin): return
 	var count := objectives(hud.g).size()
 	first = clampi(first + direction, 0, maxi(0, count - ROWS))
 	hud.queue_redraw()
 
 func click(hud: CampusHUD, point: Vector2) -> bool:
+	point -= origin
 	var local := point - social_offset(hud)
 	if ICON.has_point(local) or (MINIMIZE if social_open else expand_button()).has_point(local):
 		social_open = not social_open
@@ -46,7 +63,7 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 	var stage := hud.g
 	var count := objectives(stage).size()
 	if count > ROWS and point.x >= LIST.end.x - 16:
-		scroll(hud, point, -1 if point.y < LIST.get_center().y else 1)
+		scroll(hud, point + origin, -1 if point.y < LIST.get_center().y else 1)
 		return true
 	var index := first + floori((point.y - LIST.position.y) / ROW_HEIGHT)
 	if index >= count: return true
@@ -133,8 +150,8 @@ func walk_to_target(hud: CampusHUD, boss: bool) -> void:
 	if closest.is_finite(): hud.request_walk(closest - Vector2(130,0))
 
 func draw(hud: CampusHUD) -> void:
-	draw_panel(hud, Vector2.ZERO, false, hud.expanded, daily)
-	draw_panel(hud, social_offset(hud), true, social_open, guild)
+	draw_panel(hud, origin, false, hud.expanded, daily)
+	draw_panel(hud, origin + social_offset(hud), true, social_open, guild)
 
 func draw_panel(hud: CampusHUD, offset: Vector2, social: bool, opened: bool, second: bool) -> void:
 	var box := Rect2(PANEL.position + offset, PANEL.size)
@@ -167,7 +184,7 @@ func draw_objectives(hud: CampusHUD) -> void:
 	first = clampi(first, 0, maxi(0, rows.size() - ROWS))
 	for i in mini(ROWS, rows.size()):
 		var index := first + i
-		var row := Rect2(LIST.position + Vector2(0, i * ROW_HEIGHT), Vector2(211, ROW_HEIGHT))
+		var row := Rect2(origin + LIST.position + Vector2(0, i * ROW_HEIGHT), Vector2(211, ROW_HEIGHT))
 		if row.has_point(hud.get_local_mouse_position()): hud.draw_rect(row, Color("ffde9226"))
 		var color := Color("ffda61") if index == 0 else Color.WHITE
 		if rows[index].begins_with("Đã "): color = Color("b7ffc6")
@@ -178,7 +195,7 @@ func draw_objectives(hud: CampusHUD) -> void:
 		hud.draw_multiline_string_outline(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, 5, hud.Look.INK)
 		hud.draw_multiline_string(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, color)
 	if rows.size() > ROWS:
-		var track := Rect2(LIST.end.x - 4, LIST.position.y + 3, 3, LIST.size.y - 10)
+		var track := Rect2(origin + Vector2(LIST.end.x - 4, LIST.position.y + 3), Vector2(3, LIST.size.y - 10))
 		hud.draw_rect(track, hud.Look.INK)
 		var unit := track.size.y / rows.size()
 		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD)

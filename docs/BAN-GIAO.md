@@ -192,7 +192,7 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 
 - Đã thay hình Gojo, Maki, Ijichi và Nanami bằng nét liền, dùng [hai atlas NPC](../characters/npcs/). Bấm Shoko để hồi đầy HP và CE miễn phí. Bấm Yaga hoặc tủ hồ sơ sau S13 để đọc lại bốn trang mỗi chương đã trả. Xem [dịch vụ](../world/ui/station_panel.gd).
 - `world/ui/campus_hud.gd` dời nhãn xuống dưới chân khi vướng cụm nút góc phải. Chạy `./play.ps1`, bấm Ijichi ở Cao chuyên Tokyo hoặc Nanami ở Phố ga Kawasaki sau thưởng S04 từ xa để thử tự đi và mở đúng bảng.
-- Import và kiểm tra cú pháp đạt. Đã xem [sân trường](../.codex-attachments/npc-hd/campus-full.png), bảng y tế, hồ sơ S10 và Phố ga bằng dữ liệu riêng. Chờ Claude chạy `check_campus.gd`, `tools/check_safe_zone.gd`, `tools/check_regions.gd` và `tools/verify_region_ui.gd`.
+- Claude xác nhận hồi HP, CE và lật hồ sơ đúng ở bản trước. [Hai bảng bên trái](../.codex-attachments/npc-hd/shoko-left-quest.png) nay hạ xuống khi che người chơi hoặc Shoko. [Hồ sơ Yaga](../.codex-attachments/npc-hd/archive-jogo.png) đánh số từ S02 theo storyboard. Đã xem tại 720p và 1080p, chờ Claude kiểm tra thao tác chuột và `check_campus.gd` trên bản mới.
 
 ## Việc còn lại
 

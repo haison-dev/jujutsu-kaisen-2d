@@ -28,7 +28,8 @@ func _archive(hud: CampusHUD, start: Vector2) -> Array:
 	var story := hud.g.progress.story
 	var chapter := story.chapters[record]
 	var screens := [chapter.briefing, chapter.encounter, chapter.turning_point, chapter.aftermath]
-	var caption := "%s  ·  %s     %d/4" % [chapter.id.to_upper(), chapter.title, page + 1]
+	# The school prologue is S01. The first archived mission is Roppongi (S02).
+	var caption := "S%02d  ·  %s     %d/4" % [record + 2, chapter.title, page + 1]
 	hud.shop.centered(caption, Rect2(start + Vector2(148,43),Vector2(580,28)), 19, hud.GOLD)
 	hud.shop.button(hud.choice(), "Trang tiếp" if page < 3 else "Đọc lại", true)
 	hud.shop.button(hud.service_button(1), "Hồ sơ trước", false, record > 0)

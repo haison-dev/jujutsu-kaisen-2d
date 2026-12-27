@@ -1368,7 +1368,15 @@ func check_npc_art(stage: CampusGame) -> void:
 func check_school_services() -> void:
 	var stage := create_test_stage(test_dir + "/school_services.cfg")
 	var hud := stage.hud
+	var panel := hud.quest_panel
+	stage.hero.position = stage.SHOKO + Vector2(-165, 52)
+	stage.layout()
+	var feet := (stage.get_viewport().canvas_transform * stage.hero.position) / hud.scale
+	assert(panel.origin.y + panel.ICON.position.y > feet.y)
+	assert(hud.click(panel.origin + panel.ICON.get_center()) and hud.expanded)
+	assert(hud.click(panel.origin + panel.social_offset(hud) + panel.MINIMIZE.get_center()) and not panel.social_open)
 	stage.hero.position = stage.SHOKO + Vector2(120, 60)
+	stage.layout()
 	stage.open_npc(stage.Npc.DOCTOR)
 	stage.life = 1
 	stage.energy = 0

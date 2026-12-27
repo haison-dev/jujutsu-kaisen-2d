@@ -690,6 +690,7 @@ func layout() -> void:
 	if map_index == Story.JOGO and trial.shake>0:
 		camera = (camera+Vector2(sin(139*trial.time),cos(124*trial.time))*trial.shake*42).clamp(Vector2.ZERO,map_size*ratio-screen)
 	get_viewport().canvas_transform = Transform2D(0,Vector2.ONE*ratio,0,-camera.round()+Vector2(7*sin(hit_pause*165),4*sin(hit_pause*246))*smoothstep(0,0.062,hit_pause))
+	hud.quest_panel.place(hud)
 
 func constrain(p: Vector2) -> Vector2:
 	return movement.constrain(zone.constrain(p))
@@ -1453,10 +1454,11 @@ func gate_label_obscured(title: String, baseline: Vector2) -> bool:
 	var bounds := Rect2(baseline - Vector2(size.x * 0.5, size.y), size).grow(10)
 	var box := Rect2((canvas * bounds.position) / hud.scale, bounds.size * canvas.get_scale() / hud.scale)
 	if box.intersects(hud.exp_bar()) or hud.shop.remaining > 0 and box.intersects(hud.shop.notice()): return true
-	if hud.expanded and box.intersects(hud.quest_panel.PANEL): return true
-	var social := hud.quest_panel.PANEL
-	social.position += hud.quest_panel.social_offset(hud)
-	if hud.quest_panel.social_open and box.intersects(social): return true
+	var panel := hud.quest_panel.PANEL
+	panel.position += hud.quest_panel.origin
+	if hud.expanded and box.intersects(panel): return true
+	panel.position += hud.quest_panel.social_offset(hud)
+	if hud.quest_panel.social_open and box.intersects(panel): return true
 	for center in [hud.auto_center(), hud.target_center()]:
 		if box.intersects(Rect2(center - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
 	for slot in 5:
