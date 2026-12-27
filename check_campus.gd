@@ -1,12 +1,12 @@
 extends SceneTree
 
-const COMBAT_PROFILE := preload("res://world/campus_combat.tres")
+const COMBAT_PROFILE := preload("res://characters/yuji/combat.tres")
 const Hero := preload("res://characters/yuji/yuji.gd")
-const ForestCurse := preload("res://world/forest_curse.gd")
-const StoryCurse := preload("res://world/story_curse.gd")
-const HuntSave := preload("res://world/hunt_save.gd")
-const Economy := preload("res://world/hunt_economy.gd")
-const LocalAccounts := preload("res://world/local_accounts.gd")
+const ForestCurse := preload("res://characters/enemies/forest_curse.gd")
+const StoryCurse := preload("res://characters/enemies/story/story_curse.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Economy := preload("res://world/equipment/hunt_economy.gd")
+const LocalAccounts := preload("res://world/accounts/local_accounts.gd")
 var test_dir := "user://campus_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 
 func _initialize():
@@ -433,7 +433,7 @@ func check_skill_preview() -> void:
 	print("OK: all four classes show combat values through rank ten regardless of key bindings")
 
 func check_bindings() -> void:
-	const Bindings := preload("res://world/campus_bindings.gd")
+	const Bindings := preload("res://world/settings/campus_bindings.gd")
 	var path := test_dir + "/bindings.cfg"
 	var stage := create_test_stage(path)
 	stage.training = stage.progress.Tutorial.Progress.COMPLETE
@@ -1029,7 +1029,7 @@ func check_skeletal_combo(stage) -> void:
 	for facing in [-1.0, 1.0]:
 		var actor := Hero.new()
 		root.add_child(actor)
-		var target := preload("res://world/combat_target.gd").new()
+		var target := preload("res://world/combat/combat_target.gd").new()
 		var rig := actor.rig
 		actor.scale.x = facing
 		actor.pose(0.0, 0, false)
@@ -1326,7 +1326,7 @@ func check_npc_art(stage: CampusGame) -> void:
 	assert(stage.get_node("TeacherShadow").position == stage.GOJO)
 	assert(stage.get_node("VendorShadow").position == stage.MAKI)
 	var sheet := stage.NPC_ART
-	var nanami: Resource = load("res://characters/nanami.tres")
+	var nanami: Resource = load("res://characters/npcs/nanami/nanami.tres")
 	assert(nanami.validation_error(1).is_empty())
 	assert(sheet.validation_error(stage.NPC_POSITIONS.size()).is_empty())
 	for i in sheet.frame_rects.size():
@@ -1483,8 +1483,8 @@ func check_punch_audio() -> void:
 	assert(sound.next_impact == 0 and stage.hit_fx.hits.is_empty())
 	stage.hero.action = -1
 	stage.cast(2)
-	assert(sound.wind.stream == preload("res://world/audio/double_wind.wav"))
-	assert(sound.voice.stream == preload("res://world/audio/yuji_counter.wav"))
+	assert(sound.wind.stream == preload("res://characters/yuji/audio/double_wind.wav"))
+	assert(sound.voice.stream == preload("res://characters/yuji/audio/yuji_counter.wav"))
 	stage.hero.elapsed = stage.hero.impact_time()
 	stage.check_hit()
 	stage.check_hit()
@@ -1516,13 +1516,13 @@ func check_skill_audio() -> void:
 	stage.energy = 100
 	hero.position = stage.targets[0].position - Vector2(125, 0)
 	stage.cast(1)
-	assert(sound.wind.stream == preload("res://world/audio/rush.wav"))
-	assert(sound.voice.stream == preload("res://world/audio/yuji_shout.wav"))
+	assert(sound.wind.stream == preload("res://characters/yuji/audio/rush.wav"))
+	assert(sound.voice.stream == preload("res://characters/yuji/audio/yuji_shout.wav"))
 	hero.elapsed = hero.CUT_IMPACT
 	stage.check_hit()
-	assert(sound.burst.stream == preload("res://world/audio/rush_burst.wav"))
+	assert(sound.burst.stream == preload("res://characters/yuji/audio/rush_burst.wav"))
 	sound.play_attack(4)
-	assert(sound.voice.stream == preload("res://world/audio/yuji_shout.wav"))
+	assert(sound.voice.stream == preload("res://characters/yuji/audio/yuji_shout.wav"))
 	sound.tick_combat_audio(2, false)
 	hero.action = -1
 	hero.position = Vector2.ZERO
@@ -1531,13 +1531,13 @@ func check_skill_audio() -> void:
 	assert(hero.action == -1 and stage.energy == energy)
 	hero.position = stage.targets[0].position - Vector2(125, 0)
 	stage.cast(3)
-	assert(sound.wind.stream == preload("res://world/audio/flash_wind.wav"))
+	assert(sound.wind.stream == preload("res://characters/yuji/audio/flash_wind.wav"))
 	var music_gain := sound.music.volume_linear
-	assert(sound.burst.stream != preload("res://world/audio/flash.wav"))
+	assert(sound.burst.stream != preload("res://characters/yuji/audio/flash.wav"))
 	hero.elapsed = hero.impact_time()
 	stage.check_hit()
-	assert(sound.burst.stream == preload("res://world/audio/flash.wav"))
-	assert(sound.voice.stream == preload("res://world/audio/yuji_strike.wav"))
+	assert(sound.burst.stream == preload("res://characters/yuji/audio/flash.wav"))
+	assert(sound.voice.stream == preload("res://characters/yuji/audio/yuji_strike.wav"))
 	assert(is_equal_approx(sound.music.volume_linear, music_gain * db_to_linear(-4.0)))
 	sound.tick_combat_audio(0.25, false)
 	assert(is_equal_approx(sound.music.volume_linear, music_gain))
@@ -2448,7 +2448,7 @@ func remove_folder(path: String) -> void:
 	DirAccess.remove_absolute(path)
 
 func check_exp_format() -> void:
-	var format := preload("res://world/exp_format.gd")
+	var format := preload("res://world/progression/exp_format.gd")
 	for case in [[0.0, "0"], [31.25, "31,25"], [999.0, "999"], [1000.0, "1 nghìn"], [999949.0, "999,9 nghìn"],
 			[999950.0, "1 triệu"], [7200000.0, "7,2 triệu"], [999950000.0, "1 tỷ"], [2860000000.0, "2,9 tỷ"], [49500000000.0, "49,5 tỷ"]]:
 		assert(format.compact(case[0]) == case[1])
@@ -2959,10 +2959,10 @@ func check_story() -> void:
 	var hud = stage.hud
 	var fail := func(): return ERR_CANT_CREATE
 	assert(s.valid() and stage.progress.interact_story(fail) == ERR_UNAVAILABLE)
-	var invalid_wave = load("res://world/eishu.tres").duplicate(true)
+	var invalid_wave = load("res://world/zones/eishu/encounter.tres").duplicate(true)
 	invalid_wave.spawns.reverse()
 	assert(not invalid_wave.validation_error().is_empty())
-	var invalid_rules = load("res://world/finger_bearer.tres").duplicate()
+	var invalid_rules = load("res://world/zones/eishu/finger_bearer/finger_bearer.tres").duplicate()
 	invalid_rules.fan_charge = 0
 	assert(not invalid_rules.valid())
 	var invalid_mission = s.current.duplicate()
@@ -3366,7 +3366,7 @@ func check_jogo() -> void:
 	print("OK: S04 Auto, reward rollback, save, replay and return to campus")
 
 func check_ground_collision() -> void:
-	const Ground := preload("res://world/ground_collision.gd")
+	const Ground := preload("res://world/movement/ground_collision.gd")
 	var scale := CampusGame.PROJECT
 	var area := CampusGame.YARD
 	var solver := Ground.new(scale,area)
@@ -3379,7 +3379,7 @@ func check_ground_collision() -> void:
 	assert(solver.move(start,end,false).is_equal_approx(end))
 	var slide := solver.move(start+Vector2(0,30),end+Vector2(0,30),true)
 	assert(slide.y > npc.y+30 and ((slide-npc)/scale).length() >= Ground.NPC)
-	var dummy := preload("res://world/training_post.gd").new()
+	var dummy := preload("res://world/zones/campus/training_post.gd").new()
 	dummy.position = Vector2(1200,1450)
 	solver.bodies.append(dummy)
 	for fps in [30,60,120]:
@@ -3402,7 +3402,7 @@ func check_ground_collision() -> void:
 	# Two touching bodies hold back a plain slide. The way around keeps clear of both.
 	var pair: Array = []
 	for side in [-1, 1]:
-		var post := preload("res://world/training_post.gd").new()
+		var post := preload("res://world/zones/campus/training_post.gd").new()
 		post.position = Vector2(1600, 1100) + Vector2(0, 60 * side) * scale
 		pair.append(post)
 	solver.bodies = pair
@@ -3424,7 +3424,7 @@ func check_ground_collision() -> void:
 	assert(solver.find_detour(origin, origin - Vector2(300, 0), true, everywhere).is_empty())
 	# A closed ring has no way out.
 	for i in 6:
-		var post := preload("res://world/training_post.gd").new()
+		var post := preload("res://world/zones/campus/training_post.gd").new()
 		post.position = origin + Vector2.from_angle(i * TAU / 6) * (Ground.POST + 2) * scale
 		pair.append(post)
 	solver.bodies = pair.slice(2)
@@ -4851,8 +4851,8 @@ func check_hud_text(stage) -> void:
 	print("OK: HUD letters match the screen resolution and cover Vietnamese")
 
 func check_hud_art(stage) -> void:
-	const Art := preload("res://world/hud_art.gd")
-	const Gear := preload("res://world/hunt_equipment.gd")
+	const Art := preload("res://world/ui/hud_art.gd")
+	const Gear := preload("res://world/equipment/hunt_equipment.gd")
 	var hud: CampusHUD = stage.hud
 	assert(hud.exp_bar().size.x <= 320 and hud.exp_bar().size.y <= 20)
 	assert(Rect2(Vector2.ZERO, hud.exp_bar().size).encloses(hud.EXP_TRACK))
@@ -4892,8 +4892,8 @@ func give_supported_templates(gear) -> void:
 		if id not in gear.owned and gear.supports(id, gear.class_id): give_gear(gear, id)
 
 func check_professions(stage) -> void:
-	const Gear := preload("res://world/hunt_equipment.gd")
-	const Tip := preload("res://world/campus_item_tooltip.gd")
+	const Gear := preload("res://world/equipment/hunt_equipment.gd")
+	const Tip := preload("res://world/ui/inventory/campus_item_tooltip.gd")
 	var legacy := Gear.new(&"brawler")
 	assert(legacy.restore(["seal"], {"charm":"seal"}, {"seal":8}))
 	assert(Gear.ITEMS.seal.name == "Ngón tay Sukuna" and Gear.rarity("seal").sockets == 3)
@@ -5400,8 +5400,8 @@ func check_equipment(stage) -> void:
 	print("OK: equipment drops, bag tabs, slots, swap, stats, damage, removal, rollback and reload")
 
 func check_enhancement(stage) -> void:
-	const Effect := preload("res://world/gear_effect.gd")
-	const Gear := preload("res://world/hunt_equipment.gd")
+	const Effect := preload("res://world/equipment/gear_effect.gd")
+	const Gear := preload("res://world/equipment/hunt_equipment.gd")
 	var rules := Gear.RULES
 	assert(rules.valid())
 	var bad = rules.duplicate()
@@ -5634,7 +5634,7 @@ func shop_order(stage: CampusGame, id: String) -> void:
 	click_at(stage, shop.origin() + catalog.BUY.get_center())
 
 func check_drilling() -> void:
-	const Gear := preload("res://world/hunt_equipment.gd")
+	const Gear := preload("res://world/equipment/hunt_equipment.gd")
 	var path := test_dir + "/drilling.cfg"
 	var stage := create_test_stage(path)
 	stage.layout()
@@ -5986,7 +5986,7 @@ func learn_in_panel(stage: CampusGame, slot: int) -> void:
 	click_at(stage, stage.hud.lessons.learn_button().get_center())
 
 func check_skill_mastery() -> void:
-	const Lessons := preload("res://world/campus_lessons.gd")
+	const Lessons := preload("res://world/progression/campus_lessons.gd")
 	var rules := HuntSave.Progress.GROWTH
 	var powers := {"flash_cut": [4, 2], "double_hit": [3, 2], "black_flash": [8, 4], "energy_buff": [10, 5]}
 	assert(rules.mastery_needed("domain", 1) == 0)
@@ -6023,7 +6023,7 @@ func check_skill_mastery() -> void:
 	print("OK: mastery bars of four skills to level 10, power, cap, invalid bars and reward rollback")
 
 func check_skill_learning() -> void:
-	const Lessons := preload("res://world/campus_lessons.gd")
+	const Lessons := preload("res://world/progression/campus_lessons.gd")
 	var saves := [0]
 	var good := func():
 		saves[0] += 1
@@ -6137,7 +6137,7 @@ func check_first_lessons() -> void:
 	print("OK: first lessons from the quest list, learning, straw dummy, notices and save")
 
 func check_skill_saves() -> void:
-	const Lessons := preload("res://world/campus_lessons.gd")
+	const Lessons := preload("res://world/progression/campus_lessons.gd")
 	var path := test_dir + "/skills.cfg"
 	var save := HuntSave.new(path)
 	save.progress.level = 12
@@ -6556,7 +6556,7 @@ func check_dungeon_panel() -> void:
 	print("OK: dungeon selection and close without freezing gameplay, spending or transfer")
 
 func check_enemy_effects() -> void:
-	const FX := preload("res://world/enemy_fx.gd")
+	const FX := preload("res://characters/enemies/enemy_fx.gd")
 	assert(FX.FRAMES == 16)
 	for sheet: Texture2D in [FX.ORB, FX.WAVE, FX.BURST, FX.SPARK]:
 		var bounds := Rect2(Vector2.ZERO, sheet.get_size())
@@ -6587,7 +6587,7 @@ func check_enemy_effects() -> void:
 	print("OK: 64 FX frames, contact, loop, fade and bolt travel at 30/60/120 Hz")
 
 func check_stride_frames() -> void:
-	const Motion := preload("res://world/enemy_motion.gd")
+	const Motion := preload("res://characters/enemies/enemy_motion.gd")
 	assert(Engine.max_fps == 120 and Engine.physics_ticks_per_second == 120)
 	for style in Motion.Gait.values():
 		var reference := PackedVector2Array()

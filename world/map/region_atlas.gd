@@ -2,10 +2,10 @@ extends RefCounted
 
 # The seven islands are painted in two rows. Centers are in local map pixels.
 const Zone := preload("res://world/zones/zone.gd")
-const SEA := preload("res://world/regions/atlas.png")
+const SEA := preload("res://world/map/atlas.png")
 const Trail := preload("res://world/map/trail.gd")
 const AtlasPanel := preload("res://world/map/atlas_panel.gd")
-const Spawn := preload("res://world/encounter_spawn.gd")
+const Spawn := preload("res://world/encounters/encounter_spawn.gd")
 const TAB := Rect2(796, 75, 137, 36)
 const CHAPTER := Rect2(730, 606, 203, 48)
 const LOCAL := Rect2(380, 75, 145, 36)
@@ -23,7 +23,7 @@ const BRIDGES := [
 	Vector2(822, 222), Vector2(594, 335), Vector2(297, 333)
 ]
 # Painted landmarks in the 895 × 461 map frame. Tokyo uses its original layered map.
-const TERRAIN := ["", "kawasaki", "kyoto", "yasohachi", "okinawa", "outer", "shibuya"]
+const TERRAIN := ["", "kawasaki", "kyoto", "yasohachi", "okinawa", "outer_shibuya", "shibuya"]
 const POINTS := {
 	0: Vector2(413, 228), 1: Vector2(319, 363), 2: Vector2(107, 288), 3: Vector2(137, 120),
 	4: Vector2(371, 81), 6: Vector2(619, 117), 5: Vector2(734, 268), 8: Vector2(546, 370),
@@ -105,7 +105,7 @@ func _boss_at(game: CampusGame, area: int) -> String:
 	if chapter == null: return game.encounters.boss_name(area)
 	for spawn in chapter.fight.spawns:
 		if spawn.kind not in [Spawn.Kind.FOREST_BOSS, Spawn.Kind.SHRINE_BOSS, Spawn.Kind.HOSTAGE_CURSE, Spawn.Kind.FINGER_BEARER]: continue
-		if not spawn.skin.is_empty() and ResourceLoader.exists("res://world/foes/%s.tres" % spawn.skin):
+		if spawn.has_skin():
 			return spawn.skin_title
 		return spawn.title
 	return ""
@@ -192,7 +192,7 @@ func select(view, index: int) -> void:
 	view.dragging = false
 	view.reset_view(false)
 	if not overview:
-		terrain = view.WORLD if index == Zone.Region.TOKYO else load("res://world/map/terrain/%s.png" % TERRAIN[index])
+		terrain = view.WORLD if index == Zone.Region.TOKYO else load("res://world/regions/%s/terrain.png" % TERRAIN[index])
 		for zone: Zone in view.g.zones:
 			if zone.region != selected: continue
 			places.append(zone.area)
@@ -284,7 +284,7 @@ func _exit_style() -> StyleBoxFlat:
 func _tokyo_icon(view, area: int, pos: Vector2) -> void:
 	var zone: Zone = view.g.zones[area]
 	if area == view.g.FOREST_BOSS:
-		const Boss := preload("res://characters/forest_pose_atlas.tres")
+		const Boss := preload("res://characters/enemies/forest/forest_pose_atlas.tres")
 		var src := Rect2(Boss.frame_rects[Spawn.Kind.FOREST_BOSS * 3])
 		var size: Vector2 = src.size * (68.0 * view.zoom / src.size.y)
 		view.art.draw_texture_rect_region(Boss.texture, Rect2(pos - size * Vector2(0.5, 1), size), src)

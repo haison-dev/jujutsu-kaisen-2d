@@ -1,0 +1,28 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/yasohachi/background.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate16"]
+script = ExtResource("gate")
+destination = 16
+at = Vector2(330, 1098)
+arrival = Vector2(590, 1098)
+
+[sub_resource type="Resource" id="Gate18"]
+script = ExtResource("gate")
+destination = 18
+at = Vector2(3190, 1098)
+arrival = Vector2(2930, 1098)
+
+[resource]
+script = ExtResource("1")
+region = 3
+area = 17
+title = "Cầu Yasohachi"
+background = ExtResource("2")
+opens_with = "s09"
+gates = Array[ExtResource("gate")]([SubResource("Gate16"), SubResource("Gate18")])
+menu_row = 16
+walk_y = Vector2(547, 1650)

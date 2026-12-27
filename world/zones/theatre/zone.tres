@@ -1,0 +1,28 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/theatre/background.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate7"]
+script = ExtResource("gate")
+destination = 7
+at = Vector2(330, 1068)
+arrival = Vector2(590, 1068)
+
+[sub_resource type="Resource" id="Gate10"]
+script = ExtResource("gate")
+destination = 10
+at = Vector2(3190, 1068)
+arrival = Vector2(2930, 1068)
+
+[resource]
+script = ExtResource("1")
+region = 1
+area = 9
+title = "Rạp phim Kinema"
+background = ExtResource("2")
+opens_with = "s05"
+gates = Array[ExtResource("gate")]([SubResource("Gate7"), SubResource("Gate10")])
+menu_row = 8
+walk_y = Vector2(487, 1650)

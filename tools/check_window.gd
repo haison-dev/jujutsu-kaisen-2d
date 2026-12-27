@@ -2,7 +2,7 @@ extends SceneTree
 
 # Needs a real window, so run it without --headless:
 # godot --fullscreen --script res://tools/check_window.gd
-const Settings := preload("res://world/game_settings.gd")
+const Settings := preload("res://world/settings/game_settings.gd")
 var failures := 0
 
 func _initialize() -> void:

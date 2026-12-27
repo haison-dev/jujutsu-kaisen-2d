@@ -1,0 +1,95 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/story/story_mission.gd" id="mission"]
+[ext_resource type="Script" path="res://world/encounters/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounters/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="s11_0_0"]
+script = ExtResource("spawn")
+id = &"s11_0_0"
+kind = 1
+position = Vector2(1080, 835.8)
+
+[sub_resource type="Resource" id="s11_0_1"]
+script = ExtResource("spawn")
+id = &"s11_0_1"
+kind = 1
+position = Vector2(1341.7, 1324.3)
+
+[sub_resource type="Resource" id="s11_0_2"]
+script = ExtResource("spawn")
+id = &"s11_0_2"
+kind = 1
+position = Vector2(1603.3, 1045.2)
+
+[sub_resource type="Resource" id="s11_0_3"]
+script = ExtResource("spawn")
+id = &"s11_0_3"
+kind = 7
+position = Vector2(1865, 835.8)
+title = "Chú linh canh mộ"
+
+[sub_resource type="Resource" id="s11_0_4"]
+script = ExtResource("spawn")
+id = &"s11_0_4"
+kind = 7
+position = Vector2(2126.7, 1324.3)
+title = "Chú linh canh mộ"
+
+[sub_resource type="Resource" id="s11_0_5"]
+script = ExtResource("spawn")
+id = &"s11_0_5"
+kind = 7
+position = Vector2(2388.3, 1045.2)
+title = "Chú linh canh mộ"
+
+[sub_resource type="Resource" id="s11_0_6"]
+script = ExtResource("spawn")
+id = &"s11_0_6"
+kind = 7
+position = Vector2(2650, 835.8)
+title = "Chú linh canh mộ"
+
+[sub_resource type="Resource" id="s11_1_0"]
+script = ExtResource("spawn")
+id = &"s11_1_0"
+kind = 4
+position = Vector2(2350, 1068.5)
+title = "Chú linh giữ hồ sơ"
+hp = 26567
+wave = 1
+armor = 0.5
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"s11"
+mob_level = 57
+boss_level = 57
+mob_hp = 1282
+boss_hp = 14759
+power = 6.27
+spawns = Array[ExtResource("spawn")]([SubResource("s11_0_0"), SubResource("s11_0_1"), SubResource("s11_0_2"), SubResource("s11_0_3"), SubResource("s11_0_4"), SubResource("s11_0_5"), SubResource("s11_0_6"), SubResource("s11_1_0")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("mission")
+id = "s11"
+area = 22
+giver_area = 19
+min_level = 55
+title = "Hai lần đối mặt Toji"
+enemy = "Chú linh canh mộ"
+boss = "Chú linh giữ hồ sơ"
+mob_hp = 1282
+boss_hp = 14759
+exp = 228000000
+yen = 720
+briefing = PackedStringArray("Hồ sơ dựng lại Mộ Tinh Cung đúng như năm 2006.", "Dẹp chú linh trong bản dựng rồi mở trang cuối.")
+encounter = PackedStringArray("Toji hạ Gojo rồi xuống tận Mộ Tinh Cung.", "Một chú linh cấp cao đang giữ trang cuối của hồ sơ.")
+turning_point = PackedStringArray("Gojo trở lại với Thuật thức đảo ngược và đánh bại Toji.", "Nhưng Riko đã không thể về nhà.")
+aftermath = PackedStringArray("Từ mùa hè ấy, Geto dần rời xa Gojo.", "Có tín hiệu lạ gửi về từ ga Meiji Jingumae.")
+search = "Dẹp chú linh trong bản dựng"
+objective = "Hạ chú linh giữ hồ sơ"
+finish = "Khép hồ sơ"
+fight = SubResource("fight")

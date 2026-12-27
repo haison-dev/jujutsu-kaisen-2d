@@ -1,0 +1,40 @@
+[gd_resource type="Resource" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/kawasaki/background.png" id="2"]
+[ext_resource type="Texture2D" path="res://world/zones/kawasaki/landmark.png" id="4"]
+
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate5"]
+script = ExtResource("gate")
+destination = 5
+at = Vector2(330, 1050)
+arrival = Vector2(590, 1050)
+
+[sub_resource type="Resource" id="Gate9"]
+script = ExtResource("gate")
+destination = 9
+at = Vector2(3190, 1150)
+arrival = Vector2(2930, 1150)
+
+[sub_resource type="AtlasTexture" id="Landmark"]
+atlas = ExtResource("4")
+region = Rect2(8, 132, 1488, 824)
+filter_clip = true
+
+[resource]
+script = ExtResource("1")
+region = 1
+area = 7
+is_haven = true
+title = "Phố ga Kawasaki"
+background = ExtResource("2")
+gates = Array[ExtResource("gate")]([SubResource("Gate5"), SubResource("Gate9")])
+landmark = Vector2(0.77757353, 0.46991701)
+landmark_size = Vector2(0.065, 0.061)
+landmark_art = SubResource("Landmark")
+stop_name = "Cửa Đông"
+trail_offsets = PackedVector2Array(21, -25.836, 0.75, -59.227, -18.5, -90.619, -17.75, -53.01, -22, -22.402)
+menu_row = 7
+walk_y = Vector2(935, 1600)

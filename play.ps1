@@ -29,7 +29,7 @@ $options = @('--path', ('"'+$project+'"'), '--fullscreen','--log-file','user://l
 # Normal play always starts at login. -Login:$false is for local development.
 if ($Nobara) {
     $options[-1] = 'user://logs/nobara-kite.log'
-    $options += @('--script', 'res://kite_preview.gd')
+    $options += @('--script', 'res://characters/nobara/kite_preview.gd')
 }
 elseif ($Megumi) { $options += 'res://characters/megumi/practice.tscn' }
 elseif (!$Login) { $options += @('--', '--skip-login') }

@@ -2,7 +2,7 @@ extends SceneTree
 
 # godot --headless --script res://tools/check_regions.gd
 # Add -- --only=saves, --only=brawler, --only=summoner, --only=auto-brawler or --only=auto-summoner to run one part.
-const HuntSave := preload("res://world/hunt_save.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const TICK := 1.0 / 60.0
 const FIRST_AREA := 9
 # Kills per minute with ordinary gear.

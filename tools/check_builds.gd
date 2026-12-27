@@ -2,10 +2,10 @@ extends SceneTree
 
 # Stats, potential, skill branches, affixes, gems and gear salvage:
 # godot --headless --script res://tools/check_builds.gd
-const HuntSave := preload("res://world/hunt_save.gd")
-const Economy := preload("res://world/hunt_economy.gd")
-const Loot := preload("res://world/ground_loot.gd")
-const Combat := preload("res://world/campus_combat.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Economy := preload("res://world/equipment/hunt_economy.gd")
+const Loot := preload("res://world/equipment/ground_loot.gd")
+const Combat := preload("res://world/combat/campus_combat.gd")
 const Progress := HuntSave.Progress
 const Rules := Progress.BUILDS
 const Gear := Economy.Gear

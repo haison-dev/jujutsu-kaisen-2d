@@ -3,7 +3,7 @@ extends "res://characters/megumi/practice.gd"
 # Megumi as the player's fighter. The stage makes a new one in every zone and
 # carries the cooldowns over.
 const AREA_SLOTS := [2, 3, RITUAL]
-const Curse := preload("res://world/forest_curse.gd")
+const Curse := preload("res://characters/enemies/forest_curse.gd")
 const RANGE := 650.0
 const MELEE := 180.0
 var stage: CampusGame

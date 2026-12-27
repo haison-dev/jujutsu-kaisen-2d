@@ -2,6 +2,8 @@
 
 Game hành động pixel 2D. Hoàn thành bài tập ở Cao chuyên Tokyo rồi nói chuyện với Gojo để đi Roppongi, trại cải tạo Eishu và đường núi. Người chơi tự chiến đấu. Đồng đội và Sukuna chỉ xuất hiện trong lời kể.
 
+[Tra cứu 31 khu, nhân vật và các thư mục dùng chung](docs/architecture.md#folders) · [Quy chuẩn và kiểm thử](QUY-CHUAN-CODING.md#tests)
+
 ## Storyboard
 
 [Thiết kế nhân vật, chỉ số 4 class và bộ kỹ năng Megumi](docs/storyboard/character-classes.md)
@@ -14,7 +16,7 @@ Các mục đề xuất mô tả hướng phát triển. Khi đối chiếu tín
 
 ## Chạy game
 
-Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**. Màn hình tải `world/entrance.tscn` mở trước sân trường.
+Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**. Màn hình tải `world/ui/entrance/entrance.tscn` mở trước sân trường.
 
 1. Chọn **Đăng ký** để tạo tài khoản trên máy. Dùng mật khẩu riêng cho bản thử, dài tối thiểu 8 ký tự.
 2. Đăng nhập rồi chọn một ô trống. Chọn **Võ đấu sư** hoặc **Triệu hồi sư**, nhập tên riêng từ 2 đến 16 ký tự và bấm **Tạo và vào game**.
@@ -70,7 +72,7 @@ Khi Jogo còn tối đa 55% HP, hắn kết ấn sau đòn hiện tại. Tiếp 
 
 Các bản đồ đã mở có thể vào lại từ bản đồ thế giới ở trường, kể cả Eishu. Mỗi lần nhận thưởng chính tuyến đều lưu cả phần thưởng và mốc mới. Save cũ chưa có `main_story` giữ kết quả tập luyện, túi đồ, cấp độ và nhiệm vụ phụ. Thời gian cầm chân được tính lại khi vào lại trại.
 
-Dữ liệu nhiệm vụ nằm trong `world/roppongi_mission.tres`, `world/eishu_mission.tres` và `world/jogo/mission.tres`. Mốc truyện nằm trong `world/main_story.gd`, xử lý diễn biến ở `world/story_director.gd`. Chỉnh thời gian, sát thương và tầm đánh của Finger Bearer ở `world/finger_bearer.tres`. Kỹ năng của Jogo và hiệu ứng nằm trong `world/jogo/trial.gd` và `world/jogo/trial_fx.gd`.
+Dữ liệu nhiệm vụ nằm trong `world/zones/roppongi/mission.tres`, `world/zones/eishu/mission.tres` và `world/zones/jogo/mission.tres`. Mốc truyện nằm trong `world/story/main_story.gd`, xử lý diễn biến ở `world/story/story_director.gd`. Chỉnh thời gian, sát thương và tầm đánh của Finger Bearer ở `world/zones/eishu/finger_bearer/finger_bearer.tres`. Kỹ năng của Jogo và hiệu ứng nằm trong `world/zones/jogo/trial.gd` và `world/zones/jogo/trial_fx.gd`.
 
 ## Từ Kawasaki đến Shibuya
 
@@ -104,10 +106,10 @@ Bấm **cổng đông** ở sân trường để đi Rừng trúc. Hạ quái �
 
 | Người giao | Mục tiêu tại Đền hoang | Thưởng một lần | Cấu hình |
 | --- | --- | --- | --- |
-| Gojo | Hạ Bách Túc Nguyền | 1.299.398 EXP và 120 Yên | `world/shrine_guardian.tres` |
-| Maki | Hạ 3 quái thường sau khi nhận nhiệm vụ | 612.727 EXP và 80 Yên | `world/shrine_patrol.tres` |
+| Gojo | Hạ Bách Túc Nguyền | 1.299.398 EXP và 120 Yên | `world/zones/shrine/shrine_guardian.tres` |
+| Maki | Hạ 3 quái thường sau khi nhận nhiệm vụ | 612.727 EXP và 80 Yên | `world/zones/shrine/shrine_patrol.tres` |
 
-`world/abandoned_shrine.tres` chứa các điểm xuất hiện và thời gian hồi sinh. `world/shrine_quests.gd` quản lý tiến độ theo ID cố định. Save cũ thiếu `shrine_quests` sẽ giữ kết quả Rừng trúc và bắt đầu Đền hoang ở trạng thái chưa nhận nhiệm vụ.
+`world/zones/shrine/encounter.tres` chứa các điểm xuất hiện và thời gian hồi sinh. `world/story/shrine_quests.gd` quản lý tiến độ theo ID cố định. Save cũ thiếu `shrine_quests` sẽ giữ kết quả Rừng trúc và bắt đầu Đền hoang ở trạng thái chưa nhận nhiệm vụ.
 
 Mỗi đòn trúng, kể cả đòn trễ, có 5% cơ hội chí mạng và gây sát thương gấp đôi. Số đỏ là HP thực mất, số vàng là HP mất do chí mạng. EXP màu xanh lá hiện trên đầu nhân vật và gộp các đòn liên tiếp trong 0,6 giây.
 
@@ -126,7 +128,7 @@ Ví dụ, nhân vật cấp 5 đánh mất nửa máu quái cấp 15 nhận **8.
 
 Mỗi lần lên cấp nhận **3 điểm tiềm năng**. Mở **Nhân vật → Tiềm năng**, bấm **+** hoặc **−** để xem trước, rồi chọn **Xác nhận** để lưu. **Hủy** chỉ bỏ các thay đổi chưa lưu. Mỗi điểm Sức mạnh tăng 1 Công, Thể lực tăng 8 HP tối đa, Nhanh nhẹn tăng 2 đơn vị tốc độ di chuyển và Tinh thần tăng 5 CE tối đa. Tăng giới hạn HP hoặc CE bằng điểm không hồi ngay lượng đã mất.
 
-Save cũ nhận bù điểm cho các cấp đã qua, tính từ cấp 2. Các mức EXP, điểm và chỉ số được cấu hình trong [growth.tres](world/growth.tres).
+Save cũ nhận bù điểm cho các cấp đã qua, tính từ cấp 2. Các mức EXP, điểm và chỉ số được cấu hình trong [growth.tres](world/progression/growth.tres).
 
 Ở Rừng trúc và Đền hoang, cứ sau 5–10 phút chơi tại bản đồ, một quái thường có thể hồi sinh thành **Tinh anh**. Tối đa một tinh anh còn sống. Mỗi lần hạ tinh anh hoặc boss có 0,2% cơ hội rơi trang bị đỏ nếu còn món phù hợp. Yên rơi theo cấp bản đồ. [Xem bảng tỉ lệ](docs/architecture.md).
 

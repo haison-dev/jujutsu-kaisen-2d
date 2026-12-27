@@ -1,6 +1,6 @@
 extends SceneTree
 const Parts := preload("res://characters/figure/part_atlas.gd")
-const RigSpec := preload("res://tools/figure/runner_skins.gd")
+const RigSpec := preload("res://characters/figure/runner_skins.gd")
 const Moves := preload("res://characters/yuji/moves.gd")
 const Stride := preload("res://characters/yuji/run_pose.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
@@ -13,7 +13,8 @@ func _initialize():
 	run.call_deferred()
 
 func sheet(id: String) -> Resource:
-	var path := "res://tools/figure/%s/art/parts" % id
+	if id == "nobara": return load("res://characters/nobara/parts.tres")
+	var path := "res://characters/%s/source/art/parts" % id
 	var image := Image.load_from_file(path + ".png")
 	image.generate_mipmaps()
 	# The preview art stays outside the import tree. Resolve its texture from memory.
@@ -28,7 +29,7 @@ func run():
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1080,400)
 	var background := TextureRect.new()
-	background.texture = load("res://world/campus_pond.png")
+	background.texture = load("res://world/zones/campus/background.png")
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.size = Vector2(1240,770)
 	background.position = Vector2(-90,-190)

@@ -5,14 +5,14 @@ extends SceneTree
 # Add -- --only=rules, --only=moves or --only=auto to run one part.
 # Loading the campus before the scripts it shares lets Godot free them all on exit.
 const CAMPUS := preload("res://world/campus.tscn")
-const HuntSave := preload("res://world/hunt_save.gd")
-const Accounts := preload("res://world/local_accounts.gd")
-const Economy := preload("res://world/hunt_economy.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Accounts := preload("res://world/accounts/local_accounts.gd")
+const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Progress := HuntSave.Progress
 const Classes := Progress.Classes
 const Rules := Progress.BUILDS
 const Gear := Progress.Gear
-const Target := preload("res://world/combat_target.gd")
+const Target := preload("res://world/combat/combat_target.gd")
 const TICK := 1.0 / 60.0
 const NEW: Array[StringName] = [Classes.NOBARA, Classes.PANDA]
 const FARM := 28
@@ -535,10 +535,18 @@ func check_reload(class_id: StringName) -> void:
 	again.free()
 	print("OK: save of ", class_id)
 
+# Auto changes course to collect drops. Keep both drops and combat reproducible.
+func auto_stage(class_id: StringName, sample: int) -> CampusGame:
+	var stage := create_stage(class_id)
+	stage.combat.rng.seed = sample
+	stage.economy.rng.seed = sample
+	stage.loot._gear_rng.seed = sample
+	stage.encounters.elite_rng.seed = sample
+	return stage
+
 # A new character finishes the first forest quest on Auto.
 func check_forest(class_id: StringName) -> void:
-	seed(3)
-	var stage := create_stage(class_id)
+	var stage := auto_stage(class_id, 3)
 	var progress := stage.progress
 	progress.tutorial.progress = Progress.Tutorial.Progress.COMPLETE
 	for id: String in progress.lessons.book: progress.lessons.learn(progress.lesson_step, id, stage.save.checkpoint, stage.level)
@@ -560,8 +568,7 @@ func check_forest(class_id: StringName) -> void:
 
 # One chapter at its lowest level, with plain gear and the suggested points.
 func check_chapter(class_id: StringName, chapter: String) -> void:
-	seed(1)
-	var stage := create_stage(class_id)
+	var stage := auto_stage(class_id, 1)
 	prepare(stage)
 	var progress := stage.progress
 	var story := progress.story

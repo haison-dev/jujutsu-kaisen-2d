@@ -269,8 +269,8 @@ func check_run_controls(stage: CampusGame) -> void:
 # Use the real farm levels and the combat reward for the last hit of every level.
 # The intervening EXP is batched to avoid weeks of waiting for Auto.
 func check_growth(stage: CampusGame) -> void:
-	const Target := preload("res://world/combat_target.gd")
-	const Save := preload("res://world/hunt_save.gd")
+	const Target := preload("res://world/combat/combat_target.gd")
+	const Save := preload("res://world/accounts/hunt_save.gd")
 	var id := stage.class_id
 	var path := folder.path_join("levels_" + str(id) + ".cfg")
 	var progress := Save.new(path, id).progress
@@ -307,7 +307,7 @@ func check_growth(stage: CampusGame) -> void:
 	var reload := Save.new(path, id)
 	assert(reload.load_error == OK and reload.progress.level == 80)
 	assert(reload.progress.profile.class_id == id)
-	const Tooltip := preload("res://world/campus_item_tooltip.gd")
+	const Tooltip := preload("res://world/ui/inventory/campus_item_tooltip.gd")
 	for item in stage.Economy.POTIONS:
 		var restored := stage.Economy.potion_amount(reload.progress, item)
 		assert(Tooltip.effect(item, reload.progress).begins_with("Hồi %d " % restored))
@@ -337,9 +337,9 @@ func check_hint(stage: CampusGame) -> void:
 	print("OK: farm hint at level gap 11, hidden at gap 10 and cap")
 
 func check_art(stage: CampusGame) -> void:
-	var atlas: Resource = load("res://characters/envoys.tres")
+	var atlas: Resource = load("res://characters/npcs/envoys.tres")
 	assert(atlas.validation_error(4).is_empty())
-	atlas = load("res://characters/notebook.tres")
+	atlas = load("res://characters/npcs/notebook.tres")
 	assert(atlas.validation_error(1).is_empty())
 	var images := {}
 	for area in range(stage.FOREST_BOSS + 1, stage.zones.size()):
@@ -351,8 +351,8 @@ func check_art(stage: CampusGame) -> void:
 		if not chapter.fight: continue
 		for spawn in chapter.fight.spawns:
 			if spawn.skin.is_empty(): continue
-			var path := "res://world/foes/%s.tres" % spawn.skin
-			if not ResourceLoader.exists(path): continue
+			var path := spawn.skin_path()
+			assert(ResourceLoader.exists(path), "Thiếu tài nguyên cho " + path)
 			atlas = load(path)
 			assert(atlas.validation_error(1 if spawn.kind == spawn.Kind.WARD else 6).is_empty())
 			checked += 1
@@ -406,8 +406,8 @@ func check_havens(stage: CampusGame) -> void:
 
 # Endgame, an investigation in progress and a new recruit can share one local login.
 func check_roster() -> void:
-	const Accounts := preload("res://world/local_accounts.gd")
-	const Save := preload("res://world/hunt_save.gd")
+	const Accounts := preload("res://world/accounts/local_accounts.gd")
+	const Save := preload("res://world/accounts/hunt_save.gd")
 	const NAMES := ["Trúc", "Phong", "Tuyết"]
 	const LEVELS := [80, 21, 1]
 	const CLASSES := [&"summoner", &"brawler", &"summoner"]

@@ -3,10 +3,10 @@
 [ext_resource type="Script" path="res://world/campus.gd" id="1"]
 [ext_resource type="Script" path="res://characters/yuji/painted_skills.gd" id="2"]
 
-[ext_resource type="Script" path="res://world/campus_hud.gd" id="5"]
-[ext_resource type="Shader" path="res://world/campus_grade.gdshader" id="6"]
+[ext_resource type="Script" path="res://world/ui/campus_hud.gd" id="5"]
+[ext_resource type="Shader" path="res://world/zones/campus_grade.gdshader" id="6"]
 
-[ext_resource type="Shader" path="res://world/impact.gdshader" id="7"]
+[ext_resource type="Shader" path="res://characters/enemies/impact.gdshader" id="7"]
 
 [sub_resource type="ShaderMaterial" id="Pulse"]
 shader = ExtResource("7")

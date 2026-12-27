@@ -1756,7 +1756,7 @@
     },
     {
       "topic": "Dữ liệu hiện có",
-      "rule": "Giữ id và step của world/main_story.gd. Roppongi và Eishu đi từ OFFER → SEARCH → BOSS → REPORT, sau đó sang nhiệm vụ mới hoặc COMPLETE.",
+      "rule": "Giữ id và step của world/story/main_story.gd. Roppongi và Eishu đi từ OFFER → SEARCH → BOSS → REPORT, sau đó sang nhiệm vụ mới hoặc COMPLETE.",
       "check": "Nạp save ở từng bước. Người đã xong Eishu mở S04, không phải chơi lại S01."
     },
     {

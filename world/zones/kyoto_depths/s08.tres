@@ -1,0 +1,133 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/story/story_mission.gd" id="mission"]
+[ext_resource type="Script" path="res://world/encounters/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounters/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="s08_0_0"]
+script = ExtResource("spawn")
+id = &"s08_0_0"
+kind = 0
+position = Vector2(1080, 871.7)
+
+[sub_resource type="Resource" id="s08_0_1"]
+script = ExtResource("spawn")
+id = &"s08_0_1"
+kind = 0
+position = Vector2(1394, 1338.7)
+
+[sub_resource type="Resource" id="s08_0_2"]
+script = ExtResource("spawn")
+id = &"s08_0_2"
+kind = 0
+position = Vector2(1708, 1071.9)
+
+[sub_resource type="Resource" id="s08_0_3"]
+script = ExtResource("spawn")
+id = &"s08_0_3"
+kind = 7
+position = Vector2(2022, 871.7)
+title = "Chú linh trong màn"
+
+[sub_resource type="Resource" id="s08_0_4"]
+script = ExtResource("spawn")
+id = &"s08_0_4"
+kind = 7
+position = Vector2(2336, 1338.7)
+title = "Chú linh trong màn"
+
+[sub_resource type="Resource" id="s08_0_5"]
+script = ExtResource("spawn")
+id = &"s08_0_5"
+kind = 7
+position = Vector2(2650, 1071.9)
+title = "Chú linh trong màn"
+
+[sub_resource type="Resource" id="s08_1_0"]
+script = ExtResource("spawn")
+id = &"s08_1_0"
+kind = 16
+position = Vector2(1080, 871.7)
+title = "Gốc rễ Hanami"
+skin = &"roots"
+skin_title = "Gốc rễ Hanami"
+hp = 4081
+wave = 1
+
+[sub_resource type="Resource" id="s08_1_1"]
+script = ExtResource("spawn")
+id = &"s08_1_1"
+kind = 16
+position = Vector2(1472.5, 1338.7)
+title = "Gốc rễ Hanami"
+skin = &"roots"
+skin_title = "Gốc rễ Hanami"
+hp = 4081
+wave = 1
+
+[sub_resource type="Resource" id="s08_1_2"]
+script = ExtResource("spawn")
+id = &"s08_1_2"
+kind = 0
+position = Vector2(1865, 1071.9)
+wave = 1
+
+[sub_resource type="Resource" id="s08_1_3"]
+script = ExtResource("spawn")
+id = &"s08_1_3"
+kind = 0
+position = Vector2(2257.5, 871.7)
+wave = 1
+
+[sub_resource type="Resource" id="s08_1_4"]
+script = ExtResource("spawn")
+id = &"s08_1_4"
+kind = 0
+position = Vector2(2650, 1338.7)
+wave = 1
+
+[sub_resource type="Resource" id="s08_2_0"]
+script = ExtResource("spawn")
+id = &"s08_2_0"
+kind = 4
+position = Vector2(2350, 1094.1)
+title = "Chú linh giữ rễ"
+hp = 11223
+wave = 2
+armor = 0.5
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"s08"
+mob_level = 37
+boss_level = 37
+mob_hp = 771
+boss_hp = 10203
+power = 3.57
+spawns = Array[ExtResource("spawn")]([SubResource("s08_0_0"), SubResource("s08_0_1"), SubResource("s08_0_2"), SubResource("s08_0_3"), SubResource("s08_0_4"), SubResource("s08_0_5"), SubResource("s08_1_0"), SubResource("s08_1_1"), SubResource("s08_1_2"), SubResource("s08_1_3"), SubResource("s08_1_4"), SubResource("s08_2_0")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("mission")
+id = "s08"
+area = 14
+giver_area = 12
+min_level = 35
+title = "Rễ cây sau màn chắn"
+enemy = "Chú linh trong màn"
+boss = "Chú linh giữ rễ"
+mob_hp = 771
+boss_hp = 10203
+exp = 11100000
+yen = 420
+briefing = PackedStringArray("Màn chắn này chỉ ngăn một mình Gojo Satoru. Kẻ địch đã tính trước.", "Hanami đang ở rừng sâu. Mở đường qua đám rễ và cầm chân nó.")
+encounter = PackedStringArray("Rễ cây của Hanami khóa kín lối đi.", "Bẻ gãy hai gốc rễ để mở đường.")
+turning_point = PackedStringArray("Màn chắn vỡ. Gojo bước vào khu rừng.", "Hanami bỏ chạy, sân giao lưu đã an toàn.")
+aftermath = PackedStringArray("Trong lúc đó, kẻ địch đã lấy trộm ngón tay Sukuna trong kho chú vật.", "Có tin nhiều người gặp nạn sau khi ghé cầu Yasohachi.")
+search = "Dẹp chú linh trong màn chắn"
+objective = "Mở đường tới Hanami"
+finish = "Xem diễn biến tiếp"
+fight = SubResource("fight")
+interlude = PackedStringArray("Hanami lùi về phía sau, để lại một chú linh canh giữ đám rễ.", "Chờ nó đập xuống rồi hãy phản công.")
+wave_goals = PackedStringArray("Bẻ gãy hai gốc rễ", "Hạ chú linh giữ rễ")

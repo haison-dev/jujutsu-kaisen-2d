@@ -5,7 +5,7 @@ var hero := "yuji"
 var art := {}
 func pic(id: String) -> Image:
 	if not art.has(id):
-		art[id] = Image.load_from_file("res://tools/figure/%s/art/%s.png" % [hero, id]); art[id].convert(Image.FORMAT_RGBA8)
+		art[id] = Image.load_from_file("res://characters/%s/source/art/%s.png" % [hero, id]); art[id].convert(Image.FORMAT_RGBA8)
 	return art[id]
 # Width of the cloth across the bone, averaged over its middle part.
 func wide(img: Image, a: Vector2, b: Vector2) -> float:

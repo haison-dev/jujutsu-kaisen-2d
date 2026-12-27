@@ -2,9 +2,9 @@ extends SceneTree
 
 # godot --headless --script res://tools/check_s05.gd
 # Add -- --only=state, --only=yuji or --only=megumi to run one part.
-const HuntSave := preload("res://world/hunt_save.gd")
-const Quest := preload("res://world/s05/progress.gd")
-const SEWER_PATH := "res://world/s05/encounter.tres"
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Quest := preload("res://world/story/s05/progress.gd")
+const SEWER_PATH := "res://world/zones/sewer/s05_encounter.tres"
 const TICK := 1.0 / 60.0
 const LEVEL := 22
 const VICTIM_AT := Vector2(1330, 1050)

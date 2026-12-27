@@ -1,0 +1,40 @@
+[gd_resource type="Resource" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/eishu/background.png" id="2"]
+[ext_resource type="Resource" path="res://world/zones/eishu/encounter.tres" id="3"]
+[ext_resource type="Texture2D" path="res://world/map/landmarks.png" id="4"]
+
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate3"]
+script = ExtResource("gate")
+destination = 3
+at = Vector2(330, 1050)
+arrival = Vector2(590, 1050)
+
+[sub_resource type="Resource" id="Gate6"]
+script = ExtResource("gate")
+destination = 6
+at = Vector2(1760, 693)
+arrival = Vector2(1760, 925)
+
+[sub_resource type="AtlasTexture" id="Landmark"]
+atlas = ExtResource("4")
+region = Rect2(1170, 520, 595, 321)
+filter_clip = true
+
+[resource]
+script = ExtResource("1")
+area = 4
+title = "Trại Eishu"
+background = ExtResource("2")
+encounter = ExtResource("3")
+gates = Array[ExtResource("gate")]([SubResource("Gate3"), SubResource("Gate6")])
+landmark = Vector2(0.49632353, 0.20643154)
+landmark_size = Vector2(0.06470588, 0.05909829)
+landmark_art = SubResource("Landmark")
+stop_name = "Trạm gác"
+trail_offsets = PackedVector2Array(16, -11.069, 12, 26.254, 22, 43.577, 28, 42.9, 20, 30.223, 17, 22.546, 0, 3.869, -2, 7.192, -6, -8.485)
+menu_row = 4
+walk_y = Vector2(658, 1595)

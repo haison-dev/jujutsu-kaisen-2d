@@ -35,52 +35,54 @@
 <a id="architecture"></a>
 ## 02 · Chọn đúng nơi sửa
 
-Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi sửa. Với nội dung game, tra [storyboard](docs/storyboard/JJK-Storyboard.json) theo [AGENTS.md](AGENTS.md).
+Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi sửa. Với nội dung game, tra [storyboard](docs/storyboard/JJK-Storyboard.json) theo [AGENTS.md](AGENTS.md).
 
 | Trách nhiệm | Điểm bắt đầu |
 |---|---|
-| Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/entrance.tscn`, `world/entrance.gd`, `world/class_preview.gd`, `world/local_accounts.gd`, `world/character_classes.gd`, `world/summoner_combat.tres` |
+| Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/ui/entrance/entrance.tscn`, `world/ui/entrance/entrance.gd`, `world/ui/entrance/class_preview.gd`, `world/accounts/local_accounts.gd`, `characters/character_classes.gd`, `characters/megumi/combat.tres` |
 | Điều phối scene, input, chuyển khu | `world/campus.gd` |
-| Bản thử Nobara vừa chạy vừa ném | `world/class_arts.gd`, `world/nobara_arts.gd`, `world/nobara_motion.gd`, `world/class_effects.gd`, `kite_preview.gd` |
-| Hiệu ứng bốn kỹ năng Nobara | `world/nobara_fx.gd`, `world/nobara_brush.gd`, `tools/preview_nobara_fx.gd` |
-| Màn chuyển cảnh khi qua cổng | `world/zone_transition.gd` |
-| Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/game_settings.gd`, `world/settings_panel.gd`, `world/campus_auto_combat.gd`, `world/ground_loot.gd` |
-| Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*.tres`, `zone.gd`, `gate.gd`, `catalog.gd` trong cùng thư mục |
-| Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/campus_encounters.gd`, `world/enemy_field.gd` |
-| Dịch vụ từng vùng và chỉ đường | `world/zone_npc.gd`, `world/haven_staff.gd`, `world/region_guide.gd`, `world/station_panel.gd`, `world/campus.gd` |
-| Phó bản đơn, lượt mỗi ngày và điều phối viên | `world/dungeon.gd`, `world/dungeons.gd`, `world/dungeons/`, `world/dungeon_log.gd`, `world/dungeon_panel.gd`, `tools/check_dungeons.gd` |
-| Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `world/enemy_motion.gd`, `world/enemy_fx.gd` |
-| Va chạm mặt đất, trượt và vòng qua vật cản | `world/ground_collision.gd`, `world/campus_movement.gd`, `world/zones/zone.gd` |
-| Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/campus_movement.gd`, `world/campus_combat.gd`, `world/campus_auto_combat.gd` |
+| Bản thử Nobara vừa chạy vừa ném | `world/combat/class_arts.gd`, `characters/nobara/arts.gd`, `characters/nobara/motion.gd`, `world/combat/class_effects.gd`, `characters/nobara/kite_preview.gd` |
+| Hiệu ứng bốn kỹ năng Nobara | `characters/nobara/fx.gd`, `characters/nobara/brush.gd`, `tools/preview_nobara_fx.gd` |
+| Màn chuyển cảnh khi qua cổng | `world/zones/zone_transition.gd` |
+| Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/settings/game_settings.gd`, `world/ui/settings_panel.gd`, `world/combat/campus_auto_combat.gd`, `world/equipment/ground_loot.gd` |
+| Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*/zone.tres`, `world/zones/{zone,gate,catalog}.gd` |
+| Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/encounters/campus_encounters.gd`, `world/encounters/enemy_field.gd` |
+| Dịch vụ từng vùng và chỉ đường | `characters/npcs/zone_npc.gd`, `characters/npcs/haven_staff.gd`, `world/story/region_guide.gd`, `world/ui/station_panel.gd`, `world/campus.gd` |
+| Phó bản đơn, lượt mỗi ngày và điều phối viên | `world/dungeons/dungeon.gd`, `world/dungeons/dungeons.gd`, `world/zones/*/dungeon.tres`, `world/dungeons/dungeon_log.gd`, `world/ui/dungeon_panel.gd`, `tools/check_dungeons.gd` |
+| Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `characters/enemies/enemy_motion.gd`, `characters/enemies/enemy_fx.gd` |
+| Va chạm mặt đất, trượt và vòng qua vật cản | `world/movement/ground_collision.gd`, `world/movement/campus_movement.gd`, `world/zones/zone.gd` |
+| Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/movement/campus_movement.gd`, `world/combat/campus_combat.gd`, `world/combat/campus_auto_combat.gd` |
 | Hình, tư thế và chuyển động của Yuji khi nghỉ, chạy, đánh và trúng đòn | `characters/yuji/figure.gd`, `skins.gd`, `moves.gd`, `run_pose.gd`, `reaction_pose.gd`, `parts.tres` trong cùng thư mục |
 | Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art), [thử dáng chạy](tools/figure/preview_run.gd) |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
-| HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd`, `world/campus_shortcuts.gd`, `world/hud_look.gd` |
-| Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_lessons.gd`, `world/campus_forge.gd` |
-| Cửa hàng, mua theo số lượng và trang bị ngay | `world/campus_shop.gd`, `world/shop_catalog.gd`, `world/hunt_economy.gd`, `world/campus_bag.gd`, `tools/check_shop_trade.gd` |
+| HUD, bản đồ, bảng nhiệm vụ | `world/ui/campus_hud.gd`, `world/map/campus_map.gd`, `world/map/trail.gd`, `world/ui/campus_quest_panel.gd`, `world/ui/campus_shortcuts.gd`, `world/ui/hud_look.gd` |
+| Nút nhanh, học kỹ năng và cường hóa | `world/ui/campus_shortcuts.gd`, `world/ui/campus_lesson_panel.gd`, `world/progression/campus_lessons.gd`, `world/ui/inventory/campus_forge.gd` |
+| Cửa hàng, mua theo số lượng và trang bị ngay | `world/ui/inventory/campus_shop.gd`, `world/ui/inventory/shop_catalog.gd`, `world/equipment/hunt_economy.gd`, `world/ui/inventory/campus_bag.gd`, `tools/check_shop_trade.gd` |
 | Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |
 | Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
-| Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
-| S05 · Điều tra và cống ngầm | `world/s05/progress.gd`, `world/s05/mission.tres`, `world/s05/sewer.gd`, `world/s05/encounter.tres`, `tools/check_s05.gd` |
-| S06–S19 · Nhiệm vụ, đợt quái và diễn biến | `world/chapters/`, `world/main_story.gd`, `world/story_director.gd`, `tools/check_regions.gd` |
-| Bảy vùng · Nền, vật chứng, bản đồ và kiểm thử đến cấp 80 | `world/regions/`, `world/foes/`, `world/map/region_art.gd`, `world/map/region_atlas.gd`, `world/map/atlas_panel.gd`, `tools/verify_region_ui.gd` |
-| Eishu · Dãy giam cũ (khu 6, luyện cấp 15–30) | `world/zones/detention_wing.tres`, `world/detention_wing.tres`, `world/campus_map.gd`, `tools/check_detention.gd` |
-| Megumi trong các khu, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
+| Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `characters/megumi/source/bake_megumi.gd` |
+| S05 · Điều tra và cống ngầm | `world/story/s05/progress.gd`, `world/zones/theatre/s05.tres`, `world/zones/sewer/sewer.gd`, `world/zones/sewer/s05_encounter.tres`, `tools/check_s05.gd` |
+| S06–S19 · Nhiệm vụ, đợt quái và diễn biến | `world/zones/*/`, `world/story/main_story.gd`, `world/story/story_director.gd`, `tools/check_regions.gd` |
+| Bảy vùng · Nền, vật chứng, bản đồ và kiểm thử đến cấp 80 | `world/zones/*/background.png`, `world/regions/`, `characters/enemies/skins/`, `world/map/region_art.gd`, `world/map/region_atlas.gd`, `world/map/atlas_panel.gd`, `tools/verify_region_ui.gd` |
+| Eishu · Dãy giam cũ (khu 6, luyện cấp 15–30) | `world/zones/detention_wing/zone.tres`, `world/zones/detention_wing/encounter.tres`, `world/map/campus_map.gd`, `tools/check_detention.gd` |
+| Megumi trong các khu, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/ui/campus_hud.gd` |
 | Hào quang Megumi, vệt bóng, tia điện và va chạm của thức thần | `characters/megumi/shadow_aura.gdshader`, `characters/megumi/shadow_fx.gd` |
 | Máu, trạng thái thu bóng và tư thế chờ của thức thần | `characters/megumi/summon_life.gd` |
 | Chuyển động Ngọc Khuyển và hiệu ứng gom, trói của Cóc | `characters/megumi/summon_motion.gd`, `characters/megumi/dog_toad.tres` |
 | Đường bay của Nue và quỹ đạo tia sét | `characters/megumi/nue_flight.gd`, `characters/megumi/nue.png` |
-| Hành trang, thông tin khi rê chuột, chỉ số và cấp mặc | `world/campus_bag.gd`, `world/campus_item_tooltip.gd`, `world/hunt_equipment.gd`, `world/hud_art.gd` |
-| Dòng phụ, khóa dòng, tẩy dòng và phân giải tự động | `world/equipment_affixes.tres`, `world/hunt_equipment.gd`, `world/hunt_economy.gd`, `world/campus_forge.gd`, `world/ground_loot.gd` |
-| Đục lỗ, ghép, khảm, tháo ngọc và giới hạn theo loại | `world/gem_rules.tres`, `world/hunt_equipment.gd`, `world/hunt_economy.gd`, `world/campus_gem_panel.gd` |
-| Cốt truyện, tiến độ, giao dịch, lưu game | `world/main_story.gd`, `world/story_director.gd`, `world/hunt_progress.gd`, `world/hunt_economy.gd`, `world/hunt_save.gd` |
-| Thang EXP, phân bổ EXP và hiển thị số rút gọn | `world/growth.tres`, `world/growth_rules.gd`, `world/hunt_progress.gd`, `world/exp_format.gd` |
-| Chỉ số class, phát triển tiềm năng và hệ số kháng của quái | `world/build_rules.tres`, `world/build_rules.gd`, `world/hunt_progress.gd`, `world/campus_combat.gd` |
+| Hành trang, thông tin khi rê chuột, chỉ số và cấp mặc | `world/ui/inventory/campus_bag.gd`, `world/ui/inventory/campus_item_tooltip.gd`, `world/equipment/hunt_equipment.gd`, `world/ui/hud_art.gd` |
+| Dòng phụ, khóa dòng, tẩy dòng và phân giải tự động | `world/equipment/equipment_affixes.tres`, `world/equipment/hunt_equipment.gd`, `world/equipment/hunt_economy.gd`, `world/ui/inventory/campus_forge.gd`, `world/equipment/ground_loot.gd` |
+| Đục lỗ, ghép, khảm, tháo ngọc và giới hạn theo loại | `world/equipment/gem_rules.tres`, `world/equipment/hunt_equipment.gd`, `world/equipment/hunt_economy.gd`, `world/ui/inventory/campus_gem_panel.gd` |
+| Cốt truyện, tiến độ, giao dịch, lưu game | `world/story/main_story.gd`, `world/story/story_director.gd`, `world/progression/hunt_progress.gd`, `world/equipment/hunt_economy.gd`, `world/accounts/hunt_save.gd` |
+| Thang EXP, phân bổ EXP và hiển thị số rút gọn | `world/progression/growth.tres`, `world/progression/growth_rules.gd`, `world/progression/hunt_progress.gd`, `world/progression/exp_format.gd` |
+| Chỉ số class, phát triển tiềm năng và hệ số kháng của quái | `world/progression/build_rules.tres`, `world/progression/build_rules.gd`, `world/progression/hunt_progress.gd`, `world/combat/campus_combat.gd` |
 
-- Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD. Áp dụng [quy tắc di chuyển](#travel) khi nối khu, làm bản đồ hoặc thêm chức năng NPC.
+- Tạo `world/zones/<khu>/zone.tres` cùng `background.png` và `encounter.tres` nếu khu có quái. Đặt màu nền tại `background_tint`. Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD. Áp dụng [quy tắc di chuyển](#travel) khi nối khu, làm bản đồ hoặc thêm chức năng NPC.
+- Mỗi nhân vật có một thư mục `characters/<tên>/`. Đặt tranh gốc và lệnh cắt tại `source/` có `.gdignore`. Đặt tài nguyên game bên ngoài `source/`. Dùng `characters/figure/` cho mã dựng hình chung và `tools/figure/` cho công cụ chung.
+- Chuyển tệp cùng `.uid` hoặc `.import`, cập nhật nơi nạp tĩnh và động. Giữ nguyên ID khu, lớp và thứ tự lưu. Chạy `tools/check_structure.gd` để kiểm tra quy ước.
 - Đặt dữ liệu cân bằng trong tài nguyên hiện có. Giữ trạng thái từng lượt chơi ngoài tài nguyên dùng chung.
 - HUD hiển thị và phát yêu cầu. Module nghiệp vụ quyết định điều kiện, chi phí và phần thưởng.
-- Vẽ khung, thanh, nút và icon nét của HUD bằng `hud_look.gd` để cùng bảng màu và không vỡ khi đổi độ phân giải. Icon mới thêm một ô vào `world/hud_art/glyphs.svg` và một tên vào `Glyph`.
+- Vẽ khung, thanh, nút và icon nét của HUD bằng `hud_look.gd` để cùng bảng màu và không vỡ khi đổi độ phân giải. Icon mới thêm một ô vào `world/ui/art/glyphs.svg` và một tên vào `Glyph`.
 - Chữ trên HUD dùng `CampusHUD.text()`. Tên và nhãn trong thế giới dùng `world_text()` hoặc `Target.draw_name()`. Các hàm này căn chữ theo pixel màn hình hoặc mức phóng của camera để chữ sắc nét. Font chung là `CampusHUD.FONT`, có đủ dấu tiếng Việt.
 
 <a id="types"></a>
@@ -155,6 +157,7 @@ function Invoke-CampusCheck([string[]] $Options) {
     if ($exitCode -ne 0 -or $log -match 'ERROR:|Assertion failed') { throw 'Godot check failed' }
 }
 Invoke-CampusCheck -Options @('--import')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_structure.gd')
 Invoke-CampusCheck -Options @('--script', 'res://check_campus.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_builds.gd')
@@ -173,7 +176,8 @@ git diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```
 
-4. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
+4. Kiểm tra thư mục bằng `tools/check_structure.gd`. Ví dụ, `world/zones/forest/background.png` thuộc Rừng trúc. Tệp `world/background.png` đặt sai chỗ sẽ làm bài kiểm tra báo đường dẫn và thoát với mã 1.
+5. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
 
 Dùng `--headless --script res://tools/preview_nobara_fx.gd -- --checks-only` để kiểm tra vệt đinh, sát thương lan, đổi khu và số đinh khi bật hoặc tắt hiệu ứng. Khi thay hiệu ứng Nobara, chạy thêm bằng Godot có hình. Lệnh sau ghi 768 khung JPEG ở 60 bước mỗi giây, kiểm tra số mục tiêu trúng từng chiêu ở cả hai hướng. Phát 384 khung đầu ở tốc độ thật và 384 khung sau ở nửa tốc độ.
 
@@ -181,14 +185,14 @@ Dùng `--headless --script res://tools/preview_nobara_fx.gd -- --checks-only` đ
 & $godot --path . --windowed --resolution 1280x720 --script res://tools/preview_nobara_fx.gd --audio-driver Dummy --disable-vsync --quit-after 880 -- "$env:TEMP/nobara-fx"
 ```
 
-5. Khi sửa chế độ màn hình hoặc kích thước cửa sổ, chạy [check_window.gd](tools/check_window.gd) trên desktop Windows với cửa sổ thật. Dùng Godot đã xác định ở bước 3 và bỏ `--headless`.
+6. Khi sửa chế độ màn hình hoặc kích thước cửa sổ, chạy [check_window.gd](tools/check_window.gd) trên desktop Windows với cửa sổ thật. Dùng Godot đã xác định ở bước 3 và bỏ `--headless`.
 
 ```powershell
 & $godot --fullscreen --script res://tools/check_window.gd
 if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 ```
 
-6. Sau khi thêm tính năng game và kiểm thử đạt, Codex tự mở game cho người dùng xem theo [AGENTS.md](AGENTS.md). Với thay đổi chỉ ở tài liệu, kiểm tra mục lục, liên kết và lệnh vừa viết.
+7. Sau khi thêm tính năng game và kiểm thử đạt, Codex tự mở game cho người dùng xem theo [AGENTS.md](AGENTS.md). Với thay đổi chỉ ở tài liệu, kiểm tra mục lục, liên kết và lệnh vừa viết.
 
 <a id="finish"></a>
 ## 10 · Cập nhật tài liệu và trả lời
@@ -204,7 +208,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 - Tra [storyboard](docs/storyboard/JJK-Storyboard.json) và ảnh mẫu. Phác thảo đúng tóc, mặt, trang phục, phụ kiện, dáng đứng và hướng nhìn. So trực tiếp với Gojo, Maki và Yuji ở kích thước chơi.
 - Dùng cho nhân vật, NPC, quái và vật phẩm. Nền bản đồ theo [mục 16](#map-art), không có viền.
 - Dùng PNG nền trong, viền tối liền nét, cụm pixel rõ, 3–5 sắc độ mỗi chất liệu và cùng hướng sáng. Giữ độ dày nét, tỉ lệ đầu và thân nhất quán. Không dựng nhân vật bằng ô vuông trong mã, chữ ASCII hay hình khối tạm.
-- NPC sân trường dùng [atlas chung](characters/campus_npcs.tres), khung không chồng nhau, lọc Nearest, tỉ lệ đồng nhất. Chiều cao phần hiện hình của người trưởng thành chênh dưới 10% so với Yuji. Không kéo dãn riêng từng trục.
+- NPC sân trường dùng [atlas chung](characters/npcs/campus_npcs.tres), khung không chồng nhau, lọc Nearest, tỉ lệ đồng nhất. Chiều cao phần hiện hình của người trưởng thành chênh dưới 10% so với Yuji. Không kéo dãn riêng từng trục.
 - Đặt neo ở giữa hai đế giày, sai số dọc dưới 4 đơn vị thế giới. Dùng `ZoneNpc.bind()` để đặt hình và bóng. NPC sân trường dùng `NPC_ROW_Y` và `NPC_POSITIONS`. Tên, vùng bấm, bản đồ và đích đi lấy từ cùng tọa độ. Không vẽ sẵn bóng hay tên vào ảnh.
 - Thêm NPC vào `check_npc_art()` và kiểm tra bấm từ xa. Xem lại hai hướng quay, đường chân, tên và bóng ở tỉ lệ chơi trước khi bàn giao. Xem [kiểm thử](#tests).
 
@@ -225,7 +229,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 | Hạng mục | Tiêu chí đạt khi xem trong game |
 |---|---|
 | Khớp chuyển động | Nhân vật điều khiển được dựng theo [mục 15](#figure-art). Vải hai bên khớp phủ lên nhau và cong mềm ở nếp gập. Kiểm tra lúc gập sâu, đổi chân trụ, dừng giữa bước và ra đòn ngay. |
-| Nét vẽ | Đặt nhân vật cạnh Yuji ([dáng thủ](tools/figure/yuji/guard.png)) ở đúng kích thước chơi. Viền đậm đều và liền, tương phản mạnh, mảng sáng tối rõ. Trau chuốt hướng mặt, dáng tóc, bàn tay, nếp áo và giày. Không để lộ khớp ghép, viền nền hoặc mảnh ảnh từ ô bên cạnh. |
+| Nét vẽ | Đặt nhân vật cạnh Yuji ([dáng thủ](characters/yuji/source/guard.png)) ở đúng kích thước chơi. Viền đậm đều và liền, tương phản mạnh, mảng sáng tối rõ. Trau chuốt hướng mặt, dáng tóc, bàn tay, nếp áo và giày. Không để lộ khớp ghép, viền nền hoặc mảnh ảnh từ ô bên cạnh. |
 | Đứng và chạy | Mọi dáng cùng tỉ lệ, kích thước và bộ đồ. Khi thở, hai chân đứng yên. Khi chạy, hai chân luân phiên trụ, đạp đất, bật lên và tiếp đất, tay đưa ngược chân, bàn chân trụ không trượt. Tính nhịp theo [quãng đường di chuyển](characters/yuji/run_pose.gd). |
 | Ra đòn | Vẽ rõ lấy đà, chạm mục tiêu và thu đòn. Neo điểm chạm vào tay, chân bằng [`mark()`, `foot()`](characters/yuji/figure.gd), vũ khí hoặc thức thần ở cả hai hướng. Cú lóe va chạm phải trùng nhịp gây sát thương. Khi chuyển từ chạy sang đánh rồi về thủ, giữ nguyên nét vẽ và kích thước nhân vật, tránh trượt chân. |
 | Kỹ năng | Mỗi chiêu có hình dáng và nhịp riêng, đọc được lúc tụ lực, phát chiêu, va chạm và tan biến. Đặt vệt dài sau nhân vật, điểm chạm trước mục tiêu khi cần. Không để ánh sáng che mất động tác hoặc dấu hiệu cảnh báo. Xem [các khung hiệu ứng](characters/yuji/skill_bursts.png) và [cách tách lớp](characters/yuji/painted_skills.gd). |
@@ -246,13 +250,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 - Auto chiến đấu không được kích hoạt cổng. Bấm cổng hoặc chọn đường đi phải dừng Auto. Đi ngang khu cốt truyện đã nhận thưởng không tự bắt đầu trận đấu lại.
 - Khi chọn điểm đến hoặc nhận nhiệm vụ đi Roppongi, Trại Eishu hay Đường núi, dùng `CampusGame.walk_to_zone()`. Nhân vật tự đi qua từng cổng, giữ đích cuối sau mỗi lần chuyển khu và hủy lộ trình khi người chơi tự di chuyển. Kiểm tra điều kiện mở từng cổng. Chỉ gọi `transfer()` cho hành trình này khi nhân vật đã chạm cổng.
 - **Chỉ cho phép dịch chuyển vào bản đồ riêng của phó bản hoặc hoạt động theo khung giờ** khi người chơi bấm NPC và chọn chức năng tương ứng. Đây là quy tắc cho tính năng sau này. Không thêm lối vào trực tiếp từ bản đồ, phím tắt hay bảng nhiệm vụ.
-- Khi gục và chọn về làng, hủy lộ trình và hồi sinh ngay tại trường như hiện tại. Giữ riêng luồng này trong `world/campus_revival.gd`.
+- Khi gục và chọn về làng, hủy lộ trình và hồi sinh ngay tại trường như hiện tại. Giữ riêng luồng này trong `world/combat/campus_revival.gd`.
 - Khi thay đổi đường đi, kiểm tra hai chiều, cổng khóa, hủy giữa đường và hồi sinh. Tham khảo `check_walking_route()` và `check_story()` trong [check_campus.gd](check_campus.gd).
 
 <a id="figure-art"></a>
 ## 15 · Quy trình vẽ nhân vật có chuyển động
 
-Áp dụng mỗi khi vẽ mới hoặc vẽ lại nhân vật điều khiển được. Làm theo đúng thứ tự dưới đây. Mẫu hoàn chỉnh là Yuji, gồm tranh gốc và lệnh cắt trong [tools/figure/yuji/](tools/figure/yuji/), hình và chuyển động trong [characters/yuji/](characters/yuji/).
+Áp dụng mỗi khi vẽ mới hoặc vẽ lại nhân vật điều khiển được. Làm theo đúng thứ tự dưới đây. Mẫu hoàn chỉnh là Yuji, gồm tranh gốc và lệnh cắt trong [characters/yuji/source/](characters/yuji/source/), hình và chuyển động trong [characters/yuji/](characters/yuji/).
 
 **1. Vẽ mỗi nhóm động tác thành một tranh liền cả người**
 
@@ -284,8 +288,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 
 ```powershell
 # Dùng $godot ở mục 09. Thay yuji và jab bằng tên nhân vật và tên tranh. Chạy cùng lúc tối đa ba lệnh cắt.
-& $godot --headless --script res://tools/figure/yuji/cut_jab.gd
-& $godot --headless --script res://tools/figure/pack.gd -- res://tools/figure/yuji/art res://characters/yuji/parts
+& $godot --headless --script res://characters/yuji/source/cut_jab.gd
+& $godot --headless --script res://tools/figure/pack.gd -- res://characters/yuji/source/art res://characters/yuji/parts
 & $godot --headless --import
 & $godot --headless --script res://tools/figure/measure.gd -- yuji
 ```
@@ -296,7 +300,7 @@ Thư mục `art/` là kết quả cắt nên không đưa vào git. Lưu tranh g
 
 ```powershell
 foreach ($id in 'megumi', 'nobara', 'panda') {
-    $folder = "res://tools/figure/$id"
+    $folder = "res://characters/$id/source"
     & $godot --headless --script "$folder/cut_run.gd"
     & $godot --headless --script res://tools/figure/pack.gd -- "$folder/art" "$folder/art/parts"
 }

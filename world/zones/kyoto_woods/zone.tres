@@ -1,0 +1,31 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/kyoto_woods/background.png" id="2"]
+[ext_resource type="Resource" path="res://world/zones/kyoto_woods/encounter.tres" id="3"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate12"]
+script = ExtResource("gate")
+destination = 12
+at = Vector2(396, 1313)
+arrival = Vector2(708, 1313)
+
+[sub_resource type="Resource" id="Gate14"]
+script = ExtResource("gate")
+destination = 14
+at = Vector2(3828, 1313)
+arrival = Vector2(3516, 1313)
+
+[resource]
+script = ExtResource("1")
+region = 2
+area = 13
+title = "Rừng giao lưu Kyoto"
+background = ExtResource("2")
+map_size = Vector2(4224, 2563)
+encounter = ExtResource("3")
+opens_with = "s07"
+gates = Array[ExtResource("gate")]([SubResource("Gate12"), SubResource("Gate14")])
+menu_row = 12
+walk_y = Vector2(646, 1980)

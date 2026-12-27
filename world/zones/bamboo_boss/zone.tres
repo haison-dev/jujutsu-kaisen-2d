@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/zones/bamboo_boss/background.png" id="2"]
+[ext_resource type="Resource" path="res://world/zones/bamboo_boss/encounter.tres" id="3"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate1"]
+script = ExtResource("gate")
+destination = 1
+at = Vector2(320, 1050)
+arrival = Vector2(580, 1050)
+
+[resource]
+script = ExtResource("1")
+area = 8
+is_side_area = true
+title = "Sân phong ấn"
+background = ExtResource("2")
+encounter = ExtResource("3")
+gates = Array[ExtResource("gate")]([SubResource("Gate1")])

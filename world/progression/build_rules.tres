@@ -1,0 +1,107 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/progression/build_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+base = Dictionary[String, float]({
+"attack_speed": 1.0, "crit": 0.05, "crit_damage": 2.0, "dodge": 0.05,
+"first_rating": 10.0, "last_rating": 100.0, "rating_levels": 79.0, "even_guard": 0.3,
+"energy_regen": 5.0, "regen_interval": 5.0, "aoe_leech": 0.3333333333333333, "pvp_leech": 0.5,
+"boss_slow_scale": 0.5, "pvp_control_window": 10.0, "pvp_second_control": 0.5, "pvp_control_immunity": 5.0
+})
+classes = Dictionary[String, Dictionary]({
+"brawler": {"hp": 1.1, "attack": 1.1, "guard": 1.1, "attack_speed": 1.2, "dodge": 1.2,
+"skill_curse": 0.65, "pve": 1.0, "pvp": 1.0, "chain_bonus": 0.02, "chain_cap": 0.20, "chain_window": 2.0,
+"advantages": ["summoner", "caster"], "disadvantages": ["guardian"]},
+"summoner": {"hp": 0.9, "attack": 0.9, "guard": 0.85, "attack_speed": 0.95, "dodge": 1.0,
+"skill_curse": 0.8, "pve": 1.0, "pvp": 1.0, "summon_mob_bonus": 0.30, "summon_pvp_bonus": -0.30,
+"advantages": ["guardian", "caster"], "disadvantages": ["brawler"]},
+"caster": {"hp": 0.75, "attack": 1.45, "guard": 0.75, "attack_speed": 1.0, "dodge": 1.05,
+"basic_curse": 0.5, "skill_curse": 0.8, "pve": 1.0, "pvp": 1.0, "crit": 0.15, "crit_damage": 0.30,
+"advantages": ["guardian"], "disadvantages": ["brawler", "summoner"]},
+"guardian": {"hp": 1.5, "attack": 0.7, "guard": 1.5, "attack_speed": 0.8, "dodge": 0.7,
+"skill_curse": 0.4, "pve": 1.0, "pvp": 1.0, "vitality_attack": 0.006, "reflect": 0.20,
+"advantages": ["brawler"], "disadvantages": ["summoner", "caster"]}
+})
+limits = Dictionary[String, float]({
+"attack_speed": 2.0, "crit": 0.60, "crit_damage": 3.0, "penetration": 0.50, "accuracy": 0.30,
+"mob_damage": 0.09, "boss_damage": 0.09, "pvp_damage": 0.09, "guard": 0.60, "reduction": 0.30,
+"dodge": 0.35, "leech": 0.05, "regen": 0.03, "control": 0.50, "control_resist": 0.60,
+"cooldown": 0.40, "move_speed": 0.30
+})
+potential = Dictionary[String, Dictionary]({
+"strength": {"physical_attack": 0.01, "penetration": 0.0012},
+"vitality": {"hp": 0.01, "reduction": 0.001, "control_resist": 0.0025},
+"agility": {"attack_speed": 0.0055, "crit": 0.0015, "dodge": 0.0012, "move_speed": 0.001},
+"spirit": {"curse_attack": 0.01, "cooldown": 0.0015, "ce": 3.0, "control": 0.0025}
+})
+milestones = Dictionary[String, Dictionary]({
+"strength": {40: {"combo_finisher": 0.20}, 80: {"penetration": 0.10}, 120: {"execute": 0.15, "execute_hp": 0.30}},
+"vitality": {40: {"regen": 0.01}, 80: {"control_resist": 0.15}, 120: {"shield": 0.15, "shield_hp": 0.30, "shield_cooldown": 60.0}},
+"agility": {40: {"rush_hits": 5.0, "rush_speed": 0.10, "rush_duration": 3.0}, 80: {"crit_cooldown": 0.5, "crit_lock": 1.0}, 120: {"extra_hit_chance": 0.15, "extra_hit_damage": 0.60}},
+"spirit": {40: {"energy_regen": 0.20}, 80: {"control": 0.15}, 120: {"skip_cooldown": 0.10}}
+})
+suggestions = Dictionary[String, Dictionary]({
+"brawler": {"farm": [150, 0, 80, 7], "alternate": [80, 0, 80, 77], "boss": [80, 30, 120, 7], "pvp": [80, 120, 30, 7]},
+"summoner": {"farm": [80, 0, 80, 77], "alternate": [30, 0, 80, 127], "boss": [40, 60, 80, 57], "pvp": [40, 120, 0, 77]},
+"caster": {"farm": [80, 0, 80, 77], "alternate": [0, 0, 80, 157], "boss": [0, 70, 80, 87], "pvp": [0, 80, 80, 77]},
+"guardian": {"farm": [150, 0, 80, 7], "alternate": [40, 170, 20, 7], "boss": [80, 70, 80, 7], "pvp": [80, 120, 30, 7]}
+})
+enemy_stats = Dictionary[String, Dictionary]({
+"hopping": {"hp": 44, "physical_guard": 0.45, "curse_guard": 0.75},
+"crawling": {"hp": 54, "physical_guard": 0.90, "curse_guard": 0.40},
+"forest_boss": {"hp": 304, "physical_guard": 0.65, "curse_guard": 0.95},
+"shrine_boss": {"hp": 470, "physical_guard": 0.95, "curse_guard": 0.75},
+"story_mob": {"hp_scale": 1.0, "physical_guard": 0.65, "curse_guard": 0.45},
+"story_boss": {"hp_scale": 1.0, "physical_guard": 0.75, "curse_guard": 1.0}
+})
+curse_weights = PackedFloat32Array(0, 0, 0, 0.65, 0, 0.65, 1)
+soft_caps = Vector2i(80, 160)
+soft_cap_weights = Vector3(1, 0.6, 0.3)
+second_build_level = 40
+free_reset_level = 30
+reset_yen = Vector2i(100, 10)
+branch_level = 5
+branches = Dictionary[String, Dictionary]({
+"brawler": {
+"flash_cut": {"a": {"label": "Xung kích", "note": "Tăng 25% bán kính tác động của cú đấm.", "radius_bonus": 0.25},
+"b": {"label": "Tập trung", "note": "Tăng 60% sát thương lên mục tiêu chính trong vùng.", "primary_bonus": 0.60}},
+"double_hit": {"a": {"label": "Dội mạnh", "note": "Nhịp chú lực trễ mạnh hơn.", "echo_bonus": 0.35},
+"b": {"label": "Làm chậm", "note": "Nhịp trễ làm chậm mục tiêu.", "slow": 0.30, "seconds": 1.5}},
+"black_flash": {"a": {"label": "Chí mạng", "note": "Trúng đòn tăng chí mạng trong 4 giây.", "crit": 0.12, "seconds": 4.0},
+"b": {"label": "Kết liễu", "note": "Mạnh hơn lên mục tiêu dưới 35% HP.", "execute": 0.30, "threshold": 0.35}},
+"energy_buff": {"a": {"label": "Cường công", "note": "Tăng thêm sát thương khi bật Chú lực.", "damage": 0.12},
+"b": {"label": "Hộ thể", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
+},
+"summoner": {
+"divine_dogs": {"a": {"label": "Tách mục tiêu", "note": "Mỗi con một mục tiêu, cắn mạnh hơn 25%.", "separate_targets": true, "bite_bonus": 0.25},
+"b": {"label": "Vây cắn", "note": "Cùng cắn mục tiêu đã khóa, mạnh hơn 25%.", "focus": true, "bite_bonus": 0.25}},
+"toad": {"a": {"label": "Gom rộng", "note": "Tăng 25% tầm kéo quái.", "radius_scale": 1.25},
+"b": {"label": "Trói lâu", "note": "Trói quái lâu hơn 40%.", "bind_scale": 1.40}},
+"nue": {"a": {"label": "Sét lan", "note": "Tăng 25% bán kính sét.", "radius_scale": 1.25},
+"b": {"label": "Sét dồn", "note": "Chỉ đánh mục tiêu chính, mạnh hơn 60% và làm chậm.", "focus": true, "primary_bonus": 0.60, "slow": 0.30, "seconds": 1.5}},
+"energy_buff": {"a": {"label": "Cường hóa thức thần", "note": "Thêm 20% sát thương thức thần khi bật Chú lực.", "summon_damage": 0.20},
+"b": {"label": "Cường hóa bản thân", "note": "Thêm 20% sát thương thể thuật khi bật Chú lực.", "self_damage": 0.20}}
+},
+"caster": {
+"nail_volley": {"a": {"label": "Mưa đinh", "note": "Tăng 30% bán kính và trúng thêm ba quái.", "radius_bonus": 0.30, "targets": 3},
+"b": {"label": "Dồn đinh", "note": "Mạnh hơn 50% lên mục tiêu chính.", "primary_bonus": 0.50}},
+"hairpin": {"a": {"label": "Nổ lan", "note": "Mỗi quái ghim đinh đứng gần làm vụ nổ mạnh hơn 12%.", "chain": 0.12},
+"b": {"label": "Nổ dồn", "note": "Mỗi đinh ghim thêm làm vụ nổ mạnh hơn 25%.", "nail_bonus": 0.25}},
+"resonance": {"a": {"label": "Đinh kết liễu", "note": "Mạnh hơn 30% lên mục tiêu dưới 35% HP.", "execute": 0.30, "threshold": 0.35},
+"b": {"label": "Dội khắp", "note": "Quái đang ghim đinh cũng chịu 40% sát thương.", "echo": 0.40}},
+"straw_doll": {"a": {"label": "Chú oán", "note": "Tăng thêm sát thương khi bật Hình nhân rơm.", "damage": 0.12},
+"b": {"label": "Thế thân", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
+},
+"guardian": {
+"panda_rush": {"a": {"label": "Húc rộng", "note": "Tăng 40% bán kính cú húc.", "radius_bonus": 0.40},
+"b": {"label": "Húc choáng", "note": "Làm choáng lâu hơn 75%.", "stun_scale": 1.75}},
+"ground_slam": {"a": {"label": "Chấn động", "note": "Tăng 30% bán kính cú đập.", "radius_bonus": 0.30},
+"b": {"label": "Thủ thế", "note": "Khiên dày hơn 75%.", "shield_scale": 1.75}},
+"drumming_beat": {"a": {"label": "Xuyên giáp", "note": "Xuyên thêm 20% thủ và mạnh hơn 20%.", "pierce": 0.20, "primary_bonus": 0.20},
+"b": {"label": "Dư chấn", "note": "Dội thêm một nhịp bằng 15% sát thương và làm chậm.", "echo": 0.15, "slow": 0.30, "seconds": 1.5}},
+"gorilla_core": {"a": {"label": "Cuồng công", "note": "Tăng thêm sát thương khi bật Lõi Khỉ đột.", "damage": 0.12},
+"b": {"label": "Da dày", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
+}
+})

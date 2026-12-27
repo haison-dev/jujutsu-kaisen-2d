@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Target := preload("res://world/combat_target.gd")
+const Target := preload("res://world/combat/combat_target.gd")
 const Motion := preload("res://characters/megumi/summon_motion.gd")
 const Life := preload("res://characters/megumi/summon_life.gd")
 const SPEED := 1150.0

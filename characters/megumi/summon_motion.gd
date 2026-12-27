@@ -4,7 +4,7 @@ const ATLAS := preload("res://characters/megumi/dog_toad.tres")
 const RUN := preload("res://characters/megumi/hound_run_atlas.tres")
 const RUN_START := 16
 const STRIDE_LENGTH := 168.0
-const Post := preload("res://world/combat_target.gd")
+const Post := preload("res://world/combat/combat_target.gd")
 const TONGUE := Color("ed7694")
 const EDGE := Color("501c39")
 const TOAD_RADIUS := 520.0
@@ -126,7 +126,7 @@ func bind_left() -> float:
 	return maxf(0,WINDUP+GATHER+bind_seconds-toad_age)
 
 func update_toad(dt: float, player: Vector2, projection: Vector2) -> void:
-	const Ground := preload("res://world/ground_collision.gd")
+	const Ground := preload("res://world/movement/ground_collision.gd")
 	if toad_age < 0:
 		return
 	toad_age += dt

@@ -74,7 +74,7 @@ Cấp mục tiêu 27. Hai pha tách mục tiêu, có mốc lưu ở giữa.
 <a id="p05"></a>
 ## P05 · Phó bản đơn cấp 20–29
 
-Đấu lại Mahito trong **mô phỏng** qua Ijichi, giống cách Đấu lại Jogo. Kết quả không ảnh hưởng cốt truyện. Đây là nội dung đầu tiên cho bảng `world/dungeon_panel.gd`.
+Đấu lại Mahito trong **mô phỏng** qua Ijichi, giống cách Đấu lại Jogo. Kết quả không ảnh hưởng cốt truyện. Đây là nội dung đầu tiên cho bảng `world/ui/dungeon_panel.gd`.
 
 | Chiêu | Dấu hiệu | Cách né |
 |---|---|---|
@@ -128,7 +128,7 @@ Các khu an toàn sau nằm trong [P10](#p10).
 - Khu không có quái, không nhận sát thương. Auto không chọn mục tiêu.
 - Bấm NPC để mở danh sách chức năng, không gán phím tắt riêng. Đứng xa thì tự đi tới.
 - Sau S18A, Nanami chỉ còn sổ tay ở mọi khu, kể cả khi tải lại.
-- **Việc săn** · Hạ 100 quái ở Dãy giam cũ, nhận một lần 2.310.000 EXP và 160 Yên theo [cấu hình nhiệm vụ](../../world/detention_hunt.tres).
+- **Việc săn** · Hạ 100 quái ở Dãy giam cũ, nhận một lần 2.310.000 EXP và 160 Yên theo [cấu hình nhiệm vụ](../../world/zones/detention_wing/hunt.tres).
 - **Mẫu tạo hình** · Người dùng cho phép tự tìm ảnh. Nitta Akari và Mei Mei ở `.codex-attachments/mau-kawasaki/`, Nanami ở `mau-s05-s06/`. Phố ga dùng ảnh ga Kawasaki do Codex tìm.
 
 <a id="p09"></a>

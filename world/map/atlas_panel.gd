@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Look := preload("res://world/hud_look.gd")
+const Look := preload("res://world/ui/hud_look.gd")
 const Zone := preload("res://world/zones/zone.gd")
 const BODY := Rect2(-48, -8, 1010, 686)
 const FOREST := Color("166756")

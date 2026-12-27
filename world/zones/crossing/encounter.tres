@@ -1,0 +1,183 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/encounters/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounters/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="crossing_0"]
+script = ExtResource("spawn")
+id = &"crossing_0"
+kind = 5
+position = Vector2(1165.2, 707.8)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_1"]
+script = ExtResource("spawn")
+id = &"crossing_1"
+kind = 7
+position = Vector2(1623.6, 735.8)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_2"]
+script = ExtResource("spawn")
+id = &"crossing_2"
+kind = 5
+position = Vector2(1972.8, 763.8)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_3"]
+script = ExtResource("spawn")
+id = &"crossing_3"
+kind = 7
+position = Vector2(2431.2, 721.8)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_4"]
+script = ExtResource("spawn")
+id = &"crossing_4"
+kind = 5
+position = Vector2(2780.4, 749.8)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_5"]
+script = ExtResource("spawn")
+id = &"crossing_5"
+kind = 7
+position = Vector2(3238.8, 707.8)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_6"]
+script = ExtResource("spawn")
+id = &"crossing_6"
+kind = 7
+position = Vector2(1392, 1113.9)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_7"]
+script = ExtResource("spawn")
+id = &"crossing_7"
+kind = 5
+position = Vector2(1741.2, 1141.9)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_8"]
+script = ExtResource("spawn")
+id = &"crossing_8"
+kind = 7
+position = Vector2(2199.6, 1099.9)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_9"]
+script = ExtResource("spawn")
+id = &"crossing_9"
+kind = 5
+position = Vector2(2548.8, 1127.9)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_10"]
+script = ExtResource("spawn")
+id = &"crossing_10"
+kind = 7
+position = Vector2(3007.2, 1085.9)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_11"]
+script = ExtResource("spawn")
+id = &"crossing_11"
+kind = 5
+position = Vector2(3356.4, 1113.9)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_12"]
+script = ExtResource("spawn")
+id = &"crossing_12"
+kind = 5
+position = Vector2(1258.8, 1519.9)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_13"]
+script = ExtResource("spawn")
+id = &"crossing_13"
+kind = 7
+position = Vector2(1608, 1477.9)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_14"]
+script = ExtResource("spawn")
+id = &"crossing_14"
+kind = 5
+position = Vector2(1957.2, 1505.9)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_15"]
+script = ExtResource("spawn")
+id = &"crossing_15"
+kind = 7
+position = Vector2(2415.6, 1463.9)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_16"]
+script = ExtResource("spawn")
+id = &"crossing_16"
+kind = 5
+position = Vector2(2764.8, 1491.9)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_17"]
+script = ExtResource("spawn")
+id = &"crossing_17"
+kind = 7
+position = Vector2(3223.2, 1519.9)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_18"]
+script = ExtResource("spawn")
+id = &"crossing_18"
+kind = 7
+position = Vector2(1376.4, 1856)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_19"]
+script = ExtResource("spawn")
+id = &"crossing_19"
+kind = 5
+position = Vector2(1834.8, 1884)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_20"]
+script = ExtResource("spawn")
+id = &"crossing_20"
+kind = 7
+position = Vector2(2184, 1842)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_21"]
+script = ExtResource("spawn")
+id = &"crossing_21"
+kind = 5
+position = Vector2(2533.2, 1870)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="crossing_22"]
+script = ExtResource("spawn")
+id = &"crossing_22"
+kind = 7
+position = Vector2(2991.6, 1898)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="crossing_23"]
+script = ExtResource("spawn")
+id = &"crossing_23"
+kind = 5
+position = Vector2(3340.8, 1856)
+title = "Hình nhân giao lộ"
+
+[resource]
+script = ExtResource("encounter")
+id = &"crossing"
+mob_level = 75
+boss_level = 75
+mob_hp = 2075
+power = 15.06
+spawns = Array[ExtResource("spawn")]([SubResource("crossing_0"), SubResource("crossing_1"), SubResource("crossing_2"), SubResource("crossing_3"), SubResource("crossing_4"), SubResource("crossing_5"), SubResource("crossing_6"), SubResource("crossing_7"), SubResource("crossing_8"), SubResource("crossing_9"), SubResource("crossing_10"), SubResource("crossing_11"), SubResource("crossing_12"), SubResource("crossing_13"), SubResource("crossing_14"), SubResource("crossing_15"), SubResource("crossing_16"), SubResource("crossing_17"), SubResource("crossing_18"), SubResource("crossing_19"), SubResource("crossing_20"), SubResource("crossing_21"), SubResource("crossing_22"), SubResource("crossing_23")])
+individual_respawn = true
+respawn_seconds = 10.0

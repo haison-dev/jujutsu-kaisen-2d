@@ -4,11 +4,11 @@ extends SceneTree
 # godot --headless --script res://tools/check_kiting.gd
 # Add -- --hz=30 (or 60, 120) to run one rate.
 const CAMPUS := preload("res://world/campus.tscn")
-const HuntSave := preload("res://world/hunt_save.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const Classes := HuntSave.Progress.Classes
 const Tutorial := HuntSave.Progress.Tutorial
-const Target := preload("res://world/combat_target.gd")
-const Movement := preload("res://world/campus_movement.gd")
+const Target := preload("res://world/combat/combat_target.gd")
+const Movement := preload("res://world/movement/campus_movement.gd")
 const FARM := 28
 const HUGE := 1 << 30
 const KEYS := [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SPACE]
