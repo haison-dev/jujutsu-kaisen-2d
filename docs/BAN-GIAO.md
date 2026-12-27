@@ -1,5 +1,12 @@
 # Bàn giao
 
+## Ba dáng chạy đang chờ duyệt
+
+- 27/12/2026 · [Bản thử](../tools/figure/preview_run.gd) của Megumi, Nobara và Panda dùng chung chuyển động và bộ khớp Yuji. Dựng lại theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã xem chuyển động trong Godot, cả ba không hụt bước ở 32 khung. Tranh gốc và lệnh cắt nằm trong `tools/figure/<tên>/`. Chưa thay Megumi trong game hay mở lớp mới.
+- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `chay.mp4`, `Ky-nang.html` và `pick-2.jpg`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/{entrance,class_preview,class_icons,class_effects,campus_hud,campus_lesson_panel}.gd`, hai ảnh `world/hud_art/*_icons.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
+- Bản thử riêng đạt `branch_buttons.gd` (32 lựa chọn, khóa ở cấp chiêu 4, mở ở 5) và `tools/check_classes.gd` (học, trang bị, sát thương, lưu, hồi sinh, Auto). Nobara và Panda đều qua Rừng trúc, S07, S12, S17 và S19 không gục trong lượt thử.
+- Sau khi chốt dáng gốc, làm tiếp dáng thủ, ra đòn và vận lực. Đo tỉ lệ, duyệt chuyển động rồi mới đổi đồng bộ hình ở chọn lớp, chiến đấu, bảng nhân vật và hồi sinh. Kiểm tra lại Auto và lưu riêng trên bản tích hợp.
+
 ## Ký hiệu nhiệm vụ và mục tiêu trên bản đồ
 
 - 27/12/2026 · [Bản đồ M](../world/map/region_atlas.gd) đánh dấu việc phụ và sáu việc săn, hiện cấp còn thiếu lúc nhận việc. Nhãn BOSS chỉ địa điểm, chấm xanh là boss đang sống tại khu hiện tại. Phó bản ẩn các việc ngoài trận. [Bản đồ khu](../world/campus_map.gd) tách dấu vết, lối thoát, nạn nhân và vật cản, cập nhật chú giải theo đợt.

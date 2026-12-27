@@ -51,7 +51,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Va chạm mặt đất, trượt và vòng qua vật cản | `world/ground_collision.gd`, `world/campus_movement.gd`, `world/zones/zone.gd` |
 | Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/campus_movement.gd`, `world/campus_combat.gd`, `world/campus_auto_combat.gd` |
 | Hình, tư thế và chuyển động của Yuji khi nghỉ, chạy, đánh và trúng đòn | `characters/yuji/figure.gd`, `skins.gd`, `moves.gd`, `run_pose.gd`, `reaction_pose.gd`, `parts.tres` trong cùng thư mục |
-| Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art) |
+| Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art), [thử dáng chạy](tools/figure/preview_run.gd) |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
 | HUD, bản đồ, bảng nhiệm vụ | `world/campus_hud.gd`, `world/campus_map.gd`, `world/map/trail.gd`, `world/campus_quest_panel.gd`, `world/campus_shortcuts.gd`, `world/hud_look.gd` |
 | Nút nhanh, học kỹ năng và cường hóa | `world/campus_shortcuts.gd`, `world/campus_lesson_panel.gd`, `world/campus_lessons.gd`, `world/campus_forge.gd` |
@@ -279,6 +279,17 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 ```
 
 Thư mục `art/` là kết quả cắt nên không đưa vào git. Lưu tranh gốc và lệnh cắt.
+
+Để thử ba dáng chạy trước khi duyệt, giữ cả ảnh ghép trong `art/`. Lệnh cuối xuất 32 khung ở `.codex-attachments/class-preview/` và kiểm tra tầm với của chân.
+
+```powershell
+foreach ($id in 'megumi', 'nobara', 'panda') {
+    $folder = "res://tools/figure/$id"
+    & $godot --headless --script "$folder/cut_run.gd"
+    & $godot --headless --script res://tools/figure/pack.gd -- "$folder/art" "$folder/art/parts"
+}
+& $godot --windowed --resolution 1080x400 --script res://tools/figure/preview_run.gd
+```
 
 **6. Duyệt trước, đưa vào game sau**
 

@@ -13,6 +13,8 @@ func _init() -> void:
 	atlas.zoom = ZOOM
 	for file in DirAccess.get_files_at(args[0]):
 		if not file.ends_with(".png"): continue
+		# Preview sheets can be packed beside the individual pieces.
+		if args[0].path_join(file) == args[1] + ".png": continue
 		var art := Image.load_from_file(args[0].path_join(file))
 		art.convert(Image.FORMAT_RGBA8)
 		var box := art.get_used_rect().grow(4).intersection(Rect2i(Vector2i.ZERO, art.get_size()))
