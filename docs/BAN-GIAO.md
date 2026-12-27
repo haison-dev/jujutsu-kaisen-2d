@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Nobara vừa chạy vừa phóng đinh
+
+- 27/12/2026 · Nhánh thử cục bộ `thu/ngam-ban-nobara` tại `45c3cec`. Trên MSI vào `.codex-attachments/roster-20261227/classes/kiting/thu-nobara` và chạy `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. Video `../hit-and-run.mp4`. Dùng WASD hoặc bấm đất và giữ hay bấm liên tục Space. Chỉ áp dụng cho đòn thường. Nhân vật thử có save tạm.
+- Trong nhánh thử, xem `world/class_arts.gd`, `world/campus.gd`, `world/nobara_motion.gd` và `tools/check_kiting.gd`. Đạt 14 bộ mục 09, gồm chạy bắn 30/60/120 Hz. Đã mở bản thử toàn màn hình. Chờ duyệt hình trước khi đưa vào game chính.
+
 ## Tranh chiến đấu của ba nhân vật
 
 - 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../tools/figure/megumi/), [Nobara](../tools/figure/nobara/) và [Panda](../tools/figure/panda/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
