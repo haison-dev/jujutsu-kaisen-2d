@@ -49,28 +49,28 @@ title = "Chú linh giao lộ"
 script = ExtResource("spawn")
 id = &"crossing_6"
 kind = 7
-position = Vector2(984, 1113.9)
+position = Vector2(1392, 1113.9)
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="crossing_7"]
 script = ExtResource("spawn")
 id = &"crossing_7"
 kind = 5
-position = Vector2(1285, 1141.9)
+position = Vector2(1741.2, 1141.9)
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="crossing_8"]
 script = ExtResource("spawn")
 id = &"crossing_8"
 kind = 7
-position = Vector2(1564, 1099.9)
+position = Vector2(2199.6, 1099.9)
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="crossing_9"]
 script = ExtResource("spawn")
 id = &"crossing_9"
 kind = 5
-position = Vector2(2735, 1127.9)
+position = Vector2(2548.8, 1127.9)
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="crossing_10"]
@@ -91,35 +91,35 @@ title = "Hình nhân giao lộ"
 script = ExtResource("spawn")
 id = &"crossing_12"
 kind = 5
-position = Vector2(936, 1519.9)
+position = Vector2(1258.8, 1519.9)
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="crossing_13"]
 script = ExtResource("spawn")
 id = &"crossing_13"
 kind = 7
-position = Vector2(1234, 1477.9)
+position = Vector2(1608, 1477.9)
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="crossing_14"]
 script = ExtResource("spawn")
 id = &"crossing_14"
 kind = 5
-position = Vector2(1527, 1505.9)
+position = Vector2(1957.2, 1505.9)
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="crossing_15"]
 script = ExtResource("spawn")
 id = &"crossing_15"
 kind = 7
-position = Vector2(2660, 1463.9)
+position = Vector2(2415.6, 1463.9)
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="crossing_16"]
 script = ExtResource("spawn")
 id = &"crossing_16"
 kind = 5
-position = Vector2(2940, 1491.9)
+position = Vector2(2764.8, 1491.9)
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="crossing_17"]
@@ -175,7 +175,7 @@ title = "Hình nhân giao lộ"
 script = ExtResource("spawn")
 id = &"sukuna"
 kind = 2
-position = Vector2(2130, 1305)
+position = Vector2(3820, 824)
 skin = &"sukuna"
 skin_title = "Sukuna · 15 ngón"
 hp = 40000

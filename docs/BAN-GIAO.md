@@ -8,6 +8,7 @@
 ## Đối thủ cốt truyện và Giao lộ Shibuya
 
 - Chạy `./play.ps1`. Ở S07, thua Todo thì đấu lại tại chỗ, không tốn bùa. Todo không rơi đồ. S08 phá hai gốc rễ rồi cầm chân Hanami. S11 đấu Toji trong hồi ức. Các chương đã xong có thể đấu lại. Hai phó bản tương ứng cũng dùng Hanami và Toji. Đã tăng kích thước Mahito. Xem [bốn boss](../.codex-attachments/npc-hd/four-boss.png) và [hiệu ứng](../characters/enemies/story/duel_boss.gd).
+- [Sukuna ở góc trên bên phải](../.codex-attachments/npc-hd/corner.png), tách khỏi đường săn. Auto và thức thần Megumi bỏ qua khi tìm mục tiêu, kể cả khi hết quái thường. Bấm chọn Sukuna trước rồi bật Auto để chủ động đấu. Đòn đánh lan vẫn có thể trúng boss. Khi đồng hồ máy bị chỉnh lùi, bộ đếm đang chạy không tăng, khi nạp lại tối đa 20 phút.
 - Sau khi trả S17, bấm dòng Sukuna ở Trạm chỉ huy rồi tại Giao lộ Shibuya. Boss 15 ngón cấp 75 có 40.000 HP. Mốc thử 10.000 sát thương tự thưởng 10.000 Yên một lần. Hạ boss mới bắt đầu đếm 20 phút thực. [Tiến độ](../world/story/sukuna_hunt.gd) riêng từng nhân vật, giữ máu và hạn hồi qua đổi khu hoặc thoát game. Save cũ không cần khóa `sukuna`.
 - Đã import, kiểm tra cú pháp Godot và xem ảnh trong game với dữ liệu riêng. Chờ Claude chạy đủ bộ, nhất là [check_regions.gd](../tools/check_regions.gd) (có thể lọc `-- --only=saves` để thử Sukuna), `check_classes`, `check_dungeons` và `verify_region_ui`. Chưa đo cân bằng thực chiến.
 

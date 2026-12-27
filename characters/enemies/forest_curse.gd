@@ -51,6 +51,7 @@ var ground_fx: Node2D
 const Spawn := preload("res://world/encounters/encounter_spawn.gd")
 var kind := 0
 var shrine_boss := false
+var boss_meter_y := -318.0
 var elite := false
 var boss_name := "Quỷ Sừng Đỏ"
 var home := Vector2.ZERO
@@ -426,7 +427,7 @@ func _draw() -> void:
 	if shrine_boss and not skin and flash <= 0: tint = Color(1.3,0.85,0.78)
 	draw_body(tint)
 	draw_set_transform(Vector2.ZERO)
-	var y: float = -355 if shrine_boss and not skin else (-318 if boss else [-184,-191][kind])
+	var y: float = -355 if shrine_boss and not skin else (boss_meter_y if boss else [-184,-191][kind])
 	var accent := Color("f64781") if boss else Color("ee5444")
 	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
 	var label := "TINH ANH" if elite else ""

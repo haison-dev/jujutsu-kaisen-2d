@@ -4,6 +4,8 @@ extends RefCounted
 # movement override without enabling pursuit or blocking encounter respawns.
 var index := -1
 var manual := false
+# Auto may retry settled enemies, but never walk up to an optional world boss.
+var manual_only: Node2D
 var _projection: Vector2
 
 func _init(projection: Vector2) -> void:
@@ -13,7 +15,7 @@ func nearest(targets: Array, origin: Vector2, skip := {}, anchor := Vector2.ZERO
 	var closest := -1
 	var distance := INF
 	for i in targets.size():
-		if i in skip or targets[i].hp <= 0: continue
+		if i in skip or targets[i].hp <= 0 or targets[i] == manual_only: continue
 		if radius > 0 and not in_range(targets[i].position, anchor, radius): continue
 		var gap: Vector2 = (targets[i].position - origin) / _projection
 		if gap.length_squared() < distance:

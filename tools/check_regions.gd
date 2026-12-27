@@ -249,7 +249,20 @@ func check_sukuna() -> void:
 	var before := story.snapshot()
 	var yen := stage.progress.yen
 	check(boss.hp == 40000 and boss.skin.validation_error(6).is_empty(), "Thiếu Sukuna sau S17")
+	var slot := stage.targets.find(boss)
+	stage.hero.position = boss.position - Vector2(150, 0)
+	stage.toggle_auto()
+	check(stage.auto_target != slot, "Auto tự chọn Sukuna")
+	for mob in stage.targets:
+		if mob != boss: mob.hp = 0
+	check(stage.nearest_target() == -1, "Auto đổi sang Sukuna khi hết quái thường")
+	stage.stop_auto(true)
+	stage.auto_combat.select_target(slot, stage.targets, true)
+	stage.toggle_auto()
+	check(stage.auto_target == slot and stage.auto_combat.focus.manual, "Auto làm mất khóa Sukuna")
+	stage.stop_auto(true)
 	boss.take_hit(hunt.DAMAGE_GOAL - 1)
+	check(stage.exp_save_in > 0, "Cấp 80 chưa hẹn lưu sát thương Sukuna")
 	check(stage.progress.yen == yen, "Trao thưởng Sukuna quá sớm")
 	stage.jump_to(27)
 	stage.jump_to(hunt.AREA)
@@ -265,6 +278,9 @@ func check_sukuna() -> void:
 	boss = stage.encounters.sukuna
 	hunt = stage.progress.sukuna
 	check(stage.save.load_error == OK and hunt.returns_at == deadline and boss.hp == 0, "Tải lại làm mất thời hạn Sukuna")
+	var shifted := hunt.snapshot()
+	shifted.returns_at += 86400000
+	check(hunt.restore(shifted) and hunt.seconds_left() in [1199, 1200], "Lùi đồng hồ làm kẹt Sukuna")
 	stage.encounters.tick_respawn(12.0, false)
 	check(boss.hp == 0, "Sukuna hồi theo quái thường")
 	hunt.returns_at = 1

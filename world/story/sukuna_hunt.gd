@@ -9,10 +9,21 @@ var damage := 0
 var remaining_hp := -1
 # Unix milliseconds preserve the deadline even if the app is closed.
 var returns_at := 0
+# While the game is open, a backwards system clock change cannot extend the wait.
+var _tick_deadline := 0
+
+static func _now_ms() -> int:
+	return floori(Time.get_unix_time_from_system() * 1000.0)
+
+func _set_deadline(deadline: int) -> void:
+	var now := _now_ms()
+	returns_at = mini(deadline, now + DELAY * 1000)
+	_tick_deadline = Time.get_ticks_msec() + maxi(0, returns_at - now)
 
 func seconds_left() -> int:
 	if returns_at == 0: return 0
-	return maxi(0, ceili(returns_at / 1000.0 - Time.get_unix_time_from_system()))
+	var ms := mini(returns_at - _now_ms(), _tick_deadline - Time.get_ticks_msec())
+	return ceili(maxi(0, ms) / 1000.0)
 
 func health(maximum: int) -> int:
 	if returns_at > 0:
@@ -24,7 +35,7 @@ func health(maximum: int) -> int:
 # The damage signal already excludes overkill. Pay only on the first crossing of the goal.
 func record(actual: int, hp: int) -> bool:
 	remaining_hp = hp
-	if hp == 0: returns_at = floori((Time.get_unix_time_from_system() + DELAY) * 1000.0)
+	if hp == 0: _set_deadline(_now_ms() + DELAY * 1000)
 	if damage >= DAMAGE_GOAL: return false
 	damage = mini(DAMAGE_GOAL, damage + actual)
 	return damage == DAMAGE_GOAL
@@ -37,7 +48,12 @@ func label() -> String:
 	return "Sukuna · Gây %d/%d ST" % [damage, DAMAGE_GOAL]
 
 func snapshot() -> Dictionary:
-	return {"damage": damage, "hp": remaining_hp, "returns_at": returns_at}
+	var deadline := returns_at
+	if deadline > 0:
+		var limit := _now_ms() + maxi(0, _tick_deadline - Time.get_ticks_msec())
+		# Preserve the original timestamp across normal sub-second rounding differences.
+		if deadline > limit + 1000: deadline = limit
+	return {"damage": damage, "hp": remaining_hp, "returns_at": deadline}
 
 func restore(data: Variant) -> bool:
 	if not data is Dictionary or not data.get("damage") is int or not data.get("hp") is int: return false
@@ -46,5 +62,5 @@ func restore(data: Variant) -> bool:
 	if (data.hp == 0) != (data.returns_at > 0): return false
 	damage = data.damage
 	remaining_hp = data.hp
-	returns_at = data.returns_at
+	_set_deadline(data.returns_at)
 	return true

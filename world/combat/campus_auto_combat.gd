@@ -47,11 +47,13 @@ func stop(targets: Array, clear_lock := false) -> bool:
 	var pursuing := target >= 0 or collecting
 	collecting = false
 	enabled = false
+	focus.manual_only = null
 	if clear_lock or not focus.manual:
 		select_target(-1, targets)
 	return pursuing
 
-func start(targets: Array, origin: Vector2, defeated := {}) -> void:
+func start(targets: Array, origin: Vector2, defeated := {}, manual_only: Node2D = null) -> void:
+	focus.manual_only = manual_only
 	anchor = origin
 	enabled = true
 	_step = 0

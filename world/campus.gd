@@ -1130,7 +1130,7 @@ func toggle_auto() -> void:
 	strike.clear()
 	approaching = false
 	destination = Vector2.INF
-	auto_combat.start(targets, hero.position, auto_skip())
+	auto_combat.start(targets, hero.position, auto_skip(), encounters.sukuna)
 
 func check_hit() -> void:
 	_batch_hit = arts != null or hero.action == 3

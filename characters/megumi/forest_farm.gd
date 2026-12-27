@@ -189,16 +189,16 @@ func cast(slot: int) -> void:
 	elif slot == 4 and (stage.auto_enabled or stage.combat.engaged > 0.0): stage.skill_landed(4)
 
 func in_pack_range(mob: Post) -> bool:
+	if mob == focus.manual_only and not (focus.manual and mob.selected): return false
 	return stage.auto_combat.contains(mob.position) and player.distance_to(mob.position) <= RANGE
 
 func nearest_post(origin: Vector2) -> Post:
 	var best: Post
 	var distance := INF
 	for mob in posts:
-		if mob.hp <= 0 or not stage.auto_combat.contains(mob.position):
-			continue
+		if mob.hp <= 0 or not in_pack_range(mob): continue
 		var gap := ((origin-mob.position)/stage.PROJECT).length_squared()
-		if gap < distance and player.distance_to(mob.position) <= RANGE:
+		if gap < distance:
 			best = mob
 			distance = gap
 	return best
