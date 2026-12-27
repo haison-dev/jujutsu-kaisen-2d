@@ -454,7 +454,7 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 	if mini: node.draw_circle(player, 9, Color("13182dcc"))
 	mark(node, player, 0, 6 if mini else 13)
 	if not mini:
-		label(node, "Megumi" if g.megumi else g.player_name, player + Vector2(0,32), 18, Color.WHITE, 5)
+		label(node, g.player_name, player + Vector2(0,32), 18, Color.WHITE, 5)
 
 func _is_focused(index: int) -> bool:
 	return hovered == index or selected_stop == index

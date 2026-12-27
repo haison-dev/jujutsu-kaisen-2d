@@ -117,6 +117,7 @@ func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial
 			if spawn.kind == Spawn.Kind.TRAINING_POST:
 				actor = TrainingPost.new()
 				actor.position = spawn.position
+				actor.rooted = true
 			elif definition.id == &"jogo":
 				var opponent := TrialTarget.new()
 				opponent.setup(spawn.position, spawn.kind, field, trial)

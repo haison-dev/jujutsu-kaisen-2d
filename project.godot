@@ -11,10 +11,6 @@ window/size/mode=3
 window/vsync/vsync_mode=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-[editor]
-
-run/main_run_args="-- --skip-login"
-
 [physics]
 common/physics_ticks_per_second=120
 [rendering]

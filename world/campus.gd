@@ -42,7 +42,7 @@ var hit_fx := preload("res://world/enemy_fx.gd").new()
 var director := preload("res://world/story_director.gd").new()
 const Combat := preload("res://world/campus_combat.gd")
 const Progress := preload("res://world/hunt_progress.gd")
-const COMBAT_PROFILE := Progress.CLASS_PROFILE
+const Classes := Progress.Classes
 const EnemyField := preload("res://world/enemy_field.gd")
 const Encounters := preload("res://world/campus_encounters.gd")
 const HuntSave := preload("res://world/hunt_save.gd")
@@ -54,7 +54,7 @@ var max_life := 100
 var hurt := 0.0
 var safe_time := 0.0
 var hit_pause := 0.0
-var combat := Combat.new(COMBAT_PROFILE)
+var combat: Combat
 var energy_cloak := preload("res://characters/yuji/energy_cloak.gd").new()
 var zones := Zones.load_zones()
 var encounters := Encounters.new(zones)
@@ -80,11 +80,21 @@ var _pending_ticks := 0
 static var _disc := _make_disc()
 var _checkpoint_after_hit := false
 const ForestFarm := preload("res://characters/megumi/forest_farm.gd")
+# Always present for a Megumi character and always null for Yuji.
 var megumi: ForestFarm
-var forest_delays: Array[float] = []
+# Megumi's cooldowns outlive the scene of one zone.
+var spirit_delays: Array[float] = []
 var hound_rest: Array[float] = [0.0,0.0]
-var auto_combat := AutoCombat.new(COMBAT_PROFILE, PROJECT)
-var strike := Strike.new(COMBAT_PROFILE, PROJECT)
+var auto_combat: AutoCombat
+var strike: Strike
+# Panels still read the profile under this name.
+var COMBAT_PROFILE: Combat.Profile:
+	get: return combat.profile
+# The class of this character. Set it before the scene enters the tree.
+var class_id := Classes.YUJI:
+	set(value):
+		class_id = value
+		_use_profile(Classes.profile(value))
 var training_post_position: Vector2
 var targets: Array = []
 var map_index := 0
@@ -148,6 +158,14 @@ func reset_hero_tint() -> void:
 func refresh_overlay() -> void:
 	$Overlay.queue_redraw()
 
+func _init() -> void:
+	_use_profile(Classes.profile(class_id))
+
+func _use_profile(profile: Combat.Profile) -> void:
+	combat = Combat.new(profile)
+	auto_combat = AutoCombat.new(profile, PROJECT)
+	strike = Strike.new(profile, PROJECT)
+
 func cancel_route() -> void:
 	if route_target < 0: return
 	route_target = -1
@@ -198,6 +216,7 @@ func open_npc(npc: Npc) -> void:
 	movement.face_npc(hero, npcs[npc].feet)
 	hero.action = -1
 	hero.pose(0,0,false)
+	if megumi: megumi.enter()
 	refresh_overlay()
 
 func approach_npc(vendor: bool) -> void:
@@ -285,9 +304,12 @@ func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> vo
 		settings.play_impact(target is Encounters.TrainingPost, critical or hero.action in [2, 4, 5], hero.action == 1)
 	hud.growth.on_hit(target.position, target.boss, damage, critical)
 	if target.level > 0:
-		if critical and not megumi: combat.reduce_cooldowns(hero, progress)
+		if critical:
+			if megumi: combat.reduce_cooldowns(megumi.cooldowns, megumi.AREA_SLOTS.slice(0, 2), progress)
+			else: combat.reduce_cooldowns(hero.cooldowns, range(1, hero.cooldowns.size()), progress)
 		if life > 0 and life < max_life:
-			life = mini(max_life, life + combat.leech(damage, progress, hero.action == 3))
+			var area := megumi.striking in megumi.AREA_SLOTS if megumi else hero.action == 3
+			life = mini(max_life, life + combat.leech(damage, progress, area))
 	if target.level == 0 or not progress.record_damage(target, damage): return
 	if progress.max_life != max_life:
 		checkpoint()
@@ -405,21 +427,17 @@ func _enter_tree() -> void:
 	interface.g = self
 
 func _ready() -> void:
-	var growth_error := Progress.GROWTH.validation_error(Progress.Lessons.LESSONS.keys())
+	var growth_error := Progress.GROWTH.validation_error(Progress.Lessons.BOOKS[class_id].keys())
 	if not growth_error.is_empty():
 		push_error(growth_error)
 		get_tree().quit(1)
 		return
-	save = HuntSave.new(save_path)
+	save = HuntSave.new(save_path, class_id)
 	if not save.progress.quests.valid() or not save.progress.story.valid():
 		push_error("Invalid quest definitions.")
 		get_tree().quit(1)
 		return
 	save_failed = save.load_error != OK
-	if Progress.CHARACTER_ID not in COMBAT_PROFILE.compatible_characters or COMBAT_PROFILE.class_id.is_empty():
-		push_error("Incompatible class profile for Yuji.")
-		get_tree().quit(1)
-		return
 	var animation_error: String = hero.animation_validation_error()
 	if animation_error.is_empty():
 		animation_error = NPC_ART.validation_error(NPC_POSITIONS.size())
@@ -623,30 +641,17 @@ func draw_ground(layer: CanvasItem, rect: Rect2) -> void:
 	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(0,top),Vector2(rect.size.x,shore-top)),Rect2(0,deck,size.x,bank-deck))
 	layer.draw_texture_rect_region(tex,Rect2(origin+Vector2(0,shore),Vector2(rect.size.x,rect.size.y-shore)),Rect2(0,bank,size.x,size.y-bank))
 
-func switch_forest_style() -> void:
-	if not is_farm_zone or revival.waiting or hero.action >= 0 or (megumi and megumi.action >= 0):
-		return
-	stop_auto(true)
-	queued_skill = 0
-	strike.clear()
-	destination = Vector2.INF
-	if megumi:
-		leave_forest_style()
-		return
-	megumi = ForestFarm.new()
-	add_child(megumi)
-	$Sprite.hide()
-	hud.skill_art.queue_redraw()
-	hud.shop.notify_player("Megumi  ·  Q tự đánh  ·  5 Ma Hư La  ·  F6 về Yuji")
-
-func leave_forest_style() -> void:
+# Megumi fights the targets of one zone, so each zone gets a new one.
+func summon_megumi() -> void:
+	if class_id != Classes.MEGUMI: return
 	if megumi:
 		for i in 2:
 			hound_rest[i] = megumi.spirits[i].rest
 		megumi.free()
-		megumi = null
-		$Sprite.show()
-		hud.skill_art.queue_redraw()
+	megumi = ForestFarm.new()
+	add_child(megumi)
+	$Sprite.hide()
+	hud.skill_art.queue_redraw()
 
 func replay_story() -> void:
 	if not director.passing: return
@@ -657,7 +662,6 @@ func replay_story() -> void:
 	hud.queue_redraw()
 
 func load_ground(replay_requested := false) -> void:
-	leave_forest_style()
 	movement.enter(zone)
 	hud.growth.clear_hits()
 	hit_fx.clear_hits()
@@ -688,6 +692,7 @@ func load_ground(replay_requested := false) -> void:
 		for layer in trial_layers:
 			layer.bind(trial, hero, targets)
 			layer.queue_redraw()
+	summon_megumi()
 	hero.reaction.clear()
 	hero.stop_respawn()
 	hurt = 0
@@ -725,6 +730,7 @@ func transfer(to := -1) -> void:
 	hero.action = -1
 	hero.combo = 0
 	hero.pose(0,0,false)
+	if megumi: megumi.enter()
 	flash = 0.0 if transition.visible else 0.28
 	if hud.atlas.visible: hud.atlas.refresh()
 	$Overlay.queue_redraw()
@@ -810,7 +816,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		var k: Key = e.keycode
 		var bound := bindings.find_key(k)
 		if k==KEY_I: hud.bag.toggle()
-		elif k==KEY_F6: switch_forest_style()
 		elif k==KEY_5 and megumi: cast(5)
 		elif k==KEY_Q: toggle_auto()
 		elif k==KEY_TAB: cycle_target()
@@ -846,9 +851,9 @@ func _unhandled_input(e: InputEvent) -> void:
 					return
 			destination = constrain(target)
 
-# Keys and clicks on the skill bar both come here. Megumi's skills keep their own order.
+# Keys and clicks on the skill bar both come here.
 func use_bound_skill(slot: int) -> void:
-	cast(slot if megumi else bindings.skill(slot))
+	cast(bindings.skill(slot))
 
 func use_bound_item(index: int) -> void:
 	var id := bindings.item(index)
@@ -864,7 +869,7 @@ func cast(slot: int, automatic:=false) -> void:
 		return
 	if revival.waiting or hero.cooldown(slot) > 0 or (slot == 4 and hero.action == 6): return
 	if slot > 0 and not progress.lessons.is_learned(combat.profile.skill_slots[slot]):
-		if not automatic: hud.shop.notify_player("Chưa học %s  ·  Mở bảng Kỹ năng" % hud.SKILLS[slot])
+		if not automatic: hud.shop.notify_player("Chưa học %s  ·  Mở bảng Kỹ năng" % skill_title(slot))
 		return
 	if not automatic: stop_auto()
 	approaching = false
@@ -908,6 +913,14 @@ func cast(slot: int, automatic:=false) -> void:
 	# The aura hits nothing itself, so it counts when it is used during a fight.
 	if slot == Strike.BUFF_SLOT and (auto_enabled or combat.engaged > 0.0): practice(slot)
 
+func skill_title(slot: int) -> String:
+	return progress.lessons.book[String(combat.profile.skill_slots[slot])].title
+
+# Megumi's skills report here once they hit.
+func skill_landed(slot: int) -> void:
+	practice(slot)
+	if progress.record_hit(map_index == 0, combat.profile.skill_slots[slot]): checkpoint()
+
 # Each use against real enemies brings the skill closer to its next level.
 func practice(slot: int) -> void:
 	if map_index == 0: return
@@ -917,7 +930,7 @@ func practice(slot: int) -> void:
 	if exp_save_in <= 0: exp_save_in = 1.0
 	if not raised: return
 	checkpoint()
-	var note := "%s lên cấp %d" % [hud.SKILLS[slot], lessons.level_for(id)]
+	var note := "%s lên cấp %d" % [skill_title(slot), lessons.level_for(id)]
 	if lessons.level_for(id) == progress.BUILDS.branch_level: note += "  ·  Chọn nhánh trong bảng Kỹ năng"
 	hud.shop.notify_player(note)
 
@@ -1000,7 +1013,7 @@ func check_hit() -> void:
 	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress, strike.victim)
 	if action >= 0: settings.play_confirmed_hit(action)
 	if action >= Hero.COMBO_LENGTH: practice(action - 2)
-	if progress.record_hit(map_index==0, action):
+	if action >= Hero.COMBO_LENGTH and progress.record_hit(map_index == 0, combat.profile.skill_slots[action - 2]):
 		checkpoint()
 	_batch_hit = false
 	if _checkpoint_after_hit:
@@ -1056,13 +1069,14 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.rng.randf() < progress.stat("dodge"): return false
 	combat.reset_chain()
-	var received := combat.incoming(damage, attacker_level if attacker_level > 0 else level, curse_weight, progress, hero.buff > 0.0)
+	var buffed := megumi.cooldowns[4] > 0.0 if megumi else hero.buff > 0.0
+	var received := combat.incoming(damage, attacker_level if attacker_level > 0 else level, curse_weight, progress, buffed)
 	life = maxi(0, life - combat.absorb(received))
 	combat.try_shield(life, progress)
 	hit_fx.spark(hero.position - Vector2(0, 98), boss)
 	hurt = 0.55
 	if life==0:
-		leave_forest_style()
+		if megumi: megumi.fall()
 		revival.begin(self)
 		return true
 	if megumi:
@@ -1070,6 +1084,11 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 	else:
 		hero.reaction.hit(at.x - hero.position.x, boss, 1.0 - progress.stat("control_resist"))
 	return false
+
+func move_bonus() -> int:
+	var bonus := progress.stat("move_speed")
+	if combat.rush > 0.0: bonus = minf(bonus + progress.stat("rush_speed"), Progress.BUILDS.limits["move_speed"])
+	return roundi(Movement.SPEED * bonus)
 
 # Godot redraws queued items after every physics tick, so a slow frame would draw
 # the whole scene several times. Run its ticks together and draw once.
@@ -1113,11 +1132,6 @@ func advance(dt: float) -> void:
 		hit_pause = maxf(0,hit_pause-dt)
 		layout()
 		return
-	if not megumi:
-		for i in 2:
-			hound_rest[i] = maxf(0,hound_rest[i]-dt)
-		for i in forest_delays.size():
-			forest_delays[i] = maxf(0,forest_delays[i]-dt)
 	loot.tick(dt)
 	life = mini(max_life, life + combat.tick(dt, progress, hero.buff > 0.0))
 	update_targets(dt)
@@ -1192,9 +1206,7 @@ func move_player(dt: float) -> void:
 				auto_combat.advance(hero, movement, targets, energy, cast, auto_pickup(), progress.lessons)
 	var was_attacking := hero.action >= 0 and hero.action < 6
 	hero.attack_speed = progress.stat("attack_speed")
-	var move_bonus := progress.stat("move_speed")
-	if combat.rush > 0.0: move_bonus = minf(move_bonus + progress.stat("rush_speed"), Progress.BUILDS.limits["move_speed"])
-	movement.advance(dt, hero, old, axis, not npcs.is_empty(), live_targets, selected_target if selected_target >= 0 else strike.victim, roundi(Movement.SPEED * move_bonus))
+	movement.advance(dt, hero, old, axis, not npcs.is_empty(), live_targets, selected_target if selected_target >= 0 else strike.victim, move_bonus())
 	strike.blocked = strike.pending >= 0 and axis == Vector2.ZERO and hero.position.is_equal_approx(old)
 	strike.follow(hero, targets, auto_combat.focus, constrain)
 	if was_attacking and hero.action < 0 and not hero.connected: combat.reset_chain()

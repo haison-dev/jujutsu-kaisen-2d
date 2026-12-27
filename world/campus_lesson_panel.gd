@@ -16,7 +16,7 @@ var _announced: Array[String] = []
 
 func _init(owner_hud: CampusHUD) -> void:
 	hud = owner_hud
-	_skill_ids.assign(LessonBook.LESSONS.keys())
+	_skill_ids.assign(hud.g.COMBAT_PROFILE.skill_slots.slice(1))
 
 func toggle() -> void:
 	hud.binding_panel.close()
@@ -43,7 +43,7 @@ func announce() -> void:
 	for id in _skill_ids:
 		if id in _announced or not learnable(id): continue
 		_announced.append(id)
-		hud.shop.notify_player("Học được %s  ·  Mở bảng Kỹ năng" % LessonBook.LESSONS[id].title)
+		hud.shop.notify_player("Học được %s  ·  Mở bảng Kỹ năng" % hud.g.progress.lessons.book[id].title)
 
 func row(slot: int) -> Rect2:
 	var count := _skill_ids.size()
@@ -91,7 +91,7 @@ func click(point: Vector2) -> void:
 			return
 	if learnable(id) and learn_button().has_point(point):
 		var result := progress.lessons.learn(progress.lesson_step, id, stage.save.checkpoint, progress.level)
-		message = "Đã học %s." % LessonBook.LESSONS[id].title if result == OK else "Chưa lưu được. Hãy thử lại."
+		message = "Đã học %s." % hud.g.progress.lessons.book[id].title if result == OK else "Chưa lưu được. Hãy thử lại."
 		return
 	if not branches_open(id): return
 	var options := progress.branch_options(id)
@@ -105,7 +105,7 @@ func _choose_branch(id: String, choice: String) -> void:
 	var progress := stage.progress
 	if progress.skill_branches.has(id):
 		message = "Tẩy tiềm năng để chọn lại nhánh."
-	elif stage.hero.action >= 0:
+	elif stage.hero.action >= 0 or (stage.megumi and stage.megumi.action >= 0):
 		message = "Chờ chiêu đang dùng kết thúc."
 	elif progress.choose_branch(id, choice, stage.save.checkpoint) == OK:
 		message = "Đã chọn nhánh %s." % progress.branch(id).label
@@ -125,7 +125,7 @@ func _draw_icon(id: String, at: Vector2, radius: float) -> void:
 
 func _draw_row(slot: int) -> void:
 	var id := _skill_ids[slot - 1]
-	var lesson: Dictionary = LessonBook.LESSONS[id]
+	var lesson: Dictionary = hud.g.progress.lessons.book[id]
 	var lessons := hud.g.progress.lessons
 	var shop := hud.shop
 	var box := row(slot)
@@ -155,7 +155,7 @@ func _draw_mastery(id: String, box: Rect2, size: int) -> void:
 
 func _draw_detail() -> void:
 	var id := _skill_ids[selected - 1]
-	var lesson: Dictionary = LessonBook.LESSONS[id]
+	var lesson: Dictionary = hud.g.progress.lessons.book[id]
 	var stage := hud.g
 	var progress := stage.progress
 	var lessons := progress.lessons
@@ -225,6 +225,7 @@ func _strength(id: String, slot: int, rank: int) -> String:
 	var profile := hud.g.COMBAT_PROFILE
 	var power := LessonBook.power_at(id, rank)
 	if id == "energy_buff": return "+%d%%" % (roundi((profile.buff_multiplier - 1.0) * 100) + power)
+	if hud.g.megumi: return "+%d%%" % power
 	var damage: int = profile.action_damage[slot + 2] + power
 	return "%d + %d" % [damage, profile.echo_damage + power] if id == "double_hit" else str(damage)
 

@@ -3,13 +3,14 @@ extends Control
 const CAMPUS := "res://world/campus.tscn"
 const BACKDROP := preload("res://world/hud_art/entrance.png")
 const Accounts := preload("res://world/local_accounts.gd")
+const Preview := preload("res://world/class_preview.gd")
 const GOLD := Color("ffcf80")
 const IVORY := Color("fff3df")
 const MUTED := Color("d4bcc2")
 const RED := Color("a62a32")
 const INK := Color("170f21")
 const WIDTH := 520
-enum Page { LOADING, LOGIN, REGISTER, CHARACTER }
+enum Page { LOADING, LOGIN, REGISTER, CHARACTER, CREATE }
 
 var account := Accounts.new()
 # Exported release builds always ask for a password.
@@ -26,10 +27,16 @@ var username: LineEdit
 var password: LineEdit
 var confirmation: LineEdit
 var nickname: LineEdit
+var preview: Preview
+var selected := 0
+var choices: Array[Button] = []
 var heading := SystemFont.new()
 var regular := SystemFont.new()
 
 func _ready() -> void:
+	if get_tree().has_meta("show_login"):
+		skip_login = false
+		get_tree().remove_meta("show_login")
 	get_window().title = "Jujutsu Kaisen • Cao chuyên Tokyo"
 	regular.font_names = PackedStringArray(["Segoe UI", "Tahoma", "DejaVu Sans"])
 	regular.font_weight = 600
@@ -44,7 +51,7 @@ func _ready() -> void:
 func layout() -> void:
 	var factor := minf(size.x / 1920.0, size.y / 1080.0)
 	form.scale = Vector2.ONE * factor
-	if page == Page.CHARACTER:
+	if page in [Page.CHARACTER, Page.CREATE]:
 		form.position = ((size - Vector2(1920, 1080) * factor) / 2).round()
 	else:
 		form.position = Vector2(size.x * 0.766 - WIDTH * factor / 2, size.y / 2 - 398 * factor).round()
@@ -80,6 +87,9 @@ func _process(dt: float) -> void:
 			message.text = "Đăng ký thành công. Hãy nhập mật khẩu để đăng nhập."
 			message.add_theme_color_override("font_color", GOLD)
 		elif error.is_empty():
+			selected = 0
+			for i in account.characters.size():
+				if account.characters[i].slot == account.slot: selected = i
 			show_page(Page.CHARACTER)
 		else:
 			message.add_theme_color_override("font_color", Color("ffb398"))
@@ -97,7 +107,7 @@ func _exit_tree() -> void:
 	if worker.is_started(): worker.wait_to_finish()
 
 func _draw() -> void:
-	if page == Page.CHARACTER:
+	if page in [Page.CHARACTER, Page.CREATE]:
 		draw_rect(Rect2(Vector2.ZERO, size), INK)
 		return
 	var art_size := BACKDROP.get_size()
@@ -167,11 +177,13 @@ func field(title: String, hint: String, y: int, secret := false) -> LineEdit:
 func show_page(next: Page) -> void:
 	if worker.is_started(): return
 	page = next
+	choices.clear()
+	nickname = null
 	for child in form.get_children():
 		form.remove_child(child)
 		child.queue_free()
 	layout()
-	if page == Page.CHARACTER:
+	if page in [Page.CHARACTER, Page.CREATE]:
 		show_character()
 		return
 	var top := 274 if page == Page.LOADING else -8
@@ -227,40 +239,109 @@ func authenticate() -> void:
 	password.clear()
 	if page == Page.REGISTER: confirmation.clear()
 
+func add_choice(index: int, caption: String, detail: String, action: Callable) -> void:
+	var card := Button.new()
+	var y := 292 + choices.size() * (182 if page == Page.CREATE else 157)
+	place(card, Rect2(86, y, 460, 136), 25, IVORY)
+	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	card.tooltip_text = caption
+	card.draw.connect(Preview.draw_choice.bind(card, index, caption, detail))
+	card.pressed.connect(action)
+	choices.append(card)
+
 func show_character() -> void:
-	var preview := preload("res://world/class_preview.gd").new()
-	preview.font = regular
+	var creating := page == Page.CREATE
+	preview = Preview.new()
+	preview.creating = creating
+	preview.count = account.characters.size()
+	preview.capacity = Accounts.MAX_CHARACTERS
 	form.add_child(preview)
-	var back := button("‹   Quay lại", 50, show_page.bind(Page.LOGIN))
+	var back := button("‹   Quay lại" if creating else "‹   Đăng xuất", 56, go_back)
 	back.position.x = 64
-	back.size.x = 180
+	back.size.x = 200
 	back.add_theme_stylebox_override("normal", style(INK, GOLD))
-	var existing := not account.nickname.is_empty()
-	if existing:
-		var name_label := label(account.nickname, 921, 32, GOLD, true)
-		name_label.position.x = 568
-		name_label.size.x = 430
-	else:
-		nickname = field("", "Nhập tên nhân vật (2–16 ký tự)", 877)
-		nickname.position.x = 568
-		nickname.size.x = 430
-		nickname.size.y = 66
+	message = label("", 999, 22, Color("ffb398"), true)
+	message.position.x = 390
+	message.size.x = 1140
+	submit = button("Tạo và vào game" if creating else "Vào game", 915, enter_game, true)
+	submit.position.x = 1040
+	submit.size.x = 308
+	if creating:
+		for i in Preview.CLASSES.size():
+			add_choice(i, Preview.Gear.CLASSES[Preview.CLASSES[i]], Preview.Classes.NAMES[Preview.CLASSES[i]], pick_class.bind(i))
+		nickname = field("", "Tên nhân vật mới (2–16 ký tự)", 875)
+		nickname.position.x = 572
+		nickname.size = Vector2(442, 66)
 		nickname.max_length = 16
-		nickname.text_submitted.connect(func(_text): enter_game())
-	message = label("", 997, 22, Color("ffb398"), true)
-	message.position.x = 460
-	message.size.x = 1000
-	submit = button("Tiếp tục" if existing else "Tạo nhân vật", 917, enter_game, true)
-	submit.position.x = 1018
-	submit.size.x = 244
-	if existing: submit.grab_focus()
-	else: nickname.grab_focus()
+		nickname.text_submitted.connect(func(_text: String): enter_game())
+		pick_class(0)
+		nickname.grab_focus()
+		return
+	for i in Accounts.MAX_CHARACTERS:
+		if i < preview.count:
+			var row: Dictionary = account.characters[i]
+			var index := Preview.CLASSES.find(row.class_id)
+			var description := "%s   ·   Cấp %d" % [Preview.Gear.CLASSES.get(row.class_id, "Chưa hỗ trợ"), row.level]
+			add_choice(index, row.name, description, pick_character.bind(i))
+			choices[i].disabled = index < 0
+		else:
+			add_choice(-1, "Tạo nhân vật", "Ô trống", show_page.bind(Page.CREATE))
+	var selected_name := label("", 924, 32, GOLD, true)
+	selected_name.name = "SelectedName"
+	selected_name.position.x = 530
+	selected_name.size.x = 480
+	if preview.count:
+		pick_character(clampi(selected, 0, preview.count - 1))
+	else:
+		selected_name.text = "Chưa có nhân vật"
+		submit.text = "Tạo nhân vật"
+	submit.grab_focus()
+
+func pick_character(index: int) -> void:
+	selected = index
+	var row: Dictionary = account.characters[index]
+	form.get_node("SelectedName").text = row.name
+	var profession := Preview.CLASSES.find(row.class_id)
+	submit.disabled = profession < 0
+	highlight(index, maxi(0, profession))
+	if submit.disabled: message.text = Accounts.BAD_CLASS
+
+func pick_class(index: int) -> void:
+	highlight(index, index)
+	nickname.grab_focus()
+
+func highlight(index: int, profession: int) -> void:
+	message.text = ""
+	for i in choices.size():
+		choices[i].toggle_mode = true
+		choices[i].set_pressed_no_signal(i == index)
+		choices[i].queue_redraw()
+	preview.select(profession)
+
+func go_back() -> void:
+	if page == Page.CREATE:
+		show_page(Page.CHARACTER)
+	else:
+		selected = 0
+		show_page(Page.LOGIN)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if page in [Page.CHARACTER, Page.CREATE] and event.is_action_pressed("ui_cancel"):
+		go_back()
+		get_viewport().set_input_as_handled()
 
 func enter_game() -> void:
 	if submit.disabled: return
-	if account.nickname.is_empty():
-		message.text = account.create_character(nickname.text)
-		if not message.text.is_empty(): return
+	if page == Page.CREATE:
+		message.text = account.create_character(nickname.text, Preview.CLASSES[preview.profession])
+	elif account.characters.is_empty():
+		show_page(Page.CREATE)
+		return
+	else:
+		message.text = account.select_character(account.characters[selected].slot)
+	if not message.text.is_empty(): return
 	submit.disabled = true
 	start_game()
 
@@ -269,6 +350,7 @@ func start_game() -> void:
 	var stage = campus.instantiate()
 	stage.player_name = account.nickname
 	stage.save_path = account.save_path
+	stage.class_id = account.class_id
 	var tree := get_tree()
 	tree.root.add_child(stage)
 	tree.current_scene = stage

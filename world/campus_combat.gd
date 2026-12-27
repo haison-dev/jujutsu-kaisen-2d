@@ -67,12 +67,20 @@ func begin_cooldown(slot: int, progress: Progress) -> float:
 	var chance := progress.stat("skip_cooldown")
 	return 0.0 if chance > 0.0 and rng.randf() < chance else cooldown_duration(slot, progress)
 
-func reduce_cooldowns(arts: Hero, progress: Progress) -> void:
+func reduce_cooldowns(cooldowns: Array[float], slots: Array, progress: Progress) -> void:
 	var amount := progress.stat("crit_cooldown")
 	if critical_lock > 0.0 or amount <= 0.0: return
 	critical_lock = progress.stat("crit_lock")
-	for slot in range(1, arts.cooldowns.size()):
-		arts.cooldowns[slot] = maxf(0.0, arts.cooldowns[slot] - amount)
+	for slot: int in slots: cooldowns[slot] = maxf(0.0, cooldowns[slot] - amount)
+
+# What a skill does at one level, for the skill panel.
+func strength(slot: int, rank: int) -> String:
+	var id := String(profile.skill_slots[slot])
+	var power := Lessons.power_at(id, rank)
+	if id == "energy_buff": return "+%d%%" % (roundi((profile.buff_multiplier - 1.0) * 100) + power)
+	var damage: int = profile.action_damage[slot + 2]
+	if Lessons.SPIRIT_LESSONS.has(id): return String.num(damage * (1.0 + power / 100.0), 1).trim_suffix(".0").replace(".", ",")
+	return "%d + %d" % [damage + power, profile.echo_damage + power] if id == "double_hit" else str(damage + power)
 
 func incoming(amount: int, level: int, curse_weight: float, progress: Progress, buffed := false) -> int:
 	var physical := BUILDS.guard_fraction(progress.stat("physical_guard"), level)
@@ -199,6 +207,23 @@ func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multipli
 		target.echo_slow_duration = echo.get("seconds", 0.0)
 		target.echo_control = progress.stat("control") if target.echo_slow > 0.0 else 0.0
 	return true
+
+# One blow by Megumi or a spirit. The caller has already picked the victim and the multiplier.
+func land(target: Target, amount: float, curse_weight: float, multiplier: float, progress: Progress) -> void:
+	var enemy := target.level > 0
+	if enemy:
+		engaged = progress.class_stat("chain_window", 2.0)
+		if target.hp < target.max_hp * progress.stat("execute_hp"): multiplier *= 1.0 + progress.stat("execute")
+	var critical := rng.randf() < progress.stat("crit")
+	var critical_damage := progress.stat("crit_damage")
+	var chance := progress.stat("extra_hit_chance") if enemy else 0.0
+	var bonus_hit := chance > 0.0 and rng.randf() < chance
+	var damage := outgoing(amount, curse_weight, multiplier, target, progress)
+	target.strike(damage, critical, critical_damage)
+	if not enemy: return
+	_register_hit(progress)
+	if bonus_hit and target.hp > 0:
+		target.take_hit(maxi(1, roundi(damage * progress.stat("extra_hit_damage") * (critical_damage if critical else 1.0))))
 
 func _register_hit(progress: Progress) -> void:
 	chain += 1

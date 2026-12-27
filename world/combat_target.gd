@@ -40,6 +40,8 @@ var echo_slow_duration := 0.0
 var echo_control := 0.0
 var selected := false
 var boss := false
+# Part of the scenery. Spirits hurt it but cannot drag it away.
+var rooted := false
 var guards := Vector2.ZERO
 var hit_curse_weight := 0.0
 var control_resist := 0.0

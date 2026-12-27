@@ -16,9 +16,10 @@ func _initialize():
 	rules.base["dodge"] = 0.0
 	run.call_deferred()
 
-func create_test_stage(save_path: String) -> CampusGame:
+func create_test_stage(save_path: String, class_id := HuntSave.Progress.Classes.YUJI) -> CampusGame:
 	var stage = load("res://world/campus.tscn").instantiate()
-	stage.combat.profile = COMBAT_PROFILE.duplicate()
+	stage.class_id = class_id
+	stage.combat.profile = stage.combat.profile.duplicate()
 	stage.combat.profile.critical_chance = 0.0
 	stage.save_path = save_path
 	root.add_child(stage)
@@ -26,9 +27,15 @@ func create_test_stage(save_path: String) -> CampusGame:
 	if stage.progress.lessons.levels.is_empty(): learn_all(stage)
 	return stage
 
+# A Megumi character past the training, so every area of the first region is open for fights.
+func create_megumi_stage(file_name: String) -> CampusGame:
+	var stage := create_test_stage(test_dir + "/" + file_name, HuntSave.Progress.Classes.MEGUMI)
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	return stage
+
 # Most checks are about fighting, not about learning, so they start with every skill at level 1.
 func learn_all(stage: CampusGame) -> void:
-	for id: String in stage.progress.lessons.LESSONS: stage.progress.lessons.levels[id] = 1
+	for id: String in stage.progress.lessons.book: stage.progress.lessons.levels[id] = 1
 
 # Grants a piece with fixed lines. HP, crit and dodge lines would change exact values.
 func give_gear(gear, id: String) -> String:
@@ -473,17 +480,19 @@ func check_bindings() -> void:
 	stage.use_bound_item(1)
 	assert(stage.progress.inventory[Economy.HP] == 1 and stage.life > 1)
 
-	# Megumi uses the keys of the slots, but keeps the order of the skills.
-	stage.transfer(1)
-	stage.switch_forest_style()
-	for case in [[KEY_2, 1], [KEY_Z, 2], [KEY_3, 3], [KEY_4, 4], [KEY_5, 5]]:
-		stage.megumi.action = -1
-		stage.megumi.cooldowns.fill(0.0)
-		stage.energy = stage.progress.max_energy
-		stage.hero.position = stage.targets[0].position - Vector2(160, 0)
-		press_in_scene(stage, case[0])
-		assert(stage.megumi.action == case[1])
-	stage.transfer(0)
+	# Megumi arranges the same slots and keys. The ritual keeps its own key.
+	var summoner := create_megumi_stage("bindings_megumi.cfg")
+	summoner.progress.forest_complete = true
+	assert(summoner.bindings.assign_skill(1, 3) == OK and summoner.bindings.assign_key(1, KEY_Z) == OK)
+	summoner.transfer(1)
+	for case in [[KEY_1, 3], [KEY_Z, 2], [KEY_3, 1], [KEY_4, 4], [KEY_5, 5]]:
+		summoner.megumi.action = -1
+		summoner.megumi.cooldowns.fill(0.0)
+		summoner.energy = summoner.progress.max_energy
+		summoner.hero.position = summoner.targets[0].position - Vector2(160, 0)
+		press_in_scene(summoner, case[0])
+		assert(summoner.megumi.action == case[1])
+	summoner.free()
 
 	# Every accepted change is already on disk, beside the options.
 	var chosen := [range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], labels.call()]
@@ -699,7 +708,11 @@ func check_boss_approach() -> void:
 
 # A walk between gates goes around the packs that chase the hero and never through them.
 func check_crowded_walks() -> void:
-	var stage := create_test_stage(test_dir + "/crowded.cfg")
+	for class_id in HuntSave.Progress.Classes.PROFILES: _walk_past_crowds(class_id)
+	print("OK: walks between gates go around chasing packs at 30/60/120 Hz without passing through them")
+
+func _walk_past_crowds(class_id: StringName) -> void:
+	var stage := create_test_stage(test_dir + "/crowded_%s.cfg" % class_id, class_id)
 	stage.training = 3
 	stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
 	var gates: Array = stage.zones[stage.FOREST].gates
@@ -710,43 +723,39 @@ func check_crowded_walks() -> void:
 	# From the middle of a pack, where the walk used to stop.
 	for spot in [Vector2(689, 590), Vector2(1294, 1102), Vector2(3562, 557), Vector2(1975, 1055), Vector2(2082, 1741), Vector2(3319, 1739)]:
 		routes.append([spot, stage.FOREST_BOSS if routes.size() % 2 else 0])
-	for fps in [30, 60, 120]:
-		for summoner in [false, true]:
-			if summoner and fps != 60: continue
-			for route in routes:
-				if stage.map_index == stage.FOREST: stage.transfer(0)
-				stage.transfer(stage.FOREST)
-				if summoner: stage.switch_forest_style()
-				stage.hero.position = stage.constrain(route[0])
-				stage.safe_time = 0.0
-				# Let the pack close in first.
-				for i in fps:
-					stage.life = stage.max_life
-					stage.advance(1.0 / fps)
-				stage.walk_to_zone(route[1])
-				var gate: Vector2 = stage.destination
-				var context := "%s to %d at %d Hz" % [route[0], route[1], fps]
-				assert(gate == stage.zone.gate_to(route[1]).at, context)
-				var nearest := INF
-				var held := 0.0
-				for i in fps * 15:
-					var before := stage.hero.position
-					stage.life = stage.max_life
-					stage.advance(1.0 / fps)
-					if stage.map_index != stage.FOREST: break
-					assert(((stage.hero.position - before) / stage.PROJECT).length() <= stage.Movement.SPEED * 1.4 / fps + 1.0, context)
-					for body in stage.targets:
-						var gap: float = ((stage.hero.position - body.position) / stage.PROJECT).length()
-						var gap_before: float = ((before - body.position) / stage.PROJECT).length()
-						if gap < gap_before: assert(gap >= stage.movement.ground.MOB - 0.1, context)
-					var left := stage.hero.position.distance_to(gate)
-					held = 0.0 if left < nearest - 5.0 or stage.transition.visible else held + 1.0 / fps
-					if held == 0.0: nearest = left
-					assert(held < 1.5, context)
-				assert(stage.map_index == route[1], context)
+	for fps in [60] if stage.megumi else [30, 60, 120]:
+		for route in routes:
+			if stage.map_index == stage.FOREST: stage.transfer(0)
+			stage.transfer(stage.FOREST)
+			stage.hero.position = stage.constrain(route[0])
+			stage.safe_time = 0.0
+			# Let the pack close in first.
+			for i in fps:
+				stage.life = stage.max_life
+				stage.advance(1.0 / fps)
+			stage.walk_to_zone(route[1])
+			var gate: Vector2 = stage.destination
+			var context := "%s to %d at %d Hz" % [route[0], route[1], fps]
+			assert(gate == stage.zone.gate_to(route[1]).at, context)
+			var nearest := INF
+			var held := 0.0
+			for i in fps * 15:
+				var before := stage.hero.position
+				stage.life = stage.max_life
+				stage.advance(1.0 / fps)
+				if stage.map_index != stage.FOREST: break
+				assert(((stage.hero.position - before) / stage.PROJECT).length() <= stage.Movement.SPEED * 1.4 / fps + 1.0, context)
+				for body in stage.targets:
+					var gap: float = ((stage.hero.position - body.position) / stage.PROJECT).length()
+					var gap_before: float = ((before - body.position) / stage.PROJECT).length()
+					if gap < gap_before: assert(gap >= stage.movement.ground.MOB - 0.1, context)
+				var left := stage.hero.position.distance_to(gate)
+				held = 0.0 if left < nearest - 5.0 or stage.transition.visible else held + 1.0 / fps
+				if held == 0.0: nearest = left
+				assert(held < 1.5, context)
+			assert(stage.map_index == route[1], context)
 	DirAccess.remove_absolute(stage.save_path)
 	stage.free()
-	print("OK: walks between gates go around chasing packs at 30/60/120 Hz without passing through them")
 
 func check_combat_profile() -> void:
 	assert(COMBAT_PROFILE.validation_error().is_empty())
@@ -1229,12 +1238,12 @@ func check_legacy_save() -> void:
 	assert(save.progress.max_life == 233 and save.progress.level == 7)
 	assert(save.progress.free_points == 18 and save.progress.allocated.is_empty())
 	assert(not save.progress.tutorial.accept_training())
-	assert(save.progress.record_hit(true, 3))
+	assert(save.progress.record_hit(true, &"flash_cut"))
 	assert(save.checkpoint() == OK)
 	var restored := HuntSave.new(path)
 	assert(restored.load_error == OK and restored.progress.tutorial.progress == 2)
 	assert(not restored.progress.tutorial.accept_training() and restored.progress.tutorial.progress == 2)
-	assert(restored.progress.record_hit(true, 5))
+	assert(restored.progress.record_hit(true, &"black_flash"))
 	assert(restored.progress.exp == 365000 and restored.checkpoint() == OK)
 	assert(legacy.load(path) == OK)
 	assert(legacy.get_value("other", "keep") == "original" and legacy.get_value("hunt", "armor") == 2)
@@ -1595,10 +1604,12 @@ func check_sure_hits() -> void:
 		was_attacking = attacking
 	assert(swings > 12)
 	stage.stop_auto(true)
+	stage.free()
 	# Megumi follows the same rule without a lock.
-	stage.load_ground()
-	hero.action = -1
-	stage.switch_forest_style()
+	stage = create_megumi_stage("sure_hits_megumi.cfg")
+	stage.progress.forest_complete = true
+	stage.transfer(1)
+	hero = stage.hero
 	var farm := stage.megumi
 	stage.safe_time = 999.0
 	var mob = stage.targets[0]
@@ -1634,7 +1645,6 @@ func check_sure_hits() -> void:
 		assert(mob.hp < mob.max_hp)
 	# The toad cannot pull a boss, but still hurts it.
 	stage.transfer(stage.FOREST_BOSS)
-	stage.switch_forest_style()
 	farm = stage.megumi
 	var boss = stage.targets[0]
 	assert(boss.boss)
@@ -1997,33 +2007,35 @@ func check_detention_access() -> void:
 	assert(stage.progress.interact_story(stage.save.checkpoint) == OK)
 	var story := stage.progress.story.snapshot()
 	var quests := stage.progress.quests.counts.duplicate()
-	for summoner in [false, true]:
-		if summoner:
-			stage.transfer(0)
-			stage.transfer(area)
-			stage.switch_forest_style()
-			stage.life = stage.max_life / 3
-			stage.hero.position = stage.targets.back().position
-			stage.megumi.sync_player()
-			assert(stage.megumi and not stage.megumi.avoid_boss())
-			stage.life = stage.max_life
-			stage.hero.position.y = stage.zone.walk_y.x
-			stage.megumi.advance(0.1, Vector2.UP)
-			assert(stage.hero.position.y == stage.zone.walk_y.x)
-		for actor in stage.targets: actor.take_hit(actor.max_hp)
-		stage.toggle_auto()
-		assert(stage.auto_enabled and stage.auto_target < 0)
-		stage.encounters.tick_respawn(stage.zone.encounter.respawn_seconds - 0.01, false)
-		stage.advance(0.02)
-		assert(stage.auto_enabled and stage.auto_target >= 0 and stage.auto_skip().is_empty())
-		stage.stop_auto(true)
+	_clear_wing(stage)
 	assert(stage.progress.story.snapshot() == story and stage.progress.quests.counts == quests)
 	assert(stage.director.scene == stage.director.Scene.NONE)
-	stage.transfer(0)
-	assert(not stage.megumi and stage.map_index == 0)
 	stage.free()
 	DirAccess.remove_absolute(path)
+	stage = create_megumi_stage("detention-megumi.cfg")
+	stage.progress.story.chapter = 2
+	stage.transfer(area)
+	stage.life = stage.max_life / 3
+	stage.hero.position = stage.targets.back().position
+	stage.megumi.sync_player()
+	assert(not stage.megumi.avoid_boss())
+	stage.life = stage.max_life
+	stage.hero.position.y = stage.zone.walk_y.x
+	stage.megumi.advance(0.1, Vector2.UP)
+	assert(stage.hero.position.y == stage.zone.walk_y.x)
+	_clear_wing(stage)
+	stage.free()
 	print("OK: detention gate before and after Eishu reward, saved unlock, quests and both Auto modes")
+
+# Auto waits for the next curse instead of giving up when the wing is empty.
+func _clear_wing(stage: CampusGame) -> void:
+	for actor in stage.targets: actor.take_hit(actor.max_hp)
+	stage.toggle_auto()
+	assert(stage.auto_enabled and stage.auto_target < 0)
+	stage.encounters.tick_respawn(stage.zone.encounter.respawn_seconds - 0.01, false)
+	stage.advance(0.02)
+	assert(stage.auto_enabled and stage.auto_target >= 0 and stage.auto_skip().is_empty())
+	stage.stop_auto(true)
 
 func check_enemy_exp() -> void:
 	var stage = create_test_stage(test_dir + "/enemy_exp.cfg")
@@ -2084,8 +2096,315 @@ func check_accounts() -> void:
 	second.progress.yen = 5
 	assert(second.checkpoint() == OK)
 	assert(HuntSave.new(first_path).progress.yen == 77 and HuntSave.new(accounts.save_path).progress.yen == 5)
-	remove_folder(folder)
 	print("OK: a new account starts a fresh save without changing the first one")
+	_check_team(folder, password, first_path)
+	remove_folder(folder)
+	_check_old_account(test_dir + "/old_accounts", password)
+
+# Three characters per account, each with its own name, class, save and settings.
+func _check_team(folder: String, password: String, first_path: String) -> void:
+	const Classes := HuntSave.Progress.Classes
+	var accounts := LocalAccounts.new(folder)
+	assert(not accounts.create_character("Chưa Vào", Classes.YUJI).is_empty())
+	assert(accounts.authenticate("test_yuji", password, false) == "")
+	assert(accounts.characters.size() == 1 and accounts.slot == 0 and accounts.class_id == Classes.YUJI)
+	for taken in ["Nguyễn Ánh", "  nguyễn   ánh ", "Trần Đức"]: assert(not accounts.create_character(taken, Classes.MEGUMI).is_empty())
+	for bad in ["", "A", "Tên quá dài hơn mười sáu", "a/b", "../hunt"]: assert(not accounts.create_character(bad, Classes.MEGUMI).is_empty())
+	assert(accounts.create_character("Ảnh Pháp", &"caster") == LocalAccounts.BAD_CLASS)
+	assert(accounts.characters.size() == 1 and accounts.slot == 0)
+	assert(accounts.create_character("Ảnh  Pháp", Classes.MEGUMI) == "")
+	assert(accounts.slot == 1 and accounts.nickname == "Ảnh Pháp" and accounts.class_id == Classes.MEGUMI)
+	assert(accounts.create_character("Hổ Trượng") == "" and accounts.class_id == Classes.YUJI)
+	assert(not accounts.create_character("Người Thứ Tư").is_empty() and accounts.characters.size() == 3)
+	var paths := accounts.characters.map(func(row: Dictionary) -> String: return row.save_path)
+	assert(paths[0] == first_path and paths[1] != paths[2] and first_path not in paths.slice(1))
+
+	# Play each one through the real scene, then read everything back from disk.
+	for i in 3:
+		assert(accounts.select_character(i) == "")
+		var stage := create_test_stage(accounts.save_path, accounts.class_id)
+		assert((stage.megumi != null) == (i == 1))
+		stage.progress.yen = 100 + i
+		stage.progress.level = 4 + i
+		stage.progress.earned_points = (3 + i) * 3
+		assert(stage.save.checkpoint() == OK)
+		var options: Dictionary = stage.settings.values.duplicate()
+		options.music = 10 + i
+		assert(stage.settings.save(options))
+		assert(stage.bindings.assign_key(0, KEY_Z + i - 2) == OK)
+		stage.free()
+	accounts = LocalAccounts.new(folder)
+	assert(accounts.authenticate("test_yuji", password, false) == "")
+	assert(accounts.characters.map(func(row: Dictionary) -> Array: return [row.slot, row.name, row.class_id, row.level]) == [
+		[0, "Nguyễn Ánh", Classes.YUJI, 4], [1, "Ảnh Pháp", Classes.MEGUMI, 5], [2, "Hổ Trượng", Classes.YUJI, 6]])
+	for i in 3:
+		assert(accounts.select_character(i) == "")
+		var stage := create_test_stage(accounts.save_path, accounts.class_id)
+		assert(not stage.save_failed and stage.progress.yen == 100 + i and stage.level == 4 + i)
+		assert(stage.settings.values.music == 10 + i and stage.bindings.label(0) == OS.get_keycode_string(KEY_Z + i - 2))
+		stage.free()
+	assert(not accounts.select_character(3).is_empty() and accounts.slot == 2)
+
+	# The wrong class cannot open a save, and trying leaves the file alone.
+	var before := FileAccess.get_file_as_bytes(paths[1])
+	var wrong := HuntSave.new(paths[1], Classes.YUJI)
+	assert(wrong.load_error != OK and wrong.checkpoint() != OK and FileAccess.get_file_as_bytes(paths[1]) == before)
+	assert(HuntSave.new(paths[0], Classes.MEGUMI).load_error != OK)
+	# A failed write keeps the slot free. A folder in the way of the temporary file blocks it.
+	assert(accounts.authenticate("test_maki", "mat-khau-gia-03", false) == "")
+	var blocker := accounts._path + ".tmp"
+	assert(DirAccess.make_dir_absolute(blocker) == OK)
+	assert(accounts.create_character("Chân Hy") == LocalAccounts.WRITE_ERROR and accounts.characters.size() == 1)
+	assert(DirAccess.remove_absolute(blocker) == OK)
+	assert(accounts.create_character("Chân Hy") == "" and accounts.slot == 1)
+	print("OK: three characters per account with separate names, classes, saves, options and keys")
+
+# An account from before the character list: one section, one save and one settings file.
+func _check_old_account(folder: String, password: String) -> void:
+	assert(DirAccess.make_dir_absolute(folder) == OK)
+	var accounts := LocalAccounts.new(folder)
+	assert(not accounts.open_recent() and accounts.authenticate("lau_nam", password, true) == "")
+	var prefix := folder + "/" + "lau_nam".sha256_text()
+	var file := ConfigFile.new()
+	assert(file.load(prefix + ".cfg") == OK)
+	file.set_value("character", "name", "Người Cũ")
+	file.set_value("character", "class_id", "brawler")
+	assert(file.save(prefix + ".cfg") == OK)
+	var old := HuntSave.new(prefix + "_hunt.cfg")
+	old.progress.yen = 321
+	assert(old.checkpoint() == OK)
+	# Nothing is learned yet, so only the stored class can give the mismatch away.
+	assert(HuntSave.new(prefix + "_hunt.cfg", HuntSave.Progress.Classes.MEGUMI).load_error != OK)
+	var options := ConfigFile.new()
+	options.set_value("settings", "music", 35)
+	assert(options.save(prefix + "_hunt_settings.cfg") == OK)
+	var kept := [FileAccess.get_file_as_bytes(prefix + "_hunt.cfg"), FileAccess.get_file_as_bytes(prefix + "_hunt_settings.cfg")]
+	for reopen in [false, true]:
+		accounts = LocalAccounts.new(folder)
+		if reopen: assert(accounts.open_recent())
+		else: assert(accounts.authenticate("lau_nam", password, false) == "")
+		assert(accounts.slot == 0 and accounts.nickname == "Người Cũ" and accounts.save_path == prefix + "_hunt.cfg")
+		assert(HuntSave.new(accounts.save_path).progress.yen == 321)
+	assert(accounts.create_character("Người Mới", HuntSave.Progress.Classes.MEGUMI) == "")
+	assert(accounts.save_path not in [prefix + ".cfg", prefix + "_hunt.cfg"])
+	assert(kept == [FileAccess.get_file_as_bytes(prefix + "_hunt.cfg"), FileAccess.get_file_as_bytes(prefix + "_hunt_settings.cfg")])
+	# The character played last opens first, whichever slot it sits in.
+	await_newer_file(prefix + "_hunt.cfg")
+	assert(HuntSave.new(accounts.save_path, accounts.class_id).checkpoint() == OK)
+	accounts = LocalAccounts.new(folder)
+	assert(accounts.open_recent() and accounts.slot == 1 and accounts.nickname == "Người Mới")
+	assert(accounts.authenticate("lau_nam", password, false) == "" and accounts.slot == 1)
+	remove_folder(folder)
+	print("OK: an older account keeps its character, save and options in the first slot")
+
+# File times are whole seconds, so wait until a new file would count as newer.
+func await_newer_file(path: String) -> void:
+	while int(Time.get_unix_time_from_system()) <= int(FileAccess.get_modified_time(path)): OS.delay_msec(20)
+
+# Plays Megumi from the first lesson. F6 and defeat used to bring Yuji back.
+func check_megumi_character() -> void:
+	var stage := create_test_stage(test_dir + "/megumi.cfg", HuntSave.Progress.Classes.MEGUMI)
+	var lessons := stage.progress.lessons
+	lessons.levels.clear()
+	var farm := stage.megumi
+	assert(farm and not stage.get_node("Sprite").visible and stage.max_life == 90)
+	assert(stage.progress.training_skill() == "")
+	stage.progress.tutorial.accept_training()
+	var post = stage.targets[0]
+	var spot: Vector2 = post.position
+	for step in [[2, "toad", 1], [3, "nue", 2]]:
+		assert(stage.training == step[2] and stage.progress.training_skill() == step[1])
+		stage.hero.position = spot - Vector2(300, 0)
+		stage.auto_combat.select_target(0, stage.targets, true)
+		stage.cast(step[0])
+		assert(farm.action == -1 and stage.skill_title(step[0]) in stage.hud.shop.message)
+		assert(lessons.learn(stage.progress.lesson_step, step[1], stage.save.checkpoint) == OK)
+		# Other blows do not count for the lesson.
+		stage.cast(0)
+		for i in 90: stage.advance(1.0 / 60)
+		assert(stage.training == step[2] and post.hp < post.max_hp)
+		stage.energy = 100
+		stage.cast(step[0])
+		for i in 90: stage.advance(1.0 / 60)
+		assert(stage.training == step[2] + 1 and post.position == spot)
+		stage.stop_auto(true)
+	assert(stage.progress.training_skill() == "" and stage.progress.exp == 365000 and lessons.mastery.is_empty())
+	assert(not farm.ritual_unlocked)
+	stage.cast(5)
+	assert(farm.action == -1 and farm.cooldowns[5] == 0)
+
+	# Megumi stays through gates, F6, defeat, both revivals and a reload.
+	learn_all(stage)
+	stage.walk_to_zone(stage.FOREST)
+	wait_for_area(stage, stage.FOREST, 1200)
+	assert(stage.megumi != farm and stage.megumi.player == stage.hero.position)
+	press_in_scene(stage, KEY_F6)
+	assert(stage.megumi)
+	for on_site in [true, false]:
+		stage.progress.inventory[Economy.REVIVE] = 1
+		stage.hero.position = stage.targets[0].position - Vector2(150, 0)
+		stage.energy = 100
+		stage.cast(1)
+		for i in 60: stage.advance(1.0 / 60)
+		assert(stage.megumi.pack_active)
+		stage.safe_time = 0
+		stage.hurt = 0
+		while not stage.revival.waiting:
+			stage.receive_damage(9999, stage.targets[0].position, false)
+			stage.hurt = 0
+		assert(stage.megumi and not stage.megumi.pack_active and stage.megumi.action == -1)
+		press_in_scene(stage, KEY_1)
+		assert(stage.megumi.action == -1)
+		for i in 30: stage.advance(1.0 / 60)
+		stage.revival.choose(stage, on_site)
+		assert(not stage.revival.waiting and stage.life == stage.max_life and stage.megumi)
+		assert(stage.megumi.actor.rotation == 0 and stage.map_index == (stage.FOREST if on_site else 0))
+		for i in 30: stage.advance(1.0 / 60)
+		stage.megumi.cooldowns.fill(0.0)
+		for spirit in stage.megumi.spirits: spirit.rest = 0
+	stage.checkpoint()
+	var path := stage.save_path
+	stage.free()
+	stage = create_test_stage(path, HuntSave.Progress.Classes.MEGUMI)
+	assert(not stage.save_failed and stage.megumi and stage.training == 3 and stage.progress.lessons.is_learned("nue"))
+	stage.free()
+	var yuji := create_test_stage(test_dir + "/yuji_f6.cfg")
+	yuji.training = 3
+	yuji.transfer(1)
+	press_in_scene(yuji, KEY_F6)
+	assert(not yuji.megumi and yuji.get_node("Sprite").visible)
+	yuji.free()
+	print("OK: Megumi's own lessons, no F6, and the same character through gates, defeat and reload")
+
+# Auto clears every chapter as Megumi, including the special grade and all phases against Jogo.
+func check_megumi_story() -> void:
+	var stage := create_megumi_stage("megumi-story.cfg")
+	var story := stage.progress.story
+	for chapter in story.chapters.size():
+		stage.progress.level = maxi(stage.level, stage.zones[story.current.area].encounter.mob_level)
+		stage.max_life = stage.progress.max_life
+		assert(stage.progress.interact_story(stage.save.checkpoint) == OK and story.chapter == chapter)
+		stage.transfer(story.current.area)
+		var context := "chapter %d" % chapter
+		var time := 0.0
+		while story.step != story.Step.REPORT:
+			stage.life = stage.max_life
+			while stage.director.scene != stage.director.Scene.NONE: stage.director.proceed()
+			if not stage.auto_enabled: stage.toggle_auto()
+			stage.advance(1.0 / 60)
+			time += 1.0 / 60
+			assert(time < 240.0 and stage.megumi, context)
+		while stage.director.scene != stage.director.Scene.NONE: stage.director.proceed()
+		if stage.map_index == story.JOGO:
+			for i in 4: assert(stage.targets[i].position == stage.targets[i].home or not stage.targets[i].rooted)
+		stage.transfer(0)
+		assert(stage.progress.interact_story(stage.save.checkpoint) == OK)
+	assert(story.completed(story.JOGO) and stage.megumi.totality_unlocked)
+	stage.free()
+	print("OK: Megumi clears Roppongi, Eishu and the trial against Jogo on Auto")
+
+# Skill levels, both branches, class bonuses and attributes change Megumi's blows.
+func check_megumi_builds() -> void:
+	var rules := HuntSave.Progress.BUILDS
+	var crit: float = rules.base["crit"]
+	rules.base["crit"] = 0.0
+	var stage := create_megumi_stage("megumi-builds.cfg")
+	stage.progress.forest_complete = true
+	stage.transfer(1)
+	var farm := stage.megumi
+	var progress := stage.progress
+	var lessons := progress.lessons
+	var mob = stage.targets[0]
+	var other = stage.targets[1]
+	var blow := func(base: int, slot: int, target = mob) -> int:
+		target.reset()
+		target.max_hp = 1000000
+		target.hp = target.max_hp
+		farm.strike_post(target, base, slot)
+		return target.max_hp - target.hp
+	farm.sync_player()
+	var fist: int = blow.call(1000, 0)
+	var bolt: int = blow.call(1000, 3)
+	# Spirits hit common curses 30% harder.
+	assert(is_equal_approx(bolt, roundi(stage.combat.outgoing(1000, 0.8, 1.3, mob, progress))))
+	assert(fist == stage.combat.outgoing(1000, 0.0, 1.0, mob, progress))
+	for rank in [2, 10]:
+		lessons.levels["nue"] = rank
+		assert(absi(blow.call(1000, 3) - roundi(bolt * (1.2 if rank == 2 else 2.0))) <= 1)
+	lessons.levels["nue"] = 5
+	assert(stage.combat.strength(3, 1) == "16" and stage.combat.strength(3, 10) == "32" and stage.combat.strength(4, 1) == "+30%")
+	# Every use of a skill counts once. Bites count one by one.
+	lessons.mastery.clear()
+	for case in [[2, "toad"], [3, "nue"], [1, "divine_dogs"]]:
+		farm._practised = false
+		for i in 3: blow.call(10, case[0])
+		assert(lessons.mastery.get(case[1], 0) == (3 if case[0] == 1 else 1))
+	blow.call(10, 0)
+	assert(lessons.mastery.size() == 3)
+	# Branches open at level 5 and change the skill they belong to.
+	for id in progress.BUILDS.branches.summoner:
+		lessons.levels[id] = 5
+		for choice in ["a", "b"]: assert(not String(progress.branch_options(id)[choice].note).is_empty())
+	progress.skill_branches = {}
+	var plain: int = blow.call(1000, 3)
+	progress.skill_branches.assign({"nue": "b", "toad": "a", "energy_buff": "a"})
+	farm.sync_player()
+	assert(absi(blow.call(1000, 3) - roundi(plain * 1.6)) <= 1 and mob.slow_left > 0.0)
+	farm.target = mob
+	farm.aim = mob.position
+	assert(farm.struck_by_lightning() == [mob])
+	assert(farm.summons.toad_radius == 650.0 and farm.summons.bind_seconds == 2.0)
+	farm.cooldowns[4] = 30.0
+	var rank_bonus := lessons.power("energy_buff") / 100.0
+	assert(absi(blow.call(1000, 2) - roundi(stage.combat.outgoing(1000, 0.8, 1.5 * 1.3 * (1.5 + rank_bonus), mob, progress))) <= 1)
+	assert(absi(blow.call(1000, 0) - roundi(fist * (1.3 + rank_bonus))) <= 1)
+	progress.skill_branches.assign({"nue": "a", "toad": "b", "energy_buff": "b", "divine_dogs": "a"})
+	farm.sync_player()
+	assert(farm.lightning_radius == 350.0 and is_equal_approx(farm.summons.bind_seconds, 2.8))
+	assert(absi(blow.call(1000, 0) - roundi(fist * (1.5 + rank_bonus))) <= 1)
+	farm.cooldowns[4] = 0.0
+	# Hounds on two targets, then both on the locked one.
+	for spirit in farm.spirits.slice(0, 2): spirit.hp = 10
+	farm.black.prey = mob
+	farm.white.prey = other
+	var apart: int = blow.call(1000, 1)
+	farm.white.prey = mob
+	assert(absi(roundi(blow.call(1000, 1) * 1.25) - apart) <= 1)
+	assert(farm.second_prey() != mob)
+	progress.skill_branches["divine_dogs"] = "b"
+	farm.sync_player()
+	assert(farm.second_prey() == mob and absi(blow.call(1000, 1) - apart) <= 1)
+	farm.black.prey = null
+	farm.white.prey = null
+	for spirit in farm.spirits: spirit.reset()
+	# Agility speeds up the fists. Spirit shortens the waits.
+	var punches := func() -> int:
+		var count := 0
+		for target in stage.targets.slice(1): target.hp = 0
+		farm.fall()
+		farm.stand()
+		farm.cooldowns.fill(0.0)
+		for i in 600:
+			mob.reset()
+			mob.stun_left = 1.0
+			stage.life = stage.max_life
+			stage.hero.position = mob.position - Vector2(150, 0)
+			farm.sync_player()
+			var hp: int = mob.hp
+			farm.cast(0)
+			farm.advance_timers(1.0 / 60)
+			farm.advance_attacks(1.0 / 60, false)
+			if mob.hp < hp: count += 1
+		return count
+	var slow: int = punches.call()
+	progress.allocated["agility"] = 80
+	assert(float(punches.call()) / slow > 1.3)
+	var wait := stage.combat.cooldown_duration(3, progress)
+	progress.allocated["spirit"] = 80
+	assert(stage.combat.cooldown_duration(3, progress) < wait)
+	stage.free()
+	rules.base["crit"] = crit
+	print("OK: Megumi's skill levels, branches, class bonus and attributes reach the damage")
 
 func remove_folder(path: String) -> void:
 	for folder in DirAccess.get_directories_at(path): remove_folder(path + "/" + folder)
@@ -3618,10 +3937,8 @@ func check_summon_life() -> void:
 	print("OK: summon health, staggered returns, bind release, interrupted lightning and ritual")
 
 func check_spirit_aggro() -> void:
-	var stage := create_test_stage(test_dir+"/spirit-aggro.cfg")
-	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	var stage := create_megumi_stage("spirit-aggro.cfg")
 	stage.transfer(1)
-	stage.switch_forest_style()
 	var farm := stage.megumi
 	var mob: ForestCurse = stage.targets[0]
 	stage.hero.position = mob.home+Vector2(260,0)
@@ -3637,8 +3954,7 @@ func check_spirit_aggro() -> void:
 	assert(farm.pursue_target(mob,mob.windup+0.01) == 0)
 	assert(dark.hp == dark.maximum-4-mob.kind and light.hp == light.maximum)
 	stage.transfer(stage.FOREST_BOSS)
-	assert(not stage.megumi)
-	stage.switch_forest_style()
+	assert(stage.megumi != farm)
 	farm = stage.megumi
 	var boss: ForestCurse = stage.targets[0]
 	stage.hero.position = boss.home+Vector2(260,0)
@@ -3661,9 +3977,10 @@ func check_spirit_aggro() -> void:
 	assert(dark.hp == hp-22 and light.hp == light.maximum)
 	farm.advance(0.45,Vector2.ZERO)
 	dark.take_hit(dark.hp)
+	# A new visit does not call the fallen hounds back early.
+	stage.transfer(stage.FOREST)
+	stage.transfer(stage.FOREST_BOSS)
 	stage.hero.position = boss.home+Vector2(260,0)
-	stage.switch_forest_style()
-	stage.switch_forest_style()
 	stage.cast(1)
 	assert(stage.megumi.cooldowns[1] > 0 and not stage.megumi.pack_active)
 	stage.megumi.advance(12.1,Vector2.ZERO)
@@ -3673,7 +3990,7 @@ func check_spirit_aggro() -> void:
 	stage.megumi.advance(0.02,Vector2.ZERO)
 	assert(stage.megumi.pack_active)
 	stage.free()
-	print("OK: curse aggro, locked windup, boss splash, cooldown across F6 and Auto recall")
+	print("OK: curse aggro, locked windup, boss splash, cooldown across zones and Auto recall")
 
 # Drive one attack to its end. The victim moves once, halfway through the telegraph.
 func play_attack(curse: ForestCurse, fps: int, halfway: Callable, step := Callable()) -> Array[int]:
@@ -3724,13 +4041,14 @@ func check_target_lock() -> void:
 			if curse.boss: check_slam_area(stage, curse, fps)
 			else: check_spirit_lock(stage, curse, fps)
 	print("OK: strikes follow the locked victim, slam area stays put, one hit per attack at 30/60/120 Hz")
-	stage.switch_forest_style()
+	stage.free()
+	stage = create_megumi_stage("target-lock-megumi.cfg")
+	stage.transfer(stage.FOREST_BOSS)
 	for fps in [30, 60, 120]:
 		check_boss_retarget(stage, stage.targets[0], fps)
 		check_retarget_limits(stage, stage.targets[0], fps)
 		check_late_retarget(stage, stage.targets[0], fps)
 	stage.transfer(stage.FOREST)
-	stage.switch_forest_style()
 	for fps in [30, 60, 120]: check_kept_target(stage, stage.targets[0], fps)
 	stage.free()
 	for field in ["boss_retarget_windup", "slam_retarget_charge"]:
@@ -3923,12 +4241,8 @@ func check_megumi_facing(stage: CampusGame) -> void:
 
 func check_forest_farm() -> void:
 	var path := test_dir + "/megumi-forest.cfg"
-	var stage := create_test_stage(path)
-	stage.switch_forest_style()
-	assert(not stage.megumi)
-	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	var stage := create_megumi_stage("megumi-forest.cfg")
 	stage.transfer(1)
-	stage.switch_forest_style()
 	var farm := stage.megumi
 	assert(farm and not stage.get_node("Sprite").visible)
 	assert(not farm.mahoraga.visible and not farm.nue.visible)
@@ -3954,12 +4268,12 @@ func check_forest_farm() -> void:
 		# Auto stays in the forest, so go for the boss by hand once its share is done.
 		if stage.map_index == stage.FOREST and stage.encounters.mobs_owed() == 0 and farm.action < 0:
 			stage.transfer(stage.FOREST_BOSS)
-			assert(not stage.megumi and stage.encounters.mobs_owed() == 0)
-			stage.switch_forest_style()
+			assert(stage.encounters.mobs_owed() == 0)
 			farm = stage.megumi
 			stage.toggle_auto()
 		stage.advance(1.0/60)
 		assert(stage.megumi and stage.auto_enabled and not stage.revival.waiting)
+		if farm.action == farm.RITUAL: assert(stage.progress.forest_complete)
 		if farm.action >= 0 and farm.cast_age >= 0.18 and not used.has(farm.action):
 			assert(farm.pose.frame not in [farm.pose.READY, farm.pose.GUARD])
 			match farm.action:
@@ -3977,23 +4291,18 @@ func check_forest_farm() -> void:
 	stage.stop_auto(true)
 	var remaining := farm.cooldowns[5]
 	assert(remaining > 0)
-	stage.switch_forest_style()
-	assert(not stage.megumi and stage.get_node("Sprite").visible)
-	stage.switch_forest_style()
-	assert(stage.megumi.cooldowns[5] == remaining)
-	assert(not stage.megumi.mahoraga.visible)
 	assert(not stage.megumi.totality_unlocked)
 	stage.checkpoint()
-	assert(HuntSave.new(path).progress.level == stage.level)
+	assert(HuntSave.new(path, stage.class_id).progress.level == stage.level)
+	stage.transfer(stage.FOREST)
 	stage.transfer(0)
-	assert(not stage.megumi and not stage.auto_enabled)
+	assert(stage.megumi and stage.megumi.cooldowns[5] == remaining and not stage.megumi.mahoraga.visible)
+	assert(not stage.auto_enabled and not stage.get_node("Sprite").visible)
 	stage.free()
-	var late := create_test_stage(test_dir+"/pack-eishu.cfg")
-	late.training = late.progress.Tutorial.Progress.COMPLETE
+	var late := create_megumi_stage("pack-eishu.cfg")
 	late.progress.story.chapter = 1
 	late.progress.story.report()
 	late.transfer(1)
-	late.switch_forest_style()
 	var far: ForestCurse = late.targets.back()
 	late.hero.position = far.position+Vector2(180,0)
 	late.auto_combat.select_target(late.targets.size()-1,late.targets,true)
@@ -4016,7 +4325,6 @@ func check_forest_farm() -> void:
 	late.update_targets(0.0)
 	assert(late.selected_target == 0)
 	late.transfer(late.FOREST_BOSS)
-	late.switch_forest_style()
 	var boss: ForestCurse = late.targets[0]
 	late.hero.position = boss.position-Vector2(180,0)
 	late.toggle_auto()
@@ -4028,11 +4336,15 @@ func check_forest_farm() -> void:
 	assert(not late.megumi.avoid_boss() and not late.megumi.recovering)
 	late.stop_auto(true)
 	late.auto_combat.select_target(0,late.targets,true)
+	var rules := HuntSave.Progress.BUILDS
+	var crit: float = rules.base["crit"]
+	rules.base["crit"] = 0.0
 	late.cast(1)
 	assert(late.megumi.black.totality and late.megumi.white_motion.dog_frame == -1)
 	for i in 360:
 		late.megumi.advance(1.0/60,Vector2.ZERO)
-	assert(boss.hp == boss.max_hp-24)
+	assert(boss.max_hp-boss.hp == late.combat.outgoing(24, 0.8, 1.0, boss, late.progress))
+	rules.base["crit"] = crit
 	late.free()
 	print("Megumi forest Auto OK: 6 skills, boss, EXP, reload, cooldown, Eishu and return")
 
@@ -4052,6 +4364,9 @@ func run():
 	check_forest_farm()
 	check_legacy_save()
 	check_accounts()
+	check_megumi_character()
+	check_megumi_story()
+	check_megumi_builds()
 	check_shrine()
 	check_story()
 	await check_jogo()
@@ -4437,7 +4752,7 @@ func run():
 	assert(look==Vector2.LEFT and stage.hero.cut_primary==1 and stage.hero.cut_center==choice[1])
 	assert(stage.hero.position==origin-Vector2(185,0))
 	stage.hero.position = origin
-	stage.hero.cut_radius = stage.COMBAT_PROFILE.slash_radius
+	stage.hero.cut_radius = stage.combat.profile.slash_radius
 	for i in 8:
 		var edge: Vector2 = Vector2.from_angle(i*TAU/8)*stage.PROJECT*stage.hero.cut_radius
 		assert(stage.hero.cut_contains(choice[1]+edge*0.99) and not stage.hero.cut_contains(choice[1]+edge*1.01))
@@ -4589,7 +4904,7 @@ func check_gear_filters(stage) -> void:
 	click_at(stage, filters.selector(p,filters.Menu.RARITY).get_center())
 	await process_frame
 	click_at(stage, filters.option(p, 4).get_center())
-	assert(bag.contents() == ["tengu", "fox_charm"])
+	assert(bag.contents() == ["tengu", "fox_charm", "lotus_glove"])
 	click_at(stage, bag.cell(1).get_center())
 	await process_frame
 	assert(bag.selected == "fox_charm" and bag.pinned)
@@ -5507,7 +5822,7 @@ func check_skill_mastery() -> void:
 	var rules := HuntSave.Progress.GROWTH
 	var powers := {"flash_cut": [4, 2], "double_hit": [3, 2], "black_flash": [8, 4], "energy_buff": [10, 5]}
 	assert(rules.mastery_needed("domain", 1) == 0)
-	for id: String in Lessons.LESSONS:
+	for id: String in powers:
 		assert(rules.mastery_needed(id, 0) == 0 and rules.mastery_needed(id, rules.MAX_SKILL_LEVEL) == 0)
 		var lessons := Lessons.new()
 		assert(not lessons.practice(id) and lessons.mastery.is_empty() and lessons.power(id) == 0)
@@ -5570,7 +5885,7 @@ func check_mastery_in_combat() -> void:
 		stage.hud.shop.message = ""
 		stage.cast(slot)
 		assert(stage.hero.action == -1 and stage.queued_skill == 0 and stage.energy == stage.progress.max_energy)
-		assert(stage.hero.cooldown(slot) == 0 and stage.hud.SKILLS[slot] in stage.hud.shop.message)
+		assert(stage.hero.cooldown(slot) == 0 and stage.skill_title(slot) in stage.hud.shop.message)
 	learn_all(stage)
 	# The straw dummy teaches the moves but gives no mastery.
 	skill_hit(stage, 1)
@@ -5729,7 +6044,7 @@ func skill_hit(stage: CampusGame, slot: int, buffed := false) -> int:
 
 func skill_damage(stage: CampusGame, slot: int, level: int, buffed: bool) -> int:
 	learn_all(stage)
-	stage.progress.lessons.levels[String(stage.COMBAT_PROFILE.skill_slots[slot])] = level
+	stage.progress.lessons.levels[String(stage.combat.profile.skill_slots[slot])] = level
 	if buffed: stage.progress.lessons.levels["energy_buff"] = level
 	return skill_hit(stage, slot, buffed)
 
@@ -5772,7 +6087,7 @@ func check_skill_panel() -> void:
 		if slot > 1:
 			assert(row.position.x == panel.row(slot - 1).position.x)
 			assert(row.position.y >= panel.row(slot - 1).end.y)
-		var id := String(stage.COMBAT_PROFILE.skill_slots[slot])
+		var id := String(stage.combat.profile.skill_slots[slot])
 		var lesson: Dictionary = lessons.LESSONS[id]
 		# Row text runs from 122 to the level column, detail text from 146 and branch notes from 20.
 		var texts := [[lesson.title, 23, 216], [lesson.goal, 18, 290], [lesson.title, 30, 420], [lesson.note, 19, 424],

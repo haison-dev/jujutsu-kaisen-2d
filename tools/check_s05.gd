@@ -43,8 +43,8 @@ func set_level(progress) -> void:
 	progress.level = LEVEL
 	progress.earned_points = (LEVEL - 1) * progress.GROWTH.points_per_level
 
-func load_save(file_name: String) -> HuntSave:
-	return HuntSave.new(test_dir + "/" + file_name)
+func load_save(file_name: String, class_id := HuntSave.Progress.Classes.YUJI) -> HuntSave:
+	return HuntSave.new(test_dir + "/" + file_name, class_id)
 
 func reload(saved: HuntSave, file_name: String) -> HuntSave:
 	check(saved.checkpoint() == OK, "Không lưu được")
@@ -194,12 +194,13 @@ func add_missing_zones(stage) -> void:
 func open_sewer(file_name: String, step: Quest.Step, with_megumi := false) -> Harness:
 	var stage = load("res://world/campus.tscn").instantiate()
 	stage.save_path = test_dir + "/" + file_name
+	if with_megumi: stage.class_id = &"summoner"
 	add_missing_zones(stage)
 	root.add_child(stage)
 	stage.set_physics_process(false)
 	finish_s04(stage.progress)
 	set_level(stage.progress)
-	for id: String in stage.progress.lessons.LESSONS: stage.progress.lessons.levels[id] = 1
+	for id: String in stage.progress.lessons.book: stage.progress.lessons.levels[id] = 1
 	stage.max_life = stage.progress.max_life
 	if stage.progress.s05.step == Quest.Step.OFFER: reach(stage.progress.s05, step)
 	var harness := Harness.new()
@@ -217,8 +218,7 @@ func open_sewer(file_name: String, step: Quest.Step, with_megumi := false) -> Ha
 	stage.map_index = mission.sewer_area
 	harness.visit()
 	if with_megumi:
-		stage.megumi = stage.ForestFarm.new()
-		stage.add_child(stage.megumi)
+		stage.summon_megumi()
 		check(stage.megumi.totality_unlocked, "S05 làm mất Totality đã mở sau Eishu")
 	return harness
 
@@ -243,7 +243,7 @@ func check_victim(with_megumi: bool) -> void:
 	harness.tick()
 	check(stage.selected_target >= 0 and stage.targets[stage.selected_target] in sewer.clusters, "Dấu khóa không chuyển sang cụm chú lực")
 	check(stage.auto_combat.focus.manual, "Khóa tay bị mất sau khi nhận diện")
-	check(load_save(file_name).progress.s05.identified, "Chưa lưu mốc nhận diện")
+	check(load_save(file_name, stage.class_id).progress.s05.identified, "Chưa lưu mốc nhận diện")
 	stage.hero.position = VICTIM_AT - Vector2(90, 0)
 	stage.layout()
 	stage.stop_auto(true)

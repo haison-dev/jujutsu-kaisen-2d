@@ -14,10 +14,27 @@ const LESSONS := {
 	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
 		"power": 10, "extra": 5, "note": "Bọc chú lực quanh người để tăng sát thương.", "effect": "Sát thương khi bật"},
 }
+# Damage of the spirits grows by a share of the blow, because the bites are small.
+const SPIRIT_LESSONS := {
+	"divine_dogs": {"title": "Ngọc Khuyển", "step": 3, "min_character_level": 0, "goal": "Hoàn thành bài tập",
+		"power": 20, "extra": 10, "note": "Hai con sói tự đuổi và cắn mục tiêu.", "effect": "Sát thương mỗi cú cắn"},
+	"toad": {"title": "Cóc", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
+		"power": 20, "extra": 10, "note": "Kéo quái về một chỗ rồi trói lại.", "effect": "Sát thương diện rộng"},
+	"nue": {"title": "Nue", "step": 2, "min_character_level": 0, "goal": "Dùng Cóc lên người rơm",
+		"power": 20, "extra": 10, "note": "Phóng sét xuống nhóm quái đã gom.", "effect": "Sát thương diện rộng"},
+	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
+		"power": 10, "extra": 5, "note": "Tăng sát thương của Megumi và thức thần.", "effect": "Sát thương khi bật"},
+}
+const Classes := preload("res://world/character_classes.gd")
+const BOOKS := {Classes.YUJI: LESSONS, Classes.MEGUMI: SPIRIT_LESSONS}
 # Older saves awarded this many points per character level, starting at the given level.
 const LEGACY_POINTS := {2: 1, 10: 2, 20: 3, 40: 4, 60: 5}
 var levels: Dictionary[String, int] = {}
 var mastery: Dictionary[String, int] = {}
+var book: Dictionary
+
+func _init(class_id := Classes.YUJI) -> void:
+	book = BOOKS[class_id]
 
 func restore(data: Variant, character_level: int, step: int) -> bool:
 	if data is Dictionary and data.has("mastery"): return _restore_mastery(data)
@@ -25,20 +42,20 @@ func restore(data: Variant, character_level: int, step: int) -> bool:
 	var earned := 0
 	if data is Array:
 		for id in data:
-			if not id is String or not LESSONS.has(id) or restored.has(id): return false
+			if not id is String or not book.has(id) or restored.has(id): return false
 			restored[id] = 2
 		earned = _legacy_total(character_level) + _legacy_spent(restored)
 	elif data is Dictionary:
 		if not data.get("earned") is int or not data.get("levels") is Dictionary: return false
 		earned = data.earned
-		if earned < 0 or earned > (character_level - 1) * GROWTH.MAX_POINTS_PER_LEVEL + LESSONS.size(): return false
+		if earned < 0 or earned > (character_level - 1) * GROWTH.MAX_POINTS_PER_LEVEL + book.size(): return false
 		if not _read_levels(data.levels, 2, restored): return false
 	else:
 		return false
 	var spare := earned - _legacy_spent(restored)
 	if spare < 0: return false
 	# Skills used to be free to cast, so everything already unlocked counts as learned.
-	for id: String in LESSONS:
+	for id: String in book:
 		if is_unlocked(step, id, character_level) and not restored.has(id): restored[id] = 1
 	levels = restored
 	mastery = {}
@@ -59,9 +76,9 @@ func _restore_mastery(data: Dictionary) -> bool:
 	mastery = points
 	return true
 
-static func _read_levels(data: Dictionary, lowest: int, into: Dictionary[String, int]) -> bool:
+func _read_levels(data: Dictionary, lowest: int, into: Dictionary[String, int]) -> bool:
 	for id in data:
-		if not id is String or not LESSONS.has(id): return false
+		if not id is String or not book.has(id): return false
 		var rank: Variant = data[id]
 		if not rank is int or rank < lowest or rank > MAX_LEVEL: return false
 		into[id] = rank
@@ -111,8 +128,8 @@ func mastery_needed(id: String) -> int:
 	return GROWTH.mastery_needed(id, level_for(id))
 
 func is_unlocked(step: int, id: String, character_level := 1) -> bool:
-	if not LESSONS.has(id): return false
-	var lesson: Dictionary = LESSONS[id]
+	if not book.has(id): return false
+	var lesson: Dictionary = book[id]
 	return step >= lesson.step and character_level >= lesson.min_character_level
 
 func can_learn(step: int, id: String, character_level := 1) -> bool:
@@ -140,5 +157,5 @@ func power(id: String) -> int:
 
 static func power_at(id: String, rank: int) -> int:
 	if rank < 2: return 0
-	var lesson: Dictionary = LESSONS[id]
+	var lesson: Dictionary = LESSONS.get(id, SPIRIT_LESSONS.get(id))
 	return lesson.power + (rank - 2) * lesson.extra

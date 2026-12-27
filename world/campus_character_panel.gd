@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Hero := preload("res://characters/yuji/yuji.gd")
+const Motion := preload("res://characters/megumi/motion.gd")
 const Gear := preload("res://world/hunt_equipment.gd")
 const ExpFormat := preload("res://world/exp_format.gd")
 const Progress := preload("res://world/hunt_progress.gd")
@@ -14,11 +15,11 @@ const EYE := preload("res://world/hud_art/visibility.svg")
 const FEET := Vector2(313, 436)
 
 var idle_time := 0.0
-var rig: Hero.Figure
+var rig: Node2D
 var potential := preload("res://world/campus_potential.gd").new()
 
-func attach(hud: Node2D) -> void:
-	rig = Hero.Figure.new()
+func attach(hud: CampusHUD) -> void:
+	rig = Motion.new() if hud.g.class_id == hud.g.Classes.MEGUMI else Hero.Figure.new()
 	rig.scale = Vector2.ONE * 1.25
 	rig.hide()
 	hud.add_child(rig)
@@ -28,7 +29,8 @@ func update_preview(origin: Vector2, open: bool) -> void:
 		rig.visible = open
 		if rig.visible:
 			rig.position = origin + FEET
-			rig.idle(idle_time)
+			if rig is Motion: rig.breathe(idle_time)
+			else: rig.idle(idle_time)
 
 func equipped_cell(origin: Vector2, index: int) -> Rect2:
 	return Rect2(origin + Vector2(484 if index >= 3 else 56, 172 + 100 * (index % 3)),
@@ -59,7 +61,7 @@ func draw(hud: CampusHUD, origin: Vector2) -> void:
 	hud.Look.panel(hud, box)
 	hud.Look.stage(hud, Rect2(origin + Vector2(158, 398), Vector2(310, 76)))
 	shop.centered(hud.g.player_name, Rect2(box.position + Vector2(0, 8), Vector2(WIDTH, 36)), 26, Shop.GOLD)
-	var summary := "%s   ·   Cấp %d" % [progress.CLASS_PROFILE.class_name_vi, progress.level]
+	var summary := "%s   ·   Cấp %d" % [Gear.CLASSES[progress.gear.class_id], progress.level]
 	shop.centered(summary, Rect2(box.position + Vector2(0, 42), Vector2(WIDTH, 28)), 19, Shop.CREAM)
 	hud.draw_set_transform(origin + FEET, 0, Vector2(1, 0.15))
 	hud.draw_circle(Vector2.ZERO, 91, Color("1e1019a0"))

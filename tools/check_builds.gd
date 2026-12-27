@@ -307,7 +307,7 @@ func check_gems() -> void:
 
 func check_loot_filter() -> void:
 	var loot := Loot.new(CampusGame.PROJECT)
-	var auto := Loot.Auto.new(Progress.CLASS_PROFILE, CampusGame.PROJECT)
+	var auto := Loot.Auto.new(Progress.new().profile, CampusGame.PROJECT)
 	auto.options = auto.options.duplicate()
 	auto.enabled = true
 	var types := Affixes.maximums.keys()
@@ -450,16 +450,16 @@ func check_slash() -> void:
 	stage.set_physics_process(false)
 	stage.transfer(1)
 	stage.progress.lessons.levels["flash_cut"] = 1
-	var one := roundi(stage.COMBAT_PROFILE.action_damage[3] * 1.1)
+	var one := roundi(stage.combat.profile.action_damage[3] * 1.1)
 	var plain := slash(stage, "")
 	check(plain == [one, one, one, one, one, one, 0, 0], "Đấm áp sát phải trúng mỗi quái trong vùng một lần: %s" % [plain])
 	var wide := slash(stage, "a")
 	check(wide == [one, one, one, one, one, one, one, 0], "Nhánh Xung kích: %s" % [wide])
 	var focused := slash(stage, "b")
-	check(focused == [roundi(stage.COMBAT_PROFILE.action_damage[3] * 1.1 * 1.6), one, one, one, one, one, 0, 0], "Nhánh Tập trung: %s" % [focused])
+	check(focused == [roundi(stage.combat.profile.action_damage[3] * 1.1 * 1.6), one, one, one, one, one, 0, 0], "Nhánh Tập trung: %s" % [focused])
 	stage.free()
 	rules.base["crit"] = crit
-	var profile := Progress.CLASS_PROFILE
+	var profile := Progress.new().profile
 	for slot in range(1, 5):
 		check(profile.energy_cost(slot, 10) == profile.energy_cost(slot) + 9, "CE kỹ năng %d ở cấp 10" % slot)
 		near(profile.cooldown_for(slot, 10), profile.cooldowns[slot] * 0.82, "Hồi chiêu %d ở cấp 10" % slot)

@@ -83,12 +83,11 @@ func check_respawn(stage) -> void:
 	stage.targets[1].reset()
 	check(stage.progress.story.snapshot() == story, "Hạ quái ở bãi làm đổi tiến độ cốt truyện")
 
-func start_auto(stage, with_megumi: bool) -> void:
+func start_auto(stage) -> void:
 	stage.hero.position = stage.zone.gate + Vector2(320, 0)
-	if with_megumi and not stage.megumi: stage.switch_forest_style()
 	if not stage.auto_enabled: stage.toggle_auto()
 
-func measure(stage, level: int, with_megumi: bool) -> void:
+func measure(stage, level: int) -> void:
 	var progress = stage.progress
 	set_level(stage, level)
 	progress.earned_points = (level - 1) * progress.GROWTH.points_per_level
@@ -102,8 +101,7 @@ func measure(stage, level: int, with_megumi: bool) -> void:
 	gained = 0.0
 	kill_count = 0
 	var falls := 0
-	start_auto(stage, with_megumi)
-	if not check((stage.megumi != null) == with_megumi, "Không đổi được nhân vật"): return
+	start_auto(stage)
 	for i in MEASURED_MINUTES * 3600:
 		stage.advance(TICK)
 		set_level(stage, level)
@@ -113,11 +111,12 @@ func measure(stage, level: int, with_megumi: bool) -> void:
 			stage.reset_hero_tint()
 			stage.life = stage.max_life
 			stage.hero.respawn = null
-			start_auto(stage, with_megumi)
+			if stage.megumi: stage.megumi.stand()
+			start_auto(stage)
 	stage.stop_auto(true)
 	var rate := gained / MEASURED_MINUTES
 	print("%s cấp %d · %s: %.1f quái/phút, %d EXP/phút, %.1f giờ lên cấp, gục %d lần" % [
-		"Megumi" if with_megumi else "Yuji", level, preset, float(kill_count) / MEASURED_MINUTES, rate,
+		"Megumi" if stage.megumi else "Yuji", level, preset, float(kill_count) / MEASURED_MINUTES, rate,
 		progress.GROWTH.required_exp(level) / maxf(1.0, rate) / 60.0, falls])
 
 func run() -> void:
@@ -127,8 +126,10 @@ func run() -> void:
 	if check(DirAccess.make_dir_absolute(test_dir) == OK, "Không tạo được thư mục save thử"):
 		var stage = load("res://world/campus.tscn").instantiate()
 		stage.save_path = test_dir + "/wing.cfg"
+		if "--megumi" in OS.get_cmdline_user_args(): stage.class_id = &"summoner"
 		root.add_child(stage)
 		stage.set_physics_process(false)
+		for id: String in stage.progress.lessons.book: stage.progress.lessons.levels[id] = 1
 		var area := find_area(stage)
 		if not ResourceLoader.exists(ZONE_PATH):
 			print("Bỏ qua phần trong khu: chưa có " + ZONE_PATH)
@@ -145,7 +146,7 @@ func run() -> void:
 					if not argument.begins_with("--measure="): continue
 					stage.progress.experience_gained.connect(func(amount: float, _levels: int) -> void: gained += amount)
 					stage.encounters.enemy_defeated.connect(func(_boss: bool) -> void: kill_count += 1)
-					measure(stage, int(argument.get_slice("=", 1)), "--megumi" in OS.get_cmdline_user_args())
+					measure(stage, int(argument.get_slice("=", 1)))
 		stage.free()
 	finish()
 

@@ -10,17 +10,19 @@ const LARGE_EXP_VERSION := 2
 const LEGACY_EXP_VERSION := 1
 const SECTION := "campus_progress"
 
-var progress := Progress.new()
+var progress: Progress
 var tactics_seen := false
 var _config := ConfigFile.new()
 var _path: String
 var load_error := OK
 
 
-func _init(path: String) -> void:
+# A save belongs to the class that created it. Opening it as another class fails and leaves the file alone.
+func _init(path: String, class_id := Progress.Classes.YUJI) -> void:
+	progress = Progress.new(class_id)
 	_path = ProjectSettings.globalize_path(path)
 	if not progress.story.valid() or not progress.quests.valid() or not progress.s05.valid() or not Progress.BUILDS.validation_error().is_empty() \
-		or not Progress.GROWTH.validation_error(Progress.Lessons.LESSONS.keys()).is_empty() \
+		or not Progress.GROWTH.validation_error(progress.lessons.book.keys()).is_empty() \
 		or not Gear.AFFIXES.valid(Gear.SLOTS.keys(), Gear.RARITIES.size()) or not Gear.GEMS.valid():
 		load_error = ERR_INVALID_DATA
 		return
@@ -29,7 +31,7 @@ func _init(path: String) -> void:
 	load_error = _config.load(_path)
 	if load_error != OK:
 		return
-	var loaded := Progress.new()
+	var loaded := Progress.new(class_id)
 	if not _decode(loaded):
 		load_error = ERR_INVALID_DATA
 		return
@@ -55,7 +57,7 @@ func _decode(loaded: Progress) -> bool:
 	var version = _config.get_value(SECTION, "version", -1)
 	if not version is int or version < LEGACY_EXP_VERSION or version > VERSION:
 		return false
-	if _config.get_value(SECTION, "class_id", "") != String(Progress.CLASS_PROFILE.class_id):
+	if _config.get_value(SECTION, "class_id", "") != String(loaded.profile.class_id):
 		return false
 	var step = _config.get_value(SECTION, "gojo_training", -1)
 	var done = _config.get_value(SECTION, "bamboo_forest", -1)
@@ -150,7 +152,7 @@ func checkpoint() -> Error:
 	_config.set_value("hunt", "level", progress.level)
 	_config.set_value(SECTION, "version", VERSION)
 	_config.set_value(SECTION, "tactics_seen", tactics_seen)
-	_config.set_value(SECTION, "class_id", String(Progress.CLASS_PROFILE.class_id))
+	_config.set_value(SECTION, "class_id", String(progress.profile.class_id))
 	_config.set_value(SECTION, "gojo_training", progress.tutorial.progress)
 	_config.set_value(SECTION, "bamboo_forest", progress.forest_complete)
 	_config.set_value(SECTION, "shrine_quests", progress.quests.counts)

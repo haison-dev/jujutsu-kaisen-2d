@@ -183,7 +183,7 @@ func _assign(index: int) -> void:
 	_notice("Đã gán %s vào phím %s." % [_name(_skill, _item), bindings.label(_key_index(index))])
 
 func _name(skill: int, item: String) -> String:
-	return hud.SKILLS[skill] if skill else hud.shortcuts.item_name(item)
+	return hud.g.skill_title(skill) if skill else hud.shortcuts.item_name(item)
 
 func _icon(skill: int, item: String, at: Vector2, radius: float) -> void:
 	if skill:
@@ -199,7 +199,6 @@ func draw() -> void:
 	var box := frame()
 	var at := box.position
 	var title := "GÁN KỸ NĂNG" if _skill else "GÁN VẬT PHẨM"
-	if _skill and hud.g.megumi: title += "  ·  YUJI"
 	Look.window(hud, box, title, close_button())
 	Look.panel(hud, Rect2(at + Vector2(24, 64), Vector2(box.size.x - 48, 114)))
 	_icon(_skill, _item, source(), 39)
@@ -209,7 +208,6 @@ func draw() -> void:
 	for index in _count():
 		_draw_slot(index, target == index)
 	var hint := "Bấm Đổi phím để đặt phím mới. Phím trùng sẽ đổi chỗ."
-	if _skill and hud.g.megumi: hint = "Megumi dùng chung phím nhưng giữ thứ tự chiêu riêng."
 	if _listening >= 0: hint = "Nhấn một chữ hoặc số để gán. Esc để hủy."
 	if _dragging: hint = "Thả vào ô bên trên hoặc ô trên thanh phím tắt."
 	var show_message := not _message.is_empty() and not _dragging

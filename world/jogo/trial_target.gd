@@ -35,6 +35,7 @@ func setup(at: Vector2, species: int, arena: Field, simulation: Trial) -> void:
 	kind = species
 	home = at
 	boss = kind == Kind.JOGO
+	rooted = kind == Kind.VENT
 	match kind:
 		Kind.ASH:
 			title = MISSION.enemy

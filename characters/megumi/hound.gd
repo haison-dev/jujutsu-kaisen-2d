@@ -44,7 +44,7 @@ func follow(next: Target, flank := 0.0) -> void:
 		side = flank if flank != 0 else (1.0 if prey.position.x >= at.x else -1.0)
 		bite_in = maxf(bite_in,0.28)
 
-func advance(dt: float, age: float, owner: Vector2, facing: float, combo: float, damage: Callable) -> void:
+func advance(dt: float, age: float, owner: Vector2, facing: float, combo: float, strike: Callable) -> void:
 	if not prey: side = facing
 	var goal := owner+Vector2(-side*148,-48 if white else 52)
 	if prey:
@@ -67,7 +67,7 @@ func advance(dt: float, age: float, owner: Vector2, facing: float, combo: float,
 		var base := 4 if white else 5
 		if totality:
 			base = 6 if prey.boss else (5 if strikes%2 == 0 else 4)
-		prey.take_hit(damage.call(base))
+		strike.call(prey, base, 1)
 		strikes += 1
 		bite_in = period
 	var contact := bite_in if bite_in < 0.28 else bite_in-period

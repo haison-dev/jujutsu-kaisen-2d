@@ -1,10 +1,19 @@
 extends "res://characters/megumi/practice.gd"
 
+# Megumi as the player's fighter. The stage makes a new one in every zone and
+# carries the cooldowns over.
+const AREA_SLOTS := [2, 3, RITUAL]
 const Curse := preload("res://world/forest_curse.gd")
 const RANGE := 650.0
 const MELEE := 180.0
 var stage: CampusGame
 var recovering := false
+# The skill behind the blow being dealt, or -1.
+var striking := -1
+var ritual_unlocked: bool:
+	get: return stage.progress.forest_complete
+var _punches := 0
+var _practised := false
 
 func _ready() -> void:
 	set_process(false)
@@ -21,14 +30,53 @@ func _ready() -> void:
 	summons.limit = stage.constrain
 	posts.assign(stage.targets)
 	focus = stage.auto_combat.focus
-	cooldowns = stage.forest_delays
+	cooldowns = stage.spirit_delays
 	cooldowns.resize(NAMES.size())
 	setup_combat_visuals()
 	for i in 2:
 		spirits[i].rest = stage.hound_rest[i]
-	totality_unlocked = stage.progress.story.current.area == stage.Story.JOGO
+	totality_unlocked = stage.progress.story.completed(stage.Story.EISHU)
+	enter()
+
+# Follow the hero after they were placed somewhere else.
+func enter() -> void:
 	sync_player()
+	facing = stage.movement.facing
 	update_actor()
+
+# Spirits return to the shadow. Those that were already resting keep their wait.
+func fall() -> void:
+	for spirit in spirits:
+		var rest := spirit.rest
+		spirit.reset()
+		spirit.rest = rest
+	black.stop()
+	white.stop()
+	summons.clear()
+	nue.hide()
+	mahoraga.hide()
+	ritual_left = 0
+	recovery_left = 0
+	group_seconds = 0
+	pursuit = 0
+	action = -1
+	queued_slots.clear()
+	approaching = false
+	moving = false
+	pose.reset()
+	pose.show_pose(pose.HURT)
+	flames.hide()
+	actor.material = null
+	actor.modulate = Color(0.72, 0.86, 1.0, 0.8)
+	actor.rotation = -facing * PI * 0.46
+	actor.position = player - Vector2(0, 30)
+	queue_redraw()
+
+func stand() -> void:
+	actor.rotation = 0
+	actor.modulate = Color.WHITE
+	pose.reset()
+	enter()
 
 func pursue_target(curse: Curse, dt: float) -> int:
 	if curse.hp <= 0:
@@ -57,7 +105,86 @@ func sync_player() -> void:
 	owner_hp = stage.max_life
 	player = stage.hero.position
 	energy = stage.energy
-	attack_bonus = stage.progress.combat_bonus("attack")
+	attack_speed = stage.progress.stat("attack_speed")
+	delays[0] = PUNCH_DELAY / attack_speed
+	for slot in range(1, RITUAL):
+		costs[slot] = stage.combat.energy_cost(slot, stage.progress)
+	var dogs := stage.progress.branch("divine_dogs")
+	hunt_radius = RANGE * 2.0 if dogs.get("separate_targets", false) else (0.0 if dogs.get("focus", false) else SummonMotion.TOAD_RADIUS)
+	var toad := stage.progress.branch("toad")
+	summons.toad_radius = SummonMotion.TOAD_RADIUS * float(toad.get("radius_scale", 1.0))
+	summons.bind_seconds = SummonMotion.BIND * float(toad.get("bind_scale", 1.0))
+	lightning_radius = LIGHTNING_RADIUS * float(stage.progress.branch("nue").get("radius_scale", 1.0))
+
+# The cursed energy lasts as long as its cooldown, so nothing shortens it.
+func cooldown_share(slot: int) -> float:
+	return stage.combat.cooldown_duration(slot, stage.progress) / profile.cooldowns[slot]
+
+func return_delay(index: int) -> float:
+	return RETURN_DELAY[index] * (cooldown_share([1,1,2,3][index]) if index < 4 else 1.0)
+
+func can_use(slot: int) -> bool:
+	if slot == RITUAL: return ritual_unlocked
+	return slot == 0 or stage.progress.lessons.is_learned(profile.skill_slots[slot])
+
+func damage(base: int) -> int:
+	return maxi(1, roundi(base * _multiplier(0) * stage.progress.stat("physical_attack") / stage.progress.BUILDS.base["first_rating"]))
+
+# Everything except critical hits, for choosing the next skill.
+func expected(mob: Post, base: int, slot: int) -> int:
+	return stage.combat.outgoing(base, _curse_weight(slot), _multiplier(slot, mob), mob, stage.progress)
+
+func _curse_weight(slot: int) -> float:
+	return stage.progress.class_stat("skill_curse") if slot > 0 else 0.0
+
+func _multiplier(slot: int, mob: Post = null) -> float:
+	var progress := stage.progress
+	var result := 0.75 if recovery_left > 0 else 1.0
+	if slot in [1,2,3]: result *= 1.0 + progress.lessons.power(profile.skill_slots[slot]) / 100.0
+	if cooldowns[4] > 0:
+		var bonus: float = progress.branch("energy_buff").get("summon_damage" if slot > 0 else "self_damage", 0.0)
+		result *= profile.buff_multiplier + progress.lessons.power("energy_buff") / 100.0 + bonus
+	if slot > 0 and mob and mob.level > 0 and not mob.boss: result *= 1.0 + progress.class_stat("summon_mob_bonus", 0.0)
+	if slot == 0 and _punches % 3 == 2: result *= 1.0 + progress.stat("combo_finisher")
+	return result
+
+func strike_post(post: Post, base: int, slot: int) -> void:
+	var progress := stage.progress
+	var multiplier := _multiplier(slot, post)
+	var branch := progress.branch("divine_dogs") if slot == 1 else {}
+	var hunting_together := spirits[0].hp > 0 and spirits[1].hp > 0
+	if hunting_together and branch.get("focus" if black.prey == white.prey else "separate_targets", false):
+		multiplier *= 1.0 + float(branch.bite_bonus)
+	if slot == 3: multiplier *= 1.0 + float(progress.branch("nue").get("primary_bonus", 0.0))
+	striking = slot
+	stage.combat.land(post, base, _curse_weight(slot), multiplier, progress)
+	striking = -1
+	if slot == 0:
+		_punches += 1
+		return
+	if slot == 3 and post.hp > 0:
+		var bolt := progress.branch("nue")
+		if bolt.has("slow"): post.apply_control(post.ControlKind.SLOW, bolt.seconds, progress.stat("control"), bolt.slow)
+	# A cast counts once however many it hits. The hounds stay out, so each bite counts.
+	if slot == 1 or (slot in [2,3] and not _practised):
+		if slot != 1: _practised = true
+		stage.skill_landed(slot)
+
+func struck_by_lightning() -> Array[Post]:
+	if not stage.progress.branch("nue").get("focus", false): return super()
+	var single: Array[Post] = []
+	if target and target.hp > 0: single.append(target)
+	return single
+
+func cast(slot: int) -> void:
+	if not can_use(slot): return
+	if slot in [2,3]: delays[slot] = stage.combat.cooldown_duration(slot, stage.progress)
+	var before := cooldowns[slot]
+	super(slot)
+	if action != slot or cooldowns[slot] <= before: return
+	_practised = false
+	if slot in [2,3]: cooldowns[slot] = stage.combat.begin_cooldown(slot, stage.progress)
+	elif slot == 4 and (stage.auto_enabled or stage.combat.engaged > 0.0): stage.skill_landed(4)
 
 func in_pack_range(mob: Post) -> bool:
 	return stage.auto_combat.contains(mob.position) and player.distance_to(mob.position) <= RANGE
@@ -76,6 +203,10 @@ func nearest_post(origin: Vector2) -> Post:
 
 func request(slot: int) -> void:
 	sync_player()
+	if not can_use(slot):
+		stage.hud.shop.notify_player("Hoàn thành Rừng trúc để mở Ma Hư La" if slot == RITUAL \
+			else "Chưa học %s  ·  Mở bảng Kỹ năng" % NAMES[slot])
+		return
 	if slot != 4 and focus.index >= 0 and player.distance_to(posts[focus.index].position) > RANGE:
 		stage.hud.shop.notify_player("Mục tiêu ngoài tầm")
 		return
@@ -88,7 +219,7 @@ func request(slot: int) -> void:
 	stage.energy = energy
 
 func avoid_boss() -> bool:
-	if focus.manual or not posts.back().boss:
+	if focus.manual or posts.is_empty() or not posts.back() is Curse or not posts.back().boss:
 		return false
 	if stage.life*100 <= stage.max_life*48:
 		recovering = true
@@ -125,29 +256,29 @@ func plan(mob: Post) -> int:
 		return -1
 	var crowd := 0
 	for other in posts:
-		if other.hp > 0 and stage.auto_combat.contains(other.position) and other.position.distance_to(mob.position) <= SummonMotion.TOAD_RADIUS:
+		if other.hp > 0 and stage.auto_combat.contains(other.position) and other.position.distance_to(mob.position) <= summons.toad_radius:
 			crowd += 1
 	# Finish the current bind before switching targets or spending CE on another summon.
-	if summons.bound_count > 0 and (summons.is_bound(mob) or mob.position.distance_to(group_center) <= LIGHTNING_RADIUS):
-		if cooldowns[3] <= 0 and energy >= costs[3]:
+	if summons.bound_count > 0 and (summons.is_bound(mob) or mob.position.distance_to(group_center) <= lightning_radius):
+		if can_use(3) and cooldowns[3] <= 0 and energy >= costs[3]:
 			return 3
-	if mob.hp <= damage(10) and gap <= MELEE:
+	if mob.hp <= expected(mob, 10, 0) and gap <= MELEE:
 		return 0
-	if mob.boss and mob.hp > damage(60) and cooldowns[5] <= 0 and energy >= costs[5]:
+	if mob.boss and can_use(RITUAL) and mob.hp > expected(mob, 60, RITUAL) and cooldowns[5] <= 0 and energy >= costs[5]:
 		return 5
 	var pair_cost := costs[2]+costs[3]
-	var call_pack := can_call_pack() and cooldowns[1] <= 0
+	var call_pack := can_use(1) and can_call_pack() and cooldowns[1] <= 0
 	var reserve := pair_cost+(costs[1] if call_pack else 0)
-	if cooldowns[4] <= 0 and energy >= reserve+costs[4]:
+	if can_use(4) and cooldowns[4] <= 0 and energy >= reserve+costs[4]:
 		return 4
-	var gather := crowd > 1 and cooldowns[2] <= 0 and cooldowns[3] <= 0.4
+	var gather := can_use(2) and can_use(3) and crowd > 1 and cooldowns[2] <= 0 and cooldowns[3] <= 0.4
 	if gather and energy >= pair_cost and (energy < reserve or not call_pack):
 		return 2
-	if call_pack and energy >= costs[1] and mob.hp > damage(10):
+	if call_pack and energy >= costs[1] and mob.hp > expected(mob, 10, 0):
 		return 1
 	if gather and energy >= pair_cost:
 		return 2
-	if cooldowns[3] <= 0 and energy >= costs[3] and (has_mark() or mob.boss or crowd > 1 or mob.hp <= damage(16)):
+	if can_use(3) and cooldowns[3] <= 0 and energy >= costs[3] and (has_mark() or mob.boss or crowd > 1 or mob.hp <= expected(mob, 16, 3)):
 		return 3
 	return 0 if gap <= MELEE else -1
 
@@ -157,7 +288,7 @@ func approach(mob: Post) -> void:
 
 func dodge_slam() -> bool:
 	for enemy in posts:
-		if not enemy.boss or enemy.hp <= 0:
+		if not enemy.boss or enemy.hp <= 0 or not enemy is Curse:
 			continue
 		var boss := enemy as Curse
 		if boss.charging <= 0:
@@ -223,7 +354,7 @@ func advance(dt: float, axis: Vector2, attack_pressed := false) -> void:
 	if action < 0:
 		# Attacks turn Megumi toward the target without telling the movement code.
 		stage.movement.facing = facing
-		stage.movement.advance(dt,stage.hero,old,axis,false,stage.live_targets,focus.index,stage.progress.speed_bonus)
+		stage.movement.advance(dt,stage.hero,old,axis,not stage.npcs.is_empty(),stage.live_targets,focus.index,stage.move_bonus())
 		stage.hero.position = stage.auto_combat.limit_position(stage.hero.position)
 		if stage.zone.walk_y != Vector2.ZERO:
 			stage.hero.position = stage.constrain(stage.hero.position)

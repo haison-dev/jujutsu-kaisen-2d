@@ -30,5 +30,8 @@ mastery_steps = Dictionary[String, PackedInt32Array]({
 "black_flash": PackedInt32Array(12, 45, 165, 660, 2000, 6600, 20000, 50000, 110000),
 "double_hit": PackedInt32Array(15, 60, 220, 900, 2700, 9000, 27000, 68000, 150000),
 "energy_buff": PackedInt32Array(6, 24, 90, 360, 1080, 3600, 10800, 27000, 60000),
-"flash_cut": PackedInt32Array(70, 280, 1000, 4200, 12500, 42000, 125000, 310000, 700000)
+"flash_cut": PackedInt32Array(70, 280, 1000, 4200, 12500, 42000, 125000, 310000, 700000),
+"divine_dogs": PackedInt32Array(210, 840, 3000, 12600, 37500, 126000, 375000, 930000, 2100000),
+"toad": PackedInt32Array(30, 120, 440, 1800, 5400, 18000, 54000, 136000, 300000),
+"nue": PackedInt32Array(30, 120, 440, 1800, 5400, 18000, 54000, 136000, 300000)
 })

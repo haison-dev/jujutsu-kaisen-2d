@@ -6,8 +6,10 @@ const Quest := preload("res://world/hunt_quest.gd")
 const Target := preload("res://world/combat_target.gd")
 const Tutorial := preload("res://world/campus_tutorial.gd")
 const Lessons := preload("res://world/campus_lessons.gd")
-const CLASS_PROFILE := preload("res://world/campus_combat.tres")
-const CHARACTER_ID := &"yuji"
+const Classes := preload("res://world/character_classes.gd")
+const Gear := preload("res://world/hunt_equipment.gd")
+const CombatProfile := preload("res://world/combat_profile.gd")
+const TRAINING := {Classes.MEGUMI: [&"toad", &"nue"]}
 const GROWTH := preload("res://world/growth.tres")
 const BUILDS := preload("res://world/build_rules.tres")
 const ATTRIBUTES := BUILDS.ATTRIBUTES
@@ -17,12 +19,13 @@ const BASE_SLOTS := 32
 const EXTRA_SLOTS := 8
 const MAX_UPGRADES := 0x7fffffff
 
+var profile: CombatProfile
 var tutorial := Tutorial.new()
 var lesson_step: int:
 	get: return 4 if forest_complete else tutorial.progress
-var lessons := Lessons.new()
+var lessons: Lessons
 var tools := preload("res://world/curse_tools.gd").new()
-var gear := preload("res://world/hunt_equipment.gd").new(CLASS_PROFILE.class_id)
+var gear: Gear
 var collection := preload("res://world/campus_collection.gd").new()
 var level := 1
 var armor := 0
@@ -41,6 +44,15 @@ var forest_complete := false
 var story := preload("res://world/main_story.gd").new()
 var quests := preload("res://world/shrine_quests.gd").new()
 var s05 := preload("res://world/s05/progress.gd").new()
+
+func _init(class_id := Classes.YUJI) -> void:
+	profile = Classes.profile(class_id)
+	lessons = Lessons.new(class_id)
+	gear = Gear.new(class_id)
+	if TRAINING.has(class_id): tutorial.skills.assign(TRAINING[class_id])
+
+func training_skill() -> String:
+	return String(tutorial.skill())
 
 var current_exp: float:
 	get: return exp + exp_cents / 100.0
@@ -224,9 +236,9 @@ func choose_branch(id: String, choice: String, persist: Callable) -> Error:
 	if result != OK: skill_branches.erase(id)
 	return result
 
-func record_hit(in_campus: bool, action: int) -> bool:
+func record_hit(in_campus: bool, skill: StringName) -> bool:
 	var before := tutorial.progress
-	tutorial.record_hit(in_campus, action)
+	tutorial.record_hit(in_campus, skill)
 	if tutorial.progress == before:
 		return false
 	if tutorial.progress == Tutorial.Progress.COMPLETE:

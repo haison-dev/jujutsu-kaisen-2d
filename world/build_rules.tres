@@ -75,9 +75,13 @@ branches = Dictionary[String, Dictionary]({
 "b": {"label": "Hộ thể", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
 },
 "summoner": {
-"divine_dogs": {"a": {"label": "Tách mục tiêu", "separate_targets": true}, "b": {"label": "Vây cắn", "focus": true}},
-"toad": {"a": {"label": "Gom rộng", "radius_scale": 1.25}, "b": {"label": "Trói lâu", "bind_scale": 1.40}},
-"nue": {"a": {"label": "Sét lan", "radius_scale": 1.25}, "b": {"label": "Sét dồn", "focus": true, "slow": 0.30, "seconds": 1.5}},
-"energy_buff": {"a": {"label": "Cường hóa thức thần", "summon_damage": 0.20}, "b": {"label": "Cường hóa bản thân", "self_damage": 0.20}}
+"divine_dogs": {"a": {"label": "Tách mục tiêu", "note": "Mỗi con một mục tiêu, cắn mạnh hơn 25%.", "separate_targets": true, "bite_bonus": 0.25},
+"b": {"label": "Vây cắn", "note": "Cùng cắn mục tiêu đã khóa, mạnh hơn 25%.", "focus": true, "bite_bonus": 0.25}},
+"toad": {"a": {"label": "Gom rộng", "note": "Tăng 25% tầm kéo quái.", "radius_scale": 1.25},
+"b": {"label": "Trói lâu", "note": "Trói quái lâu hơn 40%.", "bind_scale": 1.40}},
+"nue": {"a": {"label": "Sét lan", "note": "Tăng 25% bán kính sét.", "radius_scale": 1.25},
+"b": {"label": "Sét dồn", "note": "Chỉ đánh mục tiêu chính, mạnh hơn 60% và làm chậm.", "focus": true, "primary_bonus": 0.60, "slow": 0.30, "seconds": 1.5}},
+"energy_buff": {"a": {"label": "Cường hóa thức thần", "note": "Thêm 20% sát thương thức thần khi bật Chú lực.", "summon_damage": 0.20},
+"b": {"label": "Cường hóa bản thân", "note": "Thêm 20% sát thương thể thuật khi bật Chú lực.", "self_damage": 0.20}}
 }
 })

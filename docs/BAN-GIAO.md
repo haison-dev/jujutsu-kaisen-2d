@@ -1,9 +1,16 @@
 # Bàn giao
 
+## Chọn nhân vật sau khi đăng nhập
+
+- Chạy `./play.ps1` hoặc F5, đăng nhập rồi chọn nhân vật hoặc ô trống. **Cài đặt → Lưu và đăng xuất** để vào lại bằng nhân vật khác. F6 đã bỏ. Chỉ bản phát triển mới có tùy chọn `./play.ps1 -Login:$false`.
+- [Tài khoản](../world/local_accounts.gd) có ba ô trên máy, tên riêng dài 2–16 ký tự. Ô đầu giữ save cũ. Mỗi ô có tiến độ và thiết lập riêng. [Màn chọn](../world/entrance.gd) gán tên, lớp và đường dẫn trước khi khởi tạo sân trường. [Mã lớp](../world/character_classes.gd) xác định kỹ năng, bài tập, trang bị và chiến đấu. Triệu hồi sư luyện Cóc rồi Nue, giữ lớp khi qua cổng và hồi sinh.
+- [Kiểm tra đăng nhập](../tools/check_entrance.gd) thử đủ ba ô, từ chối tên trùng và ô thứ tư, kiểm tra tiền và phím sau khi vào lại. Ảnh thử ở `.codex-attachments/roster-20261227/`.
+- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và cả 7 bộ mục 09 đạt, 151 mục OK trong `check_campus.gd`. Đã chạy lại `check_accounts()` với save chưa học chiêu và lớp sai. Đã xem danh sách, màn tạo, kỹ năng và cài đặt trong game. Tài khoản chỉ hoạt động trên máy này.
+
 ## Đã xong · Sân phong ấn
 
 - [Rừng trúc](../world/zones/forest.tres) có thêm cổng phải sang [Sân phong ấn](../world/zones/bamboo_boss.tres), nơi chỉ có Quỷ Sừng Đỏ. Cổng trái về trường và cổng dưới sang Đền hoang giữ nguyên. Sân là khu phụ mã 8, dùng chung mốc Rừng trúc trên bản đồ thế giới. Xem [quy chuẩn](../QUY-CHUAN-CODING.md#travel).
-- Chạy `./play.ps1`, vào rừng và bấm bản đồ nhỏ → **Tới Sân phong ấn** hoặc bấm dòng [nhiệm vụ](../world/campus_quest_panel.gd). Chọn cổng sẽ dừng Auto. Nhấn Q để đánh tiếp trong sân. F6 đổi lại Megumi sau khi chuyển khu.
+- Chạy `./play.ps1`, vào rừng và bấm bản đồ nhỏ → **Tới Sân phong ấn** hoặc bấm dòng [nhiệm vụ](../world/campus_quest_panel.gd). Chọn cổng sẽ dừng Auto. Nhấn Q để đánh tiếp trong sân.
 - [Bộ đếm](../world/campus_encounters.gd) dùng chung `hunt` cho rừng và sân. Lượt đầu cần hạ quái tại 12 điểm khác nhau và hạ boss theo thứ tự bất kỳ. Giữ tiến độ khi về trường hoặc hồi sinh trong phiên. Không lưu lượt dở dang sau khi thoát. Phần thưởng, EXP và định dạng save giữ nguyên.
 - [Di chuyển](../world/campus_movement.gd) tìm [đường vòng](../world/ground_collision.gd) khi quái chặn lối. Nếu bị vây kín, cần chờ mở lối hoặc đánh. Claude đo Yuji và Megumi khi bị đuổi, trước sửa kẹt 58/316 lượt, sau sửa 0/426. Yuji cấp 1 hoàn thành 6/6 lượt ở 30, 60 và 120 Hz, cả khi có và chưa học đủ chiêu, mất 31–42 giây, không gục. Chưa thử tổ đội.
 - 27/12/2026 · Godot 4.5.1 import và cả 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt, `check_campus.gd` chạy nguyên khối đạt 149 mục. Đã xem [nền](../world/bamboo_boss.png) ở 200%, màu và ảnh xám. Đã thử giao diện 1280 × 720, hai thứ tự hạ quái, hồi sinh về trường, tải lại và chỉ nhận thưởng một lần.
@@ -31,7 +38,7 @@ Claude đo trên bản sao ngày 27/12/2026. Mỗi ô là nghìn EXP/phút, trun
 | Megumi cấp 5 | 126 | 126¹ | 69 |
 | Megumi cấp 10 | 125 | 125 | 93 |
 
-¹ Khi gục, Megumi chuyển về Yuji. Bảng bỏ qua Megumi cấp 1 vì lý do này. Một trong hai lượt cấp 5 ở rừng tách boss cũng đã chuyển nhân vật nên số đo đó chỉ để tham khảo. Megumi không gục hay kẹt trong sân boss.
+¹ Phép đo cũ trước khi cố định lớp nhân vật. Khi đó Megumi chuyển về Yuji nếu gục. Bảng bỏ qua Megumi cấp 1 vì lý do này. Một trong hai lượt cấp 5 ở rừng tách boss cũng đã chuyển nhân vật nên số đo đó chỉ để tham khảo. Megumi không gục hay kẹt trong sân boss.
 
 Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% ở ba cấp đã đo. Ở cấp 5 và 10, Yuji kiếm EXP nhanh hơn trong rừng so với sân boss. Chưa đo tổ đội hoặc người mới chưa học đủ chiêu.
 

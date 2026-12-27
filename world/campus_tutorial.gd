@@ -6,6 +6,8 @@ enum Progress { OFFERED, PRACTICE_CUT, PRACTICE_FLASH, COMPLETE }
 var progress := int(Progress.OFFERED)
 var dialogue := false
 var approaching := false
+# The two skills Gojo asks for, in order.
+var skills: Array[StringName] = [&"flash_cut", &"black_flash"]
 
 func accept_training() -> bool:
 	dialogue = false
@@ -15,10 +17,9 @@ func accept_training() -> bool:
 		progress = Progress.PRACTICE_CUT
 	return false
 
-func record_hit(in_campus: bool, action: int) -> void:
-	if not in_campus:
-		return
-	if action == 3 and progress == Progress.PRACTICE_CUT:
-		progress = Progress.PRACTICE_FLASH
-	elif action == 5 and progress == Progress.PRACTICE_FLASH:
-		progress = Progress.COMPLETE
+# The skill to land on the straw dummy now, or an empty name.
+func skill() -> StringName:
+	return skills[progress - Progress.PRACTICE_CUT] if progress in [Progress.PRACTICE_CUT, Progress.PRACTICE_FLASH] else &""
+
+func record_hit(in_campus: bool, id: StringName) -> void:
+	if in_campus and not id.is_empty() and id == skill(): progress += 1

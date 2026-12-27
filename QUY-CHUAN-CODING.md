@@ -39,7 +39,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 
 | Trách nhiệm | Điểm bắt đầu |
 |---|---|
-| Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/entrance.tscn`, `world/entrance.gd`, `world/class_preview.gd`, `world/local_accounts.gd` |
+| Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/entrance.tscn`, `world/entrance.gd`, `world/class_preview.gd`, `world/local_accounts.gd`, `world/character_classes.gd`, `world/summoner_combat.tres` |
 | Điều phối scene, input, chuyển khu | `world/campus.gd` |
 | Màn chuyển cảnh khi qua cổng | `world/zone_transition.gd` |
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/game_settings.gd`, `world/settings_panel.gd`, `world/campus_auto_combat.gd`, `world/ground_loot.gd` |
@@ -60,7 +60,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `tools/bake_megumi.gd` |
 | S05 · Tiến độ, dấu vết và trận ở cống (chưa có bản đồ chơi) | `world/s05/progress.gd`, `world/s05/mission.tres`, `world/s05/sewer.gd`, `world/s05/encounter.tres`, `tools/check_s05.gd` |
 | Eishu · Dãy giam cũ (khu 6, luyện cấp 15–30) | `world/zones/detention_wing.tres`, `world/detention_wing.tres`, `world/campus_map.gd`, `tools/check_detention.gd` |
-| Megumi trong Rừng trúc và Dãy giam cũ, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
+| Megumi trong các khu, chọn nhóm quái, dùng chiêu và né đòn | `characters/megumi/forest_farm.gd`, `world/campus.gd`, `world/campus_hud.gd` |
 | Hào quang Megumi, vệt bóng, tia điện và va chạm của thức thần | `characters/megumi/shadow_aura.gdshader`, `characters/megumi/shadow_fx.gd` |
 | Máu, trạng thái thu bóng và tư thế chờ của thức thần | `characters/megumi/summon_life.gd` |
 | Chuyển động Ngọc Khuyển và hiệu ứng gom, trói của Cóc | `characters/megumi/summon_motion.gd`, `characters/megumi/dog_toad.tres` |

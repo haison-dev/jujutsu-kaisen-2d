@@ -51,6 +51,7 @@ func choose(stage: CampusGame, on_site: bool) -> void:
 	if on_site:
 		stage.life = stage.max_life
 		stage.safe_time = PROTECTION
+		if stage.megumi: stage.megumi.stand()
 		if stage.hero.respawn:
 			stage.hero.respawn.return_to_body()
 	else:

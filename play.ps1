@@ -3,7 +3,7 @@
 param(
     [switch] $CloseOnly,
     [switch] $Megumi,
-    [switch] $Login,
+    [switch] $Login = $true,
     [string] $GodotPath
 )
 
@@ -25,7 +25,7 @@ foreach ($instance in $running) {
 }
 if ($CloseOnly) { return }
 $options = @('--path', ('"'+$project+'"'), '--fullscreen','--log-file','user://logs/sakura-debug.log')
-# Development runs open the last played character. Use -Login to see the login screen.
+# Normal play always starts at login. -Login:$false is for local development.
 if ($Megumi) { $options += 'res://characters/megumi/practice.tscn' }
 elseif (!$Login) { $options += @('--', '--skip-login') }
 $game = Start-Process -FilePath $engine -WorkingDirectory $project -WindowStyle Normal -ArgumentList $options -PassThru

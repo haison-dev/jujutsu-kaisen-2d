@@ -29,6 +29,8 @@ var dog_lift := 0.0
 var dog_alpha := 0.0
 var limit: Callable
 var toad_age := -1.0
+var toad_radius := TOAD_RADIUS
+var bind_seconds := BIND
 var bound_count := 0
 var toad_side := 1.0
 var center := Vector2.ZERO
@@ -108,11 +110,11 @@ func start_toad(aim: Vector2, side: float, posts: Array[Post], primary: Post = n
 		if starts.size() >= 4:
 			break
 		# A boss is struck when aimed at, but never pulled.
-		if post.hp > 0 and not post.boss and post.position.distance_to(aim) <= TOAD_RADIUS:
+		if post.hp > 0 and not post.boss and post.position.distance_to(aim) <= toad_radius:
 			starts[post] = post.position
 
 func catch_post(post: Post, destination: Vector2) -> void:
-	if post.boss: return
+	if post.boss or post.rooted: return
 	anchors[post] = destination
 
 func is_bound(post: Post) -> bool:
@@ -121,7 +123,7 @@ func is_bound(post: Post) -> bool:
 func bind_left() -> float:
 	if toad_age < WINDUP + GATHER:
 		return 0.0
-	return maxf(0,WINDUP+GATHER+BIND-toad_age)
+	return maxf(0,WINDUP+GATHER+bind_seconds-toad_age)
 
 func update_toad(dt: float, player: Vector2, projection: Vector2) -> void:
 	const Ground := preload("res://world/ground_collision.gd")
@@ -139,7 +141,7 @@ func update_toad(dt: float, player: Vector2, projection: Vector2) -> void:
 		post.position = Ground.stop_before(post.position,next,player,projection,Ground.MOB)
 		if is_bound(post):
 			bound_count += 1
-	if toad_age >= WINDUP + GATHER + BIND:
+	if toad_age >= WINDUP + GATHER + bind_seconds:
 		toad_age = -1
 		starts.clear()
 		anchors.clear()
@@ -183,7 +185,7 @@ func draw_toad() -> void:
 				fx.sweep(self,root,tip,side*22,7,Color(fx.ICE,fade*0.85))
 		draw_frame(frame,at,toad_side,fade)
 	var mouth := at + Vector2(32*toad_side,-74)
-	var release := 1.0 - smoothstep(WINDUP+GATHER+BIND-0.18,WINDUP+GATHER+BIND,toad_age)
+	var release := 1.0 - smoothstep(WINDUP+GATHER+bind_seconds-0.18,WINDUP+GATHER+bind_seconds,toad_age)
 	for post in starts:
 		if post.hp <= 0:
 			continue

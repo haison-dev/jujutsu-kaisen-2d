@@ -14,7 +14,8 @@ const Motion := preload("res://characters/megumi/motion.gd")
 const NueFlight := preload("res://characters/megumi/nue_flight.gd")
 var nue := NueFlight.new()
 const ICONS := preload("res://characters/megumi/skills.png")
-const PROFILE := preload("res://world/campus_combat.tres")
+const Classes := preload("res://world/character_classes.gd")
+const CombatProfile := preload("res://world/combat_profile.gd")
 const CENTERS := [Vector2(269,253), Vector2(765,253), Vector2(1261,253), Vector2(269,756), Vector2(1257,756)]
 const NAMES := ["Thể thuật", "Ngọc Khuyển", "Cóc", "Nue", "Chú lực", "Ma Hư La"]
 const RITUAL := 5
@@ -38,8 +39,15 @@ var footing := Ground.new(Vector2(1,0.7071),Rect2(90,435,1740,430))
 var bounds := Rect2(140,345,1640,505)
 var attack_bonus := 0
 var posts: Array[Post] = []
-var costs: Array[int] = [0,12,8,18,PROFILE.energy_cost(4),80]
-var delays: Array[float] = [0.42,8.0,6.0,10.0,PROFILE.cooldowns[4],180.0]
+const PUNCH_DELAY := 0.42
+var profile: CombatProfile = Classes.profile(Classes.MEGUMI)
+var costs: Array[int] = [0,profile.energy_cost(1),profile.energy_cost(2),profile.energy_cost(3),profile.energy_cost(4),80]
+var delays: Array[float] = [PUNCH_DELAY,profile.cooldowns[1],profile.cooldowns[2],profile.cooldowns[3],profile.cooldowns[4],180.0]
+# Speed of the basic attack. Skills keep their timing.
+var attack_speed := 1.0
+var lightning_radius := LIGHTNING_RADIUS
+# How far from the marked target the white hound may pick its own.
+var hunt_radius := SummonMotion.TOAD_RADIUS
 var ritual_center := Vector2.ZERO
 var ritual_left := 0.0
 var recovery_left := 0.0
@@ -251,7 +259,7 @@ func second_prey() -> Post:
 	for mob in posts:
 		if mob == marked or mob.hp <= 0 or mob.boss or not in_pack_range(mob):
 			continue
-		if marked.position.distance_to(mob.position) > SummonMotion.TOAD_RADIUS:
+		if marked.position.distance_to(mob.position) > hunt_radius:
 			continue
 		if not best or mob.hp < best.hp or (mob.hp == best.hp and white.at.distance_to(mob.position) < white.at.distance_to(best.position)):
 			best = mob
@@ -261,10 +269,14 @@ func nearest_post(origin: Vector2) -> Post:
 	var index := focus.nearest(posts,origin)
 	return posts[index] if index >= 0 else null
 
+# How long a fallen spirit rests before it can be called again.
+func return_delay(index: int) -> float:
+	return RETURN_DELAY[index]
+
 func cooldown_fraction(slot: int) -> float:
 	var duration := delays[slot]
 	if slot == 1 or (slot in [2,3] and spirits[slot].rest > 0):
-		duration = RETURN_DELAY[slot]
+		duration = return_delay(slot)
 	return clampf(cooldowns[slot]/duration,0,1)
 
 func can_call_pack() -> bool:
@@ -277,7 +289,7 @@ func can_call_pack() -> bool:
 
 func withdraw(index: int) -> void:
 	var spirit := spirits[index]
-	spirit.rest = RETURN_DELAY[index]
+	spirit.rest = return_delay(index)
 	var slot: int = [1,1,2,3,5][index]
 	cooldowns[slot] = spirit.rest
 	match index:
@@ -369,8 +381,12 @@ func has_mark() -> bool:
 	return spirits[0].hp > 0 and marked != null and marked.hp > 0
 
 func damage(base: int) -> int:
-	var multiplier := PROFILE.buff_multiplier if cooldowns[4] > 0 else 1.0
+	var multiplier := profile.buff_multiplier if cooldowns[4] > 0 else 1.0
 	return roundi(base * (1.0+attack_bonus/10.0) * multiplier * (0.75 if recovery_left > 0 else 1.0))
+
+# Every blow of Megumi and the spirits passes here. The slot tells which skill dealt it.
+func strike_post(post: Post, base: int, _slot: int) -> void:
+	post.take_hit(damage(base))
 
 func update_ritual(dt: float) -> void:
 	if ritual_left <= 0:
@@ -414,7 +430,7 @@ func resolve_pulse(kind: String) -> void:
 	var hits := 0
 	for post in posts:
 		if post.hp > 0 and ritual_center.distance_to(post.position) <= RITUAL_RADIUS:
-			post.take_hit(power)
+			strike_post(post, 32 if blocked else 20, RITUAL)
 			hits += 1
 	var result := "Chặn và phản đòn" if blocked else "Trúng đòn, đã thích nghi"
 	feedback = "%s  ·  %s  ·  %d sát thương × %d" % [kind,result,power,hits]
@@ -426,7 +442,7 @@ func gather_posts() -> void:
 	for post in summons.starts:
 		if post.hp <= 0:
 			continue
-		post.take_hit(damage(6))
+		strike_post(post, 6, 2)
 		if post.hp <= 0:
 			continue
 		if post.boss:
@@ -446,25 +462,28 @@ func resolve_hit() -> void:
 			if target.hp <= 0:
 				var next := nearest_post(player)
 				if next and player.distance_to(next.position) <= PUNCH_REACH: target = next
-			target.take_hit(damage(10))
+			strike_post(target, 10, 0)
 		2:
 			gather_posts()
 		3:
-			if not reaches_any(aim,LIGHTNING_RADIUS):
+			if not reaches_any(aim,lightning_radius):
 				var next := nearest_post(aim)
 				if next:
 					aim = next.position
 					nue.track(aim)
-			for post in posts:
-				if post.hp > 0 and post.position.distance_to(aim) <= LIGHTNING_RADIUS:
+			for post in struck_by_lightning():
+				if post.hp > 0:
 					nue.contacts.append(post.position)
 					var follow_up := post == marked and has_mark()
-					post.take_hit(damage(16))
+					strike_post(post, 16, 3)
 					if follow_up:
 						summons.bite(post.position,black.side,true)
-						post.take_hit(damage(20))
+						strike_post(post, 20, 1)
 						pursuit = SummonMotion.PURSUIT
 						message = "Nue  +  Ngọc Khuyển · Truy kích"
+
+func struck_by_lightning() -> Array[Post]:
+	return posts.filter(func(post: Post) -> bool: return post.hp > 0 and post.position.distance_to(aim) <= lightning_radius)
 
 func update_dog(dt: float) -> void:
 	if spirits[0].hp > 0 and (not has_mark() or not in_pack_range(marked)):
@@ -472,10 +491,10 @@ func update_dog(dt: float) -> void:
 	var combo := INF
 	if pursuit > 0:
 		combo = pursuit-SummonMotion.PURSUIT
-	elif has_mark() and action == 3 and cast_age < NUE_IMPACT and aim.distance_to(marked.position) <= LIGHTNING_RADIUS:
+	elif has_mark() and action == 3 and cast_age < NUE_IMPACT and aim.distance_to(marked.position) <= lightning_radius:
 		combo = NUE_IMPACT-cast_age
 	if spirits[0].hp > 0:
-		black.advance(dt,spirits[0].age,player,facing,combo,damage)
+		black.advance(dt,spirits[0].age,player,facing,combo,strike_post)
 		spirits[0].position = black.at
 	if spirits[1].hp <= 0:
 		return
@@ -486,7 +505,7 @@ func update_dog(dt: float) -> void:
 		var other := second_prey()
 		white.follow(other,-black.side if other == marked else 0.0)
 		next_prey_scan = elapsed+0.24
-	white.advance(dt,spirits[1].age,player,facing,INF,damage)
+	white.advance(dt,spirits[1].age,player,facing,INF,strike_post)
 	spirits[1].position = white.at
 
 func move_player(dt: float) -> void:
@@ -568,7 +587,7 @@ func advance_attacks(dt: float, casting_toad: bool) -> void:
 				if next: target = next
 			aim = target.position
 			nue.track(aim)
-		var next_age := cast_age + dt
+		var next_age := cast_age + dt * (attack_speed if action == 0 else 1.0)
 		if is_equal_approx(next_age,impact):
 			next_age = impact
 		if cast_age < impact and next_age >= impact:
@@ -671,7 +690,7 @@ func draw_interface() -> void:
 	if pack_active:
 		caption("Hắc %d  ·  Bạch %d HP" % [spirits[0].hp,spirits[1].hp],Vector2(225,154),21,CYAN)
 	if cooldowns[4] > 0:
-		var bonus := roundi((PROFILE.buff_multiplier - 1.0)*100)
+		var bonus := roundi((profile.buff_multiplier - 1.0)*100)
 		caption("Chú lực  +%d%%   ·   %d giây" % [bonus,ceili(cooldowns[4])],Vector2(866,62),22,CYAN)
 	for slot in NAMES.size():
 		var at := skill_center(slot)

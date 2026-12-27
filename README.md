@@ -17,12 +17,13 @@ Các mục đề xuất mô tả hướng phát triển. Khi đối chiếu tín
 Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**. Màn hình tải `world/entrance.tscn` mở trước sân trường.
 
 1. Chọn **Đăng ký** để tạo tài khoản trên máy. Dùng mật khẩu riêng cho bản thử, dài tối thiểu 8 ký tự.
-2. Đăng ký xong, nhập lại mật khẩu để **Đăng nhập**. Lớp **Võ đấu sư** của Yuji Itadori được chọn sẵn. Nhập tên trong game từ 2 đến 16 ký tự rồi bấm **Tạo nhân vật**.
-3. Lần sau chọn **Đăng nhập** rồi **Tiếp tục**. Mỗi tài khoản có một nhân vật và tiến độ riêng trong `user://accounts/`. Tài khoản mới bắt đầu từ cấp 1. Bản lưu cũ `user://hunt.cfg` vẫn được giữ riêng.
+2. Đăng nhập rồi chọn một ô trống. Chọn **Võ đấu sư** hoặc **Triệu hồi sư**, nhập tên riêng từ 2 đến 16 ký tự và bấm **Tạo và vào game**.
+3. Mỗi tài khoản có tối đa ba nhân vật. Mỗi nhân vật giữ nguyên lớp và có tiến độ, trang bị, phím tắt riêng trong `user://accounts/`. Nhân vật cũ ở ô đầu. Bản lưu `user://hunt.cfg` vẫn được giữ riêng.
+4. Chọn **Cài đặt → Lưu và đăng xuất**, đăng nhập lại rồi chọn nhân vật khác hoặc tạo nhân vật mới.
 
 Trên Windows, chạy `./play.ps1 -GodotPath <đường-dẫn-tới-Godot.exe>` từ PowerShell để mở toàn màn hình.
 
-Khi phát triển, `play.ps1` và **F5** vào thẳng nhân vật chơi gần nhất. Chạy `./play.ps1 -Login` để mở màn hình đăng nhập. Máy chưa có nhân vật thì màn hình đăng nhập vẫn hiện. Bản phát hành luôn yêu cầu đăng nhập.
+Cả **F5** và `./play.ps1` đều mở đăng nhập. Riêng khi phát triển, `./play.ps1 -Login:$false` cho phép thử nhanh nhân vật chơi gần nhất.
 
 | Điều khiển | Thao tác |
 | --- | --- |

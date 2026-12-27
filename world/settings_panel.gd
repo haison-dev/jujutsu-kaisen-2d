@@ -36,6 +36,19 @@ func track(box: Rect2) -> Rect2:
 func button(at: Vector2, apply: bool) -> Rect2:
 	return Rect2(at + Vector2(402 if apply else 216, 477), Vector2(166, 46))
 
+func logout_button(at: Vector2) -> Rect2:
+	return Rect2(at + Vector2(255, 334), Vector2(274, 52))
+
+func logout(stage: CampusGame) -> void:
+	stage.checkpoint()
+	if stage.save_failed:
+		error = "Chưa lưu được tiến độ, hãy thử lại."
+		return
+	var tree := stage.get_tree()
+	tree.set_meta("show_login", true)
+	if tree.change_scene_to_file("res://world/entrance.tscn") != OK:
+		error = "Không mở được màn đăng nhập."
+
 func slide(hud: CampusHUD, at: Vector2, x: float) -> void:
 	var bar := track(row(at, dragging))
 	var fraction := clampf((x - bar.position.x) / bar.size.x, 0, 1)
@@ -76,6 +89,9 @@ func handle(hud: CampusHUD, event: InputEvent) -> void:
 		dragging = -1
 		return
 	var point: Vector2 = event.position / hud.scale
+	if not gameplay and logout_button(at).has_point(point):
+		logout(hud.g)
+		return
 	if hud.shop.close_rect(at, SIZE).has_point(point):
 		close(hud, false)
 		return
@@ -140,7 +156,8 @@ func draw(hud: CampusHUD) -> void:
 			draw_slider(hud, box, key)
 	var hint := "Tâm là vị trí bật Auto  ·  Ưu tiên HP  ·  Hồi thuốc 3 giây" if gameplay else "Kích thước cửa sổ tự vừa màn hình  ·  F11 để đổi nhanh"
 	if not gameplay:
-		shop.centered("Âm lượng thay đổi ngay khi kéo.", row(at, 4), 19, INK)
+		shop.centered("Đăng nhập lại để chọn nhân vật khác.", row(at, 3), 19, INK)
+		shop.button(logout_button(at), "Lưu và đăng xuất")
 	shop.centered(error if error else hint, Rect2(at + Vector2(42,417), Vector2(700,38)), 16, INK if error.is_empty() else shop.RED)
 	shop.button(button(at, false), "Hủy")
 	shop.button(button(at, true), "Áp dụng", true)

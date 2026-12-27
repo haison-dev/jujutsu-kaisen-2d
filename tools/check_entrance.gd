@@ -17,7 +17,9 @@ func check_layout(boot) -> void:
 		var bounds := Rect2(Vector2.ZERO, viewport).grow(1)
 		var form: Control = boot.form
 		assert(bounds.encloses(Rect2(form.position, Vector2(1920, 1080) * form.scale)))
-		assert(not boot.nickname.get_rect().intersects(boot.submit.get_rect()))
+		for card in boot.choices:
+			assert(bounds.encloses(card.get_global_rect()))
+		if boot.nickname: assert(not boot.nickname.get_rect().intersects(boot.submit.get_rect()))
 		assert(bounds.encloses(boot.submit.get_global_rect()))
 	boot.size = original
 
@@ -46,62 +48,92 @@ func check_skip_login(scene: PackedScene) -> void:
 			boot.free()
 		await process_frame
 
+func login(boot, register: bool) -> void:
+	while boot.page == boot.Page.LOADING: await process_frame
+	assert(boot.page == boot.Page.LOGIN and boot.campus != null)
+	if register: boot.show_page(boot.Page.REGISTER)
+	boot.username.text = "campus_test"
+	boot.password.text = "test-only-123"
+	if register:
+		boot.submit.pressed.emit()
+		assert(not boot.message.text.is_empty() and not boot.worker.is_started())
+		boot.confirmation.text = boot.password.text
+		await authenticate(boot)
+		assert(boot.page == boot.Page.LOGIN)
+		assert(boot.username.text == "campus_test" and boot.password.text.is_empty())
+		await authenticate(boot)
+		assert(boot.page == boot.Page.LOGIN and not boot.message.text.is_empty())
+		boot.password.text = "test-only-123"
+	await authenticate(boot)
+	assert(boot.page == boot.Page.CHARACTER and boot.choices.size() == 3)
+
 func run() -> void:
 	var scene = load(ProjectSettings.get_setting("application/run/main_scene"))
-	for register in [true, false]:
+	var names := ["Ánh Dương", "Sương Mai", "Ban Trưa"]
+	var keys := [KEY_R, KEY_T, KEY_Y]
+	var paths := []
+	for turn in 6:
+		var i := turn % 3
 		var boot = scene.instantiate()
 		boot.account = boot.Accounts.new(folder)
 		root.add_child(boot)
 		current_scene = boot
 		assert(boot.page == boot.Page.LOADING)
-		while boot.page == boot.Page.LOADING:
-			await process_frame
-		assert(boot.page == boot.Page.LOGIN and boot.campus != null)
-		if register: boot.show_page(boot.Page.REGISTER)
-		boot.username.text = "campus_test"
-		boot.password.text = "test-only-123"
-		if register:
-			boot.submit.pressed.emit()
-			assert(not boot.message.text.is_empty() and not boot.worker.is_started())
-			boot.confirmation.text = boot.password.text
-		await authenticate(boot)
-		if register:
-			assert(boot.page == boot.Page.LOGIN)
-			assert(boot.username.text == "campus_test" and boot.password.text.is_empty())
-			await authenticate(boot)
-			assert(boot.page == boot.Page.LOGIN and not boot.message.text.is_empty())
-			boot.password.text = "test-only-123"
-			await authenticate(boot)
-		assert(boot.page == boot.Page.CHARACTER)
-		await process_frame
-		if register:
-			check_layout(boot)
-			var back := boot.form.get_child(1) as Button
-			back.pressed.emit()
+		await login(boot, turn == 0)
+		assert(boot.account.characters.size() == mini(turn, 3))
+		check_layout(boot)
+		if turn == 0:
+			boot.form.get_child(1).pressed.emit()
 			assert(boot.page == boot.Page.LOGIN and boot.password.text.is_empty())
-			boot.username.text = "campus_test"
-			boot.password.text = "test-only-123"
-			await authenticate(boot)
-			assert(boot.page == boot.Page.CHARACTER)
+			await login(boot, false)
+		if turn < 3:
+			boot.choices[i].pressed.emit()
+			assert(boot.page == boot.Page.CREATE)
+			check_layout(boot)
+			boot.choices[i % 2].pressed.emit()
+			assert(boot.preview.profession == i % 2)
+			boot.nickname.text = "" if i == 0 else " ánh   Dương "
 			boot.submit.pressed.emit()
-			assert(not boot.message.text.is_empty())
-			boot.nickname.text = "Ánh Dương"
+			assert(not boot.message.text.is_empty() and boot.page == boot.Page.CREATE)
+			boot.nickname.text = names[i]
 		else:
-			assert(boot.account.nickname == "Ánh Dương")
+			assert(not boot.account.create_character("Nhân vật tư").is_empty())
+			boot.choices[i].pressed.emit()
+			assert(boot.page == boot.Page.CHARACTER and boot.preview.profession == i % 2)
 		boot.submit.pressed.emit()
 		await process_frame
 		var stage = current_scene
 		stage.set_physics_process(false)
-		assert(stage.player_name == "Ánh Dương" and stage.save_path.begins_with(folder + "/"))
-		assert(stage.progress.yen == (0 if register else 57))
-		stage.progress.yen = 57
-		stage.checkpoint()
-		assert(not stage.save_failed)
-		stage.free()
+		assert(stage.player_name == names[i] and stage.save_path.begins_with(folder + "/"))
+		var expected := &"summoner" if i == 1 else &"brawler"
+		var key := InputEventKey.new()
+		key.pressed = true
+		key.keycode = KEY_F6
+		stage._unhandled_input(key)
+		assert(stage.class_id == expected and stage.progress.gear.class_id == expected)
+		if turn < 3:
+			assert(not stage.save_path in paths)
+			paths.append(stage.save_path)
+			assert(stage.progress.yen == 0 and stage.bindings.find_key(keys[i]) == -1)
+			stage.progress.yen = 57 + i
+			assert(stage.bindings.assign_key(0, keys[i]) == OK)
+			stage.checkpoint()
+			assert(not stage.save_failed)
+		else:
+			assert(stage.save_path == paths[i] and stage.progress.yen == 57 + i)
+			assert(stage.bindings.find_key(keys[i]) == 0)
+		if turn == 5:
+			stage.hud.options.logout(stage)
+			await scene_changed
+			assert(current_scene.scene_file_path == scene.resource_path and not current_scene.skip_login)
+			while current_scene.page == current_scene.Page.LOADING: await process_frame
+			current_scene.free()
+		else:
+			stage.free()
 		await process_frame
-	await check_skip_login(scene)
+		if turn == 0: await check_skip_login(scene)
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
-	print("OK: loading, registration, character creation, login, resume and development shortcut")
+	print("OK: login, roster, classes, three independent saves and bindings, F6 disabled, logout")
 	quit()

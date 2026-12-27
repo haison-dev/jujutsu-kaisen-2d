@@ -12,9 +12,6 @@ const COPPER := Color("835037")
 const GOLD := Color("edbf70")
 const IVORY := Color("fff3ce")
 const SCARLET := Color("ff263c")
-const LessonBook := preload("res://world/campus_lessons.gd")
-const SKILLS := ["Đấm", LessonBook.LESSONS.flash_cut.title, LessonBook.LESSONS.double_hit.title,
-	LessonBook.LESSONS.black_flash.title, LessonBook.LESSONS.energy_buff.title]
 const YUJI_SKILLS := preload("res://world/hud_art/yuji_skills.png")
 # Source centers in combat slot order, starting with the basic attack.
 const SKILL_CENTERS: Array[Vector2] = [
@@ -75,7 +72,7 @@ var font: Font = FONT
 @onready var binding_panel := preload("res://world/campus_binding_panel.gd").new(self)
 
 func bound_skill(slot: int) -> int:
-	return slot if slot == 0 or g.megumi else g.bindings.skill(slot)
+	return g.bindings.skill(slot)
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -162,6 +159,10 @@ func icon(id: int,center: Vector2,r: float, round_portrait := false, layer: Canv
 	var texture := YUJI_SKILLS if id >= 2 else ATLAS
 	var origin := SKILL_CENTERS[id - 2] / texture.get_size() if id >= 2 else (Vector2(id, 0) + Vector2(0.5, 0.5)) / Vector2(4, 2)
 	var extent := Vector2.ONE * 226.0 / texture.get_size() if id >= 2 else Vector2(0.12, 0.24)
+	if id >= 2 and g.megumi:
+		texture = g.megumi.ICONS
+		origin = g.megumi.CENTERS[id - 2] / texture.get_size()
+		extent = Vector2.ONE * 245 / texture.get_size()
 	if id == 0 and g.megumi:
 		texture = g.megumi.Motion.HEAD
 		origin = Vector2(0.50,0.50)
@@ -280,7 +281,7 @@ func draw_names(layer: Node2D) -> void:
 			var tag := name_at - Vector2(145, 37)
 			world_text(layer, tag, resident.role, 24, Color("ffd75e"))
 	if not g.hero.vanished() and not g.revival.waiting:
-		entities.append([player,"Megumi Fushiguro" if g.megumi else g.player_name])
+		entities.append([player,g.player_name])
 		var collection := g.progress.collection
 		var title := collection.visible_item("collection_title")
 		if title:
@@ -303,7 +304,7 @@ func draw_names(layer: Node2D) -> void:
 	box.set_corner_radius_all(16)
 	layer.draw_style_box(box,Rect2(at-Vector2(155,48),Vector2(310,96)))
 	layer.draw_colored_polygon([at+Vector2(-12,46),at+Vector2(12,46),at+Vector2(0,61)],box.bg_color)
-	var lines := ["Yuji, vào sân", "luyện tập nào!"]
+	var lines := ["Vào sân", "luyện tập nào!"]
 	if g.training == 3:
 		var s = g.progress.story
 		lines = ["Nhiệm vụ mới",s.current.title]
@@ -546,14 +547,7 @@ func draw_skill_art() -> void:
 		skill_art.draw_circle(joint,6,INK)
 		skill_art.draw_circle(joint,3.5,GOLD)
 	for i in 5:
-		if g.megumi:
-			var r := skill_radius(i)
-			var at := skill_center(i)
-			skill_art.draw_circle(at,r+3,GOLD)
-			skill_art.draw_texture_rect_region(g.megumi.ICONS,Rect2(at-Vector2(r,r),Vector2.ONE*r*2),Rect2(g.megumi.CENTERS[i]-Vector2(245,245),Vector2(490,490)))
-		else:
-			icon(bound_skill(i) + 2, skill_center(i), skill_radius(i), false, skill_art)
-
+		icon(bound_skill(i) + 2, skill_center(i), skill_radius(i), false, skill_art)
 		var rect := key_rect(i)
 		paper(rect,Color("321820"),10,GOLD,skill_art)
 		var key: String = "Space" if i == 0 else g.bindings.label(i - 1)
@@ -608,12 +602,9 @@ func _draw() -> void:
 		lessons.draw()
 		return
 	var mid := sz.x/2
-	var identity := g.player_name + "  ·  " + g.COMBAT_PROFILE.class_name_vi
-	if g.is_farm_zone:
-		var mode := "F6  ·  Megumi"
-		if g.megumi:
-			identity = "Megumi  ·  Triệu hồi sư"
-			mode = "F6  ·  Yuji       5  ·  Ma Hư La  " + ("%d s" % ceili(g.megumi.cooldowns[5]) if g.megumi.cooldowns[5] > 0 else "80 CE")
+	var identity := "%s  ·  %s" % [g.player_name, g.progress.gear.CLASSES[g.progress.gear.class_id]]
+	if g.megumi and g.megumi.ritual_unlocked:
+		var mode := "5  ·  Ma Hư La  " + ("%d s" % ceili(g.megumi.cooldowns[5]) if g.megumi.cooldowns[5] > 0 else "80 CE")
 		text(mode,Vector2(mid,sz.y-102),18,Color("ffd75e"),5)
 	var vitals := [g.life, g.max_life, int(g.energy * 4), g.progress.max_energy, g.level, identity, scale]
 	if vitals != _last_vitals:
@@ -641,7 +632,7 @@ func _draw() -> void:
 		var p := skill_center(slot)
 		var r := skill_radius(slot)
 		if over_skill(slot,mouse): hover = i
-		if i > 0 and not g.megumi and not g.progress.lessons.is_learned(g.COMBAT_PROFILE.skill_slots[i]):
+		if i > 0 and not g.progress.lessons.is_learned(g.COMBAT_PROFILE.skill_slots[i]):
 			draw_circle(p, r, Color("140b07b8"), true, -1, true)
 			Look.lock(self, p, r * 0.9)
 			continue
@@ -658,10 +649,9 @@ func _draw() -> void:
 	if hover>=0 and not g.dialogue:
 		var tip := hub-Vector2(135,ARC_RADIUS+72)
 		tip.x = minf(tip.x,sz.x-96)
-		var skill_name: String = SKILLS[hover]
-		if g.megumi:
-			skill_name = g.megumi.NAMES[hover]
-		elif hover > 0:
+		var skill_name: String = "Thể thuật" if g.megumi else "Đấm"
+		if hover > 0:
+			skill_name = g.skill_title(hover)
 			var rank := g.progress.lessons.level_for(g.COMBAT_PROFILE.skill_slots[hover])
 			skill_name += " · Cấp %d" % rank if rank > 0 else " · Chưa học"
 		text(skill_name,tip,18)
@@ -720,12 +710,13 @@ func draw_teacher_choices(start: Vector2) -> void:
 			if q.ready(q.MAIN): caption = "Phụ  ·  Nhận thưởng"
 			elif q.accepted(q.MAIN): caption = "Phụ  ·  Đến Đền hoang"
 			shop.button(shrine_button(),caption)
-	elif g.training == 2:
-		text("Cú đấm tốt lắm, Yuji.",start+Vector2(393,95),23)
-		text("Giờ học Hắc Thiểm [%s] rồi tung vào người rơm." % g.bindings.skill_label(3),start+Vector2(393,134),21,IVORY)
 	else:
-		text("Yuji, luyện tập với dãy người rơm dưới sân nhé.",start+Vector2(393,95),23)
-		text("Mở bảng Kỹ năng học Đấm áp sát [%s], rồi ra đòn." % g.bindings.skill_label(1),start+Vector2(393,134),21,IVORY)
+		var id: StringName = g.progress.tutorial.skills[maxi(g.training - 1, 0)]
+		var slot := g.COMBAT_PROFILE.skill_slots.find(id)
+		var title := g.skill_title(slot)
+		var instruction := "Học %s [%s] rồi dùng lên người rơm." % [title, g.bindings.skill_label(slot)]
+		text("Tốt lắm! Tiếp tục nào." if g.training == 2 else "Luyện tập với dãy người rơm dưới sân nhé.",start+Vector2(393,95),23)
+		text(instruction,start+Vector2(393,134),21,IVORY)
 	var btn := choice()
 	shop.button(lessons.entry(),"Học kỹ năng")
 	shop.button(btn,label,true)
