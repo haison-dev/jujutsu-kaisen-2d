@@ -8,7 +8,9 @@
 ## Panda · nhánh thử thu/ngam-ban-nobara
 
 - [Chuyển động](../characters/panda/motion.gd) ghép từ bộ tranh đã có của dự án tại `classes/merge80`. [Hiệu ứng](../characters/panda/fx.gd) theo đòn trúng, bán kính Đập đất, lượng khiên, tín hiệu dư chấn và thời gian cường hóa. Tách phần đinh của Nobara về thư mục nhân vật. Giữ nguyên chỉ số, nhịp chiêu và save.
-- Godot 4.5.1 chạy 15 bộ cũ mục 09 và bài Nobara với `--checks-only` đều đạt. Sau khi chỉnh vệt đấm, vòng Đập đất và tia lửa, nhập lại tài nguyên và chạy `--headless --script res://tools/check_panda_fx.gd` đạt cả hai hướng. Chưa kiểm tra bằng mắt, độ che khuất và FPS khi đánh đông quái. Chưa đưa vào bản chính.
+- [Vệt đánh và sóng xung kích](../characters/panda/impact.gd) dùng nét vuốt nhọn, lõi trắng và quầng màu theo ảnh tham khảo Vũ Trụ Đại Chiến. Lao húc kéo vệt xanh sau vai, Đập đất lan theo bán kính thật, Kích Chấn Chưởng xuyên mục tiêu, Lõi Khỉ đột có tia vàng quanh lửa xanh. Giữ icon, nhịp đánh và sát thương.
+- Godot 4.5.1 nhập tài nguyên và đạt 16 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) cùng bài Nobara `--checks-only`. Kiểm tra riêng bằng `--headless --script res://tools/check_panda_fx.gd`.
+- Đã xem cả hai hướng với hai quái đứng yên và năm quái di chuyển. Ba lượt 373 khung ở 1080p tắt VSync trên GTX 1650 Max-Q đạt trung bình 88–95 FPS mỗi lượt. Khi quái chen sát, số sát thương vẫn chồng nhau. Chưa đưa vào bản chính.
 
 ## Cấu trúc theo khu và nhân vật
 

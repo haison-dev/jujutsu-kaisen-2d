@@ -116,61 +116,66 @@ func _ground() -> void:
 	for hit in hits:
 		var t := _age(hit)
 		match hit.id:
-			RUSH: floor_fx.rush(hit.from, hit.at, maxf(0.0, 1.0 - 3 * t))
+			RUSH: floor_fx.rush(hit.from, hit.at, maxf(0.0, 1.0 - 1.85 * t))
 			SLAM: floor_fx.fracture(hit.at, t, hit.radius, game.PROJECT)
-			CORE: floor_fx.ring(hit.at, Vector2(1, 0.4) * (56 + sqrt(t) * 158), SUN, 1.0 - t, 12)
+			CORE:
+				for i in 3:
+					floor_fx.crescent(hit.at, Vector2(1, .4) * (68 + sqrt(t) * 140), i * TAU / 3 + 2 * t, 2.28, 20 * (1 - t), SUN, 1 - t)
 	if game.hero.buff > 0:
-		for i in 12:
-			var life := fposmod(game.clock * 1.45 + i * 0.38, 1.0)
-			var foot := hero + Vector2((1 if i % 2 else -1) * (49 + i * 5), 0)
-			var tip := foot + Vector2(15 * sin(i + life * 5), -life * (155 + i * 6))
-			var alpha := sin(life * PI)
-			floor_fx.draw_line(tip + Vector2.DOWN * 18, tip, Color(EMBER, alpha), 5, true)
-			floor_fx.draw_line(tip + Vector2.DOWN * 10, tip, Color(HOT, alpha), 2, true)
+		floor_fx.glow(hero + CHEST, Vector2(135, 161), SUN, .26 + .08 * sin(game.clock * 7))
+		for i in 10:
+			var u := fposmod(game.clock * (1.14 + .13 * (i % 3)) + i * .38, 1.0)
+			var side := -1 if i % 2 else 1
+			var foot := hero + Vector2(side * (60 + 28 * sin(i * 4.2)), -12)
+			var tip := foot + Vector2(side * (31 + 23 * sin(i + u * 6)), -u * (173 + i * 7))
+			floor_fx.streak(foot.lerp(tip, u), tip, side * 9 * sin(u * PI), 13 * sin(u * PI), SUN, sin(u * PI))
 
 func _draw() -> void:
 	if game.revival.waiting: return
-	if armor > 0 or guard_flash > 0: _plates()
+	if armor > 0 or guard_flash > 0: _guard()
 	var a := game.arts
 	if a.action >= 0 and a.elapsed < a.impact_time():
 		var charge := a.elapsed / a.impact_time()
 		if a.action == RUSH:
-			var p := game.hero.position + Vector2(a.facing * 57, -88)
-			draw_arc(p, 70, -1.2 if a.facing > 0 else PI - 1.2, 1.2 if a.facing > 0 else PI + 1.2, 28, Color(ICE, charge), charge * 14 + 1, true)
+			var p := game.hero.position + Vector2(a.facing * 42, -88)
+			var angle := 0.0 if a.facing > 0 else PI
+			crescent(p, Vector2(58, 80), angle, 2.7, charge * 19, ICE, charge)
+			crescent(p, Vector2(72, 93), angle - .35, 1.7, charge * 6, ICE, charge)
 		else:
 			var tint := ICE if a.action < RUSH else SUN
 			for side in 2:
 				if a.action not in [SLAM, CORE] and side != int(a.action != 1): continue
-				flare(motion.fist(side), game.clock * 7, (18 if a.action < RUSH else 45) * charge, tint, charge)
+				var hand := motion.fist(side)
+				var radius := (14 if a.action < RUSH else 29) * (1.4 - charge * .6)
+				glow(hand, Vector2.ONE * radius * 2, tint, charge * .56)
+				for i in 2:
+					crescent(hand, Vector2.ONE * radius, charge * 4 + PI * i, 3.1, radius * .53, tint, charge)
 	for hit in hits:
 		var t := _age(hit)
 		if hit.id < RUSH:
 			swing(hit.points[0] + CHEST, hit.axis, hit.id, t)
 		elif hit.id == CORE:
-			ring(hit.at + Vector2.UP * (40 + 164 * t), Vector2(1, 0.35) * (104 - 55 * t), EMBER, 1.0 - t, 9)
+			crescent(hit.at + Vector2.UP * (23 + 120 * t), Vector2(1, .35) * (117 - 46 * t), 1.5 - 1.8 * t, 3.2, 12, SUN, 1 - t)
 		elif hit.id == SLAM:
-			flare(hit.at, -PI * 0.5, 88, SUN, maxf(0, 1 - t * 3))
+			flare(hit.at, -PI * 0.5, 56, SUN, minf(1, t * 2.7))
 		elif hit.id == RUSH:
-			ring(hit.points[0] + CHEST, Vector2(0.46, 1) * (45 + 90 * sqrt(t)), ICE, 1.0 - t, 10)
+			var size := Vector2(0.53, 1) * (42 + 94 * sqrt(t))
+			var center: Vector2 = hit.points[0] + CHEST + hit.axis * 28
+			crescent(center, size, hit.axis.angle(), 3.9, 19 * (1 - t), ICE, 1 - t)
+			crescent(center, size * 1.26, hit.axis.angle() + 0.37, 2.8, 7, ICE, 1 - t)
 		elif hit.id in [PALM, ECHO]:
 			pierce(hit.points[0] + CHEST, hit.axis, t, hit.id == ECHO)
 		for point in hit.points:
-			var reach := 36.0 if hit.id < 2 else 64.0
+			var reach := 22.0 if hit.id < 2 else 37.0
 			var tint := ICE if hit.id <= RUSH else SUN
-			flare(point + CHEST, hit.axis.angle() + 0.33 * hit.id, reach * (0.75 + t), tint, pow(1.0 - t, 2.0))
+			flare(point + CHEST + hit.axis * 9, hit.axis.angle() + 0.33 * hit.id, reach, tint, t)
 
-func _plates() -> void:
-	var anchor := game.hero.position + Vector2.UP * 42
+func _guard() -> void:
+	var anchor := game.hero.position + Vector2.UP * 24
 	var amount := clampf(float(armor) / maxf(1.0, game.max_life * Arts.SLAM_SHIELD), 0.0, 1.0)
 	var alpha := minf(1.0, 0.24 * float(armor > 0) + 0.46 * amount + guard_flash)
-	for i in 7:
-		var angle := PI * (i + 0.5) / 7
-		var outward := Vector2(cos(angle), sin(angle) * 0.45)
-		var mid := anchor + outward * (99 + 9 * guard_flash)
-		var edge := Vector2(-sin(angle), cos(angle) * 0.45) * 19
-		var top := Vector2.UP * (26 + 19 * guard_flash)
-		var plate := PackedVector2Array([mid - edge + top, mid + top * 1.3, mid + edge + top, mid + edge, mid - top * 0.45, mid - edge])
-		draw_colored_polygon(plate, Color(INK, 0.52 * alpha))
-		plate.append(plate[0])
-		draw_polyline(plate, Color(SUN, alpha), 3, true)
-		draw_line(mid - edge + top, mid + top * 1.3, Color(HOT, alpha), 2, true)
+	var size := Vector2(102, 40) * (1 + guard_flash * .23)
+	crescent(anchor, size, PI * .5, 3.5, 9 + guard_flash * 11, SUN, alpha)
+	for i in 2:
+		var angle := .45 + i * 2.24 + .3 * sin(game.clock * 4)
+		crescent(anchor + Vector2.UP * 8, size * 1.06, angle, 1.47, 6, SUN, alpha)
