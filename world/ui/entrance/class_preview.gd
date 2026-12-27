@@ -1,5 +1,6 @@
 extends Node2D
 
+const ClassIcons := preload("res://world/ui/class_icons.gd")
 const Rig := preload("res://characters/yuji/figure.gd")
 const Motion := preload("res://characters/megumi/motion.gd")
 const Look := preload("res://world/ui/hud_look.gd")
@@ -10,11 +11,13 @@ const GOLD := Color("ffda89")
 const CREAM := Color("fff3d8")
 const FONT := preload("res://world/ui/art/FiraSansCondensed-Bold.ttf")
 const Classes := preload("res://characters/character_classes.gd")
-const CLASSES: Array[StringName] = [Classes.YUJI, Classes.MEGUMI]
-const STYLES := ["Cận chiến  ·  Thể thuật", "Tầm xa  ·  Thức thần"]
+const CLASSES: Array[StringName] = [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA, Classes.PANDA]
+const STYLES := ["Cận chiến  ·  Thể thuật", "Tầm xa  ·  Thức thần", "Tầm xa  ·  Đinh chú lực", "Cận chiến  ·  Chống chịu"]
 const TACTICS := [
 	["Áp sát bằng chuỗi đấm liên tiếp.", "Dùng Hắc Thiểm để dồn sát thương."],
-	["Gọi Ngọc Khuyển bám theo đối thủ.", "Dùng Cóc giữ chân rồi gọi Nue."]
+	["Gọi Ngọc Khuyển bám theo đối thủ.", "Dùng Cóc giữ chân rồi gọi Nue."],
+	["Ghim đinh vào mục tiêu từ xa.", "Kích nổ đinh khi quái tụ lại."],
+	["Lao vào giữa nhóm quái.", "Dùng lõi Gorilla để tăng sức mạnh."]
 ]
 const FEET := Vector2(955, 794)
 var hero := Rig.new()
@@ -43,7 +46,7 @@ func select(index: int) -> void:
 func _process(dt: float) -> void:
 	elapsed += dt
 	if summoner.visible: summoner.breathe(elapsed)
-	else: hero.idle(elapsed)
+	elif hero.visible: hero.idle(elapsed)
 
 func line(value: String, x: int, y: int, width: int, pixels: int, color: Color, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	draw_string(FONT, Vector2(x, y), value, align, width, pixels, color)
@@ -55,6 +58,9 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 876, 1920, 204), Color("150e1bf5"))
 	draw_line(Vector2(0,876), Vector2(1920,876), Look.TAN, 3)
 	Look.stage(self, Rect2(665, 695, 580, 150))
+	if CLASSES[profession] in ClassIcons.SHEETS:
+		Look.disc(self, Vector2(955,495),202)
+		ClassIcons.face(self, CLASSES[profession], Vector2(955,495),186)
 	draw_set_transform(FEET, 0, Vector2(1, 0.15))
 	draw_circle(Vector2.ZERO, 188, Color("180b18aa"), true, -1, true)
 	draw_set_transform(Vector2.ZERO)
@@ -62,7 +68,7 @@ func _draw() -> void:
 	Look.panel(self, Rect2(62, 224, 508, 560), Look.AMBER)
 	title("CHỌN LỚP" if creating else "NHÂN VẬT   %d / %d" % [count, capacity], Rect2(110, 190, 412, 72), 34)
 	if creating:
-		line("Mỗi nhân vật chỉ dùng một lớp.", 62, 709, 508, 25, GOLD)
+		line("Mỗi nhân vật chỉ dùng một lớp.", 62, 750, 508, 24, GOLD)
 	Look.panel(self, Rect2(1340, 224, 518, 560), Look.AMBER)
 	title(Gear.CLASSES[CLASSES[profession]], Rect2(1393, 190, 412, 72), 36)
 	line(Classes.NAMES[CLASSES[profession]], 1340, 352, 518, 42, CREAM)
@@ -84,7 +90,7 @@ static func draw_choice(control: Button, index: int, caption: String, detail: St
 	var selected := control.button_pressed
 	Look.card(control, box, selected or control.is_hovered() or control.has_focus())
 	var center := Vector2(65,box.size.y*0.5)
-	Look.disc(control, center, 49)
+	Look.disc(control, center, 46)
 	if index == 0:
 		var shape := PackedVector2Array()
 		var uv := PackedVector2Array()
@@ -95,6 +101,8 @@ static func draw_choice(control: Button, index: int, caption: String, detail: St
 		control.draw_polygon(shape, PackedColorArray([Color.WHITE]), uv, ICONS)
 	elif index == 1:
 		control.draw_texture_rect(Motion.HEAD, Rect2(center-Vector2.ONE*39,Vector2.ONE*78),false)
+	elif index >= 0 and CLASSES[index] in ClassIcons.SHEETS:
+		ClassIcons.face(control, CLASSES[index], center, 41)
 	else:
 		for axis in [Vector2.RIGHT,Vector2.DOWN]:
 			control.draw_line(center-19*axis,center+19*axis,GOLD,5,true)

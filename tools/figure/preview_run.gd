@@ -13,6 +13,7 @@ func _initialize():
 	run.call_deferred()
 
 func sheet(id: String) -> Resource:
+	if id == "nobara": return load("res://characters/nobara/parts.tres")
 	var path := "res://characters/%s/source/art/parts" % id
 	var image := Image.load_from_file(path + ".png")
 	image.generate_mipmaps()

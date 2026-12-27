@@ -1,6 +1,10 @@
 extends RefCounted
 
-const Hero := preload("res://characters/yuji/yuji.gd")
+const Classes := preload("res://characters/character_classes.gd")
+const Fighter := preload("res://characters/figure/fighter.gd")
+const Panda := preload("res://characters/panda/motion.gd")
+const Nobara := preload("res://characters/nobara/motion.gd")
+const Yuji := preload("res://characters/yuji/figure.gd")
 const Motion := preload("res://characters/megumi/motion.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const ExpFormat := preload("res://world/progression/exp_format.gd")
@@ -19,8 +23,12 @@ var rig: Node2D
 var potential := preload("res://world/ui/inventory/campus_potential.gd").new()
 
 func attach(hud: CampusHUD) -> void:
-	rig = Motion.new() if hud.g.class_id == hud.g.Classes.MEGUMI else Hero.Figure.new()
-	rig.scale = Vector2.ONE * 1.25
+	match hud.g.class_id:
+		Classes.MEGUMI: rig = Motion.new()
+		Classes.NOBARA: rig = Fighter.new(Nobara.Course.new(), Nobara.SHEET)
+		Classes.PANDA: rig = Fighter.new(Panda.Moves.new(), Panda.SHEET)
+		_: rig = Yuji.new()
+	rig.scale = Vector2.ONE * 1.25 * (Fighter.UNIT if rig is Fighter else 1.0)
 	rig.hide()
 	hud.add_child(rig)
 

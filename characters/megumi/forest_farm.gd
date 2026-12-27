@@ -66,6 +66,7 @@ func fall() -> void:
 	pose.reset()
 	pose.show_pose(pose.HURT)
 	flames.hide()
+	flames.front.hide()
 	actor.material = null
 	actor.modulate = Color(0.72, 0.86, 1.0, 0.8)
 	actor.rotation = -facing * PI * 0.46

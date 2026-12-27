@@ -4,6 +4,9 @@ const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const Effect := preload("res://world/equipment/gear_effect.gd")
 const SOCKET_GEM := preload("res://world/ui/art/socket_gem.png")
 
+const SHOP_GEAR := preload("res://world/ui/art/shop_gear.png")
+const SHOP_ROWS := [&"brawler", &"summoner", &"caster", &"guardian"]
+
 # Atlas positions are independent of bag order, rarity and prices.
 const SHEETS := [
 	{"texture": preload("res://world/ui/art/character_slots.svg"), "grid": Vector2(3,1),
@@ -22,17 +25,29 @@ const SHEETS := [
 	}},
 ]
 
+# Each rarity occupies four rows. All level bands of that rarity share the drawing.
+static func shop_region(row: Dictionary) -> Rect2:
+	var column := Gear.ShopSets.SLOTS.find(row.slot)
+	var line: int = row.tier * SHOP_ROWS.size() + SHOP_ROWS.find(row.classes[0])
+	var side := SHOP_GEAR.get_width() / float(Gear.ShopSets.SLOTS.size())
+	return Rect2(Vector2(column, line) * side, Vector2.ONE * side)
+
 static func item(hud: CanvasItem, id: String, center: Vector2, side: float, tint := Color.WHITE) -> void:
-	if Gear.is_gear(id): id = Gear.template(id)
 	var size := Vector2.ONE * side
+	var box := Rect2(center - size * 0.5, size)
+	if Gear.is_gear(id):
+		id = Gear.template(id)
+		if Gear.ShopSets.pieces.has(id):
+			hud.draw_texture_rect_region(SHOP_GEAR, box, shop_region(Gear.item(id)), tint)
+			return
 	if Gear.GEMS.is_gem(id):
-		hud.draw_texture_rect(SOCKET_GEM, Rect2(center - size * 0.5, size), false, Gear.GEMS.color_of(id) * tint)
+		hud.draw_texture_rect(SOCKET_GEM, box, false, Gear.GEMS.color_of(id) * tint)
 		return
 	for sheet in SHEETS:
 		if sheet.cells.has(id):
 			var cell: Vector2 = sheet.texture.get_size() / sheet.grid
 			var source := Rect2(sheet.cells[id] * cell, cell).grow(-2)
-			hud.draw_texture_rect_region(sheet.texture, Rect2(center - size * 0.5, size), source, tint)
+			hud.draw_texture_rect_region(sheet.texture, box, source, tint)
 			return
 
 static func tile(hud: CampusHUD, id: String, center: Vector2, tint: Color, side: float, seconds := 0.0) -> void:

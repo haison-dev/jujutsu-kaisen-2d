@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal hits_cleared
+
 class Hit:
 	var at: Vector2
 	var label: String
@@ -29,6 +31,7 @@ func on_hit(feet: Vector2, boss: bool, damage: int, critical: bool) -> void:
 
 func clear_hits() -> void:
 	hits.clear()
+	hits_cleared.emit()
 	exp_gain = 0
 	exp_time = 0
 

@@ -408,22 +408,29 @@ func skill_from_key(stage: CampusGame, key: Key) -> int:
 	return 0
 
 func check_skill_preview() -> void:
+	const EXPECTED := {
+		&"brawler": ["39", "20 CE", "47", "79", "13 + 18"],
+		&"summoner": ["16", "18 CE", "19,2", "32", "6"],
+		&"caster": ["40", "20 CE", "48", "80", "17"],
+		&"guardian": ["58", "20 CE", "68", "108", "28"],
+	}
+	assert(EXPECTED.size() == HuntSave.Progress.Classes.PROFILES.size())
 	for id: StringName in HuntSave.Progress.Classes.PROFILES:
+		var expected: Array = EXPECTED[id]
 		var stage := create_test_stage(test_dir + "/preview_%s.cfg" % id, id)
 		var panel := stage.hud.lessons
 		panel.selected = 3
-		var summoner := id == HuntSave.Progress.Classes.MEGUMI
-		assert(panel.rank_values(1)[0] == ("16" if summoner else "39"))
-		assert(panel.rank_values(1)[1] == ("18 CE" if summoner else "20 CE"))
-		assert(panel.rank_values(2)[0] == ("19,2" if summoner else "47"))
+		assert(panel.rank_values(1)[0] == expected[0])
+		assert(panel.rank_values(1)[1] == expected[1])
+		assert(panel.rank_values(2)[0] == expected[2])
 		assert(stage.bindings.assign_skill(1, 3) == OK)
-		assert(panel.rank_values(10)[0] == ("32" if summoner else "79"))
+		assert(panel.rank_values(10)[0] == expected[3])
 		panel.selected = 2
-		assert(panel.rank_values(1)[0] == ("6" if summoner else "13 + 18"))
+		assert(panel.rank_values(1)[0] == expected[4])
 		panel.selected = 4
 		assert(panel.rank_values(1)[0] == "+30%")
 		stage.free()
-	print("OK: both classes show combat values through rank ten regardless of key bindings")
+	print("OK: all four classes show combat values through rank ten regardless of key bindings")
 
 func check_bindings() -> void:
 	const Bindings := preload("res://world/settings/campus_bindings.gd")
@@ -2138,7 +2145,7 @@ func _check_team(folder: String, password: String, first_path: String) -> void:
 	assert(accounts.characters.size() == 1 and accounts.slot == 0 and accounts.class_id == Classes.YUJI)
 	for taken in ["Nguyễn Ánh", "  nguyễn   ánh ", "Trần Đức"]: assert(not accounts.create_character(taken, Classes.MEGUMI).is_empty())
 	for bad in ["", "A", "Tên quá dài hơn mười sáu", "a/b", "../hunt"]: assert(not accounts.create_character(bad, Classes.MEGUMI).is_empty())
-	assert(accounts.create_character("Ảnh Pháp", &"caster") == LocalAccounts.BAD_CLASS)
+	assert(accounts.create_character("Ảnh Pháp", &"support") == LocalAccounts.BAD_CLASS)
 	assert(accounts.characters.size() == 1 and accounts.slot == 0)
 	assert(accounts.create_character("Ảnh  Pháp", Classes.MEGUMI) == "")
 	assert(accounts.slot == 1 and accounts.nickname == "Ảnh Pháp" and accounts.class_id == Classes.MEGUMI)
@@ -2411,6 +2418,7 @@ func check_megumi_builds() -> void:
 		var count := 0
 		for target in stage.targets.slice(1): target.hp = 0
 		farm.fall()
+		assert(not farm.flames.front.visible)
 		farm.stand()
 		farm.cooldowns.fill(0.0)
 		for i in 600:
@@ -2688,6 +2696,28 @@ func check_skill_cooldowns() -> void:
 		assert(hero.action == slot + 2)
 	stage.free()
 	print("OK: repeated skills blocked during cast and recovery")
+
+func check_aura_palette() -> void:
+	const Classes := HuntSave.Progress.Classes
+	for id: StringName in [Classes.PANDA, Classes.NOBARA]:
+		var stage := create_test_stage(test_dir + "/" + id + "_aura.cfg", id)
+		var hero := stage.hero
+		hero.buff = hero.buff_seconds - 2.0
+		stage.layout()
+		var flames := hero.flames
+		assert(flames.visible and flames.flow.get_shader_parameter("seconds") == 2.0)
+		var tint: Color = flames.light
+		assert(tint.r > 0.9 and (tint.g > 0.8 and tint.b < 0.4 if id == Classes.PANDA else tint.b > tint.g))
+		assert(stage.energy_cloak.get_shader_parameter("rim_base") == Color(flames.edge, 1.0))
+		hero.buff = 0.1
+		stage.layout()
+		assert(flames.self_modulate.a > 0 and flames.self_modulate.a < 1)
+		hero.buff = 0
+		stage.layout()
+		assert(not flames.visible and stage.get_node("Sprite").material == null)
+		stage.free()
+	print("OK: Panda and Nobara aura colours, rim, fade and expiry")
+
 
 func check_energy_cloak() -> void:
 	var stage := create_test_stage(test_dir + "/cloak.cfg")
@@ -3808,7 +3838,17 @@ func check_megumi_practice() -> void:
 		yard._process(0.05)
 		assert(yard.flames.self_modulate.a > 0.0 and yard.flames.self_modulate.a < 1.0)
 		yard._process(0.16)
-		assert(not yard.flames.visible and yard.actor.material == null)
+		assert(not yard.flames.visible and not yard.flames.front.visible and yard.actor.material == null)
+	yard.reset_yard()
+	yard.cast(4)
+	yard._process(0.6)
+	var sweep: Sprite2D = yard.flames.front
+	assert(sweep.visible and sweep.transform.is_equal_approx(yard.flames.transform))
+	assert(sweep.get_parent() == yard and sweep.get_index() == yard.actor.get_index() + 1)
+	assert(sweep.z_index == yard.actor.z_index and sweep.z_index < 1)
+	yard.cast(1)
+	yard._process(0.1)
+	assert(sweep.visible and sweep.z_index == yard.actor.z_index and sweep.z_index == 3)
 	yard.reset_yard()
 	for slot in [1,2,2,3]:
 		yard.cast(slot)
@@ -4445,6 +4485,7 @@ func run():
 	check_skill_damage()
 	check_skill_panel()
 	check_energy_cloak()
+	check_aura_palette()
 	check_revival()
 	await check_targeting()
 	var stage = create_test_stage(test_dir + "/hunt.cfg")
@@ -4878,6 +4919,15 @@ func check_hud_art(stage) -> void:
 			assert(Rect2(Vector2.ZERO, sheet.grid).has_point(cell) and not used.has(key))
 			used[key] = id
 		assert(matches == 1)
+	var regions := {}
+	var atlas := Rect2(Vector2.ZERO, Art.SHOP_GEAR.get_size())
+	for row: Dictionary in Gear.ShopSets.pieces.values():
+		var region := Art.shop_region(row)
+		var style := [row.classes[0], row.slot, row.tier]
+		assert(atlas.encloses(region) and region.has_area())
+		assert(regions.get(region, style) == style)
+		regions[region] = style
+	assert(regions.size() == 72)
 	print("OK: EXP bar and unique inventory, shop and currency artwork")
 
 func give_supported_templates(gear) -> void:
@@ -5732,7 +5782,14 @@ func check_remote_shop() -> void:
 	assert(stage.hero.position == here and not stage.destination.is_finite() and not stage.approaching)
 	click_at(stage, origin + catalog.side_tab(catalog.Tab.GEAR).get_center())
 	assert(catalog.products.size() == 6)
-	shop_order(stage, "wraps")
+	var first: String = catalog.products[0]
+	assert(catalog.band == 1 and Economy.Gear.item(first).slot == "hands")
+	click_at(stage, origin + catalog.band_button(1).get_center())
+	assert(catalog.band == 10 and catalog.selected != first)
+	click_at(stage, origin + catalog.BUY.get_center())
+	assert(stage.progress.yen == 450 and catalog.purchased.is_empty())
+	click_at(stage, origin + catalog.band_button(0).get_center())
+	shop_order(stage, first)
 	var copy := catalog.purchased
 	assert(copy != "wraps" and copy in stage.progress.gear.owned)
 	click_at(stage, origin + catalog.BAG.get_center())

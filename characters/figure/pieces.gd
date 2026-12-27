@@ -112,6 +112,9 @@ func fist(pose: Body, side: int) -> Vector2:
 static func _down(angle: float) -> Vector2:
 	return Vector2(sin(angle), cos(angle))
 
+static func head_at(d: Dictionary, pose: Body) -> Vector2:
+	return pose.collar + ((d.chin - d.hood_at) * d.head_size).rotated(pose.hood - d.hood)
+
 func show_pose(pose: Body) -> void:
 	var d := set_data
 	for side in 2:
@@ -123,7 +126,7 @@ func show_pose(pose: Body) -> void:
 		_leg(side, pose)
 	_give("torso", {"at": pose.hips, "turn": Vector2(pose.lean - d.lean, 0), "stretch": Vector2.ONE * d.spine * pose.spine, "sway": Vector2(0, 5) * pose.bounce})
 	_give("hood", {"at": pose.collar, "turn": Vector2(pose.hood - d.hood, 0), "sway": Vector2(0, 8) * pose.bounce})
-	_give("head", {"at": pose.collar + ((d.chin - d.hood_at) * d.head_size).rotated(pose.hood - d.hood), "turn": Vector2(pose.head, 0), "sway": Vector2(-3, 5) * pose.bounce})
+	_give("head", {"at": head_at(d, pose), "turn": Vector2(pose.head, 0), "sway": Vector2(-3, 5) * pose.bounce})
 
 # Two bones from the hip to the ankle, knee forward.
 func _leg(side: int, pose: Body) -> void:

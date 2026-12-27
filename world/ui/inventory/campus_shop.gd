@@ -49,7 +49,7 @@ func _select_service(service: Service) -> void:
 	quest_open = service == Service.QUEST
 	exchanging = service == Service.EXCHANGE
 	remaining = 0
-	if service == Service.BUY: catalog.select_tab(catalog.Tab.ALL)
+	if service == Service.BUY and stage.shop_open: catalog.open(stage)
 
 func available_services() -> int:
 	return SERVICE_LABELS.size() if stage.progress.forest_complete else Service.QUEST

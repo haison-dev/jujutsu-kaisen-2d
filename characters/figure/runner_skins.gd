@@ -1,54 +1,43 @@
 extends RefCounted
-
-# Original joint references are in a 376 × 376 view of each 1254 px drawing.
-const SCALE := 1254.0 / 376.0
+# Joints of the run pictures of the other characters. Every limb is brought to the lengths of Yuji's run, the approved master,
+# so all of them share his stride. Entries list the far side first, then the near side.
 const Pieces := preload("res://characters/figure/pieces.gd")
 const Master := preload("res://characters/yuji/skins.gd")
-const RIG := {
-	"megumi": preload("res://characters/megumi/run_skin.gd").JOINTS,
-	"nobara": preload("res://characters/nobara/run_skin.gd").JOINTS,
-	"panda": preload("res://characters/panda/run_skin.gd").JOINTS,
-}
+const COMMON := {"hood": 0.19, "art": {"torso": "run_torso", "arm": ["run_far_arm", "run_arm"], "leg": ["run_leg", "run_leg"], "shoe": ["run_foot", "run_foot"], "hood": "run_hood", "head": "run_head"}}
+# Painted over Yuji's run: every joint is his, moved with the picture.
+const MEGUMI := preload("res://characters/megumi/run_skin.gd").JOINTS
+const NOBARA := preload("res://characters/nobara/run_skin.gd").JOINTS
+const PANDA := preload("res://characters/panda/run_skin.gd").JOINTS
+const POINTS := ["origin", "neck", "collar", "shoulder", "elbow", "wrist", "cuff", "hip", "knee", "ankle", "ball", "web", "web_ink"]
 
-static func pt(row: Array, i := 0) -> Vector2:
-	return Vector2(row[i], row[i+1]) * SCALE
-
-static func data(id: String) -> Dictionary:
+static func of(id: String) -> Dictionary:
+	var row: Dictionary = {"megumi": MEGUMI, "nobara": NOBARA, "panda": PANDA}[id]
 	var d := Master.of("run").duplicate(true)
-	d.erase("web")
-	d.erase("web_ink")
-	var r: Array = RIG[id]
-	d.id = id
-	d.art.head = "run_head"
-	d.art.hood = "run_hood"
-	d.art.shoe = ["run_shoe", "run_shoe"]
-	d.origin = pt(r[0])
-	d.neck = pt(r[1])
-	d.collar = d.neck
-	d.hood_at = d.neck
-	d.chin = pt(r[2])
-	d.head_size = r[7]
-	d.spine = 360.0 / d.origin.distance_to(d.neck)
-	d.lean = Pieces.down(d.origin - d.neck) * -1
-	d.hood = 0.19
-	d.front = Rect2(0, 146*SCALE, 9999, 9999)
-	for i in 2:
-		var arm: Array = r[3+i]
-		var leg: Array = r[5]
-		d.shoulder[i] = pt(arm)
-		d.elbow[i] = pt(arm, 2)
-		d.wrist[i] = pt(arm, 4)
-		d.cuff[i] = d.wrist[i]
-		d.hand[i] = d.wrist[i] - d.elbow[i]
-		d.palm[i] = Vector3(d.wrist[i].x, d.wrist[i].y, 999)
-		d.arm[i] = 300.0 / (d.shoulder[i].distance_to(d.elbow[i]) + d.elbow[i].distance_to(d.wrist[i]))
-		d.fist[i] = 1.0
-		d.hip[i] = pt(leg)
-		d.knee[i] = pt(leg,2)
-		d.ankle[i] = pt(leg,4)
-		d.ball[i] = pt(leg,6)
-		d.leg[i] = 493.0 / (d.hip[i].distance_to(d.knee[i]) + d.knee[i].distance_to(d.ankle[i]))
-		d.leg_girth[i] = r[8]
-		d.sole[i] = r[6]
-		d.shoe_size[i] = 0.94 if id != "nobara" else 1.08
+	if row.has("zoom"):
+		for key: String in POINTS:
+			if d[key] is Array: for i in d[key].size(): d[key][i] = d[key][i] * row.zoom + row.move
+			else: d[key] = d[key] * row.zoom + row.move
+		d.scale = 1.0 / row.zoom
+		d.front.position = d.front.position * row.zoom + row.move
+	d.merge(COMMON, true)
+	d.merge(row, true)
+	d.hood_at = d.collar
 	return d
+
+# Yuji's running pose on the joints of another character: the shoulders ride on this trunk with his swing,
+# and the ankle is set so that the ball of this foot lands where his does.
+static func fit(d: Dictionary, pose: RefCounted) -> void:
+	var master := Master.of("run")
+	pose.collar = Pieces.trunk(d, pose, d.collar)
+	for side in 2:
+		pose.shoulder[side] += Pieces.trunk(d, pose, d.shoulder[side]) - Pieces.trunk(master, pose, master.shoulder[side])
+		var his: Vector2 = ((master.ball[side] - master.ankle[side]) * master.shoe_size[side]).rotated(pose.pitch[side] - master.sole[side])
+		var own: Vector2 = ((d.ball[side] - d.ankle[side]) * d.shoe_size[side] * d.scale).rotated(pose.pitch[side] - d.sole[side])
+		pose.ankle[side] += his - own
+	# Straight up or down the map a foot can land below the reach of this leg. The hips sink as in Yuji's run.
+	var drop := 0.0
+	for side in 2:
+		var full: float = (d.hip[side].distance_to(d.knee[side]) + d.knee[side].distance_to(d.ankle[side])) * d.leg[side] * d.scale - 0.6
+		var gap: Vector2 = pose.ankle[side] - pose.hip[side]
+		if gap.length() > full: drop = maxf(drop, gap.y - sqrt(maxf(0.0, full * full - gap.x * gap.x)))
+	if drop > 0.0: pose.shift(Vector2(0, drop))

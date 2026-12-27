@@ -1,3 +1,4 @@
 extends RefCounted
 
-const JOINTS := [[160,213], [220,109], [236,102], [259,146,289,172,316,146], [172,119,120,115,104,170], [157,221,253,219,293,304,332,344], -0.41, 0.88, 0.91]
+const JOINTS := {"id": "megumi", "zoom": 1.0085, "move": Vector2(14.5, 25.5), "collar": Vector2(700, 372), "chin": Vector2(815, 352), "head_size": 1.09,
+	"web_ink": Vector2(619, 792)}

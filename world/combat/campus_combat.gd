@@ -9,6 +9,9 @@ const Progress := preload("res://world/progression/hunt_progress.gd")
 const BUILDS := Progress.BUILDS
 
 var profile: Profile
+# The skill in the last slot strengthens the others while it lasts.
+var boost_skill: String:
+	get: return String(profile.skill_slots[4])
 var rng := RandomNumberGenerator.new()
 var chain := 0
 var chain_left := 0.0
@@ -38,7 +41,7 @@ func tick(dt: float, progress: Progress, buffed := false) -> int:
 	regen_left -= dt
 	if regen_left > 0.0: return 0
 	regen_left += BUILDS.base["regen_interval"]
-	var extra: float = progress.branch("energy_buff").get("regen", 0.0) if buffed else 0.0
+	var extra: float = progress.branch(boost_skill).get("regen", 0.0) if buffed else 0.0
 	var amount := minf(BUILDS.limits["regen"], progress.stat("regen") + extra) * progress.max_life + _regen_fraction
 	var whole := floori(amount)
 	_regen_fraction = amount - whole
@@ -77,7 +80,7 @@ func reduce_cooldowns(cooldowns: Array[float], slots: Array, progress: Progress)
 func strength(slot: int, rank: int) -> String:
 	var id := String(profile.skill_slots[slot])
 	var power := Lessons.power_at(id, rank)
-	if id == "energy_buff": return "+%d%%" % (roundi((profile.buff_multiplier - 1.0) * 100) + power)
+	if id == boost_skill: return "+%d%%" % (roundi((profile.buff_multiplier - 1.0) * 100) + power)
 	var damage: int = profile.action_damage[slot + 2]
 	if Lessons.SPIRIT_LESSONS.has(id): return String.num(damage * (1.0 + power / 100.0), 1).trim_suffix(".0").replace(".", ",")
 	return "%d + %d" % [damage + power, profile.echo_damage + power] if id == "double_hit" else str(damage + power)
@@ -85,7 +88,7 @@ func strength(slot: int, rank: int) -> String:
 func incoming(amount: int, level: int, curse_weight: float, progress: Progress, buffed := false) -> int:
 	var physical := BUILDS.guard_fraction(progress.stat("physical_guard"), level)
 	var curse := BUILDS.guard_fraction(progress.stat("curse_guard"), level)
-	var extra: float = progress.branch("energy_buff").get("defense", 0.0) if buffed else 0.0
+	var extra: float = progress.branch(boost_skill).get("defense", 0.0) if buffed else 0.0
 	var reduction := minf(progress.stat("reduction") + extra, BUILDS.limits["reduction"])
 	return maxi(1, roundi(amount * (1.0 - lerpf(physical, curse, curse_weight)) * (1.0 - reduction)))
 
@@ -171,10 +174,7 @@ func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multipli
 	var crit_chance := minf(progress.stat("crit") + bonus_crit, BUILDS.limits["crit"])
 	var critical := rng.randf() < crit_chance
 	var skill_bonus := progress.lessons.power(profile.skill_slots[action - 2]) if action >= 3 else 0
-	if arts.buff > 0:
-		var aura := progress.branch("energy_buff")
-		var bonus := profile.buff_multiplier - 1.0 + progress.lessons.power("energy_buff") / 100.0
-		multiplier *= 1.0 + bonus * float(aura.get("offense_scale", 1.0)) + float(aura.get("damage", 0.0))
+	if arts.buff > 0: multiplier *= boost(progress)
 	if target.level > 0:
 		engaged = progress.class_stat("chain_window", 2.0)
 		var hit_chain := chain if chain_at_impact < 0 else chain_at_impact
@@ -208,8 +208,14 @@ func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multipli
 		target.echo_control = progress.stat("control") if target.echo_slow > 0.0 else 0.0
 	return true
 
-# One blow by Megumi or a spirit. The caller has already picked the victim and the multiplier.
-func land(target: Target, amount: float, curse_weight: float, multiplier: float, progress: Progress) -> void:
+# How much stronger every blow is while the last skill is on.
+func boost(progress: Progress) -> float:
+	var aura := progress.branch(boost_skill)
+	var bonus := profile.buff_multiplier - 1.0 + progress.lessons.power(boost_skill) / 100.0
+	return 1.0 + bonus * float(aura.get("offense_scale", 1.0)) + float(aura.get("damage", 0.0))
+
+# One blow by a spirit or by a class with its own moves. The caller has already picked the victim and the multiplier.
+func land(target: Target, amount: float, curse_weight: float, multiplier: float, progress: Progress, pierce := 0.0) -> void:
 	var enemy := target.level > 0
 	if enemy:
 		engaged = progress.class_stat("chain_window", 2.0)
@@ -218,7 +224,7 @@ func land(target: Target, amount: float, curse_weight: float, multiplier: float,
 	var critical_damage := progress.stat("crit_damage")
 	var chance := progress.stat("extra_hit_chance") if enemy else 0.0
 	var bonus_hit := chance > 0.0 and rng.randf() < chance
-	var damage := outgoing(amount, curse_weight, multiplier, target, progress)
+	var damage := outgoing(amount, curse_weight, multiplier, target, progress, pierce)
 	target.strike(damage, critical, critical_damage)
 	if not enemy: return
 	_register_hit(progress)
@@ -231,9 +237,9 @@ func _register_hit(progress: Progress) -> void:
 	var threshold := int(progress.stat("rush_hits"))
 	if threshold > 0 and chain % threshold == 0: rush = progress.stat("rush_duration")
 
-func outgoing(amount: float, curse_weight: float, multiplier: float, target: Target, progress: Progress) -> int:
+func outgoing(amount: float, curse_weight: float, multiplier: float, target: Target, progress: Progress, pierce := 0.0) -> int:
 	var base := BUILDS.base["first_rating"]
-	var penetration := progress.stat("penetration")
+	var penetration := minf(progress.stat("penetration") + pierce, BUILDS.limits["penetration"])
 	var physical := progress.stat("physical_attack") / base * (1.0 - BUILDS.guard_fraction(target.guards.x, progress.level, penetration))
 	var curse := progress.stat("curse_attack") / base * (1.0 - BUILDS.guard_fraction(target.guards.y, progress.level, penetration))
 	var type_bonus := progress.stat("boss_damage" if target.boss else "mob_damage") if target.level > 0 else 0.0

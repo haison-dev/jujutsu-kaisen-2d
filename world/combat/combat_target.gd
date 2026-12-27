@@ -5,6 +5,8 @@ signal echo_landed
 
 const BUILDS := preload("res://world/progression/build_rules.tres")
 enum ControlKind { STUN, ROOT, SLOW }
+const MAX_NAILS := 3
+const NAIL_SECONDS := 10.0
 
 var level := 0
 var title: String
@@ -49,6 +51,17 @@ var stun_left := 0.0
 var root_left := 0.0
 var slow_left := 0.0
 var slow_amount := 0.0
+# Nails of Nobara stuck in this target. They fall out after a while.
+var nails := 0:
+	set(value):
+		nails = clampi(value, 0, MAX_NAILS)
+		if nails == 0: _nail_left = 0.0
+var _nail_left := 0.0
+
+func pin(count := 1) -> void:
+	if hp <= 0: return
+	nails += count
+	_nail_left = NAIL_SECONDS
 
 func control_duration(kind: ControlKind, seconds: float, power: float) -> float:
 	if boss and kind != ControlKind.SLOW: return 0.0
@@ -126,6 +139,7 @@ func reset() -> void:
 	root_left = 0.0
 	slow_left = 0.0
 	slow_amount = 0.0
+	nails = 0
 	selected = false
 	queue_redraw()
 
@@ -145,6 +159,9 @@ func tick(dt: float,player_y: float) -> void:
 	root_left = maxf(0.0, root_left - dt)
 	slow_left = maxf(0.0, slow_left - dt)
 	if slow_left == 0.0: slow_amount = 0.0
+	if nails > 0:
+		_nail_left -= dt
+		if _nail_left <= 0.0: nails = 0
 	z_index = 1 if player_y<position.y else -1
 	if flash>0:
 		flash = maxf(0,flash-dt)

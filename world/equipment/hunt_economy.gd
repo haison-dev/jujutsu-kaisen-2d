@@ -17,10 +17,7 @@ const CATALOG := {
 	BAG: {"name": "Túi mở rộng", "buy": 200, "sell": 0, "restore": 0},
 	REVIVE: {"name": "Bùa hồi sinh", "buy": 100, "sell": 0, "restore": 0},
 }
-# The six basic pieces, sold one at a time. Advanced pieces only drop from bosses.
-const SHOP_GEAR := {
-	"wraps": 60, "headband": 60, "jacket": 120, "tabi": 120, "amulet": 240, "jade_ring": 240,
-}
+const ShopSets := Gear.ShopSets
 const MAX_QUANTITY := 99
 const POTION_DELAY := 3.0
 const POTION_SHARE := 10
@@ -234,25 +231,23 @@ func remove_gem(save: Save, id: String, slot: int) -> Error:
 
 # Yen for one unit, or 0 for anything the shop does not sell.
 static func shop_price(id: String) -> int:
-	return SHOP_GEAR[id] if SHOP_GEAR.has(id) else CATALOG.get(id, {}).get("buy", 0)
+	return ShopSets.pieces[id].price if ShopSets.pieces.has(id) else CATALOG.get(id, {}).get("buy", 0)
 
 # Bag upgrades and gear are sold one at a time.
 static func purchase_limit(id: String) -> int:
 	return MAX_QUANTITY if id in POTIONS or id == REVIVE else 1
 
-# Saves require the line count of the rarity. Shop pieces take the first lines of the slot at the lowest quality.
-static func shop_lines(id: String) -> Dictionary[String, float]:
-	var row := Gear.item(id)
-	var rules := Gear.AFFIXES
-	var lines: Dictionary[String, float] = {}
-	for i in rules.lines_per_rarity[row.tier]:
-		var stat := rules.lines_for(row.slot, row.tier)[i]
-		lines[stat] = snappedf(rules.line_range(stat, row.tier, 1).x, 0.00001)
-	return lines
+static func gear_blocker(id: String, profession: StringName, level: int) -> String:
+	var row: Dictionary = ShopSets.pieces[id]
+	if profession not in row.classes: return "Trang bị không đúng lớp."
+	if level < row.band: return "Cần đạt cấp %d để mua." % row.band
+	return ""
 
-# The whole order is paid, added and saved once, or nothing changes.
 func purchase(save: Save, id: String, quantity := 1) -> String:
-	var is_gear := SHOP_GEAR.has(id)
+	var is_gear := ShopSets.pieces.has(id)
+	if is_gear:
+		var reason := gear_blocker(id, save.progress.gear.class_id, save.progress.level)
+		if not reason.is_empty(): return reason
 	if not is_gear and not CATALOG.has(id): return "Vật phẩm không có trong cửa hàng."
 	if shop_price(id) <= 0: return "Không thể giao dịch vật phẩm này."
 	var limit := purchase_limit(id)
@@ -282,7 +277,8 @@ func _expand_bag(save: Save, price: int) -> String:
 
 func _buy_gear(save: Save, id: String, price: int) -> bool:
 	var gear := save.progress.gear
-	var piece := gear.grant(id, 1, shop_lines(id))
+	var row: Dictionary = ShopSets.pieces[id]
+	var piece := gear.grant(id, row.band, row.lines)
 	if piece.is_empty(): return false
 	save.progress.yen -= price
 	if save.checkpoint() == OK: return true

@@ -2,6 +2,7 @@ extends Node2D
 
 var heading := Vector2.RIGHT
 const Figure := preload("res://characters/yuji/figure.gd")
+const Fighter := preload("res://characters/figure/fighter.gd")
 const ReactionPose := preload("res://characters/yuji/reaction_pose.gd")
 const RespawnEffect := preload("res://characters/yuji/respawn_effect.gd")
 const SkillFX := preload("res://characters/yuji/skill_fx.gd")
@@ -9,6 +10,8 @@ var respawn: RespawnEffect
 var reaction := ReactionPose.new()
 const COMBO_LENGTH := 3
 var rig: Figure
+var class_fighter: Fighter
+var flames := preload("res://characters/figure/energy_aura.gd").new()
 # Just beyond the knuckles of the first Space attack.
 const CONTACT := Vector2(116,-114)
 const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
@@ -41,17 +44,20 @@ func impact_time() -> float:
 func _strike_time() -> float:
 	return CUT_IMPACT if action == 3 else impact_time()
 
+func is_respawning() -> bool:
+	return respawn != null and respawn.visible
+
 func begin_respawn(await_choice := false) -> void:
 	if not rig:
 		return
 	if not respawn:
-		respawn = RespawnEffect.new()
+		respawn = RespawnEffect.new(class_fighter)
 		add_child(respawn)
 	respawn.start(rig, await_choice)
 	queue_redraw()
 
 func stop_respawn() -> void:
-	if respawn and respawn.visible:
+	if is_respawning():
 		respawn.finish(rig)
 		queue_redraw()
 
@@ -163,7 +169,7 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 			reaction.apply(rig, dt, signf(scale.x))
 			if moving:
 				stop_respawn()
-			elif respawn and respawn.visible:
+			elif is_respawning():
 				respawn.advance(rig, dt)
 	if action<0:
 		# Retain the phase IDs for callers that inspect movement.
@@ -206,10 +212,10 @@ func _draw() -> void:
 	draw_set_transform(offset, 0, Vector2(1, 0.18))
 	draw_circle(Vector2.ZERO, 76, Color("100c2e75"))
 	draw_set_transform(Vector2.ZERO)
-	if respawn and respawn.visible:
+	if is_respawning():
 		return
-	if buff > 0 and not vanished():
-		aura(clock)
+	if flames.visible:
+		aura(buff_seconds - buff)
 	match action:
 		3:
 			draw_rush_punch(offset)
@@ -229,14 +235,13 @@ func _draw() -> void:
 				draw_black_flash(elapsed - impact_time())
 
 func aura(time: float) -> void:
-	SkillFX.ignition(self, buff_seconds - buff)
-	glow(Vector2(0, -96), Vector2(130, 157), Color(SkillFX.BLUE, 0.38 + 0.08 * sin(time * 5.4)))
-	glow(Vector2(0, -7), Vector2(112, 21), Color(SkillFX.ICE, 0.43))
+	var fade := flames.self_modulate.a
+	glow(Vector2(0, -6), Vector2(117, 21), Color(flames.light, fade * .58))
 	for i in 10:
 		var u := fposmod(time * (0.85 + 0.16 * sin(i * 4.7)) + i * 0.618, 1.0)
 		var side := 1 if i % 2 == 0 else -1
 		var from := Vector2(side * (69 + 31 * u + 17 * sin(i + u * 6)), -u * 223)
-		queue_streak(from, from + Vector2(side * 5, -14), 3.2, Color(SkillFX.ICE, sin(PI * u)))
+		queue_streak(from, from + Vector2(side * 5, -14), 3.2, Color(flames.light, fade * sin(PI * u)))
 	draw_streaks()
 
 var freeze_fx := 0.0
@@ -245,6 +250,7 @@ var halo := GradientTexture2D.new()
 func _ready() -> void:
 	var error := animation_validation_error()
 	assert(error.is_empty(), error)
+	add_child(flames)
 	rig = Figure.new()
 	add_child(rig)
 	halo.width = 128

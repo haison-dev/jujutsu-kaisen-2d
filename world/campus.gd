@@ -88,12 +88,20 @@ var save_failed := false
 var save_retry := 0.0
 var exp_save_in := 0.0
 var _batch_hit := false
+var reflecting := false
 var _pending_ticks := 0
 static var _disc := _make_disc()
 var _checkpoint_after_hit := false
 const ForestFarm := preload("res://characters/megumi/forest_farm.gd")
-# Always present for a Megumi character and always null for Yuji.
+# Always present for a Megumi character and null for the other classes.
 var megumi: ForestFarm
+const ClassArts := preload("res://world/combat/class_arts.gd")
+const ClassStrike := preload("res://world/combat/class_strike.gd")
+# The moves of Nobara or Panda, and null for Yuji and Megumi.
+var arts: ClassArts
+# An attack or a skill is under way, whatever the class.
+var acting: bool:
+	get: return hero.action >= 0 or (megumi and megumi.action >= 0) or (arts and arts.action >= 0)
 # Megumi's cooldowns outlive the scene of one zone.
 var spirit_delays: Array[float] = []
 var hound_rest: Array[float] = [0.0,0.0]
@@ -173,7 +181,12 @@ func _init() -> void:
 func _use_profile(profile: Combat.Profile) -> void:
 	combat = Combat.new(profile)
 	auto_combat = AutoCombat.new(profile, PROJECT)
-	strike = Strike.new(profile, PROJECT)
+	if arts: arts.free()
+	arts = ClassArts.create(profile.class_id)
+	if arts:
+		arts.stage = self
+		add_child(arts)
+	strike = ClassStrike.new(profile, PROJECT, arts.reach) if arts else Strike.new(profile, PROJECT)
 
 func cancel_route() -> void:
 	if route_target < 0: return
@@ -249,6 +262,7 @@ func open_npc(npc: Npc) -> void:
 	if npc == Npc.COORDINATOR: hud.dungeons.open(level)
 	movement.face_npc(hero, npcs[npc].feet)
 	hero.action = -1
+	if arts: arts.clear()
 	hero.pose(0,0,false)
 	if megumi: megumi.enter()
 	refresh_overlay()
@@ -334,15 +348,16 @@ func drop_loot(at: Vector2, boss: bool, lethal: bool, elite: bool) -> void:
 
 func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> void:
 	hit_fx.on_damage(damage, critical, target)
-	if not _batch_hit or not hero.connected:
-		settings.play_impact(target is Encounters.TrainingPost, critical or hero.action in [2, 4, 5], hero.action == 1)
+	var blow := arts.action if arts else hero.action
+	if not _batch_hit or not (arts.points.size() > 1 if arts else hero.connected):
+		settings.play_impact(target is Encounters.TrainingPost, critical or blow in [2, 4, 5], blow == 1)
 	hud.growth.on_hit(target.position, target.boss, damage, critical)
 	if target.level > 0:
 		if critical:
 			if megumi: combat.reduce_cooldowns(megumi.cooldowns, megumi.AREA_SLOTS.slice(0, 2), progress)
 			else: combat.reduce_cooldowns(hero.cooldowns, range(1, hero.cooldowns.size()), progress)
-		if life > 0 and life < max_life:
-			var area := megumi.striking in megumi.AREA_SLOTS if megumi else hero.action == 3
+		if life > 0 and life < max_life and not reflecting:
+			var area := megumi.striking in megumi.AREA_SLOTS if megumi else (arts.is_area() if arts else hero.action == 3)
 			life = mini(max_life, life + combat.leech(damage, progress, area))
 	if target.level == 0 or not progress.record_damage(target, damage): return
 	if progress.max_life != max_life:
@@ -375,8 +390,7 @@ func allocate_potential(points: Dictionary) -> Error:
 
 func can_change_build() -> bool:
 	return hud.bag.open and hud.bag.view == hud.bag.View.CHARACTER and not auto_enabled \
-		and hero.action < 0 and hurt <= 0.0 and combat.engaged <= 0.0 and not revival.waiting \
-		and (not megumi or megumi.action < 0)
+		and not acting and hurt <= 0.0 and combat.engaged <= 0.0 and not revival.waiting
 
 func change_potential(index: int) -> Error:
 	if not can_change_build(): return ERR_BUSY
@@ -499,6 +513,7 @@ func _ready() -> void:
 		return
 	training_post_position = tutorial_post.position
 	hero.buff_seconds = combat.profile.cooldowns[4]
+	hero.flames.palette(class_id)
 	$Interface.add_child(transition)
 	add_child(settings)
 	add_child(hit_fx)
@@ -738,6 +753,7 @@ func load_ground(replay_requested := false) -> void:
 			layer.bind(trial, hero, targets)
 			layer.queue_redraw()
 	summon_megumi()
+	if arts: arts.clear()
 	hero.reaction.clear()
 	hero.stop_respawn()
 	hurt = 0
@@ -791,6 +807,7 @@ func _settle_in() -> void:
 	dialogue = false
 	hero.action = -1
 	hero.combo = 0
+	if arts: arts.clear()
 	hero.pose(0,0,false)
 	if megumi: megumi.enter()
 	flash = 0.0 if transition.visible else 0.28
@@ -933,9 +950,17 @@ func cast(slot: int, automatic:=false) -> void:
 	if slot > 0 and not progress.lessons.is_learned(combat.profile.skill_slots[slot]):
 		if not automatic: hud.shop.notify_player("Chưa học %s  ·  Mở bảng Kỹ năng" % skill_title(slot))
 		return
+	if slot == 0 and not automatic and arts and arts.kites:
+		if auto_enabled: stop_auto()
+		if acting:
+			arts.press()
+			return
+		if is_travelling(input_axis()) or arts.stays_put():
+			attack_in_stride()
+			return
 	if not automatic: stop_auto()
 	approaching = false
-	if hero.action>=0:
+	if acting:
 		if slot>0: queued_skill = slot
 		return
 	if not automatic: dialogue = false
@@ -966,6 +991,10 @@ func cast(slot: int, automatic:=false) -> void:
 	energy -= cost
 	if slot > 0:
 		hero.cooldowns[slot] = combat.begin_cooldown(slot, progress)
+	if arts:
+		arts.cast(slot)
+		if slot == Strike.BUFF_SLOT and (auto_enabled or combat.engaged > 0.0): practice(slot)
+		return
 	if slot == 1:
 		var branch := progress.branch("flash_cut")
 		hero.cut_radius = combat.profile.slash_radius * (1.0 + float(branch.get("radius_bonus", 0.0)))
@@ -974,6 +1003,18 @@ func cast(slot: int, automatic:=false) -> void:
 	settings.play_attack(hero.action)
 	# The aura hits nothing itself, so it counts when it is used during a fight.
 	if slot == Strike.BUFF_SLOT and (auto_enabled or combat.engaged > 0.0): practice(slot)
+
+# The player is on the way somewhere. Walking up to a victim does not count.
+func is_travelling(axis: Vector2) -> bool:
+	return axis != Vector2.ZERO or (destination.is_finite() and strike.pending < 0)
+
+# A basic attack that keeps the current path and never walks up to anyone.
+func attack_in_stride() -> void:
+	var victim := arts.pick_in_reach()
+	if victim < 0: return
+	strike.clear()
+	strike.victim = victim
+	arts.cast(0)
 
 func skill_title(slot: int) -> String:
 	return progress.lessons.book[String(combat.profile.skill_slots[slot])].title
@@ -1071,9 +1112,9 @@ func toggle_auto() -> void:
 	auto_combat.start(targets, hero.position, auto_skip())
 
 func check_hit() -> void:
-	_batch_hit = hero.action == 3
-	var action := combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress, strike.victim)
-	if action >= 0: settings.play_confirmed_hit(action)
+	_batch_hit = arts != null or hero.action == 3
+	var action := arts.resolve() if arts else combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress, strike.victim)
+	if action >= 0 and not arts: settings.play_confirmed_hit(action)
 	if action >= Hero.COMBO_LENGTH: practice(action - 2)
 	if action >= Hero.COMBO_LENGTH and progress.record_hit(map_index == 0, combat.profile.skill_slots[action - 2]):
 		checkpoint()
@@ -1105,29 +1146,34 @@ func update_targets(dt: float) -> void:
 		else:
 			inflicted = megumi.pursue_target(curse,dt) if megumi else curse.pursue(dt)
 		curse.animate(dt, curse.boss or view.has_point(curse.position))
-		if receive_damage(inflicted, curse.position, curse.boss, curse.level, curse.hit_curse_weight): return
+		if receive_damage(inflicted, curse.position, curse.boss, curse.level, curse.hit_curse_weight, curse): return
 	if map_index == Story.JOGO and not director.passing:
 		var previous := trial.domain
 		var damage := trial.advance(dt,self)
 		if trial.domain != previous: $Ground.queue_redraw()
 		for layer in trial_layers: layer.queue_redraw()
-		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS, zone.encounter.boss_level, 1.0): return
+		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS, zone.encounter.boss_level, 1.0, _trial_attacker()): return
 	director.tick(self)
 	$Sprite.modulate = Color(1.5,0.55,0.55) if hurt>0.40 else Color.WHITE
 	if selected_target >= 0 and (targets[selected_target].hp <= 0 or not auto_combat.contains(targets[selected_target].position)):
 		if auto_enabled: destination = Vector2.INF
 		auto_combat.select_target(nearest_target() if auto_enabled else -1, targets)
-	var respawned := encounters.tick_respawn(dt, auto_target>=0 or hero.action>=0)
+	var respawned := encounters.tick_respawn(dt, auto_target>=0 or acting)
 	if (respawned and map_index == 0) or (auto_enabled and auto_target < 0 and (respawned or settings.values.radius > 0)):
 		auto_combat.select_target(nearest_target() if auto_enabled else -1, targets)
 
-	if is_farm_zone and auto_enabled and not auto_combat.focus.manual and hero.action < 0 and (not megumi or megumi.action < 0):
+	if is_farm_zone and auto_enabled and not auto_combat.focus.manual and not acting:
 		var nearest := nearest_target()
 		if nearest != auto_target:
 			destination = Vector2.INF
 			auto_combat.select_target(nearest,targets)
 
-func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0) -> bool:
+# The casts of Jogo's trial only remember where they came from.
+func _trial_attacker() -> Encounters.Target:
+	var index := auto_combat.focus.nearest(targets, trial.origin)
+	return targets[index] if index >= 0 else null
+
+func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0, attacker: Encounters.Target = null) -> bool:
 	if encounters.active == null or damage<=0 or hurt>0 or hero.vanished(): return false
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.rng.randf() < progress.stat("dodge"): return false
@@ -1140,13 +1186,23 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 	hurt = 0.55
 	if life==0:
 		if megumi: megumi.fall()
+		if arts: arts.clear()
 		revival.begin(self)
 		return true
+	reflect(received, attacker)
 	if megumi:
 		megumi.pose.reaction.hit(at.x-hero.position.x,boss)
 	else:
 		hero.reaction.hit(at.x - hero.position.x, boss, 1.0 - progress.stat("control_resist"))
 	return false
+
+# Panda sends part of every blow back. It is not an attack, so it cannot crit or feed other effects.
+func reflect(received: int, attacker: Encounters.Target) -> void:
+	var share := progress.class_stat("reflect", 0.0)
+	if share <= 0.0 or not is_instance_valid(attacker) or attacker.hp <= 0: return
+	reflecting = true
+	attacker.take_hit(maxi(1, roundi(received * share)))
+	reflecting = false
 
 func move_bonus() -> int:
 	var bonus := progress.stat("move_speed")
@@ -1210,7 +1266,7 @@ func advance(dt: float) -> void:
 	clock += dt
 	flash = maxf(0,flash-dt)
 	# A finishing attack can clear the movement goal after a gate click.
-	if route_target >= 0 and not destination.is_finite() and hero.action < 0:
+	if route_target >= 0 and not destination.is_finite() and not acting:
 		destination = Zones.next_gate(zones, map_index, route_target).at
 	move_player(dt)
 	check_hit()
@@ -1247,32 +1303,45 @@ func move_player(dt: float) -> void:
 	var can_control := not (hud.has_browsing_panel() or hud.atlas.visible or dialogue)
 	var axis := input_axis() if can_control else Vector2.ZERO
 	var attack_pressed := can_control and Input.is_key_pressed(KEY_SPACE)
-	if axis != Vector2.ZERO or attack_pressed: stop_auto()
+	var kiting := arts != null and arts.kites and not auto_enabled
+	if axis != Vector2.ZERO or (attack_pressed and not (kiting and is_travelling(axis))): stop_auto()
+	if arts and arts.kites:
+		if can_control: arts.track_run(not auto_enabled and is_travelling(axis), attack_pressed)
+		else: arts.forget_press()
+	movement.velocity = Vector2.ZERO
 	movement.detours = not auto_enabled and strike.pending < 0 and not (megumi and megumi.approaching)
 	if megumi:
 		megumi.advance(dt, axis, attack_pressed)
 		return
-	if hero.action<0:
-		if axis!=Vector2.ZERO:
-			approaching = false
-			direction = axis
-			destination = Vector2.INF
-			# Steering away from the victim cancels an attack that is still on its way.
-			if strike.pending >= 0 and strike.victim >= 0 and axis.dot(targets[strike.victim].position - hero.position) <= 0.0: strike.clear()
+	if axis != Vector2.ZERO and (not acting or (arts and arts.feet_free())):
+		approaching = false
+		direction = axis
+		destination = Vector2.INF
+		# Steering away from the victim cancels an attack that is still on its way.
+		# Whoever attacks on the run steers alone, so any step cancels a basic one.
+		if strike.pending >= 0 and strike.victim >= 0:
+			if (strike.pending == 0 and arts and arts.kites) or axis.dot(targets[strike.victim].position - hero.position) <= 0.0: strike.clear()
+	if not acting:
 		if queued_skill>0:
 			cast(queued_skill)
 			queued_skill = 0
 		elif strike.pending > 0: cast(strike.pending)
 		elif attack_pressed or strike.pending == 0: cast(0)
+		elif arts and arts.is_pressed(): attack_in_stride()
 		elif auto_enabled:
-			if is_pinned():
+			if arts:
+				arts.automate()
+			elif is_pinned():
 				direction = Vector2(1 if targets[auto_target].position.x >= hero.position.x else -1, 0)
 				cast(0, true)
 			else:
 				auto_combat.advance(hero, movement, targets, energy, cast, auto_pickup(), progress.lessons)
 	var was_attacking := hero.action >= 0 and hero.action < 6
 	hero.attack_speed = progress.stat("attack_speed")
-	movement.advance(dt, hero, old, axis, not npcs.is_empty(), live_targets, selected_target if selected_target >= 0 else strike.victim, move_bonus())
+	var on_the_run := arts != null and arts.feet_free() and not auto_enabled and (axis != Vector2.ZERO or destination.is_finite())
+	if arts and arts.action >= 0: arts.advance(dt, on_the_run)
+	if on_the_run or not arts or arts.action < 0:
+		movement.advance(dt, hero, old, axis, not npcs.is_empty(), live_targets, selected_target if selected_target >= 0 else strike.victim, move_bonus(), arts.look() if arts and not auto_enabled else 0.0)
 	strike.blocked = strike.pending >= 0 and axis == Vector2.ZERO and hero.position.is_equal_approx(old)
 	strike.follow(hero, targets, auto_combat.focus, constrain)
 	if was_attacking and hero.action < 0 and not hero.connected: combat.reset_chain()

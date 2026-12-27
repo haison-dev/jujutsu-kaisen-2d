@@ -25,8 +25,28 @@ const SPIRIT_LESSONS := {
 	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
 		"power": 10, "extra": 5, "note": "Tăng sát thương của Megumi và thức thần.", "effect": "Sát thương khi bật"},
 }
+const NAIL_LESSONS := {
+	"nail_volley": {"title": "Loạt đinh", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
+		"power": 3, "extra": 2, "note": "Phóng đinh vào mục tiêu và quái đứng gần. Đinh ghim lại trên người.", "effect": "Sát thương diện rộng"},
+	"hairpin": {"title": "Trâm", "step": 2, "min_character_level": 0, "goal": "Phóng Loạt đinh vào người rơm",
+		"power": 3, "extra": 2, "note": "Truyền chú lực cho nổ mọi đinh đang ghim. Nhiều đinh nổ mạnh hơn.", "effect": "Sát thương mỗi mục tiêu"},
+	"resonance": {"title": "Cộng Hưởng", "step": 3, "min_character_level": 0, "goal": "Hoàn thành bài tập",
+		"power": 8, "extra": 4, "note": "Đóng đinh qua búp bê rơm, đánh thẳng vào mục tiêu ở xa và xuyên giáp.", "effect": "Sát thương"},
+	"straw_doll": {"title": "Hình nhân rơm", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
+		"power": 10, "extra": 5, "note": "Dồn chú lực vào hình nhân để tăng sát thương.", "effect": "Sát thương khi bật"},
+}
+const CORE_LESSONS := {
+	"panda_rush": {"title": "Lao húc", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
+		"power": 4, "extra": 2, "note": "Lao tới húc văng, làm choáng quái quanh mục tiêu.", "effect": "Sát thương diện rộng"},
+	"ground_slam": {"title": "Đập đất", "step": 2, "min_character_level": 0, "goal": "Lao húc vào người rơm",
+		"power": 4, "extra": 2, "note": "Đánh quái quanh người, làm chậm chúng và tạo khiên.", "effect": "Sát thương diện rộng"},
+	"drumming_beat": {"title": "Kích Chấn Chưởng", "step": 3, "min_character_level": 0, "goal": "Hoàn thành bài tập",
+		"power": 10, "extra": 5, "note": "Chưởng lực của Lõi Khỉ đột truyền xuyên qua giáp.", "effect": "Sát thương"},
+	"gorilla_core": {"title": "Lõi Khỉ đột", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
+		"power": 10, "extra": 5, "note": "Chuyển sang Lõi Khỉ đột để tăng sát thương.", "effect": "Sát thương khi bật"},
+}
 const Classes := preload("res://characters/character_classes.gd")
-const BOOKS := {Classes.YUJI: LESSONS, Classes.MEGUMI: SPIRIT_LESSONS}
+const BOOKS := {Classes.YUJI: LESSONS, Classes.MEGUMI: SPIRIT_LESSONS, Classes.NOBARA: NAIL_LESSONS, Classes.PANDA: CORE_LESSONS}
 # Older saves awarded this many points per character level, starting at the given level.
 const LEGACY_POINTS := {2: 1, 10: 2, 20: 3, 40: 4, 60: 5}
 var levels: Dictionary[String, int] = {}
@@ -157,5 +177,6 @@ func power(id: String) -> int:
 
 static func power_at(id: String, rank: int) -> int:
 	if rank < 2: return 0
-	var lesson: Dictionary = LESSONS.get(id, SPIRIT_LESSONS.get(id))
-	return lesson.power + (rank - 2) * lesson.extra
+	for page: Dictionary in BOOKS.values():
+		if page.has(id): return page[id].power + (rank - 2) * page[id].extra
+	return 0

@@ -1,40 +1,33 @@
 # Bàn giao
 
+## Bản chính · bốn nhân vật và trang bị theo lớp
+
+- Đã gộp `thu/ngam-ban-nobara` đến `f6ab993b8c91` vào `main`. Mở `./play.ps1` ở gốc dự án. Nếu PowerShell chặn tệp, dùng `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\play.ps1` cho lần mở đó. [Màn tạo nhân vật](../world/ui/entrance/entrance.gd) có Yuji, Megumi, Nobara và Panda. Mỗi tài khoản vẫn có ba ô lưu.
+- [Nobara](../characters/nobara/motion.gd) vừa di chuyển vừa bắn đinh bằng Space. [Panda](../characters/panda/fx.gd) có bốn chiêu và hiệu ứng Lõi Khỉ đột màu vàng. [Hào quang chiêu 4](../characters/figure/energy_aura.gd) bao quanh cả bốn lớp. Đã sửa thứ tự vẽ của Megumi và lỗi shader khi chạy headless.
+- **Cửa hàng → Trang bị** chọn sẵn lớp và khoảng cấp. [36 bộ](../world/equipment/shop_sets.gd) gồm 216 món, dùng [72 hình](../world/ui/art/shop_gear.png) theo lớp, ô và phẩm. Phẩm đổi ở cấp 10 và 30. [Bảng nhân vật](../world/ui/inventory/campus_character_panel.gd) và [hồn hồi sinh](../characters/yuji/respawn_effect.gd) dùng đúng hình Nobara và Panda. Đã ẩn đinh và vòng đỏ lúc hồn nhập lại.
+- [Nhẫn](../world/equipment/hunt_equipment.gd) từ Sử thi trở lên của Yuji và Panda cộng công thể thuật, kể cả nhẫn đã lưu. Save không phân biệt nguồn rơi. Giữ nguyên ngọc, cường hóa và dòng phụ đã có. Chỉ đổi cách chọn dòng phụ khi mua mới. Tránh dùng bản cũ `25938eb` với save có đồ mới vì bản đó không đọc được mã món.
+- Godot 4.5.1 nhập tài nguyên trên `main` không báo lỗi. Đã mở toàn màn hình từ thư mục gốc, cửa sổ vào Cao chuyên Tokyo và phản hồi. Claude báo `3fa15a3` đạt 17/17 bài, `01721ce` đã kiểm tra giao dịch 216 món và ảnh ở 720p, 1080p. Ảnh đối chiếu nằm tại `.codex-attachments/gear-portraits/` trong bản làm việc gốc.
+- Chờ Claude kiểm thử bản gộp theo [mục 09](../QUY-CHUAN-CODING.md#tests), nhất là [cân bằng](../tools/check_gear_progression.gd) ở +0, +7, +15 và [hồi sinh](../tools/check_classes.gd). So cả bộ với trung bình 60 bộ Sử thi cùng cấp. Tỉ trọng sát thương chú thuật của Nobara và Panda tạm lấy 80% và 20%. Tên quái và tên nhân vật có thể chồng nhau khi đứng sát. Chưa đo FPS hào quang mới.
+
 ## Tên game và thư mục lưu
 
 - Tên hiển thị là **Jujutsu Kaisen 2D**. Trong [project.godot](../project.godot), giữ `config/use_custom_user_dir=true` và `config/custom_user_dir_name="Godot/app_userdata/Sakura Passage"` để `user://` tiếp tục trỏ tới tài khoản và nhân vật cũ.
-- Godot 4.5.1 chạy ẩn trên cả hai nhánh. Đã đối chiếu đường dẫn trước và sau khi đổi tên, ba tệp trong `accounts` giữ nguyên nội dung. Chạy `--headless --script res://tools/check_entrance.gd` và `--headless --script res://tools/check_travel.gd` đều đạt. Chưa xem tiêu đề cửa sổ trực tiếp.
+- Godot 4.5.1 chạy ẩn trên cả hai nhánh. Đã đối chiếu đường dẫn trước và sau khi đổi tên, ba tệp trong `accounts` giữ nguyên nội dung. Chạy `--headless --script res://tools/check_entrance.gd` và `--headless --script res://tools/check_travel.gd` đều đạt.
 
 ## Cấu trúc theo khu và nhân vật
 
 - Tra [31 khu và các thư mục](architecture.md#folders). Tệp riêng của khu nằm trong `world/zones/<khu>/`, tệp nhân vật ở `characters/<tên>/`, tranh gốc và lệnh cắt trong `source/`. Đổi đường dẫn cùng UID, giữ mã khu, lớp và định dạng save.
-- Chạy Godot 4.5.1 theo [mục 09](../QUY-CHUAN-CODING.md#tests). Đã nhập lại từ thư mục sạch, kiểm tra liên kết, UID và tệp nhị phân. [Kiểm tra cấu trúc](../tools/check_structure.gd) bắt được tệp đặt nhầm ở gốc `world/`. Bản chính đạt 13/13 bộ. Đã dựng lại 32 khung chạy từ nguồn của ba nhân vật, sai số cổ chân bằng 0. Nhánh thử vẫn tách riêng.
-
-## Nobara vừa chạy vừa phóng đinh
-
-- 27/12/2026 · Nhánh thử cục bộ `thu/ngam-ban-nobara`. Trên MSI vào `.codex-attachments/roster-20261227/classes/kiting/thu-nobara` và chạy `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. Dùng WASD hoặc bấm đất và giữ hay bấm liên tục Space. Chỉ áp dụng cho đòn thường. Nhân vật thử có save tạm.
-- Trong nhánh thử, xem `world/combat/class_arts.gd`, `world/campus.gd`, `characters/nobara/motion.gd` và `tools/check_kiting.gd`. Đạt 14 bộ mục 09, gồm chạy bắn 30/60/120 Hz. Đã mở bản thử toàn màn hình. Chờ duyệt hình trước khi đưa vào game chính.
 
 ## Tranh chiến đấu của ba nhân vật
 
 - 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../characters/megumi/source/), [Nobara](../characters/nobara/source/) và [Panda](../characters/panda/source/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
 - Godot 4.5.1 nhập dự án thành công. Chạy `--windowed --script res://tools/figure/preview_combat_board.gd` từ gốc dự án để xuất lại [bảng 15 dáng](../tools/figure/preview_combat_board.gd). Đã xem ảnh xuất và đối chiếu đủ 15 tệp với bản thử.
-- Chờ duyệt chuyển động trước khi đưa vào game. Trong `.codex-attachments/roster-20261227/` có bản thử đã kiểm tra 7 đòn mỗi người theo hai hướng tại `classes/merge80`. Các tệp ghép lớp, mã xem trước và nhật ký được giữ riêng ở `combat/ban-thu` trên máy này.
-- Tại `classes/merge80`, chạy Godot với `--headless --script res://tools/figure/check_fight.gd` và `--headless --script res://qa_timing.gd`. Đạt 22 động tác từ thế thủ và khi chạy ở 30/60/120 hình mỗi giây, gồm cả ấn Mahoraga. Đã đối chiếu thời điểm ra đòn và về thủ trong 528 lượt theo 8 hướng. Chạy `--windowed --script res://phone.gd -- <thư_mục_ảnh>` để xuất 647 khung dọc ở 30 hình mỗi giây. Chưa thử trong trận thật.
 
 ## Trang bị cấp 1–80 và đục lỗ
 
-- 27/12/2026 · Sáu ô trang bị có sáu phẩm, tối đa năm dòng phụ, tăng theo cấp nguồn từ 1 tới 80. Xem [bảng phẩm và ngọc](storyboard/character-classes.md#c07), [chỉ số](../world/equipment/equipment_affixes.tres) và [cơ chế](../world/equipment/hunt_equipment.gd). Bộ cũ giữ dòng đã có. Chưa thêm hiệu ứng đồng bộ khi mặc đủ bộ. Chỉ kiểm tra hai lớp đang chơi được.
+- 27/12/2026 · Sáu ô trang bị có sáu phẩm, tối đa năm dòng phụ, tăng theo cấp nguồn từ 1 tới 80. Xem [bảng phẩm và ngọc](storyboard/character-classes.md#c07), [chỉ số](../world/equipment/equipment_affixes.tres) và [cơ chế](../world/equipment/hunt_equipment.gd). Bộ cũ giữ dòng đã có. Chưa thêm hiệu ứng đồng bộ khi mặc đủ bộ.
 - Mở **Túi đồ → chọn trang bị → Đục lỗ / Khảm ngọc** hoặc vào Cường hóa. Chọn lỗ khóa kế tiếp, xác nhận phí, chọn ngọc rồi khảm. Tối đa 1/1/2/3/3/4 lỗ. [Giao diện](../world/ui/inventory/campus_gem_panel.gd), [giá](../world/equipment/gem_rules.tres), [giao dịch](../world/equipment/hunt_economy.gd). Lưu thêm `gear_drilled` theo từng món. Phân giải hàng loạt giữ món đã đục.
 - [Mục 09](../QUY-CHUAN-CODING.md#tests) đạt 12/12 bộ sau khi sửa bài cửa hàng và chạy riêng lại đăng nhập. Bản ghép đã đối chiếu với dự án, 157 mục trong `check_campus.gd`. [Bài mới](../tools/check_gear_progression.gd) đạt 9 phần, gồm lưu cũ, hoàn tác, tỉ lệ rơi và mô phỏng 60 bộ mỗi phẩm. Đã thử Godot có hình, ảnh và số liệu trên MSI ở `.codex-attachments/gear-80/Trang-bi.html`. Chạy `./play.ps1` để mở game.
-
-## Ba dáng chạy đang chờ duyệt
-
-- Kiểm thử chính đạt 11/11 bộ mục 09 sau khi chạy lại `check_campus.gd` (156 mục). Trong `check_growth`, một điểm nhanh nhẹn cộng 0,15% chí mạng kể cả khi tỉ lệ gốc bằng 0. Đã tái hiện đòn 28 thay vì 14 và cố định hạt giống cho riêng phép thử đòn thường. Không đổi sát thương trong game.
-- 27/12/2026 · [Bản thử](../tools/figure/preview_run.gd) của Megumi, Nobara và Panda dùng chung chuyển động và bộ khớp Yuji. Dựng lại theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Đã xem chuyển động trong Godot, cả ba không hụt bước ở 32 khung. Tranh gốc và lệnh cắt nằm trong `characters/<tên>/source/`. Chưa thay Megumi trong game hay mở lớp mới.
-- Trên máy MSI, mở `.codex-attachments/roster-20261227/classes/` để xem `Ky-nang.html`. Bản thử giao diện riêng ở `game/` trong thư mục này. Các tệp cần đối chiếu khi tích hợp gồm `world/ui/entrance/, world/ui/, world/combat/class_effects.gd`, hai ảnh `characters/<tên>/skills.png` của Nobara và Panda, `tools/check_entrance.gd` và bài chụp `skills_screen.gd`. Đã thử ba ô lưu, mở lại, giữ phím, chặn ô thứ tư và đổi chiêu 4 sang ô 1 cho cả bốn lớp. Chỉ lấy phần giao diện, đối chiếu bản cơ chế mới nhất với Claude trước khi ghép.
-- Bản thử riêng đạt `branch_buttons.gd` (32 lựa chọn, khóa ở cấp chiêu 4, mở ở 5) và `tools/check_classes.gd` (học, trang bị, sát thương, lưu, hồi sinh, Auto). Nobara và Panda đều qua Rừng trúc, S07, S12, S17 và S19 không gục trong lượt thử.
-- Sau khi chốt dáng gốc, làm tiếp dáng thủ, ra đòn và vận lực. Đo tỉ lệ, duyệt chuyển động rồi mới đổi đồng bộ hình ở chọn lớp, chiến đấu, bảng nhân vật và hồi sinh. Kiểm tra lại Auto và lưu riêng trên bản tích hợp.
 
 ## Ký hiệu nhiệm vụ và mục tiêu trên bản đồ
 
@@ -43,7 +36,7 @@
 
 ## Mua hàng trực tiếp từ HUD
 
-- 27/12/2026 · Bấm **Cửa hàng** ở mọi khu, chọn ô, kiểm tra tổng tiền rồi bấm **Mua**. Bốn thẻ lọc, tối đa 99 thuốc hoặc bùa mỗi lượt. Sáu mẫu trang bị cơ bản giá 60/120/240 Yên. **Trang bị ngay** chọn đúng món vừa mua nếu đủ cấp. Bán đồ, đổi ấn và nhiệm vụ phụ vẫn cần đến điểm giao dịch.
+- 27/12/2026 · Bấm **Cửa hàng** ở mọi khu, chọn ô, kiểm tra tổng tiền rồi bấm **Mua**. Bốn thẻ lọc, tối đa 99 thuốc hoặc bùa mỗi lượt. Trang bị bán riêng theo lớp và bậc cấp. **Trang bị ngay** chọn đúng món vừa mua nếu đủ cấp. Bán đồ, đổi ấn và nhiệm vụ phụ vẫn cần đến điểm giao dịch.
 - [Khung cửa hàng](../world/ui/inventory/campus_shop.gd) · [Lưới và chi tiết](../world/ui/inventory/shop_catalog.gd) · [Túi đồ](../world/ui/inventory/campus_bag.gd) · [Giao dịch](../world/equipment/hunt_economy.gd). `CampusGame.buy(id, quantity)` lưu theo nhân vật và hoàn tác khi ghi lỗi. Giữ nguyên định dạng save.
 - Chạy [mục 09](../QUY-CHUAN-CODING.md#tests) bằng Godot 4.5.1. Đạt 11/11 bộ, gồm 156 mục trong `check_campus.gd` và [kiểm thử giao dịch](../tools/check_shop_trade.gd) ở 31 khu, phó bản, hai lớp và ba nhân vật. Đã kiểm tra cửa sổ thật với save thử. Ảnh ở `.codex-attachments/roster-20261227/shop/Cua-hang.html`. Chạy `./play.ps1` để vào game.
 
