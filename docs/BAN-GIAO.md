@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Tranh chiến đấu của ba nhân vật
+
+- 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../tools/figure/megumi/), [Nobara](../tools/figure/nobara/) và [Panda](../tools/figure/panda/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
+- Godot 4.5.1 nhập dự án thành công. Chạy `--windowed --script res://tools/figure/preview_combat_board.gd` từ gốc dự án để xem [bảng 15 dáng](../tools/figure/preview_combat_board.gd) ở `.codex-attachments/class-preview/combat.jpg`. Đã xem ảnh xuất và đối chiếu đủ 15 tệp với bản thử.
+- Bản chạy cũ bị bác. Bản cắt lại cạnh Yuji có tại `.codex-attachments/roster-20261227/yuji-review/chay-canh-yuji.mp4`. Claude đang ghép lớp và kiểm tra chuyển động trong `%TEMP%/claude/s/166736586246/scratchpad/ve`. Chưa duyệt và chưa đổi nhân vật trong game.
+
 ## Trang bị cấp 1–80 và đục lỗ
 
 - 27/12/2026 · Sáu ô trang bị có sáu phẩm, tối đa năm dòng phụ, tăng theo cấp nguồn từ 1 tới 80. Xem [bảng phẩm và ngọc](storyboard/character-classes.md#c07), [chỉ số](../world/equipment_affixes.tres) và [cơ chế](../world/hunt_equipment.gd). Bộ cũ giữ dòng đã có. Chưa thêm hiệu ứng đồng bộ khi mặc đủ bộ. Chỉ kiểm tra hai lớp đang chơi được.
