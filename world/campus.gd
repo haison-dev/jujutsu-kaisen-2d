@@ -23,9 +23,11 @@ const VIEW_HEIGHT := 1344.0
 const FIGHTER_VIEW := Vector2(1280, 720) # World units around the fighter, wide enough for every skill.
 const YARD := Zones.Zone.BASE_YARD
 const HOUSE_SCALE := 0.62
+const FOREST := 1
 const SHRINE := 2
 const DETENTION_WING := 6
 const KAWASAKI := 7
+const FOREST_BOSS := 8
 var portals: Array[Node2D] = []
 var route_target := -1
 var route_replay := false
@@ -87,7 +89,10 @@ var training_post_position: Vector2
 var targets: Array = []
 var map_index := 0
 var is_farm_zone: bool:
-	get: return map_index == 1 or map_index == DETENTION_WING
+	get: return in_forest_hunt or map_index == DETENTION_WING
+# The forest and its boss area share the first forest quest.
+var in_forest_hunt: bool:
+	get: return map_index == FOREST or map_index == FOREST_BOSS
 var transition := preload("res://world/zone_transition.gd").new()
 var zone: Zones.Zone:
 	get: return zones[map_index]
@@ -159,8 +164,10 @@ func walk_to_zone(goal: int, replay := false) -> void:
 	route_replay = replay
 
 func onward_area() -> int:
-	var next := zone.gates.back() as Zones.Zone.Gate
-	return 0 if zone_locked(next.destination) else next.destination
+	var next := 0
+	for exit in zone.gates:
+		if not zones[exit.destination].is_side_area: next = exit.destination
+	return 0 if zone_locked(next) else next
 
 func request_gate(exit: Zones.Zone.Gate) -> void:
 	if zone_locked(exit.destination):
@@ -330,6 +337,9 @@ func change_potential(index: int) -> Error:
 func remaining_spawns() -> int:
 	return encounters.remaining()
 
+func forest_boss_name() -> String:
+	return encounters.boss_name(FOREST_BOSS)
+
 func toggle_gear(id: String) -> bool:
 	if not hud.bag.open or not progress.gear.toggle(id, level, save.checkpoint):
 		return false
@@ -446,7 +456,12 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(layout)
 	$Sprite.texture = $Pixels.get_texture()
 	get_window().title = "Jujutsu Kaisen • " + player_name
-	portals.assign([$Portal, $ShrinePortal])
+	var side_portal := Node2D.new()
+	side_portal.name = "SidePortal"
+	side_portal.z_index = $Portal.z_index
+	add_child(side_portal)
+	move_child(side_portal, $ShrinePortal.get_index() + 1)
+	portals.assign([$Portal, $ShrinePortal, side_portal])
 	for portal in portals:
 		var base := Node2D.new()
 		base.show_behind_parent = true
@@ -651,7 +666,7 @@ func load_ground(replay_requested := false) -> void:
 	$Ground.material = null if map_index == Story.JOGO else ground_grade
 	ground_grade.set_shader_parameter("map_size", map_size)
 	ground_grade.set_shader_parameter("school", map_index == 0)
-	ground_grade.set_shader_parameter("bamboo", map_index == 1)
+	ground_grade.set_shader_parameter("bamboo", in_forest_hunt)
 	var passing := progress.story.completed(map_index) and not replay_requested
 	var in_trial := map_index == Story.JOGO and not passing
 	for layer in trial_layers: layer.visible = in_trial
@@ -664,7 +679,9 @@ func load_ground(replay_requested := false) -> void:
 	load_residents()
 	stop_auto(true)
 	strike.clear()
-	targets = encounters.activate(map_index, passing)
+	# Kills made before the first forest quest starts do not count toward it.
+	var hunting := training == Progress.Tutorial.Progress.COMPLETE and not progress.forest_complete
+	targets = encounters.activate(map_index, passing, hunting)
 	movement.ground.bodies = targets if map_index != Story.JOGO else []
 	director.enter(self, passing)
 	if in_trial:
@@ -912,7 +929,7 @@ func live_targets() -> Dictionary:
 
 func auto_skip() -> Dictionary:
 	# Do not loop on early respawns or spare enemies during the first forest quest.
-	if map_index == DETENTION_WING or (map_index == 1 and progress.forest_complete):
+	if map_index == DETENTION_WING or (in_forest_hunt and progress.forest_complete):
 		return {}
 	return encounters.settled()
 
@@ -928,7 +945,7 @@ func is_pinned() -> bool:
 	return movement.blocked and auto_target == blocker and is_blocking(blocker) and strike.in_reach(0, hero.position, targets[blocker].position)
 
 func nearest_target() -> int:
-	if auto_enabled and map_index == 1 and not progress.forest_complete:
+	if auto_enabled and in_forest_hunt and not progress.forest_complete:
 		if movement.blocked and blocker < 0: blocker = auto_combat.nearest_target(targets, hero.position)
 		if is_blocking(blocker): return blocker
 	blocker = -1
@@ -1119,7 +1136,7 @@ func advance(dt: float) -> void:
 	check_hit()
 	if map_index != 0:
 		var picked_up: bool = not hero.vanished() and loot.collect(hero.position, progress, hud.shop.notify_player, auto_combat)
-		var cleared := map_index == 1 and progress.try_clear_forest(remaining_spawns())
+		var cleared := in_forest_hunt and progress.try_clear_forest(remaining_spawns())
 		if cleared: hud.expanded = true
 		if picked_up or cleared: checkpoint()
 	if save_failed and save.load_error == OK:
@@ -1151,6 +1168,7 @@ func move_player(dt: float) -> void:
 	var axis := input_axis() if can_control else Vector2.ZERO
 	var attack_pressed := can_control and Input.is_key_pressed(KEY_SPACE)
 	if axis != Vector2.ZERO or attack_pressed: stop_auto()
+	movement.detours = not auto_enabled and strike.pending < 0 and not (megumi and megumi.approaching)
 	if megumi:
 		megumi.advance(dt, axis, attack_pressed)
 		return

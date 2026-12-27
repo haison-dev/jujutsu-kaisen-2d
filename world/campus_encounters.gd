@@ -22,17 +22,48 @@ const Trial := preload("res://world/jogo/trial.gd")
 const BUILDS := preload("res://world/build_rules.tres")
 const FIGHTERS := ["hopping", "crawling", "forest_boss", "", "shrine_boss"]
 
+# What one encounter still adds to its first clear.
+class Tally:
+	# A respawn does not undo a kill.
+	var defeated: Dictionary[int, bool] = {}
+	# Spawns that no longer help the clear.
+	var settled: Dictionary[int, bool] = {}
+	var mobs_owed := 0
+	var bosses_owed := 0
+
+	func _init(targets: Array, goal: int) -> void:
+		for actor: Target in targets:
+			if actor.boss: bosses_owed += 1
+			else: mobs_owed += 1
+		if goal > 0: mobs_owed = goal
+
+	func record(slot: int, targets: Array) -> void:
+		if defeated.has(slot): return
+		defeated[slot] = true
+		settled[slot] = true
+		if targets[slot].boss:
+			bosses_owed -= 1
+			return
+		if mobs_owed == 0: return
+		mobs_owed -= 1
+		if mobs_owed > 0: return
+		# Enough regular enemies are down, so only the boss is left to find.
+		for i in targets.size():
+			if not targets[i].boss: settled[i] = true
+
 var _zones: Array[Zone]
 var _groups: Array[Array] = []
 var _active_definition: Definition
 var _active_targets: Array = []
 var _respawn_elapsed := 0.0
 var _dead_time: Dictionary[int, float] = {}
-# A respawn does not undo a kill for the current forest visit.
-var defeated: Dictionary[int, bool] = {}
-var _settled: Dictionary[int, bool] = {}
-var _mobs_owed := 0
-var _bosses_owed := 0
+var _tally := Tally.new([], 0)
+# The active tally and those of other zones in the same hunt.
+var _hunt_tallies: Array[Tally] = [_tally]
+# Shared hunts by zone index. They outlast a visit.
+var _saved_tallies: Dictionary[int, Tally] = {}
+var defeated: Dictionary[int, bool]:
+	get: return _tally.defeated
 var elite: Curse
 var elite_wait: Dictionary[StringName,float] = {}
 var elite_rng := RandomNumberGenerator.new()
@@ -123,16 +154,17 @@ func _create_curse(kind: Spawn.Kind) -> Curse:
 func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
 	var is_elite: bool = elite != null and elite == _active_targets[slot]
 	if lethal:
-		_tally(slot)
+		_tally.record(slot, _active_targets)
 		enemy_defeated.emit(boss)
 	loot_roll.emit(at, boss, lethal, is_elite)
 
-func activate(index: int, peaceful := false) -> Array:
+# A shared hunt starts over unless keep_hunt is set.
+func activate(index: int, peaceful := false, keep_hunt := false) -> Array:
 	_dead_time.clear()
 	_respawn_elapsed = 0.0
 	_active_definition = null if peaceful else _zones[index].encounter
 	_active_targets = [] if peaceful else _groups[index]
-	_start_tally()
+	_start_tally(index, keep_hunt)
 	elite = null
 	if _active_definition and _active_definition.individual_respawn and not elite_wait.has(_active_definition.id):
 		schedule_elite()
@@ -144,43 +176,43 @@ func activate(index: int, peaceful := false) -> Array:
 	return _active_targets
 
 
-# What the first clear still needs. Killing the same spawn twice counts once.
+# What the first clear still needs, counting every zone in the same hunt.
+# Killing the same spawn twice counts once.
 func mobs_owed() -> int:
-	return _mobs_owed
+	var total := 0
+	for tally in _hunt_tallies: total += tally.mobs_owed
+	return total
 
 func boss_owed() -> int:
-	return _bosses_owed
+	var total := 0
+	for tally in _hunt_tallies: total += tally.bosses_owed
+	return total
 
 func remaining() -> int:
-	return _mobs_owed + _bosses_owed
+	return mobs_owed() + boss_owed()
 
-# Spawns that no longer help the first clear. Shared and read every frame, so do not change it.
+# Read every frame, so do not change the result.
 func settled() -> Dictionary[int, bool]:
-	return _settled
+	return _tally.settled
 
-func _start_tally() -> void:
-	defeated.clear()
-	_settled.clear()
-	_mobs_owed = 0
-	_bosses_owed = 0
-	for actor: Target in _active_targets:
-		if actor.boss: _bosses_owed += 1
-		else: _mobs_owed += 1
-	if _active_definition and _active_definition.clear_goal > 0: _mobs_owed = _active_definition.clear_goal
+func boss_name(index: int) -> String:
+	for actor: Target in _groups[index]:
+		if actor.boss: return actor.boss_name
+	return ""
 
-func _tally(slot: int) -> void:
-	if defeated.has(slot): return
-	defeated[slot] = true
-	_settled[slot] = true
-	if _active_targets[slot].boss:
-		_bosses_owed -= 1
+func _start_tally(index: int, keep_hunt: bool) -> void:
+	if not keep_hunt: _saved_tallies.clear()
+	_hunt_tallies.clear()
+	if _active_definition == null or _active_definition.hunt.is_empty():
+		_tally = Tally.new(_active_targets, _active_definition.clear_goal if _active_definition else 0)
+		_hunt_tallies.append(_tally)
 		return
-	if _mobs_owed == 0: return
-	_mobs_owed -= 1
-	if _mobs_owed > 0: return
-	# Enough regular enemies are down, so only the boss is left to find.
-	for i in _active_targets.size():
-		if not _active_targets[i].boss: _settled[i] = true
+	for i in _zones.size():
+		var definition := _zones[i].encounter
+		if definition == null or definition.hunt != _active_definition.hunt: continue
+		if not _saved_tallies.has(i): _saved_tallies[i] = Tally.new(_groups[i], definition.clear_goal)
+		_hunt_tallies.append(_saved_tallies[i])
+	_tally = _saved_tallies[index]
 
 func tick_respawn(dt: float, player_busy: bool) -> bool:
 	if not _active_definition or _active_definition.single_wave: return false

@@ -1,9 +1,18 @@
 # Bàn giao
 
+## Đã xong · Sân phong ấn
+
+- [Rừng trúc](../world/zones/forest.tres) có thêm cổng phải sang [Sân phong ấn](../world/zones/bamboo_boss.tres), nơi chỉ có Quỷ Sừng Đỏ. Cổng trái về trường và cổng dưới sang Đền hoang giữ nguyên. Sân là khu phụ mã 8, dùng chung mốc Rừng trúc trên bản đồ thế giới. Xem [quy chuẩn](../QUY-CHUAN-CODING.md#travel).
+- Chạy `./play.ps1`, vào rừng và bấm bản đồ nhỏ → **Tới Sân phong ấn** hoặc bấm dòng [nhiệm vụ](../world/campus_quest_panel.gd). Chọn cổng sẽ dừng Auto. Nhấn Q để đánh tiếp trong sân. F6 đổi lại Megumi sau khi chuyển khu.
+- [Bộ đếm](../world/campus_encounters.gd) dùng chung `hunt` cho rừng và sân. Lượt đầu cần hạ quái tại 12 điểm khác nhau và hạ boss theo thứ tự bất kỳ. Giữ tiến độ khi về trường hoặc hồi sinh trong phiên. Không lưu lượt dở dang sau khi thoát. Phần thưởng, EXP và định dạng save giữ nguyên.
+- [Di chuyển](../world/campus_movement.gd) tìm [đường vòng](../world/ground_collision.gd) khi quái chặn lối. Nếu bị vây kín, cần chờ mở lối hoặc đánh. Claude đo Yuji và Megumi khi bị đuổi, trước sửa kẹt 58/316 lượt, sau sửa 0/426. Yuji cấp 1 hoàn thành 6/6 lượt ở 30, 60 và 120 Hz, cả khi có và chưa học đủ chiêu, mất 31–42 giây, không gục. Chưa thử tổ đội.
+- 27/12/2026 · Godot 4.5.1 import và cả 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt, `check_campus.gd` chạy nguyên khối đạt 149 mục. Đã xem [nền](../world/bamboo_boss.png) ở 200%, màu và ảnh xám. Đã thử giao diện 1280 × 720, hai thứ tự hạ quái, hồi sinh về trường, tải lại và chỉ nhận thưởng một lần.
+- Công cụ riêng `solo-clear.gd` và `trials.gd` đôi khi báo signal 11 lúc thoát sau khi in kết quả. Chưa rõ nguyên nhân. Bản `solo-tick.gd` thoát bình thường. `trials-preload.gd` nạp sẵn cảnh và giải phóng trước khi thoát, đạt 17/17 đường trong cả 3 lần chạy. Ảnh và nhật ký ở `.codex-attachments/bamboo-boss-20261227/`.
+
 ## Rừng trúc · Mở rộng bãi săn
 
 - Người dùng đã duyệt màu [Cao chuyên Tokyo](../world/campus_pond.png). [Nền Rừng trúc](../world/bamboo_stream.png) giữ miếu, lối đá và suối. [Khu](../world/zones/forest.tres) tăng 20% mỗi chiều lên 4224 × 2563. Camera giữ cỡ nhân vật. Bản đồ và giới hạn di chuyển dùng kích thước từng khu.
-- [Bãi săn](../world/bamboo_forest.tres) có 12 cụm từ 2 đến 4 con, tổng cộng 18 Chú linh nhảy, 18 Chú linh bò và một boss Quỷ Sừng Đỏ đứng riêng. Lượt đầu cần hạ quái tại 12 điểm thường khác nhau và boss theo thứ tự bất kỳ. Bấm dòng nhiệm vụ đầu để đến mục tiêu còn thiếu. Rời rừng trước khi xong sẽ tính lại. Giữ save và phần thưởng cũ. Game vẫn chơi đơn.
+- [Bãi săn](../world/bamboo_forest.tres) có 12 cụm từ 2 đến 4 con, tổng cộng 18 Chú linh nhảy và 18 Chú linh bò. Game vẫn chơi đơn.
 - Chạy `./play.ps1`, đi cổng phải ở trường, bấm bản đồ nhỏ để xem phân bố quái và Q thử Auto. Phím M mở bản đồ thế giới. Đã soi nền 200% và so Yuji với chú linh ở ba vùng sáng, tối và đậm màu nhất, cả ảnh màu lẫn ảnh xám. Mặt sân trong game có độ rực trung bình 0,19 và độ sáng trung vị 0,55. Ảnh JPEG nhẹ để gửi điện thoại trong `.codex-attachments/bamboo-review-20261227/`.
 - 27/12/2026 · [Bản đồ nhỏ](../world/campus_hud.gd) mở khu hiện tại, kể cả khi bấm dấu NPC, cổng hoặc quái. Chọn điểm đi bộ trong bản đồ khu. [Phím M](../world/campus_map.gd) mở thế giới từ HUD hoặc từ bản đồ khu, bấm lại để đóng. Godot 4.5.1 nhập tài nguyên và chạy đạt cả 7 bộ mục 09. `check_map_shortcuts()` kiểm tra Tokyo, Phố ga Kawasaki và Rừng trúc.
 - Quái thường hồi sau 4 giây, boss sau 8 giây. Mô phỏng 60 giây với mỗi người hạ 1 con mỗi 1,5 giây, dùng bộ đếm hồi sinh thật của game. Đủ 200/200 lượt cho 5 người và 480/480 cho 12 người, có lúc 0 quái thường còn sống. Chưa tính thời gian di chuyển, tranh mục tiêu hoặc tải mạng.
@@ -12,7 +21,7 @@
 
 ### EXP khi tách Quỷ Sừng Đỏ
 
-Claude đo trên bản sao ngày 27/12/2026. Mỗi ô là nghìn EXP/phút, trung bình 2 lượt Auto solo, mỗi lượt 4 phút trong game, đã học đủ chiêu. Hai cột cuối chỉ có trong bản thử.
+Claude đo trên bản sao ngày 27/12/2026. Mỗi ô là nghìn EXP/phút, trung bình 2 lượt Auto solo, mỗi lượt 4 phút trong game, đã học đủ chiêu. Hai cột cuối đo trên bản thử tách boss, trước khi sửa đường đi.
 
 | Nhân vật | Rừng còn boss | Rừng tách boss | Sân phong ấn |
 |---|---:|---:|---:|
@@ -24,7 +33,7 @@ Claude đo trên bản sao ngày 27/12/2026. Mỗi ô là nghìn EXP/phút, trun
 
 ¹ Khi gục, Megumi chuyển về Yuji. Bảng bỏ qua Megumi cấp 1 vì lý do này. Một trong hai lượt cấp 5 ở rừng tách boss cũng đã chuyển nhân vật nên số đo đó chỉ để tham khảo. Megumi không gục hay kẹt trong sân boss.
 
-Đề xuất giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% ở ba cấp đã đo. Ở cấp 5 và 10, Yuji kiếm EXP nhanh hơn trong rừng so với sân boss. Chưa đo tổ đội hoặc người mới chưa học đủ chiêu.
+Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% ở ba cấp đã đo. Ở cấp 5 và 10, Yuji kiếm EXP nhanh hơn trong rừng so với sân boss. Chưa đo tổ đội hoặc người mới chưa học đủ chiêu.
 
 ### Nền khu còn lại
 
@@ -57,7 +66,7 @@ Claude đo trên bản sao ngày 27/12/2026. Mỗi ô là nghìn EXP/phút, trun
 - `world/s05/`, `hunt_progress.gd`, `hunt_save.gd` và bộ tạo đợt quái hỗ trợ điều tra sau Jogo, bảo vệ nạn nhân, phá hai cụm, thử lại và nhận thưởng một lần. Save cũ không cần khóa `s05`.
 - Godot 4.5.1 chạy `--headless --import` và 7 bộ mục 09 đạt. `check_entrance.gd` cảnh báo ObjectDB khi thoát lần đầu, chạy lại không lặp cảnh báo này. `./play.ps1` mở được nhân vật cũ.
 - `--headless --script tools/check_s05.gd` dùng khu tạm. Auto cấp 22, không trang bị, không chiêu 3 phá xong hai cụm sau 16,4 giây với Yuji và 69 giây với Megumi, chưa tính đi tới cầu thang. Chưa chỉnh cân bằng.
-- Tiếp theo cần gắn rạp phim (8), cống (9), cổng, NPC, HUD, thử lại và đổi Megumi vào game. Giữ dấu vết, mục tiêu và cầu thang trong `walk_y`. Xem [kiến trúc](architecture.md) và [kế hoạch](storyboard/s05-s06-plan.md#p03).
+- Tiếp theo cần gắn rạp phim (9), cống (10), cổng, NPC, HUD, thử lại và đổi Megumi vào game. Giữ dấu vết, mục tiêu và cầu thang trong `walk_y`. Xem [kiến trúc](architecture.md) và [kế hoạch](storyboard/s05-s06-plan.md#p03).
 
 ## Đã xong · Bộ sáu dáng Yuji lấy dáng chạy làm chuẩn (`9077466`)
 

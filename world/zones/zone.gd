@@ -34,6 +34,9 @@ var destination: int:
 @export var landmark: Vector2
 @export var landmark_size: Vector2
 @export var landmark_art: Texture2D
+# Without a landmark, the zone is part of its parent and sits behind one extra gate.
+var is_side_area: bool:
+	get: return landmark_art == null
 @export var stop_name: String
 # Offsets from the straight line between landmark bases in 1632 × 964 terrain units.
 @export var trail_offsets: PackedVector2Array
@@ -67,13 +70,16 @@ func validation_error(count: int) -> String:
 			if not yard.has_point(spot) or constrain(spot) != spot: return "Gate outside walking limits."
 		for other in gates:
 			if other and other.at.distance_to(exit.arrival) < 120.0: return "Arrival overlaps gate."
+	if walk_y != Vector2.ZERO and (not walk_y.is_finite() or walk_y.x < yard.position.y or walk_y.y > yard.end.y or walk_y.x >= walk_y.y):
+		return "Invalid walking limits."
+	return "" if is_side_area else _marker_error()
+
+func _marker_error() -> String:
 	var bounds := Rect2(landmark - landmark_size * 0.5, landmark_size)
-	if not landmark_art or not bounds.is_finite() or not bounds.has_area() or not Rect2(0, 0, 1, 1).encloses(bounds):
+	if not bounds.is_finite() or not bounds.has_area() or not Rect2(0, 0, 1, 1).encloses(bounds):
 		return "Invalid world marker."
 	if area != 0 and (stop_name.strip_edges().is_empty() or trail_offsets.size() < 3 or trail_offsets.size() % 2 == 0):
 		return "Invalid route stop."
 	for offset in trail_offsets:
 		if not offset.is_finite(): return "Invalid trail offset."
-	if walk_y != Vector2.ZERO and (not walk_y.is_finite() or walk_y.x < yard.position.y or walk_y.y > yard.end.y or walk_y.x >= walk_y.y):
-		return "Invalid walking limits."
 	return ""

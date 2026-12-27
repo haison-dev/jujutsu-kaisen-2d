@@ -13,6 +13,7 @@ static func load_zones() -> Array[Zone]:
 		load("res://world/zones/jogo.tres"),
 		load("res://world/zones/detention_wing.tres"),
 		load("res://world/zones/kawasaki.tres"),
+		load("res://world/zones/bamboo_boss.tres"),
 	]
 	zones.make_read_only()
 	return zones
@@ -35,30 +36,41 @@ static func validation_error(zones: Array[Zone]) -> String:
 	if zones.is_empty(): return "Missing zones."
 	var rows: Array[int] = []
 	var regions := PackedInt32Array()
-	regions.resize(zones.size())
+	var route := zones.filter(func(zone: Zone) -> bool: return zone and not zone.is_side_area)
+	regions.resize(route.size())
 	for i in zones.size():
 		var zone := zones[i]
 		if not zone or zone.area != i:
 			return "Missing or misplaced zone %d." % i
-		if zone.gates.size() < 1 or zone.gates.size() > 2:
-			return "Expected one or two gates in zone %d." % i
-		if zone.menu_row < 0 or zone.menu_row >= zones.size() or zone.menu_row in rows:
-			return "Invalid or duplicate menu row in zone %d." % i
-		rows.append(zone.menu_row)
-		regions[zone.menu_row] = zone.region
+		if not zone.is_side_area:
+			if zone.menu_row < 0 or zone.menu_row >= route.size() or zone.menu_row in rows:
+				return "Invalid or duplicate menu row in zone %d." % i
+			rows.append(zone.menu_row)
+			regions[zone.menu_row] = zone.region
 		var error := zone.validation_error(zones.size())
 		if not error.is_empty():
 			return "%s: %s" % [zone.title, error]
 	for row in range(1, regions.size()):
 		if regions[row] < regions[row - 1]: return "Group map rows by region."
+	route.sort_custom(func(a: Zone, b: Zone) -> bool: return a.menu_row < b.menu_row)
+	for step in route.size():
+		var zone: Zone = route[step]
+		if (zone.area == 0) != (step == 0): return "Campus must start the route."
+		# The way back comes first, then the way on, then at most one side area.
+		var expected: Array[int] = []
+		if step > 0: expected.append(route[step - 1].area)
+		if step + 1 < route.size(): expected.append(route[step + 1].area)
+		var stops: Array[int] = []
+		for exit in zone.gates: stops.append(exit.destination)
+		if stops.size() > expected.size() and zones[stops.back()].is_side_area: stops.pop_back()
+		if stops != expected: return "Invalid route order at zone %d." % zone.area
 	for zone in zones:
-		var row := zone.menu_row
-		if (zone.area == 0) != (row == 0): return "Campus must start the route."
-		var expected := 1 if row == 0 or row == zones.size() - 1 else 2
-		if zone.gates.size() != expected: return "Invalid route length at zone %d." % zone.area
+		if zone.is_side_area:
+			if zone.gates.size() != 1: return "Side area %d needs exactly one gate." % zone.area
+			var parent := zones[zone.destination]
+			if parent.is_side_area or parent.region != zone.region:
+				return "Side area %d needs a parent on the main route." % zone.area
 		for exit in zone.gates:
-			var offset := -1 if row > 0 and exit == zone.gates[0] else 1
-			if zones[exit.destination].menu_row != row + offset: return "Invalid route order at zone %d." % zone.area
 			if not zones[exit.destination].gate_to(zone.area): return "Missing return gate in zone %d." % exit.destination
 		if zone.area and not next_gate(zones, zone.area, 0): return "No path back to campus."
 	return ""

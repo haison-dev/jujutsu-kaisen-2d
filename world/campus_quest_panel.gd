@@ -88,14 +88,34 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 			stage.walk_to_zone(0)
 		else:
 			walk_to_target(hud,stage.trial.phase == stage.Trial.Phase.BOSS)
-	elif stage.map_index == 1 and index == 0 and stage.training >= 3 and not stage.progress.forest_complete:
-		var target := stage.auto_combat.focus.nearest(stage.targets, stage.hero.position, stage.auto_skip())
-		if target >= 0: hud.request_walk(stage.targets[target].position - Vector2(130, 0))
-	elif stage.map_index == 1 or stage.director.replay or stage.progress.story.step == stage.Story.Step.REPORT:
+	elif stage.in_forest_hunt:
+		_follow_forest_goal(hud, index)
+	elif stage.director.replay or stage.progress.story.step == stage.Story.Step.REPORT:
 		stage.walk_to_zone(0)
 	else:
 		walk_to_target(hud,stage.progress.story.step == stage.Story.Step.BOSS)
 	return true
+
+func _forest_goal(stage: CampusGame, index: int) -> int:
+	if stage.training < 3: return 0
+	if stage.progress.forest_complete:
+		if index == 1: return 0
+		return stage.FOREST_BOSS if stage.map_index == stage.FOREST else stage.FOREST
+	var boss_first := stage.encounters.mobs_owed() == 0 or (stage.map_index == stage.FOREST_BOSS and stage.encounters.boss_owed() > 0)
+	if index == 0: return stage.FOREST_BOSS if boss_first else stage.FOREST
+	return stage.FOREST if boss_first else stage.FOREST_BOSS
+
+func _follow_forest_goal(hud: CampusHUD, index: int) -> void:
+	var stage := hud.g
+	var goal := _forest_goal(stage, index)
+	if not stage.progress.forest_complete and stage.training >= 3:
+		if goal == stage.FOREST and stage.encounters.mobs_owed() == 0: return
+		if goal == stage.FOREST_BOSS and stage.encounters.boss_owed() == 0: return
+	if goal != stage.map_index:
+		stage.walk_to_zone(goal)
+		return
+	var target := stage.auto_combat.focus.nearest(stage.targets, stage.hero.position, stage.auto_skip())
+	if target >= 0: hud.request_walk(stage.targets[target].position - Vector2(130, 0))
 
 func walk_to_target(hud: CampusHUD, boss: bool) -> void:
 	var stage := hud.g
@@ -145,7 +165,7 @@ func draw_objectives(hud: CampusHUD) -> void:
 		var color := Color("ffda61") if index == 0 else Color.WHITE
 		if rows[index].begins_with("Đã "): color = Color("b7ffc6")
 		var label := ("– " if index == 0 else "• ") + rows[index]
-		var fits := hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x <= row.size.x
+		var fits := not label.contains("\n") and hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x <= row.size.x
 		var size := 17 if fits else 15
 		var at := hud.crisp(row.position + Vector2(4, 25 if fits else 16))
 		hud.draw_multiline_string_outline(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, 5, hud.Look.INK)
@@ -182,14 +202,17 @@ func objectives(g: CampusGame) -> Array[String]:
 		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]
 	var q = g.progress.quests
 	var s = g.progress.story
-	if g.map_index == 1:
-		var objective := "Đã dọn Rừng trúc"
-		if not g.progress.forest_complete:
-			var remaining := g.encounters.mobs_owed()
-			objective = "Còn %d điểm quái" % remaining
-			if g.encounters.boss_owed() > 0:
-				objective = "Hạ " + g.targets.back().boss_name if remaining == 0 else objective + " và boss"
-		return [objective, "Về trường gặp Gojo"]
+	if g.in_forest_hunt:
+		if g.progress.forest_complete:
+			var next := _forest_goal(g, 0)
+			return ["Tới " + g.zones[next].title, "Về trường gặp Gojo"]
+		var remaining := g.encounters.mobs_owed()
+		var mobs := "Đã dọn đủ quái" if remaining == 0 else "Rừng trúc · Còn %d điểm quái" % remaining
+		var boss := ("Đã hạ " if g.encounters.boss_owed() == 0 else "Hạ ") + g.forest_boss_name()
+		if g.map_index == g.FOREST and g.encounters.boss_owed() > 0:
+			boss = "Tới %s\n   %s" % [g.zones[g.FOREST_BOSS].title, boss]
+		if _forest_goal(g, 0) == g.FOREST_BOSS: return [boss, mobs]
+		return [mobs, boss]
 	if g.map_index == g.Story.JOGO: return g.trial.objectives(g)
 	if g.progress.story.has_area(g.map_index):
 		if g.director.replay: return ["Ôn lại trận chiến", "Về trường gặp Gojo"]

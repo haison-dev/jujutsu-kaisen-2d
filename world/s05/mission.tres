@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "s05"
-area = 8
-sewer_area = 9
+area = 9
+sewer_area = 10
 title = "Dấu vết dưới rạp phim"
 enemy = "Ruồi đầu"
 boss = "Cụm chú lực"

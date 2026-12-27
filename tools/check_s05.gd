@@ -170,17 +170,23 @@ func add_missing_zones(stage) -> void:
 	if stage.zones.size() > sewer_area: return
 	# The shared list is read-only.
 	var zones = stage.zones.duplicate()
-	var last: int = zones.size() - 1
+	# The route ends at the highest row. Side areas may come later in the list.
+	var last := 0
+	for zone in zones:
+		if zone.menu_row > zones[last].menu_row: last = zone.area
 	zones[last] = zones[last].duplicate()
 	zones[last].gates = zones[last].gates.duplicate()
-	for area in range(last + 1, sewer_area + 1):
+	var stops: Array[int] = [last]
+	for area in range(zones.size(), sewer_area + 1):
 		var zone = zones[last].duplicate()
 		zone.area = area
-		zone.menu_row = area
+		zone.menu_row = zones[last].menu_row + stops.size()
+		stops.append(area)
 		zone.gates = zone.gates.duplicate()
 		zone.gates.clear()
 		zones.append(zone)
-	for area in range(last, sewer_area): connect_zones(zones, area, area + 1)
+	for i in range(1, stops.size()): connect_zones(zones, stops[i - 1], stops[i])
+	assert(stage.Zones.validation_error(zones).is_empty())
 	zones[sewer_area].encounter = load(SEWER_PATH)
 	stage.zones = zones
 	stage.encounters = stage.Encounters.new(zones)

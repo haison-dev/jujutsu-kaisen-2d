@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=40 format=3]
+[gd_resource type="Resource" load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://world/encounter_definition.gd" id="1"]
 [ext_resource type="Script" path="res://world/encounter_spawn.gd" id="2"]
@@ -219,19 +219,14 @@ id = &"curse_36"
 kind = 1
 position = Vector2(3395, 1800)
 
-[sub_resource type="Resource" id="forest_boss"]
-script = ExtResource("2")
-id = &"forest_boss"
-kind = 2
-position = Vector2(3612, 1156)
-
 [resource]
 script = ExtResource("1")
 id = &"bamboo_forest"
 mob_level = 1
 boss_level = 5
-spawns = Array[ExtResource("2")]([SubResource("curse_01"), SubResource("curse_02"), SubResource("curse_03"), SubResource("curse_04"), SubResource("curse_05"), SubResource("curse_06"), SubResource("curse_07"), SubResource("curse_08"), SubResource("curse_09"), SubResource("curse_10"), SubResource("curse_11"), SubResource("curse_12"), SubResource("curse_13"), SubResource("curse_14"), SubResource("curse_15"), SubResource("curse_16"), SubResource("curse_17"), SubResource("curse_18"), SubResource("curse_19"), SubResource("curse_20"), SubResource("curse_21"), SubResource("curse_22"), SubResource("curse_23"), SubResource("curse_24"), SubResource("curse_25"), SubResource("curse_26"), SubResource("curse_27"), SubResource("curse_28"), SubResource("curse_29"), SubResource("curse_30"), SubResource("curse_31"), SubResource("curse_32"), SubResource("curse_33"), SubResource("curse_34"), SubResource("curse_35"), SubResource("curse_36"), SubResource("forest_boss")])
+spawns = Array[ExtResource("2")]([SubResource("curse_01"), SubResource("curse_02"), SubResource("curse_03"), SubResource("curse_04"), SubResource("curse_05"), SubResource("curse_06"), SubResource("curse_07"), SubResource("curse_08"), SubResource("curse_09"), SubResource("curse_10"), SubResource("curse_11"), SubResource("curse_12"), SubResource("curse_13"), SubResource("curse_14"), SubResource("curse_15"), SubResource("curse_16"), SubResource("curse_17"), SubResource("curse_18"), SubResource("curse_19"), SubResource("curse_20"), SubResource("curse_21"), SubResource("curse_22"), SubResource("curse_23"), SubResource("curse_24"), SubResource("curse_25"), SubResource("curse_26"), SubResource("curse_27"), SubResource("curse_28"), SubResource("curse_29"), SubResource("curse_30"), SubResource("curse_31"), SubResource("curse_32"), SubResource("curse_33"), SubResource("curse_34"), SubResource("curse_35"), SubResource("curse_36")])
 individual_respawn = true
 respawn_seconds = 4.0
 boss_respawn_seconds = 8.0
 clear_goal = 12
+hunt = &"forest"

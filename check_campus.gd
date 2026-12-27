@@ -48,8 +48,10 @@ func check_zones() -> void:
 	assert(Catalog.validation_error(zones).is_empty())
 	assert(zones.is_read_only() and zones[0].destination == 1)
 	for i in range(1, zones.size()):
-		assert(zones[i].destination == [1, 0, 1, 2, 3, 6, 4, 5][i])
+		assert(zones[i].destination == [1, 0, 1, 2, 3, 6, 4, 5, 1][i])
+		assert(zones[i].is_side_area == (i == CampusGame.FOREST_BOSS))
 		for exit in zones[i].gates: assert(zones[exit.destination].gate_to(i) != null)
+	assert(zones[CampusGame.FOREST].gates.map(func(exit) -> int: return exit.destination) == [0, CampusGame.SHRINE, CampusGame.FOREST_BOSS])
 	assert(zones[CampusGame.DETENTION_WING].region == Catalog.Zone.Region.TOKYO)
 	assert(zones[CampusGame.KAWASAKI].region == Catalog.Zone.Region.KAWASAKI)
 	assert(Catalog.Zone.REGION_LEVELS[Catalog.Zone.Region.KAWASAKI] == Vector2i(20, 29))
@@ -63,7 +65,7 @@ func check_zones() -> void:
 	invalid[1].menu_row = zones[1].menu_row
 	invalid[1].gates = zones[1].gates.duplicate()
 	invalid[1].gates.append(zones[2].gates[1])
-	assert(Catalog.validation_error(invalid).contains("one or two"))
+	assert(Catalog.validation_error(invalid).contains("route order"))
 	invalid[1].gates.pop_back()
 	invalid[1].gates[0] = zones[1].gates[0].duplicate()
 	invalid[1].gates[0].destination = zones.size()
@@ -82,6 +84,32 @@ func check_zones() -> void:
 	assert(not Catalog.validation_error(invalid).is_empty())
 	invalid[1].trail_offsets = PackedVector2Array([Vector2.ZERO, Vector2.INF, Vector2.UP])
 	assert(not Catalog.validation_error(invalid).is_empty())
+	# A side area is a dead end behind the last gate of its parent, in the same region.
+	invalid = zones.duplicate()
+	var forest := zones[CampusGame.FOREST].duplicate()
+	invalid[CampusGame.FOREST] = forest
+	var exits: Array = forest.gates.duplicate()
+	for order in [[0, 2, 1], [0, 1]]:
+		forest.gates = forest.gates.duplicate()
+		forest.gates.assign(order.map(func(slot: int) -> Resource: return exits[slot]))
+		assert(not Catalog.validation_error(invalid).is_empty())
+	forest.gates.assign(exits)
+	assert(Catalog.validation_error(invalid).is_empty())
+	var side := zones[CampusGame.FOREST_BOSS].duplicate()
+	invalid[CampusGame.FOREST_BOSS] = side
+	side.region = Catalog.Zone.Region.KAWASAKI
+	assert(Catalog.validation_error(invalid).contains("main route"))
+	side.region = Catalog.Zone.Region.TOKYO
+	side.gates = side.gates.duplicate()
+	side.gates.append(zones[CampusGame.SHRINE].gates[1])
+	assert(Catalog.validation_error(invalid).contains("exactly one gate"))
+	side.gates.pop_back()
+	assert(Catalog.validation_error(invalid).is_empty())
+	# A zone on the main route cannot lose its landmark.
+	invalid[CampusGame.SHRINE] = zones[CampusGame.SHRINE].duplicate()
+	invalid[CampusGame.SHRINE].landmark_art = null
+	assert(not Catalog.validation_error(invalid).is_empty())
+	invalid = zones.duplicate()
 	for zone in zones:
 		var enlarged := zone.area == 1
 		assert(zone.map_size == (Vector2(4224, 2563) if enlarged else CampusGame.MAP_SIZE))
@@ -97,7 +125,7 @@ func check_forest_layout() -> void:
 	assert(stage.map_size == stage.MAP_SIZE and stage.yard == stage.YARD)
 	stage.transfer()
 	var spawns: Array = stage.zone.encounter.spawns
-	assert(spawns.size() == 37 and spawns.back().kind == stage.Encounters.Spawn.Kind.FOREST_BOSS)
+	assert(spawns.size() == 36 and stage.targets.all(func(actor) -> bool: return not actor.boss))
 	assert(stage.map_size == Vector2(4224, 2563) and stage.yard.get_area() > stage.YARD.get_area() * 1.4)
 	assert(stage.ground_grade.get_shader_parameter("map_size") == stage.map_size)
 	# The same part of the painting stays walkable in every zone.
@@ -113,11 +141,18 @@ func check_forest_layout() -> void:
 				assert(((at - spot) / stage.PROJECT).length() > 500.0)
 		for j in i: assert(((at - spawns[j].position) / stage.PROJECT).length() > 150.0)
 	# Everyone in a party of five has a pack nearby.
-	for i in spawns.size() - 1:
+	for i in spawns.size():
 		var pack := 0
-		for j in spawns.size() - 1:
+		for j in spawns.size():
 			if i != j and ((spawns[i].position - spawns[j].position) / stage.PROJECT).length() < 300.0: pack += 1
 		assert(pack >= 1 and pack <= 3)
+	stage.transfer(stage.FOREST_BOSS)
+	assert(stage.map_index == stage.FOREST_BOSS and stage.map_size == stage.MAP_SIZE and stage.yard == stage.YARD)
+	assert(stage.targets.size() == 1 and stage.targets[0].boss and stage.targets[0].boss_name == stage.forest_boss_name())
+	var home: Vector2 = stage.targets[0].home
+	assert(stage.constrain(home) == home)
+	for spot: Vector2 in [stage.zone.gate, stage.zone.gates[0].arrival]:
+		assert(((home - spot) / stage.PROJECT).length() > 500.0)
 	stage.transfer(0)
 	assert(stage.map_size == stage.MAP_SIZE and stage.constrain(stage.MAP_SIZE) == Vector2(3324, 1550))
 	assert(stage.ground_grade.get_shader_parameter("map_size") == stage.MAP_SIZE)
@@ -127,49 +162,87 @@ func check_forest_layout() -> void:
 
 func check_forest_goal() -> void:
 	var stage := create_test_stage(test_dir + "/forest_goal.cfg")
-	stage.progress.tutorial.progress = stage.progress.Tutorial.Progress.COMPLETE
-	stage.transfer()
-	var definition: Resource = stage.zone.encounter
 	var tally: RefCounted = stage.encounters
+	# Kills made before the training ends are forgotten on leaving.
+	stage.transfer(stage.FOREST)
+	stage.targets[0].take_hit(9999)
+	stage.transfer(stage.FOREST_BOSS)
+	assert(tally.mobs_owed() == 12)
+	stage.transfer(0)
+	stage.progress.tutorial.progress = stage.progress.Tutorial.Progress.COMPLETE
+	stage.transfer(stage.FOREST)
+	var definition: Resource = stage.zone.encounter
 	assert(definition.clear_goal == 12 and stage.remaining_spawns() == 13)
-	assert(definition.respawn_seconds == 4.0 and definition.boss_respawn_seconds == 8.0)
+	assert(definition.respawn_seconds == 4.0 and stage.zones[stage.FOREST_BOSS].encounter.boss_respawn_seconds == 8.0)
 	assert(tally.mobs_owed() == 12 and tally.boss_owed() == 1)
-	var boss: int = stage.targets.size() - 1
 	for i in 11: stage.targets[i].take_hit(9999)
 	assert(tally.mobs_owed() == 1 and tally.boss_owed() == 1 and not stage.auto_skip().has(20))
 	# A second kill of the same spawn does not count.
 	stage.targets[0].reset()
+	assert(stage.auto_skip().has(0))
 	stage.targets[0].take_hit(9999)
+	assert(stage.remaining_spawns() == 2)
+	# Neither the other zone nor the village forgets the kills.
+	for area in [stage.FOREST_BOSS, 0]:
+		stage.transfer(area)
+		stage.transfer(stage.FOREST)
+		assert(tally.mobs_owed() == 1 and tally.boss_owed() == 1 and stage.auto_skip().size() == 11)
+	stage.life = 0
+	stage.revival.begin(stage)
+	stage.revival.choose(stage, false)
+	assert(stage.map_index == 0)
+	stage.transfer(stage.FOREST)
 	assert(stage.remaining_spawns() == 2)
 	stage.targets[11].take_hit(9999)
 	assert(tally.mobs_owed() == 0 and tally.boss_owed() == 1)
 	assert(not stage.progress.try_clear_forest(stage.remaining_spawns()))
+	# The rest of the quest is behind the gate. Auto keeps farming here and never leaves.
+	stage.hero.position = stage.zone.gate_to(stage.FOREST_BOSS).arrival
 	stage.toggle_auto()
-	assert(stage.auto_target == boss)
-	stage.toggle_auto()
-	stage.targets[12].take_hit(9999)
-	assert(stage.remaining_spawns() == 1)
-	stage.targets[boss].take_hit(9999)
+	for i in 600:
+		stage.life = stage.max_life
+		stage.advance(1.0 / 60)
+		assert(stage.map_index == stage.FOREST and not stage.transition.visible)
+	assert(stage.auto_enabled and stage.auto_target >= 0 and stage.remaining_spawns() == 1)
+	stage.stop_auto(true)
+	stage.transfer(stage.FOREST_BOSS)
+	assert(tally.mobs_owed() == 0 and stage.targets[0].hp > 0)
+	stage.targets[0].take_hit(9999)
 	assert(stage.remaining_spawns() == 0)
 	stage.advance(1.0 / 60)
 	assert(stage.progress.forest_complete and stage.auto_skip().is_empty())
 	# The boss may also fall first.
 	stage.progress.forest_complete = false
+	stage.transfer(0)
+	stage.progress.forest_complete = true
+	stage.transfer(stage.FOREST_BOSS)
+	stage.progress.forest_complete = false
 	stage.load_ground()
-	stage.targets[boss].take_hit(9999)
+	assert(stage.remaining_spawns() == 13)
+	stage.targets[0].take_hit(9999)
 	assert(tally.mobs_owed() == 12 and tally.boss_owed() == 0)
 	stage.toggle_auto()
-	assert(stage.auto_target >= 0 and stage.auto_target != boss)
-	stage.toggle_auto()
+	for i in 540: stage.advance(1.0 / 60)
+	assert(stage.map_index == stage.FOREST_BOSS and stage.auto_enabled and stage.auto_target == 0)
+	stage.stop_auto(true)
+	stage.transfer(stage.FOREST)
+	assert(tally.mobs_owed() == 12 and tally.boss_owed() == 0)
 	for i in 12: stage.targets[i].take_hit(9999)
-	assert(stage.remaining_spawns() == 0 and stage.progress.try_clear_forest(stage.remaining_spawns()))
+	assert(stage.remaining_spawns() == 0)
+	stage.advance(1.0 / 60)
+	assert(stage.progress.forest_complete)
+	# The reward is saved. Progress toward it only lasts for the session.
+	assert(HuntSave.new(stage.save_path).progress.forest_complete)
 	for goal in [-1, 37]:
 		var invalid: Resource = definition.duplicate()
 		invalid.clear_goal = goal
 		assert(invalid.validation_error().contains("clear goal"))
+	stage.free()
+	stage = create_test_stage(test_dir + "/forest_goal.cfg")
+	assert(stage.progress.forest_complete and stage.map_index == 0)
 	DirAccess.remove_absolute(stage.save_path)
 	stage.free()
-	print("OK: first forest clear needs twelve different enemies and the boss, in any order")
+	print("OK: first forest clear needs twelve different enemies and the boss next door, in any order")
 
 func check_forest_map_clicks() -> void:
 	var stage := create_test_stage(test_dir + "/forest_map.cfg")
@@ -196,9 +269,30 @@ func check_forest_map_clicks() -> void:
 		assert(atlas.zoom == 1.0 and atlas.pan == Vector2.ZERO)
 		click_at(stage, atlas.position + atlas.AREA.position + (near.position - Vector2(8, 0)) * scale)
 		assert(not atlas.visible and stage.destination.distance_to(near.position - Vector2(130, 0)) < 0.01)
+	# The third button walks to the side gate. Only the forest has it.
+	stage.hero.position = stage.zone.gate_to(stage.FOREST_BOSS).arrival - Vector2(200, 0)
+	stage.destination = Vector2.INF
+	stage.toggle_auto()
+	atlas.open_map()
+	var button: Vector2 = atlas.position + atlas.link(2).get_center()
+	assert(atlas.link(2).has_point(button - atlas.position) and not atlas.link(1).has_point(button - atlas.position))
+	click_at(stage, button)
+	assert(not atlas.visible and not stage.auto_enabled and not stage.transition.visible)
+	assert(stage.route_target == stage.FOREST_BOSS and stage.destination == stage.zone.gate_to(stage.FOREST_BOSS).at)
+	wait_for_area(stage, stage.FOREST_BOSS, 360)
+	for area in [stage.FOREST_BOSS, stage.SHRINE]:
+		if area == stage.SHRINE:
+			stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
+			stage.transfer(area)
+		assert(stage.map_index == area)
+		stage.destination = Vector2.INF
+		atlas.open_map()
+		click_at(stage, button)
+		assert(atlas.visible and stage.route_target == -1 and not stage.destination.is_finite())
+		atlas.hide()
 	DirAccess.remove_absolute(stage.save_path)
 	stage.free()
-	print("OK: area map reaches the added ground and the nearest of two close enemies is chosen")
+	print("OK: area map reaches the added ground, picks the nearest of two close enemies and leads to the side gate")
 
 # The minimap only opens the current area. M always leads to the world map.
 func check_map_shortcuts() -> void:
@@ -522,37 +616,50 @@ func check_boss_approach() -> void:
 	var stage := create_test_stage(test_dir + "/boss_approach.cfg")
 	stage.progress.tutorial.progress = stage.progress.Tutorial.Progress.COMPLETE
 	stage.transfer()
-	var boss: Node2D = stage.targets.back()
 	for i in 12: stage.targets[i].take_hit(9999)
 	assert(stage.encounters.mobs_owed() == 0 and stage.encounters.boss_owed() == 1)
-	# The first quest row leads to the boss, not to another enemy or out of the forest.
-	stage.safe_time = 60.0
+	# The first quest row leads through the gate, then to the boss.
 	stage.hud.expanded = true
 	var panel = stage.hud.quest_panel
-	assert(panel.click(stage.hud, panel.LIST.position + Vector2(20, panel.ROW_HEIGHT * 0.5)))
+	var row: Vector2 = panel.LIST.position + Vector2(20, panel.ROW_HEIGHT * 0.5)
+	assert(panel.click(stage.hud, row))
+	assert(stage.route_target == stage.FOREST_BOSS and stage.destination == stage.zone.gate_to(stage.FOREST_BOSS).at)
+	stage.safe_time = 60.0
+	wait_for_area(stage, stage.FOREST_BOSS, 900)
+	var boss: Node2D = stage.targets[0]
+	assert(boss.boss and stage.encounters.mobs_owed() == 0 and stage.encounters.boss_owed() == 1)
+	assert(panel.click(stage.hud, row) and stage.route_target == -1)
 	assert(stage.destination.distance_to(stage.constrain(boss.position - Vector2(130, 0))) < 0.01)
-	assert(stage.route_target == -1)
-	for i in 120: stage.advance(1.0 / 60)
-	assert(stage.map_index == 1 and not stage.transition.visible)
-	# Enemies standing in the way are fought before Auto goes on to the boss or to earlier drops.
-	# Without the dash only basic attacks can open a path.
+	# Enemies that no longer count but stand in the way are fought before Auto goes on to the rest or to
+	# earlier drops. Without the dash only basic attacks can open a path.
+	stage.progress.forest_complete = true
+	stage.transfer(stage.FOREST)
+	stage.progress.forest_complete = false
+	var wall := range(18, 24)
+	var fallen: Array = wall + range(5)
 	for case in [[false, true], [true, true], [false, false], [true, false]]:
 		var keep_drops: bool = case[0]
 		if case[1]: learn_all(stage)
 		else: stage.progress.lessons.levels.clear()
 		stage.stop_auto(true)
+		stage.transfer(0)
+		stage.progress.forest_complete = true
+		stage.transfer(stage.FOREST)
+		stage.progress.forest_complete = false
 		stage.load_ground()
+		assert(stage.encounters.mobs_owed() == 12)
 		stage.economy.rng.seed = 7
-		for i in 12: stage.targets[i].take_hit(9999)
+		for i in fallen: stage.targets[i].take_hit(9999)
 		if not keep_drops: stage.loot.clear()
 		assert(stage.loot.piles.is_empty() != keep_drops)
 		stage.safe_time = 0.0
 		stage.hero.position = Vector2(2700, 1150)
 		# Six bodies leave no gap around the hero.
-		var wall := range(18, 24)
-		for i in 6: stage.targets[wall[i]].position = stage.hero.position + Vector2.from_angle(i * TAU / 6) * 66 * stage.PROJECT
+		for i in 6:
+			stage.targets[wall[i]].reset()
+			stage.targets[wall[i]].position = stage.hero.position + Vector2.from_angle(i * TAU / 6) * 66 * stage.PROJECT
 		stage.toggle_auto()
-		assert(stage.auto_target == stage.targets.size() - 1)
+		assert(stage.auto_target >= 0 and stage.auto_target not in fallen)
 		var fought := false
 		var held := 0
 		for i in 3600:
@@ -562,8 +669,8 @@ func check_boss_approach() -> void:
 			if stage.auto_target in wall: fought = true
 			held = held + 1 if stage.hero.position == before and stage.hero.action < 0 else 0
 			assert(held < 60)
-			if boss.hp < boss.max_hp: break
-		assert(fought and boss.hp < boss.max_hp)
+			if stage.encounters.mobs_owed() == 0: break
+		assert(fought and stage.encounters.mobs_owed() == 0)
 		if keep_drops: assert(stage.loot.piles.size() < 12)
 	stage.stop_auto()
 	assert(stage.blocker == -1)
@@ -588,7 +695,58 @@ func check_boss_approach() -> void:
 	assert(stage.blocker == -1)
 	DirAccess.remove_absolute(stage.save_path)
 	stage.free()
-	print("OK: quest row leads to the last boss and Auto clears enemies blocking the way")
+	print("OK: quest row leads through the gate to the boss and Auto clears enemies blocking the way")
+
+# A walk between gates goes around the packs that chase the hero and never through them.
+func check_crowded_walks() -> void:
+	var stage := create_test_stage(test_dir + "/crowded.cfg")
+	stage.training = 3
+	stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
+	var gates: Array = stage.zones[stage.FOREST].gates
+	var routes := []
+	for from in gates:
+		for to in gates:
+			if from != to: routes.append([from.arrival, to.destination])
+	# From the middle of a pack, where the walk used to stop.
+	for spot in [Vector2(689, 590), Vector2(1294, 1102), Vector2(3562, 557), Vector2(1975, 1055), Vector2(2082, 1741), Vector2(3319, 1739)]:
+		routes.append([spot, stage.FOREST_BOSS if routes.size() % 2 else 0])
+	for fps in [30, 60, 120]:
+		for summoner in [false, true]:
+			if summoner and fps != 60: continue
+			for route in routes:
+				if stage.map_index == stage.FOREST: stage.transfer(0)
+				stage.transfer(stage.FOREST)
+				if summoner: stage.switch_forest_style()
+				stage.hero.position = stage.constrain(route[0])
+				stage.safe_time = 0.0
+				# Let the pack close in first.
+				for i in fps:
+					stage.life = stage.max_life
+					stage.advance(1.0 / fps)
+				stage.walk_to_zone(route[1])
+				var gate: Vector2 = stage.destination
+				var context := "%s to %d at %d Hz" % [route[0], route[1], fps]
+				assert(gate == stage.zone.gate_to(route[1]).at, context)
+				var nearest := INF
+				var held := 0.0
+				for i in fps * 15:
+					var before := stage.hero.position
+					stage.life = stage.max_life
+					stage.advance(1.0 / fps)
+					if stage.map_index != stage.FOREST: break
+					assert(((stage.hero.position - before) / stage.PROJECT).length() <= stage.Movement.SPEED * 1.4 / fps + 1.0, context)
+					for body in stage.targets:
+						var gap: float = ((stage.hero.position - body.position) / stage.PROJECT).length()
+						var gap_before: float = ((before - body.position) / stage.PROJECT).length()
+						if gap < gap_before: assert(gap >= stage.movement.ground.MOB - 0.1, context)
+					var left := stage.hero.position.distance_to(gate)
+					held = 0.0 if left < nearest - 5.0 or stage.transition.visible else held + 1.0 / fps
+					if held == 0.0: nearest = left
+					assert(held < 1.5, context)
+				assert(stage.map_index == route[1], context)
+	DirAccess.remove_absolute(stage.save_path)
+	stage.free()
+	print("OK: walks between gates go around chasing packs at 30/60/120 Hz without passing through them")
 
 func check_combat_profile() -> void:
 	assert(COMBAT_PROFILE.validation_error().is_empty())
@@ -1033,12 +1191,12 @@ func check_route_stops(stage: CampusGame) -> void:
 	var atlas = stage.hud.atlas
 	var prior := stage.destination
 	var origin: Vector2 = atlas.position + atlas.AREA.position
-	for i in range(1, stage.zones.size()):
+	for i in atlas.world_areas.slice(1):
 		var point: Vector2 = atlas.stop_center(i)
 		var path: PackedVector2Array = atlas.trails[i].knots
 		var middle: Vector2 = path[path.size() >> 1] / atlas.Trail.SIZE
 		assert((atlas.pan + middle * atlas.AREA.size * atlas.zoom).is_equal_approx(point))
-		for j in stage.zones.size():
+		for j in atlas.world_areas:
 			assert(not atlas.landmark_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
 			assert(not atlas.caption_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
 		hover_at(stage, origin + point)
@@ -1195,7 +1353,7 @@ func gain_from_hit(stage, actor, hero_level: int, damage: int) -> int:
 func check_area_levels(stage) -> void:
 	var story = stage.progress.story
 	var levels := {1: [1, 5], stage.SHRINE: [5, 10], story.ROPPONGI: [10, 15],
-		story.EISHU: [15, 20], story.JOGO: [20, 25], stage.DETENTION_WING: [20]}
+		story.EISHU: [15, 20], story.JOGO: [20, 25], stage.DETENTION_WING: [20], stage.FOREST_BOSS: [1, 5]}
 	for area in levels:
 		stage.transfer(area)
 		if stage.director.passing: stage.replay_story()
@@ -1208,16 +1366,18 @@ func check_area_levels(stage) -> void:
 				assert(Rect2(Vector2.ZERO, actor.portrait.atlas.get_size()).encloses(actor.portrait.region))
 			assert(actor.level == (0 if is_vent else levels[area][int(actor.boss)]))
 		var mob = stage.targets[0]
+		if mob.boss: continue
 		var half: int = {1: 1500, 5: 2700, 10: 4200, 15: 5700, 20: 7200}[mob.level]
 		assert(gain_from_hit(stage, mob, mob.level, mob.max_hp / 2) == half)
-	print("OK: enemy levels and half HP EXP in all six combat areas")
+	print("OK: enemy levels and half HP EXP in all seven combat areas")
 
 func check_level_gap(stage) -> void:
 	var story = stage.progress.story
 	# Each case is area, boss, hero level and the EXP for a full kill.
 	var cases := [
 		[1, false, 1, 3000], [1, false, 2, 3000], [1, false, 11, 3000], [1, false, 12, 0],
-		[1, true, 1, 32400], [1, true, 3, 29700], [1, true, 5, 27000], [1, true, 15, 27000], [1, true, 16, 0],
+		[stage.FOREST_BOSS, true, 1, 32400], [stage.FOREST_BOSS, true, 3, 29700], [stage.FOREST_BOSS, true, 5, 27000],
+		[stage.FOREST_BOSS, true, 15, 27000], [stage.FOREST_BOSS, true, 16, 0],
 		[stage.SHRINE, false, 1, 6480],
 		[story.EISHU, false, 5, 17100], [story.EISHU, false, 4, 0],
 		[stage.DETENTION_WING, false, 9, 0], [stage.DETENTION_WING, false, 10, 21600],
@@ -1234,11 +1394,10 @@ func check_level_gap(stage) -> void:
 	print("OK: 5% EXP per higher enemy level, both 10/11 limits and damage at every gap")
 
 func check_damage_exp(stage) -> void:
-	stage.transfer(1)
 	var progress = stage.progress
-	var mob = stage.targets[0]
-	for case in [[mob, 3000], [stage.targets.back(), 32400]]:
-		var actor = case[0]
+	for case in [[stage.FOREST_BOSS, 32400], [stage.FOREST, 3000]]:
+		stage.transfer(case[0])
+		var actor = stage.targets[0]
 		var reward: int = case[1]
 		progress.level = 1
 		progress.exp = 0
@@ -1251,6 +1410,7 @@ func check_damage_exp(stage) -> void:
 		assert(actor.hp == 0 and progress.exp == reward)
 	print("OK: single damage hits add up to the exact mob and boss EXP")
 
+	var mob = stage.targets[0]
 	assert(gain_from_hit(stage, mob, 1, 9999) == 3000)
 	mob.take_hit(9999)
 	assert(progress.exp == 3000)
@@ -1473,9 +1633,11 @@ func check_sure_hits() -> void:
 			farm.advance(1.0 / 60, Vector2.ZERO)
 		assert(mob.hp < mob.max_hp)
 	# The toad cannot pull a boss, but still hurts it.
-	mob.hp = 0
-	var boss = stage.targets.back()
-	boss.reset()
+	stage.transfer(stage.FOREST_BOSS)
+	stage.switch_forest_style()
+	farm = stage.megumi
+	var boss = stage.targets[0]
+	assert(boss.boss)
 	farm.action = -1
 	farm.cooldowns.fill(0.0)
 	hero.position = boss.position - Vector2(300, 0)
@@ -1625,6 +1787,26 @@ func check_station() -> void:
 	print("OK: Kawasaki gates, protected plaza, resident visibility, hunt, buying, selling and saved tactics")
 
 # Verify the actual mouse paths, including intermediate gates on multi-zone walks.
+# The third forest gate, with Auto standing in both of its ends.
+func check_side_gate(stage: CampusGame) -> void:
+	for trip in [[stage.FOREST, stage.FOREST_BOSS], [stage.FOREST_BOSS, stage.FOREST]]:
+		stage.transfer(trip[0])
+		var gate := stage.zone.gate_to(trip[1])
+		assert(not stage.zone_locked(trip[1]) and not gate.bottom_edge)
+		stage.hero.position = gate.at
+		stage.toggle_auto()
+		stage.advance(1.0 / 60)
+		assert(stage.auto_enabled and not stage.transition.visible)
+		stage.hero.position = gate.arrival
+		stage.layout()
+		click_at(stage, (root.canvas_transform * gate.at) / stage.hud.scale)
+		assert(not stage.auto_enabled and stage.route_target == trip[1])
+		wait_for_area(stage, trip[1], 360)
+		assert(stage.hero.position == stage.zone.gate_to(trip[0]).arrival)
+		assert(stage.portals.map(func(portal) -> bool: return portal.visible) == ([true, false, false] if trip[1] == stage.FOREST_BOSS else [true, true, true]))
+		for i in 30: stage.advance(1.0 / 60)
+		assert(stage.map_index == trip[1] and not stage.transition.visible)
+
 func check_vertical_gates() -> void:
 	var path := test_dir + "/vertical-gates.cfg"
 	var stage := create_test_stage(path)
@@ -1650,6 +1832,7 @@ func check_vertical_gates() -> void:
 	wait_for_area(stage, 1, 360)
 	assert(stage.hero.position == gate.arrival and stage.movement.direction == Vector2.UP)
 	assert(stage.hero.heading == Vector2.UP and stage.hero.scale.x < 0)
+	check_side_gate(stage)
 	stage.transfer(stage.DETENTION_WING)
 	stage.walk_to_zone(stage.Story.EISHU)
 	wait_for_area(stage, stage.Story.EISHU, 360)
@@ -1678,7 +1861,7 @@ func check_world_map_walks() -> void:
 	stage.progress.quests.counts[stage.progress.quests.MAIN.id] = 0
 	stage.progress.story.chapter = 2
 	stage.progress.story.step = stage.Story.Step.COMPLETE
-	for area in range(1, stage.zones.size()):
+	for area in atlas.world_areas.slice(1):
 		assert(not stage.zone_locked(area))
 		for source in ["list", "caption", "landmark", "stop"]:
 			stage.transfer(0)
@@ -1762,6 +1945,15 @@ func check_walking_route() -> void:
 				if stage.map_index == goal and not stage.transition.visible: break
 			assert(visited == ([0, 1, 2, 3, 4, 6, 5, 7] if goal else [7, 5, 6, 4, 3, 2, 1, 0]))
 			assert(stage.route_target == -1 and stage.progress.story.snapshot() == story)
+	# The side area joins the route in the forest, from either end.
+	for case in [[stage.FOREST_BOSS, [0, 1, 8]], [stage.SHRINE, [8, 1, 2]], [stage.FOREST_BOSS, [2, 1, 8]], [0, [8, 1, 0]]]:
+		var visited := [stage.map_index]
+		stage.walk_to_zone(case[0])
+		for i in 55 * 60:
+			stage.advance(1.0 / 60)
+			if stage.map_index != visited.back(): visited.append(stage.map_index)
+			if stage.map_index == case[0] and not stage.transition.visible: break
+		assert(visited == case[1] and stage.route_target == -1)
 	stage.transfer(stage.DETENTION_WING)
 	stage.walk_to_zone(stage.KAWASAKI)
 	stage.revival.begin(stage)
@@ -2010,8 +2202,13 @@ func check_growth() -> void:
 	assert(progress.exp == 3000 and HuntSave.new(stage.save_path).progress.exp == 3000)
 	assert(stage.encounters.tick_respawn(5.1,false))
 	mob.take_hit(999)
-	stage.targets.back().take_hit(999)
-	assert(progress.exp == 38400 and stage.remaining_spawns() == 11)
+	assert(stage.remaining_spawns() == 12)
+	# Before the training ends, kills in one zone are not kept for the other.
+	stage.transfer(stage.FOREST_BOSS)
+	assert(stage.remaining_spawns() == 13)
+	stage.targets[0].take_hit(999)
+	assert(progress.exp == 38400 and stage.remaining_spawns() == 12)
+	stage.transfer(stage.FOREST)
 	progress.tutorial.progress = progress.Tutorial.Progress.COMPLETE
 	assert(progress.try_clear_forest(0) and not progress.try_clear_forest(0))
 	stage.checkpoint()
@@ -2238,8 +2435,9 @@ func check_gate_transition(stage) -> void:
 		assert(stage.map_index == 0 or stage.hero.position == arrival)
 	key(KEY_D, false)
 	assert(not stage.transition.visible and stage.map_index == 1)
-	assert(stage.targets.size() == 37 and stage.live_targets().size() == 37 and stage.targets.back().boss)
-	assert(not stage.get_node("Gojo").visible and stage.get_node("Portal").position == stage.zones[1].gate)
+	assert(stage.targets.size() == 36 and stage.live_targets().size() == 36)
+	assert(not stage.get_node("Gojo").visible and stage.portals.all(func(portal) -> bool: return portal.visible))
+	assert(stage.portals.map(func(portal) -> Vector2: return portal.position) == stage.zones[1].gates.map(func(exit) -> Vector2: return exit.at))
 	# Neither blocked input nor the arrival gate may trigger anything afterwards.
 	for i in 30: stage.advance(1.0/60)
 	assert(stage.map_index == 1 and not stage.transition.visible)
@@ -2334,10 +2532,11 @@ func check_shrine() -> void:
 	click_at(stage,hud.shop.quest_action().get_center())
 	assert(q.accepted(q.SIDE) and not stage.shop_open)
 	stage.transfer()
-	stage.targets[0].take_hit(9999)
-	stage.targets.back().take_hit(9999)
-	assert(q.counts[q.SIDE.id] == 0 and q.counts[q.MAIN.id] == 0)
-	stage.transfer()
+	for area in [stage.FOREST, stage.FOREST_BOSS]:
+		stage.transfer(area)
+		stage.targets[0].take_hit(9999)
+		assert(q.counts[q.SIDE.id] == 0 and q.counts[q.MAIN.id] == 0)
+	stage.transfer(0)
 	stage.hero.position = stage.GOJO + Vector2(155,0)
 	atlas.open_map(true)
 	click_at(stage,atlas.position+atlas.link(stage.SHRINE).get_center())
@@ -2841,10 +3040,41 @@ func check_ground_collision() -> void:
 	dummy.hp = 0
 	assert(solver.move(foot-Vector2(300,0),foot+Vector2(300,0),true).x == foot.x+300)
 	dummy.free()
+	# Two touching bodies hold back a plain slide. The way around keeps clear of both.
+	var pair: Array = []
+	for side in [-1, 1]:
+		var post := preload("res://world/training_post.gd").new()
+		post.position = Vector2(1600, 1100) + Vector2(0, 60 * side) * scale
+		pair.append(post)
+	solver.bodies = pair
+	var origin := Vector2(1600, 1100) - Vector2(Ground.POST, 0)
+	var goal := Vector2(1900, 1100)
+	var everywhere := func(_point: Vector2) -> bool: return true
+	var path: Array[Vector2] = solver.find_detour(origin, goal, true, everywhere)
+	assert(path.size() >= 3 and path.back() == goal)
+	var stop := origin
+	for corner in path:
+		for post in pair:
+			var near := Geometry2D.get_closest_point_to_segment(post.position / scale, stop / scale, corner / scale)
+			assert(near.distance_to(post.position / scale) >= Ground.POST - 0.1)
+		stop = corner
+	# Only the side that can be walked on is used.
+	path = solver.find_detour(origin, goal, true, func(point: Vector2) -> bool: return point.y < 1110)
+	assert(not path.is_empty() and path.all(func(point: Vector2) -> bool: return point.y < 1110))
+	assert(solver.find_detour(origin, goal, true, func(_point: Vector2) -> bool: return false).is_empty())
+	assert(solver.find_detour(origin, origin - Vector2(300, 0), true, everywhere).is_empty())
+	# A closed ring has no way out.
+	for i in 6:
+		var post := preload("res://world/training_post.gd").new()
+		post.position = origin + Vector2.from_angle(i * TAU / 6) * (Ground.POST + 2) * scale
+		pair.append(post)
+	solver.bodies = pair.slice(2)
+	assert(solver.find_detour(origin, goal, true, everywhere).is_empty())
+	for post in pair: post.free()
 	var pulled := Ground.stop_before(start,end,npc,scale,Ground.MOB)
 	assert(absf(pulled.x-(npc.x-Ground.MOB)) < 0.1)
 	assert(Ground.stop_before(pulled,start,npc,scale,Ground.MOB) == start)
-	print("OK: ground collision, swept steps, sliding, detour and forced movement at 30/60/120 FPS")
+	print("OK: ground collision, swept steps, sliding, detours, closed rings and forced movement at 30/60/120 FPS")
 
 func check_megumi_motion() -> void:
 	var yard := preload("res://characters/megumi/practice.gd").new()
@@ -3394,7 +3624,6 @@ func check_spirit_aggro() -> void:
 	stage.switch_forest_style()
 	var farm := stage.megumi
 	var mob: ForestCurse = stage.targets[0]
-	var boss: ForestCurse = stage.targets.back()
 	stage.hero.position = mob.home+Vector2(260,0)
 	stage.auto_combat.select_target(0,stage.targets,true)
 	stage.cast(1)
@@ -3407,6 +3636,20 @@ func check_spirit_aggro() -> void:
 	light.position = mob.home
 	assert(farm.pursue_target(mob,mob.windup+0.01) == 0)
 	assert(dark.hp == dark.maximum-4-mob.kind and light.hp == light.maximum)
+	stage.transfer(stage.FOREST_BOSS)
+	assert(not stage.megumi)
+	stage.switch_forest_style()
+	farm = stage.megumi
+	var boss: ForestCurse = stage.targets[0]
+	stage.hero.position = boss.home+Vector2(260,0)
+	farm.sync_player()
+	farm.energy = 100
+	stage.energy = 100
+	stage.auto_combat.select_target(0,stage.targets,true)
+	stage.cast(1)
+	dark = farm.spirits[0]
+	light = farm.spirits[1]
+	stage.hero.position = boss.home+Vector2(900,0)
 	boss.mark = boss.home
 	boss.charging = 0.01
 	dark.position = boss.home
@@ -3418,6 +3661,7 @@ func check_spirit_aggro() -> void:
 	assert(dark.hp == hp-22 and light.hp == light.maximum)
 	farm.advance(0.45,Vector2.ZERO)
 	dark.take_hit(dark.hp)
+	stage.hero.position = boss.home+Vector2(260,0)
 	stage.switch_forest_style()
 	stage.switch_forest_style()
 	stage.cast(1)
@@ -3425,7 +3669,7 @@ func check_spirit_aggro() -> void:
 	stage.megumi.advance(12.1,Vector2.ZERO)
 	stage.energy = 100
 	stage.toggle_auto()
-	stage.megumi.cooldowns[4] = 30
+	for slot in [4, 5]: stage.megumi.cooldowns[slot] = 30
 	stage.megumi.advance(0.02,Vector2.ZERO)
 	assert(stage.megumi.pack_active)
 	stage.free()
@@ -3462,10 +3706,10 @@ func check_target_lock() -> void:
 	var stage := create_test_stage(test_dir + "/target-lock.cfg")
 	stage.training = stage.progress.Tutorial.Progress.COMPLETE
 	stage.transfer(1)
-	var mob: ForestCurse = stage.targets[0]
-	var boss: ForestCurse = stage.targets.back()
-	for fps in [30, 60, 120]:
-		for curse: ForestCurse in [mob, boss]:
+	for area in [stage.FOREST, stage.FOREST_BOSS]:
+		stage.transfer(area)
+		var curse: ForestCurse = stage.targets[0]
+		for fps in [30, 60, 120]:
 			var amount := 14 if curse.boss else 4 + curse.kind
 			var reach := (190.0 if curse.boss else 145.0) + 36.0
 			# Offset from the curse after the move, and whether the strike lands.
@@ -3477,14 +3721,17 @@ func check_target_lock() -> void:
 				assert(hits == ([amount] if case[1] else []))
 				# Out of range the curse resumes its patrol and may turn around.
 				if absf(case[0]) < 300: assert(curse.facing == (1 if case[0] < 0 else -1))
-		check_slam_area(stage, boss, fps)
-		check_spirit_lock(stage, mob, fps)
+			if curse.boss: check_slam_area(stage, curse, fps)
+			else: check_spirit_lock(stage, curse, fps)
 	print("OK: strikes follow the locked victim, slam area stays put, one hit per attack at 30/60/120 Hz")
 	stage.switch_forest_style()
 	for fps in [30, 60, 120]:
-		check_boss_retarget(stage, boss, fps)
-		check_retarget_limits(stage, boss, mob, fps)
-		check_late_retarget(stage, boss, fps)
+		check_boss_retarget(stage, stage.targets[0], fps)
+		check_retarget_limits(stage, stage.targets[0], fps)
+		check_late_retarget(stage, stage.targets[0], fps)
+	stage.transfer(stage.FOREST)
+	stage.switch_forest_style()
+	for fps in [30, 60, 120]: check_kept_target(stage, stage.targets[0], fps)
 	stage.free()
 	for field in ["boss_retarget_windup", "slam_retarget_charge"]:
 		for value in [0.0, 5.0]:
@@ -3608,8 +3855,8 @@ func check_late_retarget(stage: CampusGame, boss: ForestCurse, fps: int) -> void
 				assert(hits == ([] if runs else [amount]))
 	boss.reset()
 
-# A lock survives up to the edge of its reach. Common curses never switch.
-func check_retarget_limits(stage: CampusGame, boss: ForestCurse, mob: ForestCurse, fps: int) -> void:
+# A lock survives up to the edge of its reach.
+func check_retarget_limits(stage: CampusGame, boss: ForestCurse, fps: int) -> void:
 	var farm := stage.megumi
 	var spirit := farm.spirits[0]
 	for slam in [false, true]:
@@ -3630,6 +3877,13 @@ func check_retarget_limits(stage: CampusGame, boss: ForestCurse, mob: ForestCurs
 	stage.hero.position = boss.home - Vector2(400, 0) * stage.PROJECT
 	assert(farm.pursue_target(boss, 1.0 / fps) == 0)
 	assert(boss.windup == 0 and boss.attack_time == 0 and boss.cooldown > 0)
+	spirit.reset()
+	boss.reset()
+
+# Common curses never switch.
+func check_kept_target(stage: CampusGame, mob: ForestCurse, fps: int) -> void:
+	var farm := stage.megumi
+	var spirit := farm.spirits[0]
 	ready_attack(stage, mob, false)
 	spirit.reset()
 	spirit.summon(100, mob.home + Vector2(130, 0) * stage.PROJECT)
@@ -3639,7 +3893,6 @@ func check_retarget_limits(stage: CampusGame, boss: ForestCurse, mob: ForestCurs
 	assert(hits.is_empty() and spirit.hp == full)
 	spirit.reset()
 	mob.reset()
-	boss.reset()
 
 func check_megumi_facing(stage: CampusGame) -> void:
 	var farm := stage.megumi
@@ -3697,7 +3950,14 @@ func check_forest_farm() -> void:
 	stage.energy = 100
 	stage.toggle_auto()
 	var used := {}
-	for i in 5400:
+	for i in 7200:
+		# Auto stays in the forest, so go for the boss by hand once its share is done.
+		if stage.map_index == stage.FOREST and stage.encounters.mobs_owed() == 0 and farm.action < 0:
+			stage.transfer(stage.FOREST_BOSS)
+			assert(not stage.megumi and stage.encounters.mobs_owed() == 0)
+			stage.switch_forest_style()
+			farm = stage.megumi
+			stage.toggle_auto()
 		stage.advance(1.0/60)
 		assert(stage.megumi and stage.auto_enabled and not stage.revival.waiting)
 		if farm.action >= 0 and farm.cast_age >= 0.18 and not used.has(farm.action):
@@ -3709,7 +3969,7 @@ func check_forest_farm() -> void:
 				4: assert(farm.actor.material == farm.aura)
 				5: assert(farm.mahoraga.visible)
 			used[farm.action] = true
-		if stage.progress.forest_complete and stage.level > 1 and farm.action < 0:
+		if stage.progress.forest_complete and stage.level > 1 and used.size() == 6 and farm.action < 0:
 			break
 	assert(stage.level > 1 and stage.progress.forest_complete)
 	for slot in 6:
@@ -3734,8 +3994,8 @@ func check_forest_farm() -> void:
 	late.progress.story.report()
 	late.transfer(1)
 	late.switch_forest_style()
-	var boss: ForestCurse = late.targets.back()
-	late.hero.position = boss.position-Vector2(180,0)
+	var far: ForestCurse = late.targets.back()
+	late.hero.position = far.position+Vector2(180,0)
 	late.auto_combat.select_target(late.targets.size()-1,late.targets,true)
 	late.progress.forest_complete = true
 	late.progress.level = 12
@@ -3751,16 +4011,23 @@ func check_forest_farm() -> void:
 	first.position = original
 	late.update_targets(0.0)
 	assert(late.auto_target == late.targets.size()-1)
+	assert(not late.megumi.avoid_boss())
+	late.auto_combat.select_target(0,late.targets,true)
+	late.update_targets(0.0)
+	assert(late.selected_target == 0)
+	late.transfer(late.FOREST_BOSS)
+	late.switch_forest_style()
+	var boss: ForestCurse = late.targets[0]
+	late.hero.position = boss.position-Vector2(180,0)
+	late.toggle_auto()
+	assert(late.auto_target == 0)
 	late.megumi.sync_player()
 	late.life = 35
 	assert(late.megumi.avoid_boss() and late.destination.distance_to(boss.home) > 615)
 	late.life = late.max_life
 	assert(not late.megumi.avoid_boss() and not late.megumi.recovering)
-	late.auto_combat.select_target(0,late.targets,true)
-	late.update_targets(0.0)
-	assert(late.selected_target == 0)
 	late.stop_auto(true)
-	late.auto_combat.select_target(late.targets.size()-1,late.targets,true)
+	late.auto_combat.select_target(0,late.targets,true)
 	late.cast(1)
 	assert(late.megumi.black.totality and late.megumi.white_motion.dog_frame == -1)
 	for i in 360:
@@ -3810,6 +4077,7 @@ func run():
 	check_zones()
 	check_forest_layout()
 	check_forest_goal()
+	check_crowded_walks()
 	check_forest_map_clicks()
 	check_map_shortcuts()
 	check_bindings()
@@ -3924,12 +4192,13 @@ func run():
 	assert(atlas.stop_at(atlas.HEADING_RECT.get_center()) == 1)
 	click_at(stage, atlas.position + atlas.OVERVIEW.get_center())
 	assert(atlas.pan == Vector2.ZERO and atlas.zoom == 1.0)
-	for i in range(1, stage.zones.size()):
+	assert(atlas.world_areas == range(stage.FOREST_BOSS))
+	for i in atlas.world_areas.slice(1):
 		var point: Vector2 = atlas.stop_center(i)
 		assert(atlas.stop_at(point) == i)
 		for other in range(1, i):
 			assert(point.distance_to(atlas.stop_center(other)) > atlas.STOP_RADIUS * 2)
-		for j in stage.zones.size():
+		for j in atlas.world_areas:
 			assert(not atlas.landmark_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
 			assert(not atlas.caption_rect(j).grow(atlas.STOP_RADIUS).has_point(point))
 	click_at(stage, atlas.position + atlas.AREA.position + atlas.stop_center(1))
@@ -3937,7 +4206,7 @@ func run():
 	assert(atlas.selected_stop == 1 and atlas.pan == initial_pan and atlas.zoom == atlas.CAMPUS_ZOOM)
 	atlas.open_map(true)
 	var viewport := Rect2(Vector2.ZERO, atlas.AREA.size)
-	for i in stage.zones.size():
+	for i in atlas.world_areas:
 		var icon: Rect2 = atlas.landmark_rect(i)
 		var caption: Rect2 = atlas.caption_rect(i)
 		assert(viewport.encloses(icon) and viewport.encloses(caption))
@@ -4914,6 +5183,8 @@ func check_targeting() -> void:
 	assert(stage.selected_target >= 0)
 	stage.transfer()
 	assert(stage.selected_target == -1 and posts.all(func(post): return not post.selected))
+	stage.transfer(stage.FOREST_BOSS)
+	assert(stage.targets.back().boss)
 	stage.hero.position = stage.targets.back().position - Vector2(170, 0)
 	stage.layout()
 	press_in_scene(stage, KEY_TAB)
@@ -5073,13 +5344,14 @@ func check_economy(stage) -> void:
 	stage.hero.position = mob.position
 	for i in 20: stage.advance(1.0/60)
 	assert(stage.progress.yen == before + 10 and stage.loot.piles.is_empty())
-	var boss = stage.targets.back()
+	stage.transfer(stage.FOREST_BOSS)
+	var boss = stage.targets[0]
 	boss.take_hit(999)
 	assert(stage.progress.yen == before + 10)
 	stage.hero.position = boss.position
 	for i in 20: stage.advance(1.0/60)
 	assert(HuntSave.new(stage.save_path).progress.yen == before + 60)
-	stage.transfer()
+	stage.transfer(0)
 	stage.targets[0].take_hit(999)
 	assert(stage.loot.piles.is_empty() and stage.progress.yen == before + 60)
 	print("OK: ground loot, echo kill, manual pickup, no duplicate or training rewards")
@@ -5968,10 +6240,11 @@ func check_enemy_motion() -> void:
 	assert(shortcuts.hovered(stage.hud, Vector2.ZERO) == -1)
 	var dt := 1.0 / 60.0
 	stage.hero.position = Vector2(1600,1550)
-	for area in range(1, stage.Story.JOGO):
+	for area in range(1, stage.Story.JOGO) + [stage.FOREST_BOSS]:
 		stage.map_index = area
 		stage.load_ground()
 		var boss = stage.targets.back()
+		assert(boss.boss == (area != stage.FOREST))
 		for actor in [stage.targets[0], boss]:
 			actor.reset()
 			check_curse_poses(actor)
@@ -5995,6 +6268,7 @@ func check_enemy_motion() -> void:
 		await process_frame
 		boss.reset()
 		assert(boss.motion.offset == Vector2.ZERO and boss.motion.frame == -1)
+		if not boss.boss: continue
 		if area == stage.Story.EISHU:
 			var special = boss.special
 			special.active = true
@@ -6036,17 +6310,20 @@ func check_enemy_motion() -> void:
 
 func check_elite_loot() -> void:
 	var stage = create_test_stage(test_dir + "/elite.cfg")
-	stage.transfer(1)
 	var field = stage.encounters
+	# The boss never turns elite, however long it is farmed.
+	stage.transfer(stage.FOREST_BOSS)
+	var boss: ForestCurse = stage.targets[0]
+	for i in 3:
+		boss.take_hit(boss.hp)
+		field.tick_respawn(601,false)
+		assert(boss.hp > 0 and not boss.elite and not field.elite)
+	stage.transfer(1)
 	var area: StringName = stage.zone.encounter.id
 	var wait: float = field.elite_wait[area]
 	assert(wait >= 300 and wait <= 600 and not field.elite)
 	field.tick_respawn(wait-0.5,false)
 	assert(not field.elite)
-	var boss: ForestCurse = stage.targets.back()
-	boss.take_hit(boss.hp)
-	field.tick_respawn(8,false)
-	assert(boss.hp > 0 and not boss.elite and not field.elite)
 	var mob: ForestCurse = stage.targets[0]
 	var other: ForestCurse = stage.targets[1]
 	var normal_hp := mob.max_hp
@@ -6099,17 +6376,28 @@ func check_elite_loot() -> void:
 func check_field_loot() -> void:
 	var stage := create_test_stage(test_dir + "/field.cfg")
 	stage.transfer()
+	stage.transfer(stage.FOREST_BOSS)
+	var boss = stage.targets[0]
+	stage.hero.position = Vector2(2900, 1550)
+	var strayed := 0.0
+	for i in 600:
+		boss.pursue(1.0/60)
+		strayed = maxf(strayed, boss.position.distance_to(boss.home))
+	assert(strayed > 40 and strayed <= 76)
+	stage.loot.drop(boss.position,{Economy.YEN: 1})
+	assert(not stage.loot.nearest(stage.hero.position,stage.progress,null,stage.targets).is_finite())
+	boss.hp = 0
+	assert(stage.loot.nearest(stage.hero.position,stage.progress,null,stage.targets) == boss.position)
+	stage.transfer(stage.FOREST)
 	var mob = stage.targets[0]
-	var boss = stage.targets.back()
 	stage.hero.position = Vector2(1600, 1550)
 	var left: float = mob.home.x
 	var right := left
 	for i in 600:
 		mob.pursue(1.0/60)
-		boss.pursue(1.0/60)
 		left = minf(left, mob.position.x)
 		right = maxf(right, mob.position.x)
-		assert(absf(mob.position.x - mob.home.x) <= 136 and boss.position.distance_to(boss.home) <= 76)
+		assert(absf(mob.position.x - mob.home.x) <= 136)
 	assert(left < mob.home.x - 40 and right > mob.home.x + 40)
 	stage.hero.position = mob.position + Vector2(220, 0)
 	var start: Vector2 = mob.position
@@ -6120,11 +6408,6 @@ func check_field_loot() -> void:
 	assert(not mob.returning)
 	print("OK: patrol reverses at bounds, chase and return to spawn")
 
-	stage.load_ground()
-	stage.loot.drop(boss.position,{Economy.YEN: 1})
-	assert(not stage.loot.nearest(stage.hero.position,stage.progress,null,stage.targets).is_finite())
-	boss.hp = 0
-	assert(stage.loot.nearest(stage.hero.position,stage.progress,null,stage.targets) == boss.position)
 	stage.load_ground()
 	stage.safe_time = 60.0
 	stage.hero.position = mob.position - Vector2(240,0)
@@ -6417,10 +6700,12 @@ func check_gameplay_settings() -> void:
 
 func check_forest(stage):
 	stage.transfer()
-	assert(stage.targets.size()==37 and stage.targets.back().boss)
-	var boss = stage.targets.back()
+	assert(stage.targets.size() == 36)
+	stage.transfer(stage.FOREST_BOSS)
+	assert(stage.targets.size() == 1 and stage.targets[0].boss)
+	var boss = stage.targets[0]
 	var boss_home: Vector2 = boss.home
-	assert(boss_home == Vector2(3612, 1156))
+	assert(boss_home == Vector2(1760, 1010))
 	stage.hero.position = boss_home-Vector2(360,0)
 	for i in 30: stage.advance(1.0/60)
 	await snap("boss")
@@ -6448,7 +6733,7 @@ func check_forest(stage):
 	for i in 240:
 		stage.advance(1.0/60)
 		if stage.revival.waiting: break
-	assert(stage.map_index == 1 and stage.revival.waiting and stage.life == 0)
+	assert(stage.map_index == stage.FOREST_BOSS and stage.revival.waiting and stage.life == 0)
 	var panel = stage.hud.revival_panel
 	var village: Rect2 = panel.button(stage.hud, false)
 	var paid: Rect2 = panel.button(stage.hud, true)
@@ -6480,19 +6765,26 @@ func check_forest(stage):
 		stage.advance(1.0/60)
 		for index in stage.encounters.defeated:
 			if stage.targets[index].hp > 0: saw_respawn = true
+		if (stage.encounters.mobs_owed() == 0 and saw_respawn) or stage.revival.waiting: break
+	assert(stage.map_index == 1 and stage.remaining_spawns() == 1 and stage.auto_enabled)
+	stage.transfer(stage.FOREST_BOSS)
+	stage.toggle_auto()
+	for i in 3600:
+		stage.advance(1.0/60)
 		if stage.progress.forest_complete or stage.revival.waiting: break
 	print("Forest: ",stage.map_index," remaining ",stage.remaining_spawns()," life ",stage.life," at ",stage.hero.position)
-	assert(stage.map_index == 1 and stage.remaining_spawns() == 0 and saw_respawn)
+	assert(stage.map_index == stage.FOREST_BOSS and stage.remaining_spawns() == 0 and saw_respawn)
 	assert(stage.progress.forest_complete and stage.auto_enabled and stage.progress.yen > 0)
-	for i in 180: stage.advance(1.0/60)
-	assert(stage.auto_enabled and stage.auto_target >= 0)
+	# The boss comes back after eight seconds and Auto is still waiting for it.
+	for i in 540: stage.advance(1.0/60)
+	assert(stage.auto_enabled and stage.auto_target == 0)
 	await snap("resume")
 	stage.toggle_auto()
 	assert(not stage.auto_enabled and stage.auto_target == -1)
 	print("OK: forest boss, defeat, Auto sweep with independent respawns")
 
 func check_respawn_rules(stage) -> void:
-	stage.transfer()
+	stage.transfer(0)
 	assert(stage.targets.size() == 6 and stage.training_post_position == stage.targets[0].position)
 	var columns: Array[float] = []
 	for dummy in stage.targets:
@@ -6520,24 +6812,26 @@ func check_respawn_rules(stage) -> void:
 	stage.transfer()
 	var first = stage.targets[0]
 	var second = stage.targets[1]
-	var boss = stage.targets.back()
 	first.position += Vector2(60, 0)
 	first.take_hit(999)
-	boss.take_hit(999)
 	stage.targets[2].take_hit(1)
 	var wounded: int = stage.targets[2].hp
 	assert(not stage.encounters.tick_respawn(2, true))
 	second.take_hit(999)
 	assert(not stage.encounters.tick_respawn(1.75, true))
 	assert(stage.encounters.tick_respawn(0.25, true))
-	assert(first.hp == first.max_hp and first.position == first.home and second.hp == 0 and boss.hp == 0)
-	assert(stage.targets[2].hp == wounded and stage.remaining_spawns() == 10)
-	assert(stage.encounters.tick_respawn(2.0, false) and second.hp == second.max_hp and boss.hp == 0)
-	assert(stage.encounters.tick_respawn(2.0, false) and boss.hp == boss.max_hp)
+	assert(first.hp == first.max_hp and first.position == first.home and second.hp == 0)
+	assert(stage.targets[2].hp == wounded and stage.remaining_spawns() == 11)
+	assert(stage.encounters.tick_respawn(2.0, false) and second.hp == second.max_hp)
 	first.take_hit(999)
-	assert(stage.remaining_spawns() == 10)
+	assert(stage.remaining_spawns() == 11)
 	stage.load_ground()
 	assert(stage.remaining_spawns() == 13 and stage.loot.piles.is_empty())
+	stage.transfer(stage.FOREST_BOSS)
+	var boss = stage.targets[0]
+	boss.take_hit(999)
+	assert(not stage.encounters.tick_respawn(7.75, true) and boss.hp == 0)
+	assert(stage.encounters.tick_respawn(0.25, true) and boss.hp == boss.max_hp and boss.position == boss.home)
 	print("OK: training timer, staggered forest spawns, home position and unique quest credit")
 
 func check_auto(stage):

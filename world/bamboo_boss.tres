@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="1"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="2"]
+
+[sub_resource type="Resource" id="forest_boss"]
+script = ExtResource("2")
+id = &"forest_boss"
+kind = 2
+position = Vector2(1760, 1010)
+
+[resource]
+script = ExtResource("1")
+id = &"bamboo_boss"
+mob_level = 1
+boss_level = 5
+spawns = Array[ExtResource("2")]([SubResource("forest_boss")])
+individual_respawn = true
+respawn_seconds = 4.0
+boss_respawn_seconds = 8.0
+hunt = &"forest"

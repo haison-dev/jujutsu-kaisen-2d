@@ -12,6 +12,8 @@ const Spawn := preload("res://world/encounter_spawn.gd")
 @export var single_wave := false
 # Regular enemies needed for the first clear. Zero requires all of them. Bosses always count.
 @export var clear_goal := 0
+# Encounters with the same hunt are cleared together, even in different zones.
+@export var hunt: StringName
 @export var boss_respawn_seconds := 8.0
 
 
@@ -34,6 +36,7 @@ func validation_error() -> String:
 	var regular := spawns.filter(func(spawn: Spawn) -> bool: return spawn.kind not in [Spawn.Kind.FOREST_BOSS, Spawn.Kind.SHRINE_BOSS]).size()
 	if clear_goal < 0 or clear_goal > regular or (clear_goal > 0 and single_wave):
 		return "Invalid first clear goal."
+	if not hunt.is_empty() and single_wave: return "A shared hunt needs respawning enemies."
 	if id == &"jogo":
 		var order := [Spawn.Kind.ASH, Spawn.Kind.EMBER_INSECT, Spawn.Kind.VENT, Spawn.Kind.VENT, Spawn.Kind.JOGO]
 		if not single_wave or individual_respawn or spawns.size() != order.size():
