@@ -169,11 +169,11 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 - Codex kiểm tra 8 hướng ở 30/60/120 Hz, chân trụ trượt tối đa 0,000122 đơn vị game. Đã xem 28 khung ở hai hướng tại 1920 × 1080 bằng save thử.
 - `check_window.gd` đạt mọi kích thước. Khi thoát, Godot cảnh báo còn 6 `AudioStreamPlayer` do bài thử tạo `GameSettings` nhưng không gọi `setup()`. Chưa chơi thử bằng tay. Chạy `./play.ps1`, dùng WASD, dừng giữa bước, giữ Space gần người rơm và thử phím 1–4.
 
-## Đã xong · Nanami và Ijichi
+## NPC tại trường và Kawasaki
 
-- Chỉnh tỉ lệ đầu, vai, chân và nét pixel ở `characters/npcs/campus_npcs.png` (ô Ijichi) và `characters/npcs/nanami/nanami.png`. Hai atlas `.tres` cùng tỉ lệ 0,244. Gojo và Maki giữ nguyên từng pixel. Nanami dùng Nearest, không mipmap. Bảng việc và máy tiếp tế giữ lọc cũ trong `world/campus.gd`.
+- Đã thay hình Gojo, Maki, Ijichi và Nanami bằng nét liền, dùng [hai atlas NPC](../characters/npcs/). Bấm Shoko để hồi đầy HP và CE miễn phí. Bấm Yaga hoặc tủ hồ sơ sau S13 để đọc lại bốn trang mỗi chương đã trả. Xem [dịch vụ](../world/ui/station_panel.gd).
 - `world/ui/campus_hud.gd` dời nhãn xuống dưới chân khi vướng cụm nút góc phải. Chạy `./play.ps1`, bấm Ijichi ở Cao chuyên Tokyo hoặc Nanami ở Phố ga Kawasaki sau thưởng S04 từ xa để thử tự đi và mở đúng bảng.
-- Codex tự kiểm tra bằng save riêng. Godot 4.5.1 import và 6 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. Xem `check_npc_art()` và `check_distant_npc_click()` trong `check_campus.gd`. Đã so hai hướng ở 1280 × 720, chân lệch bóng dưới 4 đơn vị.
+- Import và kiểm tra cú pháp đạt. Đã xem [sân trường](../.codex-attachments/npc-hd/campus-full.png), bảng y tế, hồ sơ S10 và Phố ga bằng dữ liệu riêng. Chờ Claude chạy `check_campus.gd`, `tools/check_safe_zone.gd`, `tools/check_regions.gd` và `tools/verify_region_ui.gd`.
 
 ## Việc còn lại
 

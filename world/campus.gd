@@ -10,8 +10,11 @@ const GOJO_SIZE := Vector2(192,205)
 const MAKI_SIZE := Vector2(214,198)
 const NPC_POSITIONS: Array[Vector2] = [GOJO, MAKI, IJICHI]
 const NPC_ART := preload("res://characters/npcs/campus_npcs.tres")
+const STAFF := preload("res://characters/npcs/staff.tres")
+const SHOKO := Vector2(630, 540)
+const YAGA := Vector2(1080, NPC_ROW_Y)
 const ZoneNpc := preload("res://characters/npcs/zone_npc.gd")
-enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI, ENVOY }
+enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI, ENVOY, DOCTOR, PRINCIPAL }
 var residents: Array[ZoneNpc] = []
 var npcs: Dictionary[int, ZoneNpc] = {}
 const SPAWN := Vector2(1080,720)
@@ -251,13 +254,13 @@ func talk(vendor := false) -> void:
 
 func open_npc(npc: Npc) -> void:
 	if not in_npc_range(npc): return
-	hud.station.tactic_page = -1
 	stop_auto(true)
 	approaching = false
 	destination = Vector2.INF
 	queued_skill = 0
 	strike.clear()
 	speaker = npc
+	hud.station.open(self)
 	dialogue = npc != Npc.COORDINATOR
 	if npc == Npc.COORDINATOR: hud.dungeons.open(level)
 	movement.face_npc(hero, npcs[npc].feet)
@@ -492,6 +495,7 @@ func _ready() -> void:
 	var animation_error: String = hero.animation_validation_error()
 	if animation_error.is_empty():
 		animation_error = NPC_ART.validation_error(NPC_POSITIONS.size())
+	if animation_error.is_empty(): animation_error = STAFF.validation_error(3)
 	if not animation_error.is_empty():
 		push_error("Invalid character art: " + animation_error)
 		get_tree().quit(1)
@@ -555,11 +559,13 @@ func _ready() -> void:
 	var coordinator := ZoneNpc.new(0, Npc.COORDINATOR, "Ijichi Kiyotaka", "Phó bản", IJICHI, Vector2(174, 265))
 	coordinator.bind($Coordinator, $CoordinatorShadow, NPC_ART, Npc.COORDINATOR)
 	residents.assign([teacher, vendor, coordinator])
+	add_service(0, Npc.DOCTOR, "Ieiri Shoko", "Phòng y tế", SHOKO, STAFF, 1)
+	add_service(0, Npc.PRINCIPAL, "Yaga Masamichi", "Hồ sơ", YAGA, STAFF, 2)
 	var services := preload("res://characters/npcs/station_services.tres")
 	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", Vector2(1100, 990), services, 0)
 	add_service(KAWASAKI, Npc.COORDINATOR, "Bảng phó bản", "Phó bản", Vector2(1435, 990), services, 0)
 	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", Vector2(1770, 990), services, 1)
-	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", Vector2(2440, 990), preload("res://characters/npcs/nanami/nanami.tres"), 0)
+	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", Vector2(2440, 990), STAFF, 0)
 	preload("res://characters/npcs/haven_staff.gd").add_to(self, services)
 	load_ground()
 	$Overlay.draw.connect(draw_teacher)
@@ -578,10 +584,9 @@ func add_service(area: int, id: Npc, title: String, role: String, at: Vector2, s
 	add_child(shadow)
 	add_child(body)
 	resident.bind(body, shadow, sheet, frame)
-	if id != Npc.NANAMI:
-		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	# Boards and machines stay put.
-	resident.turns = id == Npc.NANAMI or (id == Npc.ENVOY and frame < 3)
+	resident.turns = sheet == STAFF or (id == Npc.ENVOY and frame < 3)
+	resident.faces_left = id not in [Npc.DOCTOR, Npc.PRINCIPAL]
 	residents.append(resident)
 
 func load_residents() -> void:
@@ -601,6 +606,8 @@ func load_residents() -> void:
 func _replace_missing(resident: ZoneNpc) -> void:
 	var services: ZoneNpc.Sheet = preload("res://characters/npcs/station_services.tres")
 	match resident.id:
+		Npc.PRINCIPAL:
+			if gojo_gone: resident.leave_behind("Tủ hồ sơ", "Hồi ức", preload("res://characters/npcs/envoys.tres"), 3)
 		Npc.TEACHER:
 			if gojo_gone: resident.leave_behind("Bảng liên lạc", "Tin và báo cáo", services, 0)
 		Npc.VENDOR:

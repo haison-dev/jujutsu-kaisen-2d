@@ -211,7 +211,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 - Tra [storyboard](docs/storyboard/JJK-Storyboard.json) và ảnh mẫu. Phác thảo đúng tóc, mặt, trang phục, phụ kiện, dáng đứng và hướng nhìn. So trực tiếp với Gojo, Maki và Yuji ở kích thước chơi.
 - Dùng cho nhân vật, NPC, quái và vật phẩm. Nền bản đồ theo [mục 16](#map-art), không có viền.
 - Dùng PNG nền trong, viền tối liền nét, cụm pixel rõ, 3–5 sắc độ mỗi chất liệu và cùng hướng sáng. Giữ độ dày nét, tỉ lệ đầu và thân nhất quán. Không dựng nhân vật bằng ô vuông trong mã, chữ ASCII hay hình khối tạm.
-- NPC sân trường dùng [atlas chung](characters/npcs/campus_npcs.tres), khung không chồng nhau, lọc Nearest, tỉ lệ đồng nhất. Chiều cao phần hiện hình của người trưởng thành chênh dưới 10% so với Yuji. Không kéo dãn riêng từng trục.
+- NPC dùng nét liền như nhân vật điều khiển được. Dùng [atlas sân trường](characters/npcs/campus_npcs.tres) và [atlas nhân viên](characters/npcs/staff.tres), khung không chồng nhau, lọc tuyến tính có mipmap, tỉ lệ đồng nhất. Chiều cao phần hiện hình của người trưởng thành chênh dưới 10% so với Yuji. Không kéo dãn riêng từng trục.
 - Đặt neo ở giữa hai đế giày, sai số dọc dưới 4 đơn vị thế giới. Dùng `ZoneNpc.bind()` để đặt hình và bóng. NPC sân trường dùng `NPC_ROW_Y` và `NPC_POSITIONS`. Tên, vùng bấm, bản đồ và đích đi lấy từ cùng tọa độ. Không vẽ sẵn bóng hay tên vào ảnh.
 - Thêm NPC vào `check_npc_art()` và kiểm tra bấm từ xa. Xem lại hai hướng quay, đường chân, tên và bóng ở tỉ lệ chơi trước khi bàn giao. Xem [kiểm thử](#tests).
 

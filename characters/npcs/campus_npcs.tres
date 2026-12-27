@@ -6,6 +6,6 @@
 [resource]
 script = ExtResource("1")
 texture = ExtResource("2")
-frame_rects = Array[Rect2i]([Rect2i(230, 16, 458, 860), Rect2i(899, 16, 796, 860), Rect2i(1720, 16, 440, 860)])
-foot_anchors = PackedVector2Array(459, 857, 1297, 857, 1940, 857)
-scale = 0.244
+frame_rects = Array[Rect2i]([Rect2i(30, 26, 410, 852), Rect2i(562, 26, 796, 852), Rect2i(1360, 26, 370, 852)])
+foot_anchors = PackedVector2Array(235, 863, 960, 864, 1545, 864)
+scale = 0.25

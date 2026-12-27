@@ -124,7 +124,7 @@ func check_controls(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
 	var origin := atlas.position
-	assert(regions.selected == stage.zone.region and regions.residents[0].size() == 3)
+	assert(regions.selected == stage.zone.region and regions.residents[0].size() == 5)
 	assert(regions.bosses[stage.FOREST_BOSS] == stage.forest_boss_name())
 	assert(stage.FOREST not in regions.bosses and stage.DETENTION_WING not in regions.bosses)
 	check_job_marks(stage)
@@ -458,7 +458,7 @@ func check_school(stage: CampusGame) -> void:
 	assert(stage.gojo_gone and stage.maki_gone and shop.vendor_name() == "Tủ tiếp tế")
 	var atlas := hud.atlas
 	show_world(stage)
-	assert(atlas.regions.residents[0] == PackedStringArray(["Ijichi Kiyotaka"]))
+	assert(atlas.regions.residents[0] == PackedStringArray(["Ijichi Kiyotaka", "Ieiri Shoko"]))
 	click(stage, atlas.position + atlas.regions.tab_rect(1).get_center())
 	assert(stage.KAWASAKI not in atlas.regions.residents)
 	click(stage, atlas.position + atlas.regions.tab_rect(6).get_center())

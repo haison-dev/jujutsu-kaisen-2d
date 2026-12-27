@@ -5,6 +5,37 @@ const TACTICS := [
 	["Khi boss đánh dấu mặt đất, rời khỏi vòng tròn.", "Phản công ngay sau cú đập, lúc nó còn hồi sức."],
 ]
 var tactic_page := -1
+var record := -1
+var page := 0
+
+func covers(g: CampusGame) -> bool:
+	return g.speaker in [g.Npc.DOCTOR, g.Npc.PRINCIPAL] or g.guide.covers(g)
+
+func open(g: CampusGame) -> void:
+	tactic_page = -1
+	page = 0
+	record = -1
+	if g.speaker != g.Npc.PRINCIPAL: return
+	var story := g.progress.story
+	for chapter in story.chapters:
+		if not story.finished(chapter.id): break
+		record += 1
+
+func _archive(hud: CampusHUD, start: Vector2) -> Array:
+	if record < 0:
+		hud.shop.button(hud.choice(), "Đóng", true)
+		return ["Chưa có hồ sơ nào.", "Trả nhiệm vụ chính đầu tiên để mở hồ sơ."]
+	var story := hud.g.progress.story
+	var chapter := story.chapters[record]
+	var screens := [chapter.briefing, chapter.encounter, chapter.turning_point, chapter.aftermath]
+	var caption := "%s  ·  %s     %d/4" % [chapter.id.to_upper(), chapter.title, page + 1]
+	hud.shop.centered(caption, Rect2(start + Vector2(148,43),Vector2(580,28)), 19, hud.GOLD)
+	hud.shop.button(hud.choice(), "Trang tiếp" if page < 3 else "Đọc lại", true)
+	hud.shop.button(hud.service_button(1), "Hồ sơ trước", false, record > 0)
+	var next := record + 1
+	var unlocked := next < story.chapters.size() and story.finished(story.chapters[next].id)
+	hud.shop.button(hud.service_button(2), "Hồ sơ sau", false, unlocked)
+	return Array(screens[page])
 
 func reading(g: CampusGame) -> bool:
 	return g.speaker == g.Npc.NANAMI and g.nanami_gone
@@ -17,6 +48,22 @@ func click(hud: CampusHUD, point: Vector2) -> void:
 	var third := hud.service_button(2).has_point(point)
 	if not primary and not secondary and not third: return
 	match g.speaker:
+		g.Npc.DOCTOR:
+			if secondary: g.dialogue = false
+			elif primary and (g.life < g.max_life or g.energy < g.progress.max_energy):
+				g.life = g.max_life
+				g.energy = g.progress.max_energy
+		g.Npc.PRINCIPAL:
+			var story := g.progress.story
+			if record < 0:
+				if primary: g.dialogue = false
+			elif primary: page = (page + 1) % 4
+			elif secondary and record > 0:
+				record -= 1
+				page = 0
+			elif third and record + 1 < story.chapters.size() and story.finished(story.chapters[record + 1].id):
+				record += 1
+				page = 0
 		g.Npc.NITTA:
 			if not primary or not g.local_hunt(): return
 			var q := g.progress.quests
@@ -56,6 +103,14 @@ func draw(hud: CampusHUD, start: Vector2) -> void:
 	hud.draw_texture_rect(art, Rect2(start + Vector2(86, 109) - size * 0.5, size), false)
 	var lines: Array = []
 	match g.speaker:
+		g.Npc.DOCTOR:
+			var full := g.life >= g.max_life and g.energy >= g.progress.max_energy
+			lines = ["HP   %d / %d     ·     CE   %d / %d" % [g.life, g.max_life, int(g.energy), g.progress.max_energy],
+				"Khỏe mạnh. Cứ yên tâm lên đường." if full else "Nghỉ ở trường để hồi đầy máu và chú lực miễn phí."]
+			hud.shop.button(hud.choice(), "Khỏe mạnh" if full else "Nghỉ tại trường", true, not full)
+			hud.shop.button(hud.service_button(1), "Đóng")
+		g.Npc.PRINCIPAL:
+			lines = _archive(hud, start)
 		g.Npc.NITTA:
 			var q := g.progress.quests
 			var hunt := g.local_hunt()

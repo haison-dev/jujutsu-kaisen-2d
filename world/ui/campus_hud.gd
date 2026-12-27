@@ -519,7 +519,7 @@ func click(p: Vector2) -> bool:
 		return true
 	if g.dialogue:
 		if p.distance_to(close_at())<34: g.dialogue = false
-		elif g.guide.covers(g): station.click(self, p)
+		elif station.covers(g): station.click(self, p)
 		elif g.speaker == g.Npc.VENDOR: shop.choose_service(p)
 		elif lessons.entry().has_point(p): lessons.toggle()
 		elif g.progress.forest_complete and shrine_button().has_point(p): g.choose_shrine()
@@ -745,7 +745,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,sz),Color("0f081ab0"))
 	var start := Vector2(mid-502,sz.y-223)
 	paper(Rect2(start,Vector2(766,173)),Color("24140ff2"),8,Look.TAN)
-	if g.guide.covers(g):
+	if station.covers(g):
 		station.draw(self, start)
 	elif g.speaker == g.Npc.VENDOR:
 		draw_vendor_choices(start)

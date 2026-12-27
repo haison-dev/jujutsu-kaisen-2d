@@ -30,7 +30,7 @@ func bind(body: Sprite2D, shade: Node2D, sheet: Sheet, index: int) -> void:
 	shadow.z_index = -1
 	shadow.draw.connect(_draw_shadow)
 	sprite.centered = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.position = feet
 	_show_frame(sheet, index)
 

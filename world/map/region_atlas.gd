@@ -148,7 +148,7 @@ func _collect_residents(game: CampusGame) -> void:
 	if game.dungeons.active: return
 	for npc in game.residents:
 		if npc.area not in places or not npc.turns: continue
-		if npc.id == game.Npc.TEACHER and game.gojo_gone: continue
+		if npc.id in [game.Npc.TEACHER, game.Npc.PRINCIPAL] and game.gojo_gone: continue
 		if npc.id == game.Npc.VENDOR and game.maki_gone: continue
 		if npc.id == game.Npc.NANAMI and (game.nanami_gone or not game.progress.story.completed(game.Story.JOGO)): continue
 		if not residents.has(npc.area): residents[npc.area] = PackedStringArray()

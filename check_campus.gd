@@ -1342,8 +1342,8 @@ func check_npc_art(stage: CampusGame) -> void:
 	assert(stage.get_node("TeacherShadow").position == stage.GOJO)
 	assert(stage.get_node("VendorShadow").position == stage.MAKI)
 	var sheet := stage.NPC_ART
-	var nanami: Resource = load("res://characters/npcs/nanami/nanami.tres")
-	assert(nanami.validation_error(1).is_empty())
+	var staff := stage.STAFF
+	assert(staff.validation_error(3).is_empty())
 	assert(sheet.validation_error(stage.NPC_POSITIONS.size()).is_empty())
 	for i in sheet.frame_rects.size():
 		for j in i:
@@ -1354,12 +1354,37 @@ func check_npc_art(stage: CampusGame) -> void:
 		var npc := stage.npcs[i]
 		assert(npc.feet == stage.NPC_POSITIONS[i])
 		check_npc_frame(npc, sheet, source, i, player_height)
+	var roles := [stage.Npc.NANAMI, stage.Npc.DOCTOR, stage.Npc.PRINCIPAL]
+	var people := staff.texture.get_image()
 	for npc in stage.residents:
-		if npc.id == stage.Npc.NANAMI:
-			check_npc_frame(npc, nanami, nanami.texture.get_image(), 0, player_height)
+		if npc.id in roles:
+			check_npc_frame(npc, staff, people, roles.find(npc.id), player_height)
 		elif npc.id in [stage.Npc.NITTA, stage.Npc.MEI_MEI]:
 			assert(npc.sprite.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
-	print("OK: campus NPCs and Nanami, pixel filtering, proportions, foot anchors and facing")
+	print("OK: campus NPCs and Nanami, mipmap filtering, proportions, foot anchors and facing")
+
+func check_school_services() -> void:
+	var stage := create_test_stage(test_dir + "/school_services.cfg")
+	var hud := stage.hud
+	stage.hero.position = stage.SHOKO + Vector2(120, 60)
+	stage.open_npc(stage.Npc.DOCTOR)
+	stage.life = 1
+	stage.energy = 0
+	var inventory := stage.progress.inventory.duplicate()
+	hud.station.click(hud, hud.choice().get_center())
+	assert(stage.life == stage.max_life and stage.energy == stage.progress.max_energy)
+	assert(inventory == stage.progress.inventory)
+	stage.hero.position = stage.YAGA + Vector2(120, 60)
+	stage.open_npc(stage.Npc.PRINCIPAL)
+	assert(hud.station.record == -1)
+	stage.progress.story.chapter = 2
+	stage.open_npc(stage.Npc.PRINCIPAL)
+	assert(hud.station.record == 1)
+	hud.station.click(hud, hud.service_button(2).get_center())
+	assert(hud.station.record == 1)
+	hud.station.click(hud, hud.choice().get_center())
+	assert(hud.station.page == 1 and stage.progress.story.chapter == 2)
+	stage.free()
 
 func opaque_columns(source: Image, region: Rect2i) -> Vector2i:
 	var strip := source.get_region(region)
@@ -1368,8 +1393,8 @@ func opaque_columns(source: Image, region: Rect2i) -> Vector2i:
 
 func check_npc_frame(npc: CampusGame.ZoneNpc, sheet: Resource, source: Image, index: int, player_height: float) -> void:
 	var sprite := npc.sprite
-	assert(sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, npc.title)
-	assert(not source.has_mipmaps())
+	assert(sprite.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, npc.title)
+	assert(source.has_mipmaps())
 	var frame: AtlasTexture = sprite.texture
 	var rect: Rect2i = sheet.frame_rects[index]
 	assert(frame.atlas == sheet.texture and frame.region == Rect2(rect))
@@ -4511,6 +4536,7 @@ func run():
 	await check_targeting()
 	var stage = create_test_stage(test_dir + "/hunt.cfg")
 	check_npc_art(stage)
+	check_school_services()
 	check_locomotion(stage)
 	check_skeletal_combo(stage)
 	check_skill_poses()
