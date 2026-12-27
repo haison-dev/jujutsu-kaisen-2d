@@ -5,7 +5,7 @@
 - [Clip so sánh](../.codex-attachments/npc-hd/boss-layers.mp4) đặt Sukuna, Todo, Toji, Hanami và Mahito cạnh nhau. [Cảnh Sukuna tung chiêu](../.codex-attachments/npc-hd/corner-layer-hit.png) chụp trong game với dữ liệu thử sau S17. Dùng `./play.ps1` để vào game.
 - [Chuyển động](../characters/enemies/story/layers/motion.gd) gồm thở, bước luân phiên, đánh thường và tung chiêu theo nhịp giao chiến cũ. Để cắt lại, trong `characters/enemies/story/layers/` chạy từng `source/cut_*.gd` bằng Godot từ gốc dự án, rồi chạy `tools/figure/pack.gd` với hai đối số `source/art` và `parts` theo đường dẫn đầy đủ từ `res://characters/enemies/story/layers/`. Chỉ lưu atlas và mã cắt vào Git.
 - Claude xác nhận `a52d78d` đạt cả 30 ca chân trụ ở 30, 60, 120 FPS với ngưỡng 0,05 px. Sát thương và thời điểm trúng của năm boss khớp bản trước khi tách lớp. `check_regions` phần lưu, Yuji và Megumi, `check_classes` phần luật và động tác, `check_structure` và `check_panda_fx` đều không có ERROR.
-- Đã cắt lại [viền vai Todo, lưng Sukuna và nếp quần Toji](../.codex-attachments/npc-hd/edges.png) trong `layers/source/`, đóng gói, import và xem ảnh phóng lớn. Chờ Claude so lại trong game bản mới và kiểm tra HUD, save Sukuna của `1288aa8`.
+- Đã cắt lại [viền vai Todo, lưng Sukuna và nếp quần Toji](../.codex-attachments/npc-hd/edges.png) trong `layers/source/`, đóng gói, import và xem ảnh phóng lớn. Chờ Claude so lại hình trong game và chạy đủ bộ trên `a2e5e57`, đã gồm HUD cố định của `1288aa8`.
 
 ## Megumi · Đòn gối, đá và kiểm thử
 
@@ -18,7 +18,8 @@
 - Chạy `./play.ps1`. Ở S07, thua Todo thì đấu lại tại chỗ, không tốn bùa. `StoryDirector.enter()` trả HP cũ nếu bỏ trận tập. Claude đã xác nhận Yuji và Megumi rời trận sau khi thua, quay lại vào thẳng Todo ở `43204cd`. Todo không rơi đồ. S08 phá hai gốc rễ rồi cầm chân Hanami. S11 đấu Toji trong hồi ức. Các chương đã xong có thể đấu lại. Hai phó bản tương ứng cũng dùng Hanami và Toji. Đã tăng kích thước Mahito. Xem [bốn boss](../.codex-attachments/npc-hd/four-boss.png) và [hiệu ứng](../characters/enemies/story/duel_boss.gd).
 - [Sukuna ở góc trên bên phải](../.codex-attachments/npc-hd/corner.png), tách khỏi đường săn. Auto và thức thần Megumi bỏ qua khi tìm mục tiêu, kể cả khi hết quái thường. Bấm chọn Sukuna trước rồi bật Auto để chủ động đấu. Đòn đánh lan vẫn có thể trúng boss. Khi đồng hồ máy bị chỉnh lùi, bộ đếm đang chạy không tăng, khi nạp lại tối đa 20 phút.
 - Sau khi trả S17, bấm dòng Sukuna ở Trạm chỉ huy rồi tại Giao lộ Shibuya. Boss 15 ngón cấp 75 có 100.000 HP khi xuất hiện mới. Trận lưu dở giữ nguyên số HP còn lại tới lần hồi tiếp theo. Mốc thử 10.000 sát thương tự thưởng 10.000 Yên một lần. Hạ boss mới bắt đầu đếm 20 phút thực. [Tiến độ](../world/story/sukuna_hunt.gd) riêng từng nhân vật, giữ máu và hạn hồi qua đổi khu hoặc thoát game. Save cũ không cần khóa `sukuna`.
-- Claude đã thử lưu, hồi boss, Auto và thưởng trên `10beafc` với bản sửa nạp cảnh trước, nay đã có trong [check_regions.gd](../tools/check_regions.gd) từ `e3ce71c`. Claude thử 100.000 HP, cấp 76 đồ bậc 3 ngọc 3, mỗi lớp một lượt Auto. Yuji, Megumi, Nobara, Panda thắng sau 29, 90, 34, 38 giây. Megumi thua ở 120.000 HP. Chờ kiểm tra lại save cũ bằng `check_regions.gd -- --only=saves`.
+- Claude xác nhận `d1fecf3` đạt bảy ca save thật và `check_regions.gd -- --only=saves`, 0 ERROR. Save thiếu mục Sukuna hoặc HP = -1 vào trận đầy máu. Save ghi 40.000 HP và 0 sát thương vẫn giữ 40.000 tới lần hồi kế tiếp. Hạn hồi và thưởng một lần đều đúng.
+- Với Auto khóa Sukuna, Yuji, Megumi, Nobara và Panda lần lượt thắng sau 29, 90, 34, 38 giây ở cấp 76 (đồ bậc 3, ngọc 3) và 20, 54, 23, 25 giây ở cấp 80 (đồ bậc 5, ngọc 5).
 
 ## Chạy thẳng bằng W hoặc S
 
