@@ -3,7 +3,8 @@
 ## Megumi · Đòn gối, đá và kiểm thử
 
 - [Chuyển động](../characters/megumi/motion.gd) và [sân tập](../characters/megumi/practice.gd) dùng chung cho game. Tầm bước hình của đòn gối đổi từ 112 sang 167 px. Bóng, vòng dưới chân và hai lớp hào quang theo cổ chân trụ khi nhấc chân. Giữ nguyên vị trí chiến đấu, sát thương và thời điểm trúng.
-- Claude thấy `check_campus.gd` trước đây vẫn in OK dù log có lỗi nạp atlas Megumi. Đã nạp `campus.tscn` trước các script dùng chung và thêm kiểm tra hai hướng. Cú pháp đạt, đã xem [ảnh cách quái 150 px](../.codex-attachments/npc-hd/corrected.png) khi bật và tắt hào quang. Chờ Claude chạy lại `godot --headless --script res://check_campus.gd`, xem cả ERROR và Assertion failed trong log. Mở `./play.ps1 -Megumi` để thử combo ở sân tập.
+- [check_campus.gd](../check_campus.gd) nạp cảnh trước các script dùng chung từ `fabde8b`. Đặt lại `yard.elapsed` trước mỗi hướng để đo nhịp thở từ cùng một pha. Claude đã chạy trọn bài trên bản sao `5cc0067` có hai thay đổi này, không có ERROR.
+- Trên main, kiểm tra cú pháp đạt. Đã xem [ảnh cách quái 150 px](../.codex-attachments/npc-hd/corrected.png) khi bật và tắt hào quang. Chờ Claude chạy lại `godot --headless --audio-driver Dummy --script res://check_campus.gd` và kiểm tra cả ERROR lẫn Assertion failed. Dùng `./play.ps1 -Megumi` để thử combo ở sân tập.
 
 ## Đối thủ cốt truyện và Giao lộ Shibuya
 
@@ -15,13 +16,13 @@
 ## Chạy thẳng bằng W hoặc S
 
 - [Dáng chạy chung](../characters/yuji/run_pose.gd) của bốn lớp giữ sải chân như chạy chéo khi đi lên hoặc xuống. Chân trụ bám theo hướng đi thật. Giữ nguyên hướng mặt gần nhất, tốc độ và đường di chuyển.
-- Chạy `./play.ps1 -Megumi`, giữ W hoặc S rồi nhấn và nhả A/D. Đã kiểm tra cú pháp và xem [clip so sánh cục bộ](../.codex-attachments/megumi-restyle/vertical.mp4). Chờ Claude chạy `check_campus.gd` gồm `check_vertical_stride`, kiểm tra chân trụ và đổi hướng trên sân tập và trong game.
+- Chạy `./play.ps1 -Megumi`, giữ W hoặc S rồi nhấn và nhả A/D. Đã kiểm tra cú pháp và xem [clip so sánh cục bộ](../.codex-attachments/megumi-restyle/vertical.mp4). Claude đo cả bốn lớp ở sáu thời điểm chuyển giữa W/S và chạy chéo. Hướng mặt đúng, độ trượt chân trụ tối đa 0,000122. Đã xem từng khung của Yuji, ba lớp còn lại mới đo bằng số.
 
 ## Megumi dùng bộ hình đã duyệt
 
 - Chạy `./play.ps1` rồi chọn Triệu hồi sư hoặc dùng `./play.ps1 -Megumi` cho sân tập. [Chuyển động](../characters/megumi/motion.gd) và [các đòn](../characters/megumi/moves.gd) dùng 52 mảnh từ [sáu tranh](../characters/megumi/source/). Hình dùng chung khi chọn lớp, mở túi, ra sân, gục và hồi sinh. Đã thay chân dung và bỏ hai bộ khung pixel cũ. Bước tới khi đánh chỉ dịch hình, không đổi vị trí chiến đấu.
 - Khi cần đóng gói lại, chạy sáu lệnh cắt `cut_*.gd` trong thư mục nguồn theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Dùng `tools/figure/pack.gd` rồi import. `cut_guard.gd` xuất cả chân dung. Đo bằng `tools/figure/measure.gd -- megumi`. Thân và chân ngang dáng chạy, đầu lệch tối đa khoảng 3%. Diện tích nắm tay và giày ở một số góc lệch trên 15% khi đo theo màu, giữ hình đã duyệt.
-- Đã kiểm tra cú pháp, import, đóng gói lại trùng ảnh, xem màn chọn lớp, túi đồ, sân trường và [clip sân tập cục bộ](../.codex-attachments/megumi-restyle/practice.mp4). Chờ Claude chạy `check_campus.gd`, `tools/check_entrance.gd`, `tools/check_classes.gd`, `tools/check_structure.gd` và xem chuyển động, gục, hồi sinh, hào quang, Auto ở hai hướng.
+- Đã kiểm tra cú pháp, import, đóng gói lại trùng ảnh, xem màn chọn lớp, túi đồ, sân trường và [clip sân tập cục bộ](../.codex-attachments/megumi-restyle/practice.mp4). Claude xác nhận HUD, túi đồ, bảng nhân vật và chọn lớp ở 720p và 1080p, cùng nghi thức và Auto. Ở khu 28 với một mục tiêu và bỏ giới hạn FPS, Megumi đạt trung bình 162–186 FPS ở 1080p và 222–241 ở 720p.
 
 ## Ping và FPS
 

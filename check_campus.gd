@@ -3519,6 +3519,8 @@ func check_megumi_motion() -> void:
 			var length: float = data.hip[leg].distance_to(data.knee[leg]) + data.knee[leg].distance_to(data.ankle[leg])
 			assert(absf(length * data.leg[leg] * data.scale - 472.0) < 4.0)
 	for side: float in [-1.0, 1.0]:
+		# Measure both directions from the same point in the breathing cycle.
+		yard.elapsed = 0.0
 		yard.reset_yard()
 		yard.player = yard.posts[0].position - Vector2(160 * side, 0)
 		yard.select_post(0)
