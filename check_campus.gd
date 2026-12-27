@@ -2893,6 +2893,13 @@ func check_gate_transition(stage) -> void:
 	print("OK: gate transition blocks input, opens a ready forest and keeps direct transfer immediate")
 
 func check_shrine() -> void:
+	# Empty rows must be clear of Shoko. A square headless viewport puts her under the social tab.
+	var old_size := root.size
+	root.size = Vector2i(1920, 1080)
+	_check_shrine_at_1080p()
+	root.size = old_size
+
+func _check_shrine_at_1080p() -> void:
 	var stage = create_test_stage(test_dir + "/shrine.cfg")
 	var hud = stage.hud
 	var panel = hud.quest_panel

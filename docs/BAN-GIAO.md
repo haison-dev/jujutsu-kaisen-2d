@@ -1,11 +1,15 @@
 # Bàn giao
 
+## Kiểm thử trước khi push
+
+- Claude chạy đủ bộ ở `a2e5e57`, 16/17 đạt. Trong `check_campus.gd`, `check_shrine()` bấm trúng Shoko sau bảng Tổ đội ở khung vuông 1920×1920. Claude thử riêng ở 720p và 1080p đều đạt. Đã cố định bài này ở 1920×1080 rồi trả lại kích thước cũ. Chờ Claude chạy lại `check_campus.gd` và soát ERROR, Assertion failed.
+
 ## Chuyển động của năm boss
 
 - [Clip so sánh](../.codex-attachments/npc-hd/boss-layers.mp4) đặt Sukuna, Todo, Toji, Hanami và Mahito cạnh nhau. [Cảnh Sukuna tung chiêu](../.codex-attachments/npc-hd/corner-layer-hit.png) chụp trong game với dữ liệu thử sau S17. Dùng `./play.ps1` để vào game.
 - [Chuyển động](../characters/enemies/story/layers/motion.gd) gồm thở, bước luân phiên, đánh thường và tung chiêu theo nhịp giao chiến cũ. Để cắt lại, trong `characters/enemies/story/layers/` chạy từng `source/cut_*.gd` bằng Godot từ gốc dự án, rồi chạy `tools/figure/pack.gd` với hai đối số `source/art` và `parts` theo đường dẫn đầy đủ từ `res://characters/enemies/story/layers/`. Chỉ lưu atlas và mã cắt vào Git.
 - Claude xác nhận `a52d78d` đạt cả 30 ca chân trụ ở 30, 60, 120 FPS với ngưỡng 0,05 px. Sát thương và thời điểm trúng của năm boss khớp bản trước khi tách lớp. `check_regions` phần lưu, Yuji và Megumi, `check_classes` phần luật và động tác, `check_structure` và `check_panda_fx` đều không có ERROR.
-- Đã cắt lại [viền vai Todo, lưng Sukuna và nếp quần Toji](../.codex-attachments/npc-hd/edges.png) trong `layers/source/`, đóng gói, import và xem ảnh phóng lớn. Chờ Claude so lại hình trong game và chạy đủ bộ trên `a2e5e57`, đã gồm HUD cố định của `1288aa8`.
+- Đã cắt lại [viền vai Todo, lưng Sukuna và nếp quần Toji](../.codex-attachments/npc-hd/edges.png) trong `layers/source/`, đóng gói, import và xem ảnh phóng lớn. Claude xác nhận ba chỗ đã sửa ở `a2e5e57`. Còn một nét mảnh ở hông sau Sukuna khi phóng lớn.
 
 ## Megumi · Đòn gối, đá và kiểm thử
 
@@ -194,7 +198,7 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 
 - Đã thay hình Gojo, Maki, Ijichi và Nanami bằng nét liền, dùng [hai atlas NPC](../characters/npcs/). Bấm Shoko để hồi đầy HP và CE miễn phí. Bấm Yaga hoặc tủ hồ sơ sau S13 để đọc lại bốn trang mỗi chương đã trả. Xem [dịch vụ](../world/ui/station_panel.gd).
 - `world/ui/campus_hud.gd` dời nhãn xuống dưới chân khi vướng cụm nút góc phải. Chạy `./play.ps1`, bấm Ijichi ở Cao chuyên Tokyo hoặc Nanami ở Phố ga Kawasaki sau thưởng S04 từ xa để thử tự đi và mở đúng bảng.
-- Claude xác nhận hồi HP, CE và lật hồ sơ đúng. [Hồ sơ Yaga](../.codex-attachments/npc-hd/archive-jogo.png) đánh số từ S02 theo storyboard. [Bảng nhiệm vụ và tổ đội](../.codex-attachments/npc-hd/shoko-left-quest.png) ở trường giữ nguyên vị trí, mờ khi che người, hiện rõ khi rê chuột. Bấm vào NPC sau phần danh sách để tiếp cận. `check_school_services()` đặt cửa sổ 1920×1080 rồi trả kích thước cũ. Chờ Claude kiểm tra tương tác và `check_campus.gd` trên bản mới.
+- Claude xác nhận hồi HP, CE và lật hồ sơ đúng. [Hồ sơ Yaga](../.codex-attachments/npc-hd/archive-jogo.png) đánh số từ S02 theo storyboard. [Bảng nhiệm vụ và tổ đội](../.codex-attachments/npc-hd/shoko-left-quest.png) ở trường giữ nguyên vị trí, mờ khi che người, hiện rõ khi rê chuột. Bấm vào NPC sau phần danh sách để tiếp cận. Claude kiểm tra 2.205 điểm bấm qua bảng ở 720p và 1080p đều đạt. Khi chỉ che NPC, chữ còn hơi mờ tới khi rê chuột.
 
 ## Việc còn lại
 
