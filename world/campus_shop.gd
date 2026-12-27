@@ -216,7 +216,7 @@ func draw_window() -> void:
 		label(item.name, header+Vector2(142,44),23,GOLD)
 		var detail := ""
 		if item.restore > 0:
-			detail = "Hồi %d %s" % [item.restore, "HP" if id == Economy.HP else "CE"]
+			detail = "Hồi %d %s" % [Economy.potion_amount(stage.progress, id), "HP" if id == Economy.HP else "CE"]
 		elif id == Economy.BAG:
 			detail = "Mở ngay %d ô vĩnh viễn" % stage.progress.EXTRA_SLOTS
 		elif id == Economy.REVIVE:

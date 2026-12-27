@@ -1,5 +1,14 @@
 # Bàn giao
 
+## Tuyến chơi đến cấp 80
+
+- 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ headless mục 09, gồm 154 mục trong `check_campus.gd`, `tools/check_regions.gd`, `tools/check_dungeons.gd` và `tools/verify_region_ui.gd`. Đã chạy lại `check_regions.gd` sau khi bổ sung ca kiểm tra. `git diff --cached --check` đạt. Mô hình 27 quái/phút, chỉ tính EXP săn quái đúng bãi, ước tính 71,43 ngày liên tục tới cấp 80.
+- [Cách chơi](../README.md#từ-kawasaki-đến-shibuya) · Nhận thưởng S04 từ Gojo rồi gặp Nanami cấp 20 ở Phố ga. **M → Bảy vùng → Tìm nhiệm vụ** định vị khu. Bấm tên để đi, bấm bản đồ nhỏ để xem khu hiện tại. [31 khu](../world/zones/catalog.gd) gồm 22 nền mới và 10 bãi mới có 24 quái thường mỗi bãi. Từ cấp 40 mỗi vùng có hai bãi. Không đổi bảng EXP.
+- [S05](../world/s05/) và [S06–S19](../world/chapters/) dùng [tiến độ](../world/main_story.gd), [diễn biến](../world/story_director.gd) và [hướng dẫn](../world/region_guide.gd). Bản lưu đã trả S04 mở tiếp S05. Từ lúc nhận S18, [sổ tay](../characters/notebook.tres) thay Nanami ở Phố ga, vẫn đọc được hai trang chiến thuật.
+- [Sáu phó bản](../world/dungeons.gd) từ cấp 20, ba lượt mỗi dải mỗi ngày cho từng nhân vật. Vào ở Ijichi hoặc bảng phó bản. Các điểm giao việc mới dùng bảng và máy liên lạc. [Hình trận](../world/foes/) gồm Mahito theo mẫu đã gửi và các vật thể cần phá. Một số trận dùng quái sẵn có, các nhân vật khác xuất hiện qua lời kể.
+- Kiểm tra hai lớp ở mọi ngưỡng cấp bằng cách cộng gộp EXP và đánh đòn cuối, lưu cấp 80 rồi tải lại. Ba ô cùng tài khoản giữ độc lập cuối S19, một dấu S05 và chưa tập. Đã xem ảnh màu và xám trên 22 nền. Thử Auto ở cấp 23, 33, 43, 53, 63, 73 với chiêu cấp 5, 40 Thể lực, còn lại Sức mạnh hoặc Tinh thần. Không đồ thắng 9/12 lượt, có đồ tối đa bậc 3 cường hóa +4 thắng 12/12. Mỗi trường hợp chỉ một lượt. Chưa thử nhiều người hay treo toàn bộ 1–80 theo thời gian thật.
+- Ảnh và nhật ký thử ở `.codex-attachments/roster-20261227/`. Công cụ riêng `auto80.gd` có một lần báo signal 11 khi thoát sau 10 bãi của Triệu hồi sư. Chạy lại ngắn hơn bằng `stable80.gd` nạp sẵn cảnh đã thoát bình thường.
+
 ## Chọn nhân vật sau khi đăng nhập
 
 - Chạy `./play.ps1` hoặc F5, đăng nhập rồi chọn nhân vật hoặc ô trống. **Cài đặt → Lưu và đăng xuất** để vào lại bằng nhân vật khác. F6 đã bỏ. Chỉ bản phát triển mới có tùy chọn `./play.ps1 -Login:$false`.
@@ -68,13 +77,6 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 - Ngày 27/12/2026, Codex chạy Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đều đạt. Đã thử tự động với tài khoản riêng từ đăng ký đến học, đánh người rơm và đăng nhập lại. Ảnh 720p và 1080p ở `.codex-attachments/hud-review-20261227/`. Claude đã chạy `check_window.gd` đạt. Chưa chơi tay từ tài khoản mới.
 - Mở lại bằng `./play.ps1` sau khi kết thúc phiên đang chơi. Bản đồ nhỏ có thể che tên boss sát mép phải và phần đầu Maki ở sân trường. Có thể bấm mũi tên thu gọn bản đồ.
 
-## S05 · Đã kiểm thử cơ chế, chưa tích hợp vào game
-
-- `world/s05/`, `hunt_progress.gd`, `hunt_save.gd` và bộ tạo đợt quái hỗ trợ điều tra sau Jogo, bảo vệ nạn nhân, phá hai cụm, thử lại và nhận thưởng một lần. Save cũ không cần khóa `s05`.
-- Godot 4.5.1 chạy `--headless --import` và 7 bộ mục 09 đạt. `check_entrance.gd` cảnh báo ObjectDB khi thoát lần đầu, chạy lại không lặp cảnh báo này. `./play.ps1` mở được nhân vật cũ.
-- `--headless --script tools/check_s05.gd` dùng khu tạm. Auto cấp 22, không trang bị, không chiêu 3 phá xong hai cụm sau 16,4 giây với Yuji và 69 giây với Megumi, chưa tính đi tới cầu thang. Chưa chỉnh cân bằng.
-- Tiếp theo cần gắn rạp phim (9), cống (10), cổng, NPC, HUD, thử lại và đổi Megumi vào game. Giữ dấu vết, mục tiêu và cầu thang trong `walk_y`. Xem [kiến trúc](architecture.md) và [kế hoạch](storyboard/s05-s06-plan.md#p03).
-
 ## Đã xong · Bộ sáu dáng Yuji lấy dáng chạy làm chuẩn (`9077466`)
 
 - Trong trận, màn chọn lớp và bảng Nhân vật dùng chung [Figure](../characters/yuji/figure.gd). `skins.gd` căn tỉ lệ theo dáng chạy, `moves.gd` và `run_pose.gd` điều khiển chuyển động. [Bộ dựng hình](../characters/figure/) uốn các mảnh trong `parts.png` trên GPU. Đã thay bộ cũ cả khi hồi sinh và bật hào quang.
@@ -92,9 +94,7 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 ## Việc còn lại
 
 - **Nitta và Mei Mei ở Phố ga Kawasaki** · Đang dùng bảng việc săn và máy tiếp tế thay cho hai người. Codex chờ người dùng gửi ảnh nguồn trực tiếp vào khung chat. Ảnh có sẵn ở `.codex-attachments/mau-kawasaki/`. Vẽ sau khi chỉnh xong Nanami và Ijichi để cùng phong cách.
-- **Vùng cấp 20–29** · Đã có cơ chế S05. Còn tích hợp rạp phim, Cống ngầm và làm trường Satozakura, S06, phó bản đơn. Xem [kế hoạch](storyboard/s05-s06-plan.md#p01).
-- **Vùng cấp 30 trở lên** · Chưa làm. Xem [P10](storyboard/s05-s06-plan.md#p10).
-- **Nanami sau S18A** · Chưa có S18A để chuyển Nanami sang sổ tay. Xem [P08](storyboard/s05-s06-plan.md#p08).
+- **Hình đối thủ** · Một số chương dùng lại quái trong game. Đối chiếu mẫu trước khi thêm atlas riêng theo `world/encounter_spawn.gd`.
 - **Cân bằng Megumi** · Ở Dãy giam cũ, Megumi hạ quái chậm hơn Yuji khoảng 15% dù dự kiến treo máy nhanh nhất. Đo lại bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
 - **Hiệu ứng Yuji** · Chưa đo riêng lần tải hiệu ứng đầu tiên.
 

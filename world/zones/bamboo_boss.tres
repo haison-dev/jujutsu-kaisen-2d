@@ -14,6 +14,7 @@ arrival = Vector2(580, 1050)
 [resource]
 script = ExtResource("1")
 area = 8
+is_side_area = true
 title = "Sân phong ấn"
 background = ExtResource("2")
 encounter = ExtResource("3")

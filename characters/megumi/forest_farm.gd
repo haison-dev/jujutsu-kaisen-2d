@@ -162,6 +162,7 @@ func strike_post(post: Post, base: int, slot: int) -> void:
 	if slot == 0:
 		_punches += 1
 		return
+	post.press()
 	if slot == 3 and post.hp > 0:
 		var bolt := progress.branch("nue")
 		if bolt.has("slow"): post.apply_control(post.ControlKind.SLOW, bolt.seconds, progress.stat("control"), bolt.slow)

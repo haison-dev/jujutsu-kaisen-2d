@@ -39,10 +39,10 @@ func draw(hud: CampusHUD) -> void:
 	hud.text("HỒI SINH", p + Vector2(332, 12), 27, Color.WHITE, 8)
 	Art.item(hud, Economy.REVIVE, p + Vector2(212, 73), 50)
 	shop.centered("Bùa hồi sinh   × %d" % count, Rect2(p + Vector2(242, 48), Vector2(230, 48)), 22, Shop.GOLD)
-	shop.button(button(hud, false), "Về làng", count == 0)
+	shop.button(button(hud, false), "Về " + hud.g.zones[hud.g.home_area()].title, count == 0)
 	shop.button(button(hud, true), "Hồi sinh tại chỗ", true, count > 0)
 	var note: String = hud.g.revival.message
 	if note.is_empty():
 		note = "Về làng miễn phí  ·  Hồi sinh tại chỗ dùng 1 bùa" if count > 0 else (
-			"Về làng miễn phí  ·  Mua bùa tại Maki với %d Yên" % Economy.CATALOG[Economy.REVIVE].buy)
+			"Về làng miễn phí  ·  Mua bùa với %d Yên" % Economy.CATALOG[Economy.REVIVE].buy)
 	shop.centered(note, Rect2(p + Vector2(12, 170), Vector2(SIZE.x - 24, 36)), 18, Shop.CREAM)

@@ -1,0 +1,614 @@
+extends SceneTree
+
+# godot --headless --script res://tools/check_regions.gd
+# Add -- --only=saves, --only=brawler, --only=summoner, --only=auto-brawler or --only=auto-summoner to run one part.
+const HuntSave := preload("res://world/hunt_save.gd")
+const TICK := 1.0 / 60.0
+const FIRST_AREA := 9
+# Kills per minute with ordinary gear.
+const FARM_PACE := 27.0
+
+var test_dir := "user://regions_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+var failures := 0
+var started := false
+var finished := false
+
+func _initialize() -> void:
+	run.call_deferred()
+
+# A script error aborts run() without quitting. Report it instead of hanging.
+func _process(_delta: float) -> bool:
+	if started and not finished:
+		check(false, "Kiểm thử dừng giữa chừng do lỗi script")
+		finish()
+	return false
+
+func check(condition: bool, note: String) -> bool:
+	if not condition:
+		failures += 1
+		push_error("check_regions: " + note)
+	return condition
+
+func create_stage(file_name: String, class_id := &"brawler") -> CampusGame:
+	var stage: CampusGame = load("res://world/campus.tscn").instantiate()
+	stage.class_id = class_id
+	stage.save_path = test_dir + "/" + file_name
+	root.add_child(stage)
+	stage.set_physics_process(false)
+	return stage
+
+func set_level(stage: CampusGame, level: int) -> void:
+	var progress := stage.progress
+	progress.level = level
+	progress.exp = 0
+	progress.exp_cents = 0
+	progress.earned_points = (level - 1) * progress.GROWTH.points_per_level
+	stage.max_life = progress.max_life
+	stage.life = stage.max_life
+
+# Stands at the end of Roppongi, Eishu and Jogo with the first offer of Nanami.
+func finish_tokyo(stage: CampusGame) -> void:
+	stage.progress.tutorial.progress = stage.Progress.Tutorial.Progress.COMPLETE
+	stage.progress.story.chapter = stage.progress.story.index_of("s05")
+	stage.progress.story.step = stage.Story.Step.OFFER
+
+func advance(stage: CampusGame, seconds: float) -> void:
+	for i in roundi(seconds / TICK): stage.advance(TICK)
+
+func close_scenes(stage: CampusGame) -> Array[int]:
+	var seen: Array[int] = []
+	while stage.director.scene != stage.director.Scene.NONE:
+		seen.append(int(stage.director.scene))
+		if not check(seen.size() < 6, "Hội thoại không kết thúc"): return seen
+		stage.director.proceed()
+	return seen
+
+func stand_by(stage: CampusGame, npc: int) -> void:
+	stage.hero.position = stage.constrain(stage.npcs[npc].feet + Vector2(-120, 60))
+	stage.open_npc(npc as CampusGame.Npc)
+
+func giver(stage: CampusGame) -> int:
+	return stage.Npc.NANAMI if stage.map_index == stage.KAWASAKI else stage.Npc.ENVOY
+
+func clear_wave(stage: CampusGame) -> void:
+	# Armored enemies shrug off most of a single blow.
+	for actor in stage.targets:
+		for i in 40:
+			if actor.hp > 0: actor.take_hit(actor.max_hp)
+
+func saved_story(stage: CampusGame) -> Dictionary:
+	var saved := HuntSave.new(stage.save_path, stage.class_id)
+	check(saved.load_error == OK, "Không tải lại được save ở %s" % stage.progress.story.current.id)
+	return saved.progress.story.snapshot()
+
+func check_zones() -> void:
+	var stage := create_stage("zones.cfg")
+	check(stage.zones.size() == 31, "Cần 31 khu")
+	for zone in stage.zones:
+		if zone.area < FIRST_AREA: continue
+		check(zone.background != null, zone.title + " thiếu nền")
+		for definition in [zone.encounter] + stage.progress.story.chapters.map(func(mission): return mission.fight if mission.fight and mission.fight_area() == zone.area else null):
+			if definition == null: continue
+			check(definition.validation_error().is_empty(), zone.title + ": " + definition.validation_error())
+			for spawn in definition.spawns:
+				check(zone.yard.has_point(spawn.position) and zone.constrain(spawn.position) == spawn.position, "%s đứng ngoài vùng đi được" % spawn.id)
+				for exit in zone.gates: check(spawn.position.distance_to(exit.arrival) > 200.0, "%s đứng sát cổng" % spawn.id)
+	# Every region past Tokyo has a town, and two farms once the road gets longer.
+	for region in range(1, 7):
+		var towns := stage.zones.filter(func(zone) -> bool: return zone.region == region and zone.is_haven).size()
+		var farms := stage.zones.filter(func(zone) -> bool: return zone.region == region and zone.encounter != null and zone.encounter.individual_respawn).size()
+		check(towns == 1, "Vùng %d cần đúng một khu an toàn" % region)
+		check(farms == (2 if region >= 3 else 1), "Vùng %d có %d bãi săn" % [region, farms])
+	for mission in stage.progress.story.chapters:
+		if mission.giver_area == 0: continue
+		check(stage.zones[mission.giver_area].is_haven, mission.id + " phải nhận ở khu an toàn")
+	stage.free()
+
+# Every chapter from S05 to S19, with a reload in the middle and one payout each.
+func check_story(class_id: StringName) -> void:
+	var stage := create_stage("story_%s.cfg" % class_id, class_id)
+	var story := stage.progress.story
+	var steps := stage.Story.Step
+	finish_tokyo(stage)
+	set_level(stage, 19)
+	var last_haven := stage.KAWASAKI
+	var seen_zones := {}
+	while story.step != steps.COMPLETE:
+		var mission := story.current
+		var note := mission.id + ": "
+		if not check(story.step == steps.OFFER, note + "chương không bắt đầu từ lời mời"): break
+		check(not stage.zone_locked(mission.giver_area), note + "không tới được người giao việc")
+		stage.transfer(mission.giver_area)
+		if mission.giver_area != stage.map_index: stage.transfer(mission.giver_area)
+		if not check(stage.map_index == mission.giver_area, note + "không vào được khu an toàn"): break
+		last_haven = stage.map_index
+		check(stage.targets.is_empty() and stage.encounters.active == null, note + "khu an toàn có quái")
+		for npc in [giver(stage), stage.Npc.NITTA, stage.Npc.MEI_MEI, stage.Npc.COORDINATOR]:
+			check(stage.npcs.has(npc), note + "khu an toàn thiếu người %d" % npc)
+		check(stage.guide.covers(stage) and stage.guide.goals(stage).size() >= 4, note + "bảng nhiệm vụ thiếu dòng")
+		# Under level: the offer stays closed.
+		if mission.min_level > 1:
+			set_level(stage, mission.min_level - 1)
+			stand_by(stage, giver(stage))
+			check(not stage.guide.blocked(stage).is_empty(), note + "không báo thiếu cấp")
+			stage.guide.choose(stage)
+			check(story.step == steps.OFFER, note + "nhận được khi thiếu cấp")
+			check(stage.progress.interact_story(stage.save.checkpoint) == ERR_UNAVAILABLE, note + "nhận thẳng được khi thiếu cấp")
+			check(stage.guide.farm_area(stage) != stage.FOREST, note + "không gợi ý được bãi săn hợp cấp")
+			set_level(stage, mission.min_level)
+		stand_by(stage, giver(stage))
+		check(stage.guide.blocked(stage).is_empty() and stage.guide.lines(stage).size() == 2, note + "người giao việc chưa sẵn sàng")
+		check(stage.guide.lines(stage) == mission.briefing, note + "sai lời giao việc")
+		var fight_area := mission.fight_area()
+		if not seen_zones.has(fight_area): check(stage.zone_locked(fight_area), note + "khu mở trước khi nhận việc")
+		var inquiry := stage.progress.s05.snapshot()
+		check(stage.progress.interact_story(func() -> Error: return ERR_CANT_CREATE) == ERR_CANT_CREATE and story.step == steps.OFFER and stage.progress.s05.snapshot() == inquiry, note + "lưu hỏng nhưng vẫn nhận việc")
+		stage.guide.choose(stage)
+		if not check(story.step == steps.SEARCH, note + "không nhận được việc"): break
+		check(saved_story(stage) == story.snapshot(), note + "chưa lưu mốc nhận việc")
+		check(stage.route_target == stage.guide.chapter_area(stage), note + "nhận việc xong không tự đi tới khu")
+		check(not stage.dialogue, note + "hội thoại còn mở khi đi")
+		stage.cancel_route()
+		if mission.id == "s05": play_s05(stage)
+		else: play_waves(stage, mission)
+		if not check(story.step == steps.REPORT, note + "đánh xong nhưng chưa tới bước báo cáo"): break
+		check(saved_story(stage) == story.snapshot(), note + "chưa lưu mốc báo cáo")
+		check_farm_kills(stage)
+		seen_zones[fight_area] = true
+		# The farm of the zone comes back at once. A zone without one is quiet.
+		check(stage.director.event == null, note + "trận cốt truyện còn chạy sau khi xong")
+		if stage.zone.encounter: check(stage.targets.size() == stage.zone.encounter.spawns.size() and stage.encounters.active == stage.zone.encounter, note + "bãi săn không mở lại")
+		else: check(stage.targets.is_empty(), note + "khu yên tĩnh còn quái")
+		check(stage.guide.chapter_area(stage) == mission.giver_area, note + "không chỉ đường về nhận thưởng")
+		stage.transfer(mission.giver_area)
+		stand_by(stage, giver(stage))
+		var yen := stage.progress.yen
+		var experience := [0.0]
+		var count := func(amount: float, _levels: int) -> void: experience[0] += amount
+		stage.progress.experience_gained.connect(count)
+		inquiry = stage.progress.s05.snapshot()
+		var failing := stage.progress.interact_story(func() -> Error: return ERR_CANT_CREATE)
+		check(stage.progress.s05.snapshot() == inquiry, note + "lưu hỏng nhưng S05 vẫn khép lại")
+		check(failing == ERR_CANT_CREATE and story.current == mission and story.step == steps.REPORT and stage.progress.yen == yen, note + "lưu hỏng nhưng vẫn trả thưởng")
+		stage.guide.choose(stage)
+		stage.progress.experience_gained.disconnect(count)
+		check(stage.progress.yen == yen + mission.yen and is_equal_approx(experience[0], mission.exp), note + "sai phần thưởng (%d)" % experience[0])
+		check(story.finished(mission.id), note + "chưa khép lại sau khi nhận thưởng")
+		check(stage.progress.interact_story(stage.save.checkpoint) == ERR_UNAVAILABLE or story.current != mission, note + "nhận thưởng hai lần")
+		if story.step == steps.SEARCH: story.step = steps.OFFER
+		if story.current.id == "s05" or stage.progress.s05.step == stage.progress.s05.Step.INVESTIGATE: check(false, note + "S05 mở lại")
+		stage.checkpoint()
+		check(saved_story(stage) == story.snapshot(), note + "chưa lưu sau khi nhận thưởng")
+	check(story.current.id == "s19", "Chuỗi chương dừng ở " + story.current.id)
+	for zone in stage.zones: check(zone.area < 6 or not stage.zone_locked(zone.area), zone.title + " vẫn khóa khi đã xong hết")
+	check(last_haven == 27, "Chương cuối phải nhận ở Trạm chỉ huy")
+	check(stage.guide.goals(stage)[0].begins_with("Đã"), "Xong hết nhưng bảng nhiệm vụ vẫn giao việc")
+	check_rematches(stage)
+	stage.free()
+
+# From level 1 to 80 the best open farm always gives EXP, at the pace of a character left on Auto.
+func check_growth() -> void:
+	var stage := create_stage("growth.cfg")
+	var story := stage.progress.story
+	var rules := stage.progress.GROWTH
+	finish_tokyo(stage)
+	stage.progress.forest_complete = true
+	var first := story.chapter
+	var minutes := 0.0
+	var days := {}
+	for level in range(1, rules.MAX_LEVEL):
+		set_level(stage, level)
+		if level in [30, 40, 50, 60, 70]: days[level] = minutes / 1440.0
+		# Chapters are finished as soon as their level is reached, never earlier.
+		if level >= story.chapters[first].min_level:
+			stage.progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+			while story.current.min_level <= level and story.chapter + 1 < story.chapters.size(): story.report()
+		var area := stage.guide.farm_area(stage)
+		var mob := stage.zones[area].encounter.mob_level
+		var cents := rules.damage_exp_cents(level, mob, false, 100, 0, 100)
+		if not check(cents > 0, "Cấp %d không có bãi cho EXP (gần nhất là %s, quái cấp %d)" % [level, stage.zones[area].title, mob]): continue
+		minutes += rules.required_exp(level) * 100.0 / cents / FARM_PACE
+	days[rules.MAX_LEVEL] = minutes / 1440.0
+	print("Số ngày treo máy tới từng cấp: %s" % days)
+	for goal in [[30, 0.5, 1.3], [40, 1.5, 2.6], [50, 11.0, 17.0], [80, 60.0, 95.0]]:
+		check(days[goal[0]] >= goal[1] and days[goal[0]] <= goal[2], "Cấp %d mất %.1f ngày" % [goal[0], days[goal[0]]])
+	stage.free()
+
+# Potions keep the flat amount early and stay useful once HP has grown.
+func check_potions() -> void:
+	var stage := create_stage("potions.cfg")
+	var economy := stage.Economy
+	check(economy.potion_amount(stage.progress, economy.HP) == 40 and economy.potion_amount(stage.progress, economy.CE) == 35, "Thuốc ở cấp 1 đổi lượng hồi")
+	for level in [40, 80]:
+		set_level(stage, level)
+		var amount: int = economy.potion_amount(stage.progress, economy.HP)
+		check(amount * 10 <= stage.max_life and (amount + 1) * 10 > stage.max_life and amount > 40, "Thuốc HP cấp %d hồi %d" % [level, amount])
+		stage.progress.inventory[economy.HP] = 1
+		stage.economy.cooldown = 0.0
+		stage.life = 1
+		stage.use_potion(economy.HP)
+		check(stage.life == 1 + amount and not stage.progress.inventory.has(economy.HP), "Dùng thuốc không hồi đúng lượng")
+	stage.free()
+
+# Nanami is gone once S18 is accepted. The notebook keeps the two pages and never offers a talk.
+func check_notebook() -> void:
+	var stage := create_stage("notebook.cfg")
+	var story := stage.progress.story
+	finish_tokyo(stage)
+	stage.progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+	story.chapter = story.index_of("s18")
+	set_level(stage, story.current.min_level)
+	stage.transfer(stage.KAWASAKI)
+	var nanami := stage.npcs[stage.Npc.NANAMI]
+	var at := nanami.feet
+	var box := nanami.hitbox
+	check(not stage.nanami_gone and nanami.title == "Nanami Kento" and nanami.turns, "Nanami biến mất trước khi nhận S18")
+	check(stage.guide.goals(stage)[4] == "Chiến thuật · Nanami", "Bảng nhiệm vụ báo sổ tay quá sớm")
+	stage.transfer(story.current.giver_area)
+	stand_by(stage, stage.Npc.ENVOY)
+	stage.guide.choose(stage)
+	check(story.accepted("s18") and story.step == stage.Story.Step.SEARCH, "Không nhận được S18")
+	stage.cancel_route()
+	stage.transfer(stage.KAWASAKI)
+	check_reading(stage, at, box)
+	var path := stage.save_path
+	stage.free()
+	for state in [stage_story("s18", 1), stage_story("s18", 3), stage_story("s19", 0), stage_story("s19", 4)]:
+		var saved := HuntSave.new(path, &"brawler")
+		check(saved.load_error == OK and saved.progress.story.restore(state, true) and saved.checkpoint() == OK, "Không lưu được mốc %s" % state)
+		stage = create_stage("notebook.cfg")
+		check(stage.progress.story.snapshot() == state, "Tải lại sai mốc %s" % state)
+		stage.transfer(stage.KAWASAKI)
+		check_reading(stage, at, box)
+		stage.free()
+
+func stage_story(id: String, step: int) -> Dictionary:
+	return {"id": id, "step": step}
+
+func check_reading(stage: CampusGame, at: Vector2, box: Rect2) -> void:
+	var note := "Sổ tay ở %s: " % stage.progress.story.snapshot()
+	var book := stage.npcs[stage.Npc.NANAMI]
+	check(stage.nanami_gone and book.title == "Sổ tay của Nanami" and not book.turns, note + "Nanami vẫn còn")
+	check(book.feet == at and book.hitbox == box and book.sprite.visible, note + "đổi chỗ hoặc bị ẩn")
+	check(stage.guide.goals(stage)[4] == "Đọc sổ tay · Nanami", note + "bảng nhiệm vụ vẫn mời nói chuyện")
+	stage.guide.follow(stage, 4)
+	for i in 1800:
+		if stage.dialogue: break
+		stage.advance(TICK)
+	if not check(stage.dialogue and stage.speaker == stage.Npc.NANAMI, note + "không mở được"): return
+	check(stage.guide.action(stage) == "Đóng" and stage.guide.blocked(stage).is_empty() and stage.guide.lines(stage).size() == 2, note + "vẫn còn lời mời của người giao việc")
+	stage.hud.station.click(stage.hud, stage.hud.choice().get_center())
+	check(stage.hud.station.tactic_page == 0 and stage.save.tactics_seen, note + "không đọc được trang đầu")
+	stage.hud.station.click(stage.hud, stage.hud.service_button(1).get_center())
+	check(stage.hud.station.tactic_page == 1, note + "không đọc được trang hai")
+	var before := stage.progress.story.snapshot()
+	stage.guide.choose(stage)
+	check(not stage.dialogue and stage.route_target < 0 and stage.progress.story.snapshot() == before, note + "đóng sổ làm đổi cốt truyện")
+
+# Kills on a farm never move a chapter, whatever step it is on and wherever it is fought.
+func check_farm_kills(stage: CampusGame) -> void:
+	if not stage.zone.encounter: return
+	var story := stage.progress.story
+	var before := story.step
+	for step in [stage.Story.Step.SEARCH, stage.Story.Step.BOSS]:
+		story.step = step
+		for actor in stage.targets.slice(0, 3): actor.take_hit(actor.max_hp * 2)
+		check(story.step == step and stage.director.scene == stage.director.Scene.NONE, "Hạ quái ở %s làm đổi bước cốt truyện" % stage.zone.title)
+	story.step = before
+	stage.checkpoint()
+
+func play_s05(stage: CampusGame) -> void:
+	var inquiry := stage.progress.s05
+	var sewer_area := inquiry.mission.sewer_area
+	stage.transfer(inquiry.mission.area)
+	check(stage.map_index == inquiry.mission.area and stage.zone_locked(sewer_area), "Rạp phim chưa mở hoặc cống mở quá sớm")
+	var notes := {}
+	for clue in 2:
+		check(stage.guide.goals(stage)[0].ends_with("%d/2" % clue), "Bảng nhiệm vụ đếm sai dấu vết: " + stage.guide.goals(stage)[0])
+		stage.guide.follow(stage, 0)
+		for i in 1800:
+			stage.advance(TICK)
+			if inquiry.clues != 0 and int(inquiry.has_clue(0)) + int(inquiry.has_clue(1)) > clue: break
+		notes[stage.hud.shop.message] = true
+	check(inquiry.sewer_open() and stage.progress.story.step == stage.Story.Step.BOSS, "Xem đủ hai dấu nhưng cống chưa mở")
+	check(notes.size() == 2, "Hai dấu vết phải có hai ghi chú")
+	check(HuntSave.new(stage.save_path, stage.class_id).progress.s05.sewer_open(), "Chưa lưu mốc mở cống")
+	stage.transfer(sewer_area)
+	check(stage.map_index == sewer_area and stage.director.event == inquiry.mission, "Trận dưới cống không chạy")
+	stage.hero.position = stage.director.sewer.victim.position - Vector2(150, 0)
+	stage.safe_time = 0.0
+	advance(stage, 0.1)
+	check(close_scenes(stage) == [int(stage.director.Scene.ENCOUNTER)], "Thiếu lời Nanami khi nhận ra nạn nhân")
+	for cluster in stage.director.sewer.clusters: cluster.take_hit(99999)
+	advance(stage, 0.1)
+	check(stage.guide.goals(stage)[0].contains("bậc thang"), "Không chỉ đường tới bậc thang")
+	stage.guide.follow(stage, 0)
+	for i in 1800:
+		stage.advance(TICK)
+		if stage.director.scene != stage.director.Scene.NONE: break
+	check(close_scenes(stage) == [int(stage.director.Scene.RESCUE), int(stage.director.Scene.AFTERMATH)], "Thiếu hồi kết dưới cống")
+	advance(stage, 0.05)
+
+func play_waves(stage: CampusGame, mission: CampusGame.Story.Mission) -> void:
+	var note := mission.id + ": "
+	var scenes := stage.director.Scene
+	stage.transfer(mission.fight_area())
+	check(stage.map_index == mission.fight_area() and stage.director.event == mission, note + "trận không chạy")
+	check(stage.director.wave == 0 and stage.live_targets().size() == stage.encounters.wave_size(0), note + "sai đợt đầu")
+	check(stage.auto_skip().is_empty(), note + "Auto bỏ qua quái")
+	for i in stage.targets.size():
+		var scenery: bool = mission.fight.spawns[i].kind == stage.Encounters.Spawn.Kind.WARD
+		check((stage.targets[i].level == 0) == scenery, note + "%s sai cấp quái" % mission.fight.spawns[i].id)
+	if mission.id == "s14" and stage.megumi: check_pressure(stage)
+	for wave in range(0, mission.fight.last_wave + 1):
+		check(stage.guide.goals(stage)[0].contains("Còn %d" % stage.encounters.wave_size(wave)), note + "bảng nhiệm vụ đếm sai đợt %d" % wave)
+		check(stage.live_targets().size() == stage.encounters.wave_size(wave), note + "sai số mục tiêu ở đợt %d" % wave)
+		if wave == 1:
+			# Losing after the search does not send the player through it again.
+			var saved := HuntSave.new(stage.save_path, stage.class_id)
+			check(saved.progress.story.step == stage.Story.Step.BOSS, note + "chưa lưu mốc trận chính")
+			stage.life = 1
+			stage.safe_time = 0.0
+			stage.hurt = 0.0
+			for i in 200:
+				if stage.receive_damage(99999, Vector2.ZERO, true): break
+				stage.hurt = 0.0
+			check(stage.revival.waiting, note + "không gục được")
+			var home := stage.home_area()
+			stage.revival.choose(stage, false)
+			check(stage.map_index == home and home == mission.giver_area, note + "gục xong về %s" % stage.zone.title)
+			stage.transfer(mission.fight_area())
+			check(stage.director.wave == 1 and stage.live_targets().size() == stage.encounters.wave_size(1), note + "gục xong phải đánh lại từ đợt đầu")
+		if mission.id == "s14" and wave == mission.fight.last_wave:
+			# This one cannot be beaten, only held off.
+			var bearer = stage.targets.back()
+			bearer.take_hit(99999)
+			check(bearer.hp > 0, note + "đặc cấp gục trước khi có tín hiệu")
+			bearer.special.held = bearer.special.HOLD
+			bearer.take_hit(1)
+			stage.hero.position = bearer.position - Vector2(120, 0)
+			stage.safe_time = 0.0
+			for i in 240:
+				stage.life = stage.max_life
+				stage.advance(TICK)
+				if stage.director.scene != scenes.NONE: break
+		else:
+			clear_wave(stage)
+			advance(stage, 0.05)
+		if wave == mission.fight.last_wave: break
+		var expected: Array[int] = []
+		if wave == 0: expected = [int(scenes.ENCOUNTER)]
+		elif not mission.interlude.is_empty(): expected = [int(scenes.INTERLUDE)]
+		check(close_scenes(stage) == expected, note + "sai hội thoại sau đợt %d" % wave)
+	if mission.way_out != Vector2.ZERO:
+		check(stage.director.leaving and stage.director.scene == scenes.NONE, note + "xong trận khi chưa tới lối thoát")
+		stage.guide.follow(stage, 0)
+		for i in 2400:
+			stage.advance(TICK)
+			if stage.director.scene != scenes.NONE: break
+	check(close_scenes(stage) == [int(scenes.RESCUE), int(scenes.AFTERMATH)], note + "thiếu hồi kết")
+	advance(stage, 0.05)
+
+# Megumi holds the special grade off from far away, but only while the shikigami land blows.
+func check_pressure(stage: CampusGame) -> void:
+	var bearer = stage.targets.back()
+	for by_spirit in [false, true]:
+		bearer.reset()
+		stage.hero.position = bearer.position - Vector2(900, 0)
+		bearer.take_hit(99999)
+		if by_spirit: stage.megumi.strike_post(bearer, 1, 2)
+		bearer.pursue(0.1)
+		check((bearer.special.held > 0.0) == by_spirit, "Cầm chân từ xa %s" % ("không nhận đòn của thức thần" if by_spirit else "chạy khi không ai gây áp lực"))
+	stage.transfer(stage.home_area())
+	stage.transfer(stage.progress.story.current.fight_area())
+
+# Rematches give no second reward and never touch the saved chapter.
+func check_rematches(stage: CampusGame) -> void:
+	for area in [10, 11, 25, 30]:
+		stage.transfer(area)
+		var before := stage.progress.story.snapshot()
+		var inquiry := stage.progress.s05.snapshot()
+		var money := stage.progress.yen
+		check(stage.director.event == null, "Trận cũ tự chạy lại ở " + stage.zone.title)
+		stage.replay_story()
+		check(stage.director.event != null and stage.director.replay, "Không đấu lại được ở " + stage.zone.title)
+		if area == 10:
+			stage.director.sewer.victim.take_hit(1)
+			for cluster in stage.director.sewer.clusters: cluster.take_hit(99999)
+			advance(stage, 0.05)
+			close_scenes(stage)
+			stage.hero.position = stage.progress.s05.mission.stairs
+			advance(stage, 0.05)
+		else:
+			for wave in stage.director.event.fight.last_wave + 1:
+				clear_wave(stage)
+				advance(stage, 0.05)
+				if wave < stage.director.event.fight.last_wave: close_scenes(stage)
+			if stage.director.leaving:
+				stage.hero.position = stage.director.event.way_out
+				advance(stage, 0.05)
+		check(close_scenes(stage).size() == 2, "Đấu lại không có hồi kết ở " + stage.zone.title)
+		advance(stage, 0.05)
+		check(stage.progress.story.snapshot() == before and stage.progress.s05.snapshot() == inquiry and stage.progress.yen == money, "Đấu lại làm đổi tiến độ ở " + stage.zone.title)
+		check(stage.director.event == null, "Đấu lại xong mà trận chưa đóng")
+
+# Auto fights whole chapters. It may not freeze, not even when bodies on both sides leave no room to step back.
+func check_auto(class_id: StringName) -> void:
+	for id in ["s06", "s09", "s12", "s14", "s17", "s19"]:
+		var stage := create_stage("auto_%s_%s.cfg" % [class_id, id], class_id)
+		var story := stage.progress.story
+		finish_tokyo(stage)
+		stage.progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+		story.chapter = story.index_of(id)
+		story.step = stage.Story.Step.SEARCH
+		set_level(stage, story.current.min_level)
+		for book in stage.progress.lessons.book: stage.progress.lessons.levels[book] = 5
+		stage.transfer(story.current.fight_area())
+		var seconds := 0.0
+		var idle := 0.0
+		while story.step != stage.Story.Step.REPORT and seconds < 400.0 and idle < 4.0:
+			close_scenes(stage)
+			if stage.director.leaving: stage.guide.follow(stage, 0)
+			elif not stage.auto_enabled: stage.toggle_auto()
+			stage.life = stage.max_life
+			var before := stage.hero.position
+			stage.advance(TICK)
+			seconds += TICK
+			var resting: bool = stage.hero.position == before and stage.hero.action < 0 and class_id == &"brawler"
+			idle = idle + TICK if resting else 0.0
+		check(story.step == stage.Story.Step.REPORT, "%s: Auto của %s dừng ở đợt %d sau %.0f giây (đứng yên %.1f)" % [id, class_id, stage.director.wave, seconds, idle])
+		stage.free()
+	# Wedged between two bodies, right beside the target.
+	if class_id != &"brawler": return
+	var stage := create_stage("wedged.cfg")
+	finish_tokyo(stage)
+	set_level(stage, 30)
+	stage.map_index = stage.DETENTION_WING
+	stage.load_ground()
+	stage.hero.position = Vector2(1700, 1100)
+	for i in stage.targets.size(): stage.targets[i].hp = 0
+	stage.targets[0].reset()
+	stage.targets[0].position = stage.hero.position + Vector2(64, 0)
+	stage.toggle_auto()
+	stage.movement.blocked = true
+	check(stage.is_pinned(), "Kẹt sát quái mà Auto không chịu đánh tại chỗ")
+	stage.targets[0].position.x += 400
+	check(not stage.is_pinned(), "Auto đánh tại chỗ khi quái ở ngoài tầm")
+	stage.free()
+
+func check_hunts(class_id: StringName) -> void:
+	var stage := create_stage("hunts_%s.cfg" % class_id, class_id)
+	finish_tokyo(stage)
+	set_level(stage, 80)
+	var quests := stage.progress.quests
+	check(quests.HUNTS.size() == 6, "Mỗi vùng cần một việc săn")
+	for hunt in quests.HUNTS:
+		stage.progress.story.chapter = stage.progress.story.index_of(hunt.opens_after)
+		stage.progress.story.step = stage.Story.Step.REPORT
+		stage.progress.s05.restore({"step": 5 if hunt != quests.HUNT else 0, "clues": 3 if hunt != quests.HUNT else 0, "identified": hunt != quests.HUNT}, true)
+		check(stage.progress.interact_quest(hunt, stage.save.checkpoint) == ERR_UNAVAILABLE, hunt.id + " mở quá sớm")
+		stage.progress.story.chapter = stage.progress.story.chapters.size() - 1
+		stage.progress.story.step = stage.Story.Step.COMPLETE
+		stage.progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+		stage.transfer(hunt.board)
+		check(stage.map_index == hunt.board and stage.local_hunt() == hunt, hunt.id + " không có trên bảng")
+		stand_by(stage, stage.Npc.NITTA)
+		stage.take_hunt()
+		check(quests.accepted(hunt), hunt.id + " không nhận được")
+		for area in hunt.areas:
+			stage.transfer(area)
+			var before: int = quests.counts[hunt.id]
+			clear_wave(stage)
+			check(quests.counts[hunt.id] == mini(hunt.goal, before + stage.zones[area].encounter.spawns.size()), hunt.id + " đếm sai ở " + stage.zone.title)
+		quests.counts[hunt.id] = 0
+		for area in hunt.areas:
+			if not stage.progress.story.fight_at(area, true): continue
+			stage.transfer(area)
+			stage.replay_story()
+			clear_wave(stage)
+			check(stage.director.event != null and quests.counts[hunt.id] == 0, hunt.id + " đếm cả quái trong trận cốt truyện")
+		if 25 in hunt.areas:
+			set_level(stage, 65)
+			stage.transfer(hunt.board)
+			stand_by(stage, stage.Npc.COORDINATOR)
+			check(stage.dungeons.enter(stage, 4) and stage.local_hunt() == hunt, "Không vào được phó bản ở khu săn")
+			clear_wave(stage)
+			check(quests.counts[hunt.id] == 0, hunt.id + " đếm cả quái trong phó bản")
+			stage.dungeons.leave(stage)
+			set_level(stage, 80)
+		quests.counts[hunt.id] = hunt.goal
+		var saved := HuntSave.new(stage.save_path, class_id)
+		check(saved.load_error == OK and saved.progress.quests.accepted(hunt), hunt.id + " mất khi tải lại")
+		stage.transfer(hunt.board)
+		stand_by(stage, stage.Npc.NITTA)
+		var yen := stage.progress.yen
+		stage.take_hunt()
+		check(quests.paid(hunt) and stage.progress.yen == yen + hunt.yen, hunt.id + " trả sai thưởng")
+		stand_by(stage, stage.Npc.NITTA)
+		stage.take_hunt()
+		check(stage.progress.yen == yen + hunt.yen, hunt.id + " trả thưởng hai lần")
+	stage.free()
+
+# Saves from the build that ended with S04, and ones that contradict themselves.
+func check_saves() -> void:
+	var path := test_dir + "/old.cfg"
+	var saved := HuntSave.new(path)
+	saved.progress.tutorial.progress = saved.progress.Tutorial.Progress.COMPLETE
+	check(saved.checkpoint() == OK, "Không lưu được save mẫu")
+	var cases := [
+		[{"id": "jogo", "step": 4}, null, "s05", 0], [{"id": "jogo", "step": 3}, null, "jogo", 3],
+		[{"id": "jogo", "step": 4}, {"step": 1, "clues": 1, "identified": false}, "s05", 1],
+		[{"id": "jogo", "step": 4}, {"step": 2, "clues": 3, "identified": true}, "s05", 2],
+		[{"id": "jogo", "step": 4}, {"step": 4, "clues": 3, "identified": true}, "s05", 3],
+		[{"id": "jogo", "step": 4}, {"step": 5, "clues": 3, "identified": true}, "s06", 0],
+		[{"id": "s09", "step": 2}, {"step": 5, "clues": 3, "identified": true}, "s09", 2],
+		[{"id": "s09", "step": 2}, {"step": 1, "clues": 0, "identified": false}, "", 0],
+		[{"id": "jogo", "step": 1}, {"step": 1, "clues": 0, "identified": false}, "", 0],
+		[{"id": "s08", "step": 4}, {"step": 5, "clues": 3, "identified": true}, "", 0],
+		[{"id": "s99", "step": 1}, null, "", 0],
+	]
+	for entry in cases:
+		var config := ConfigFile.new()
+		config.load(saved._path)
+		config.set_value(HuntSave.SECTION, "main_story", entry[0])
+		if entry[1] == null: config.erase_section_key(HuntSave.SECTION, "s05")
+		else: config.set_value(HuntSave.SECTION, "s05", entry[1])
+		var file := test_dir + "/case.cfg"
+		config.save(file)
+		var loaded := HuntSave.new(file)
+		if entry[2] == "":
+			check(loaded.load_error == ERR_INVALID_DATA, "Nhận save mâu thuẫn: %s" % [entry])
+			continue
+		if not check(loaded.load_error == OK, "Từ chối save hợp lệ: %s" % [entry]): continue
+		var story := loaded.progress.story
+		check(story.current.id == entry[2] and int(story.step) == entry[3], "Save cũ mở sai chương: %s thành %s" % [entry, story.snapshot()])
+
+# Walks the whole road through real gates, one zone at a time.
+func check_road() -> void:
+	var stage := create_stage("road.cfg")
+	finish_tokyo(stage)
+	stage.progress.story.chapter = stage.progress.story.chapters.size() - 1
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	stage.progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+	set_level(stage, 80)
+	stage.transfer(stage.KAWASAKI)
+	stage.walk_to_zone(30)
+	var ticks := 0
+	while stage.map_index != 30 and ticks < 60 * 1500:
+		stage.life = stage.max_life
+		stage.advance(TICK)
+		ticks += 1
+	check(stage.map_index == 30, "Đi bộ từ Kawasaki dừng ở %s" % stage.zone.title)
+	print("Kawasaki tới Hố sụt: %.0f giây đi bộ" % (ticks * TICK))
+	stage.free()
+
+func run() -> void:
+	started = true
+	if check(DirAccess.make_dir_absolute(test_dir) == OK, "Không tạo được thư mục save thử"):
+		load("res://world/campus.tscn")
+		var only := ""
+		for argument in OS.get_cmdline_user_args():
+			if argument.begins_with("--only="): only = argument.get_slice("=", 1)
+		if only in ["", "saves"]:
+			check_zones()
+			check_notebook()
+			check_potions()
+			check_growth()
+			check_saves()
+			check_road()
+		for class_id: StringName in [&"brawler", &"summoner"]:
+			if only not in ["", String(class_id)]: continue
+			check_story(class_id)
+			check_hunts(class_id)
+		for class_id: StringName in [&"brawler", &"summoner"]:
+			if only in ["", "auto-" + String(class_id)]: check_auto(class_id)
+	finish()
+
+func finish() -> void:
+	finished = true
+	if DirAccess.dir_exists_absolute(test_dir):
+		for file_name in DirAccess.get_files_at(test_dir):
+			DirAccess.remove_absolute(test_dir + "/" + file_name)
+		DirAccess.remove_absolute(test_dir)
+	if failures == 0: print("OK: every region, chapters S05 to S19, hunts, older saves and the road to Shibuya")
+	quit(1 if failures > 0 else 0)

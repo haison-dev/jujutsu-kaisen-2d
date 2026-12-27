@@ -109,6 +109,10 @@ func draw_target_arrow(tip: float) -> void:
 	draw_colored_polygon([Vector2(-16,tip-23),Vector2(16,tip-23),Vector2(0,tip)],Color("42151c"))
 	draw_colored_polygon([Vector2(-11,tip-20),Vector2(11,tip-20),Vector2(0,tip-5)],Color("ffdf79"))
 
+# A shikigami landed a blow. Only opponents that must be held off care.
+func press() -> void:
+	pass
+
 func reset() -> void:
 	hp = max_hp
 	flash = 0

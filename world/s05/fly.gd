@@ -87,8 +87,9 @@ func _dive(dt: float) -> int:
 		var prey := get_target_position()
 		if prey.is_finite() and _crossed(before, prey):
 			_has_hit = true
-			if _targets_summon: summon_target.take_hit(DAMAGE)
-			else: inflicted = DAMAGE
+			var damage := roundi(DAMAGE * power)
+			if _targets_summon: summon_target.take_hit(damage)
+			else: inflicted = damage
 	if step <= 0.0 or travel.length() <= step: _rest()
 	return inflicted
 

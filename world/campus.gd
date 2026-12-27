@@ -11,7 +11,7 @@ const MAKI_SIZE := Vector2(214,198)
 const NPC_POSITIONS: Array[Vector2] = [GOJO, MAKI, IJICHI]
 const NPC_ART := preload("res://characters/campus_npcs.tres")
 const ZoneNpc := preload("res://world/zone_npc.gd")
-enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI }
+enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI, ENVOY }
 var residents: Array[ZoneNpc] = []
 var npcs: Dictionary[int, ZoneNpc] = {}
 const SPAWN := Vector2(1080,720)
@@ -40,6 +40,8 @@ var trial_layers := [TrialFX.new(-2), TrialFX.new(2)]
 var hit_fx := preload("res://world/enemy_fx.gd").new()
 @onready var ground_grade: ShaderMaterial = $Ground.material
 var director := preload("res://world/story_director.gd").new()
+var guide := preload("res://world/region_guide.gd").new()
+var dungeons := preload("res://world/dungeons.gd").new()
 const Combat := preload("res://world/campus_combat.gd")
 const Progress := preload("res://world/hunt_progress.gd")
 const Classes := Progress.Classes
@@ -65,6 +67,10 @@ var loot := preload("res://world/ground_loot.gd").new(PROJECT)
 var revival := preload("res://world/campus_revival.gd").new()
 var shop_open := false
 var speaker := Npc.TEACHER
+const NOTEBOOK_PATH := "res://characters/notebook.tres"
+# From the moment S18 is accepted only the notebook of Nanami is left in Kawasaki.
+var nanami_gone: bool:
+	get: return progress.story.accepted("s18")
 var npc_target := Npc.TEACHER
 var heading_to_shop: bool:
 	get: return approaching and npc_target == Npc.VENDOR
@@ -99,7 +105,7 @@ var training_post_position: Vector2
 var targets: Array = []
 var map_index := 0
 var is_farm_zone: bool:
-	get: return in_forest_hunt or map_index == DETENTION_WING
+	get: return in_forest_hunt or map_index == DETENTION_WING or (map_index > FOREST_BOSS and not director.event and not dungeons.active)
 # The forest and its boss area share the first forest quest.
 var in_forest_hunt: bool:
 	get: return map_index == FOREST or map_index == FOREST_BOSS
@@ -173,6 +179,7 @@ func cancel_route() -> void:
 	destination = Vector2.INF
 
 func walk_to_zone(goal: int, replay := false) -> void:
+	if dungeons.active: return
 	var exit := Zones.next_gate(zones, map_index, goal)
 	if not exit or zone_locked(goal) or zone_locked(exit.destination): return
 	dialogue = false
@@ -185,9 +192,33 @@ func onward_area() -> int:
 	var next := 0
 	for exit in zone.gates:
 		if not zones[exit.destination].is_side_area: next = exit.destination
-	return 0 if zone_locked(next) else next
+	return home_area() if zone_locked(next) else next
+
+# The safe zone of this region. Defeat sends the player back here.
+func home_area() -> int:
+	if dungeons.active: return dungeons.origin
+	var here := zones[zone.destination] if zone.is_side_area else zone
+	var home := 0
+	for stop in zones:
+		if stop.is_haven and stop.menu_row <= here.menu_row and stop.menu_row > zones[home].menu_row and not zone_locked(stop.area): home = stop.area
+	return home
+
+# The hunt offered or counted in this zone, or null.
+func local_hunt() -> Progress.Quest:
+	return progress.quests.hunt_for(map_index)
+
+# Where that hunt sends the player. Later farms of the region count too.
+func local_hunt_area() -> int:
+	var hunt := local_hunt()
+	if not hunt: return -1
+	if map_index in hunt.areas: return map_index
+	var best := hunt.areas[0]
+	for area in hunt.areas:
+		if not zone_locked(area): best = area
+	return best
 
 func request_gate(exit: Zones.Zone.Gate) -> void:
+	if dungeons.active: return
 	if zone_locked(exit.destination):
 		walk_to(exit.at)
 		hud.shop.notify_player(hud.atlas.route_requirement(exit.destination) + " trước.")
@@ -244,9 +275,9 @@ func request_shrine() -> void:
 
 func take_hunt() -> void:
 	if not dialogue or speaker != Npc.NITTA or not in_npc_range(Npc.NITTA): return
-	var quests := progress.quests
-	if quests.accepted(quests.HUNT) and not quests.ready(quests.HUNT): return
-	_settle_quest(quests.HUNT)
+	var hunt := local_hunt()
+	if not hunt or (progress.quests.accepted(hunt) and not progress.quests.ready(hunt)): return
+	_settle_quest(hunt)
 
 func interact_quest(vendor: bool) -> void:
 	if not near_npc(vendor) or not (shop_open and hud.shop.quest_open if vendor else dialogue): return
@@ -295,8 +326,8 @@ func checkpoint() -> void:
 	save_retry = 5.0
 
 func drop_loot(at: Vector2, boss: bool, lethal: bool, elite: bool) -> void:
-	if zone.encounter == null or map_index in [0, Story.JOGO]: return
-	loot.drop(constrain(at), economy.roll_loot(progress.gear,loot.reserved,boss,lethal,elite,zone.encounter.mob_level))
+	if encounters.active == null or map_index in [0, Story.JOGO]: return
+	loot.drop(constrain(at), economy.roll_loot(progress.gear,loot.reserved,boss,lethal,elite,encounters.active.mob_level))
 
 func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> void:
 	hit_fx.on_damage(damage, critical, target)
@@ -320,14 +351,14 @@ func _exit_tree() -> void:
 	if exp_save_in > 0: checkpoint()
 
 func reward_kill(boss: bool) -> void:
-	if map_index == 0 or zone.encounter == null: return
+	if map_index == 0 or encounters.active == null: return
 	if map_index == Story.JOGO:
 		trial.on_defeat(self)
 		return
 	if map_index == SHRINE:
 		progress.quests.record_kill(boss)
-	elif map_index == DETENTION_WING:
-		progress.quests.record_hunt()
+	elif not director.event and not dungeons.active and local_hunt():
+		progress.quests.record_hunt(local_hunt())
 	director.on_defeat(self,boss)
 	checkpoint()
 
@@ -411,7 +442,7 @@ func use_potion(id: String, automatic := false) -> void:
 	elif missing <= 0:
 		hud.shop.notify_player("HP đã đầy." if health else "CE đã đầy.")
 	else:
-		hud.shop.notify_player("Hết thuốc. Gặp Maki để mua thêm.")
+		hud.shop.notify_player("Hết thuốc. Mua thêm ở khu an toàn.")
 
 func auto_potion() -> void:
 	if not auto_enabled or economy.cooldown > 0 or life <= 0: return
@@ -433,7 +464,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	save = HuntSave.new(save_path, class_id)
-	if not save.progress.quests.valid() or not save.progress.story.valid():
+	if not save.progress.quests.valid() or not save.progress.story.valid() or not dungeons.valid():
 		push_error("Invalid quest definitions.")
 		get_tree().quit(1)
 		return
@@ -504,9 +535,11 @@ func _ready() -> void:
 	coordinator.bind($Coordinator, $CoordinatorShadow, NPC_ART, Npc.COORDINATOR)
 	residents.assign([teacher, vendor, coordinator])
 	var services := preload("res://world/station_services.tres")
-	add_station_service(Npc.NITTA, "Bảng việc săn", "Nitta Akari", 1100, services, 0)
-	add_station_service(Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", 1770, services, 1)
-	add_station_service(Npc.NANAMI, "Nanami Kento", "Chiến thuật", 2440, preload("res://characters/nanami.tres"), 0)
+	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", Vector2(1100, 990), services, 0)
+	add_service(KAWASAKI, Npc.COORDINATOR, "Bảng phó bản", "Phó bản", Vector2(1435, 990), services, 0)
+	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", Vector2(1770, 990), services, 1)
+	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", Vector2(2440, 990), preload("res://characters/nanami.tres"), 0)
+	preload("res://world/haven_staff.gd").add_to(self, services)
 	load_ground()
 	$Overlay.draw.connect(draw_teacher)
 	max_life = progress.max_life
@@ -517,16 +550,17 @@ func _ready() -> void:
 	move_player(0)
 	layout()
 
-func add_station_service(id: Npc, title: String, role: String, x: float, sheet: ZoneNpc.Sheet, frame: int) -> void:
-	var resident := ZoneNpc.new(KAWASAKI, id, title, role, Vector2(x, 990), Vector2(222, 290))
+func add_service(area: int, id: Npc, title: String, role: String, at: Vector2, sheet: ZoneNpc.Sheet, frame: int) -> void:
+	var resident := ZoneNpc.new(area, id, title, role, at, Vector2(222, 290))
 	var body := Sprite2D.new()
 	var shadow := Node2D.new()
 	add_child(shadow)
 	add_child(body)
 	resident.bind(body, shadow, sheet, frame)
-	if id in [Npc.NITTA, Npc.MEI_MEI]:
+	if id != Npc.NANAMI:
 		body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	resident.turns = id == Npc.NANAMI
+	# Boards and machines stay put.
+	resident.turns = id == Npc.NANAMI or (id == Npc.ENVOY and frame < 3)
 	residents.append(resident)
 
 func load_residents() -> void:
@@ -536,6 +570,9 @@ func load_residents() -> void:
 		var present := resident.area == map_index
 		if present and resident.id == Npc.NANAMI:
 			present = progress.story.completed(Story.JOGO)
+			if nanami_gone and resident.turns:
+				var sheet: ZoneNpc.Sheet = load(NOTEBOOK_PATH if ResourceLoader.exists(NOTEBOOK_PATH) else "res://world/station_services.tres")
+				resident.leave_behind("Sổ tay của Nanami", "Chiến thuật", sheet, 0)
 		resident.sprite.visible = present
 		resident.shadow.visible = present
 		if present:
@@ -616,12 +653,14 @@ func constrain(p: Vector2) -> Vector2:
 
 # Use the same layout for the scene, minimap and area map.
 func draw_ground(layer: CanvasItem, rect: Rect2) -> void:
+	const RegionArt := preload("res://world/map/region_art.gd")
 	var tex: Texture2D = zone.background
 	if map_index == Story.JOGO:
 		TrialFX.background(layer,tex,rect,trial.domain)
 		return
 	if map_index!=0:
-		layer.draw_texture_rect(tex,rect,false)
+		layer.draw_texture_rect(tex, rect, false, RegionArt.tint(tex))
+		RegionArt.draw_clues(self, layer, rect)
 		return
 	var size := tex.get_size()
 	var deck := 326.0
@@ -654,12 +693,17 @@ func summon_megumi() -> void:
 	hud.skill_art.queue_redraw()
 
 func replay_story() -> void:
-	if not director.passing: return
+	if dungeons.active or not director.passing and (director.event or not progress.story.fight_at(map_index, true)): return
 	cancel_route()
 	load_ground(true)
 	destination = Vector2.INF
 	layout()
 	hud.queue_redraw()
+
+# A new wave is up, so locks on the last one are void.
+func settle_targets() -> void:
+	if auto_enabled: destination = Vector2.INF
+	auto_combat.select_target(nearest_target() if auto_enabled else -1, targets)
 
 func load_ground(replay_requested := false) -> void:
 	movement.enter(zone)
@@ -671,12 +715,17 @@ func load_ground(replay_requested := false) -> void:
 	ground_grade.set_shader_parameter("map_size", map_size)
 	ground_grade.set_shader_parameter("school", map_index == 0)
 	ground_grade.set_shader_parameter("bamboo", in_forest_hunt)
+	director.event = null if dungeons.active else progress.story.fight_at(map_index, replay_requested)
+	var special: Encounters.Definition = director.event.fight if director.event else null
+	if dungeons.active: special = dungeons.current().fight
 	var passing := progress.story.completed(map_index) and not replay_requested
+	# Past the forest a zone is quiet unless a chapter, a dungeon or a farm is on.
+	if map_index > FOREST_BOSS: passing = not special and not zone.encounter and not zone.is_haven
 	var in_trial := map_index == Story.JOGO and not passing
 	for layer in trial_layers: layer.visible = in_trial
 	if not in_trial: trial.reset()
 	for i in portals.size():
-		portals[i].visible = i < zone.gates.size()
+		portals[i].visible = i < zone.gates.size() and not dungeons.active
 		if portals[i].visible:
 			portals[i].position = zone.gates[i].at
 			portals[i].queue_redraw()
@@ -685,7 +734,7 @@ func load_ground(replay_requested := false) -> void:
 	strike.clear()
 	# Kills made before the first forest quest starts do not count toward it.
 	var hunting := training == Progress.Tutorial.Progress.COMPLETE and not progress.forest_complete
-	targets = encounters.activate(map_index, passing, hunting)
+	targets = encounters.activate(map_index, passing, hunting, special)
 	movement.ground.bodies = targets if map_index != Story.JOGO else []
 	director.enter(self, passing)
 	if in_trial:
@@ -708,6 +757,10 @@ func load_ground(replay_requested := false) -> void:
 func zone_locked(area: int) -> bool:
 	if area == Story.JOGO and progress.story.step == Story.Step.REPORT and progress.story.current.area == area: return true
 	if area == KAWASAKI: return not progress.story.completed(Story.JOGO)
+	if area == progress.s05.mission.sewer_area: return not progress.s05.sewer_open()
+	if area > FOREST_BOSS:
+		var goal := zones[area]
+		return not (progress.story.finished(goal.opens_after) if goal.opens_with.is_empty() else progress.story.accepted(goal.opens_with))
 	if area == DETENTION_WING: return progress.story.chapter < progress.quests.HUNT_CHAPTER
 	if area == SHRINE:
 		return not progress.story.unlocked(Story.ROPPONGI) and not progress.quests.accepted(progress.quests.MAIN)
@@ -716,15 +769,28 @@ func zone_locked(area: int) -> bool:
 func transfer(to := -1) -> void:
 	if to == -1: to = zone.destination
 	if to < 0 or to >= zones.size() or to == map_index: return
-	if zone_locked(to): return
-	shop_open = false
-	approaching = false
+	if zone_locked(to) or dungeons.active: return
 	var origin := map_index
-	hud.dungeons.visible = false
-	map_index = to
-	load_ground(route_replay and route_target == to)
+	_enter_zone(to, route_replay and route_target == to)
 	var entry := zone.gate_to(origin)
 	movement.arrive(hero, entry if entry else zone.gates[0])
+	_settle_in()
+
+# Dungeons are the only places reached without walking. Without a spot the player starts at the first gate.
+func jump_to(area: int, at := Vector2.INF) -> void:
+	_enter_zone(area)
+	movement.arrive(hero, zone.gates[0])
+	if at.is_finite(): hero.position = constrain(at)
+	_settle_in()
+
+func _enter_zone(area: int, replay := false) -> void:
+	shop_open = false
+	approaching = false
+	hud.dungeons.visible = false
+	map_index = area
+	load_ground(replay)
+
+func _settle_in() -> void:
 	queued_skill = 0
 	dialogue = false
 	hero.action = -1
@@ -844,7 +910,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			approach(Npc.TEACHER)
 		else:
 			dialogue = false
-			for exit in zone.gates:
+			for exit in zone.gates if not dungeons.active else []:
 				var bounds := Rect2(-175, -144, 350, 254) if exit.bottom_edge else Rect2(-144, -202, 288, 312)
 				if bounds.has_point(target - exit.at):
 					request_gate(exit)
@@ -942,7 +1008,7 @@ func live_targets() -> Dictionary:
 
 func auto_skip() -> Dictionary:
 	# Do not loop on early respawns or spare enemies during the first forest quest.
-	if map_index == DETENTION_WING or (in_forest_hunt and progress.forest_complete):
+	if map_index > FOREST_BOSS or map_index == DETENTION_WING or (in_forest_hunt and progress.forest_complete):
 		return {}
 	return encounters.settled()
 
@@ -955,7 +1021,7 @@ func is_blocking(index: int) -> bool:
 
 # Too close to step back for a clean hit, so swing from here.
 func is_pinned() -> bool:
-	return movement.blocked and auto_target == blocker and is_blocking(blocker) and strike.in_reach(0, hero.position, targets[blocker].position)
+	return movement.blocked and auto_target >= 0 and targets[auto_target].hp > 0 and strike.in_reach(0, hero.position, targets[auto_target].position)
 
 func nearest_target() -> int:
 	if auto_enabled and in_forest_hunt and not progress.forest_complete:
@@ -996,7 +1062,7 @@ func stop_auto(clear_lock := false) -> void:
 
 func toggle_auto() -> void:
 	cancel_route()
-	if zone.encounter == null or director.passing:
+	if encounters.active == null:
 		hud.shop.notify_player("Khu an toàn · Không có mục tiêu.")
 		return
 	if auto_enabled:
@@ -1050,6 +1116,7 @@ func update_targets(dt: float) -> void:
 		if trial.domain != previous: $Ground.queue_redraw()
 		for layer in trial_layers: layer.queue_redraw()
 		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS, zone.encounter.boss_level, 1.0): return
+	director.tick(self)
 	$Sprite.modulate = Color(1.5,0.55,0.55) if hurt>0.40 else Color.WHITE
 	if selected_target >= 0 and (targets[selected_target].hp <= 0 or not auto_combat.contains(targets[selected_target].position)):
 		if auto_enabled: destination = Vector2.INF
@@ -1065,7 +1132,7 @@ func update_targets(dt: float) -> void:
 			auto_combat.select_target(nearest,targets)
 
 func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0) -> bool:
-	if director.passing or zone.encounter == null or damage<=0 or hurt>0 or hero.vanished(): return false
+	if encounters.active == null or damage<=0 or hurt>0 or hero.vanished(): return false
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.rng.randf() < progress.stat("dodge"): return false
 	combat.reset_chain()
@@ -1124,6 +1191,9 @@ func advance(dt: float) -> void:
 		layout()
 		return
 	if director.scene != director.Scene.NONE: return
+	# The farm of this zone returns once the last page of its chapter is closed.
+	if director.event_over: load_ground()
+	dungeons.tick(self, dt)
 	if hud.bag.open: hud.bag.tick(dt)
 	economy.cooldown = maxf(0, economy.cooldown - dt)
 	if hit_pause>0:
@@ -1166,7 +1236,7 @@ func advance(dt: float) -> void:
 		portals[i].queue_redraw()
 		var exit := zone.gates[i]
 		if route_target >= 0 and destination.is_finite() and exit.at != destination: continue
-		if auto_enabled or ((hero.position - exit.at) / PROJECT).length() >= 91: continue
+		if auto_enabled or dungeons.active or ((hero.position - exit.at) / PROJECT).length() >= 91: continue
 		if not zone_locked(exit.destination):
 			transition.begin(zones[exit.destination], hud.font)
 			break
@@ -1200,7 +1270,7 @@ func move_player(dt: float) -> void:
 		elif attack_pressed or strike.pending == 0: cast(0)
 		elif auto_enabled:
 			if is_pinned():
-				direction = Vector2(1 if targets[blocker].position.x >= hero.position.x else -1, 0)
+				direction = Vector2(1 if targets[auto_target].position.x >= hero.position.x else -1, 0)
 				cast(0, true)
 			else:
 				auto_combat.advance(hero, movement, targets, energy, cast, auto_pickup(), progress.lessons)

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/regions/cavern.png" id="2"]
+[ext_resource type="Resource" path="res://world/farms/cavern.tres" id="3"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate17"]
+script = ExtResource("gate")
+destination = 17
+at = Vector2(396, 1318)
+arrival = Vector2(708, 1318)
+
+[sub_resource type="Resource" id="Gate19"]
+script = ExtResource("gate")
+destination = 19
+at = Vector2(3828, 1318)
+arrival = Vector2(3516, 1318)
+
+[resource]
+script = ExtResource("1")
+region = 3
+area = 18
+title = "Hang dưới chân cầu"
+background = ExtResource("2")
+map_size = Vector2(4224, 2563)
+encounter = ExtResource("3")
+opens_after = "s09"
+gates = Array[ExtResource("gate")]([SubResource("Gate17"), SubResource("Gate19")])
+menu_row = 17
+walk_y = Vector2(657, 1980)

@@ -1,0 +1,154 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/story_mission.gd" id="mission"]
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="s19_0_0"]
+script = ExtResource("spawn")
+id = &"s19_0_0"
+kind = 0
+position = Vector2(1080, 871.7)
+
+[sub_resource type="Resource" id="s19_0_1"]
+script = ExtResource("spawn")
+id = &"s19_0_1"
+kind = 0
+position = Vector2(1304.3, 1338.7)
+
+[sub_resource type="Resource" id="s19_0_2"]
+script = ExtResource("spawn")
+id = &"s19_0_2"
+kind = 0
+position = Vector2(1528.6, 1071.9)
+
+[sub_resource type="Resource" id="s19_0_3"]
+script = ExtResource("spawn")
+id = &"s19_0_3"
+kind = 0
+position = Vector2(1752.9, 871.7)
+
+[sub_resource type="Resource" id="s19_0_4"]
+script = ExtResource("spawn")
+id = &"s19_0_4"
+kind = 7
+position = Vector2(1977.1, 1338.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="s19_0_5"]
+script = ExtResource("spawn")
+id = &"s19_0_5"
+kind = 7
+position = Vector2(2201.4, 1071.9)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="s19_0_6"]
+script = ExtResource("spawn")
+id = &"s19_0_6"
+kind = 7
+position = Vector2(2425.7, 871.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="s19_0_7"]
+script = ExtResource("spawn")
+id = &"s19_0_7"
+kind = 7
+position = Vector2(2650, 1338.7)
+title = "Chú linh hố sụt"
+
+[sub_resource type="Resource" id="s19_1_0"]
+script = ExtResource("spawn")
+id = &"s19_1_0"
+kind = 16
+position = Vector2(1080, 871.7)
+title = "Cột băng"
+skin = &"ice"
+skin_title = "Cột băng"
+hp = 12000
+wave = 1
+
+[sub_resource type="Resource" id="s19_1_1"]
+script = ExtResource("spawn")
+id = &"s19_1_1"
+kind = 16
+position = Vector2(1341.7, 1338.7)
+title = "Cột băng"
+skin = &"ice"
+skin_title = "Cột băng"
+hp = 12000
+wave = 1
+
+[sub_resource type="Resource" id="s19_1_2"]
+script = ExtResource("spawn")
+id = &"s19_1_2"
+kind = 7
+position = Vector2(1603.3, 1071.9)
+title = "Chú linh hố sụt"
+wave = 1
+
+[sub_resource type="Resource" id="s19_1_3"]
+script = ExtResource("spawn")
+id = &"s19_1_3"
+kind = 7
+position = Vector2(1865, 871.7)
+title = "Chú linh hố sụt"
+wave = 1
+
+[sub_resource type="Resource" id="s19_1_4"]
+script = ExtResource("spawn")
+id = &"s19_1_4"
+kind = 7
+position = Vector2(2126.7, 1338.7)
+title = "Chú linh hố sụt"
+wave = 1
+
+[sub_resource type="Resource" id="s19_1_5"]
+script = ExtResource("spawn")
+id = &"s19_1_5"
+kind = 7
+position = Vector2(2388.3, 1071.9)
+title = "Chú linh hố sụt"
+wave = 1
+
+[sub_resource type="Resource" id="s19_1_6"]
+script = ExtResource("spawn")
+id = &"s19_1_6"
+kind = 7
+position = Vector2(2650, 871.7)
+title = "Chú linh hố sụt"
+wave = 1
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"s19"
+mob_level = 80
+boss_level = 80
+mob_hp = 2000
+boss_hp = 20000
+power = 10.86
+spawns = Array[ExtResource("spawn")]([SubResource("s19_0_0"), SubResource("s19_0_1"), SubResource("s19_0_2"), SubResource("s19_0_3"), SubResource("s19_0_4"), SubResource("s19_0_5"), SubResource("s19_0_6"), SubResource("s19_0_7"), SubResource("s19_1_0"), SubResource("s19_1_1"), SubResource("s19_1_2"), SubResource("s19_1_3"), SubResource("s19_1_4"), SubResource("s19_1_5"), SubResource("s19_1_6")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("mission")
+id = "s19"
+area = 30
+giver_area = 27
+min_level = 79
+title = "Băng phủ hố sụt"
+enemy = "Chú linh hố sụt"
+boss = "Cột băng"
+mob_hp = 2000
+boss_hp = 20000
+exp = 495000000
+yen = 1400
+briefing = PackedStringArray("Kenjaku mang Ngục Môn Cương rời đi. Uraume phủ băng khắp hố sụt.", "Mở lối rút cho những người còn sống.")
+encounter = PackedStringArray("Hai cột băng chặn lối rút phía đông.", "Phá cột băng rồi chạy tới lối thoát.")
+turning_point = PackedStringArray("Tsukumo Yuki xuất hiện và chặn đòn của Kenjaku.", "Mọi người rời khỏi hố sụt an toàn.")
+aftermath = PackedStringArray("Hàng loạt chú linh đã được thả ra khắp Tokyo.", "Shibuya không còn như trước. Mùa này khép lại tại đây.")
+search = "Dẹp chú linh quanh lối rút"
+objective = "Phá hai cột băng"
+finish = "Xem hồi kết"
+fight = SubResource("fight")
+way_out = Vector2(2960, 1070)

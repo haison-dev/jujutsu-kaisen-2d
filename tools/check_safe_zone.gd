@@ -39,12 +39,7 @@ func advance(stage, seconds: float) -> void:
 	for i in roundi(seconds / TICK): stage.advance(TICK)
 
 func check_safe_zone(stage) -> void:
-	var area := -1
-	for zone in stage.zones:
-		if zone.encounter == null: area = zone.area
-	if area < 0:
-		print("Bỏ qua khu an toàn: chưa có khu nào để trống encounter")
-		return
+	var area: int = stage.KAWASAKI
 	stage.progress.story.chapter = HUNT_CHAPTER
 	for step in [stage.Story.Step.OFFER, stage.Story.Step.SEARCH, stage.Story.Step.REPORT]:
 		stage.progress.story.step = step

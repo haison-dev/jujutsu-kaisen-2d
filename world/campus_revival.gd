@@ -9,6 +9,7 @@ var message := ""
 func begin(stage: CampusGame) -> void:
 	waiting = true
 	message = ""
+	stage.dungeons.fail(stage)
 	stage.hud.reveal_combat_prompt()
 	stage.stop_auto(true)
 	stage.destination = Vector2.INF
@@ -28,6 +29,13 @@ func begin(stage: CampusGame) -> void:
 
 func choose(stage: CampusGame, on_site: bool) -> void:
 	if not waiting:
+		return
+	# A lost run ends here. No charm is used and nothing is taken.
+	if stage.dungeons.active:
+		waiting = false
+		stage.dungeons.leave(stage)
+		stage.layout()
+		stage.hud.queue_redraw()
 		return
 	if stage.map_index == stage.Story.JOGO:
 		waiting = false
@@ -55,6 +63,6 @@ func choose(stage: CampusGame, on_site: bool) -> void:
 		if stage.hero.respawn:
 			stage.hero.respawn.return_to_body()
 	else:
-		stage.transfer(0)
+		stage.transfer(stage.home_area())
 	stage.layout()
 	stage.hud.queue_redraw()

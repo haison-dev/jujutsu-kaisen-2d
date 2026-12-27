@@ -66,6 +66,15 @@ var returning := false
 const Summon := preload("res://characters/megumi/summon_life.gd")
 var summon_target: Summon
 var _targets_summon := false
+var power := 1.0
+var armor := 0.0
+# Armored enemies take full damage for this long after a slam.
+var exposed_left := 0.0
+const EXPOSED_SECONDS := 2.5
+# Named opponents bring one sheet: stand, step, other step, wind up, strike, recover.
+const SKIN_START := 1000
+const SKIN_FRAMES := 6
+var skin: Atlas
 
 static func resource_validation_error() -> String:
 	var error := POSE_ATLAS.validation_error(9)
@@ -99,6 +108,23 @@ func setup(point: Vector2, species: int) -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	reset()
 
+# Applies what one spawn adds to its kind. Call after setup.
+func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
+	power = damage_scale
+	armor = spawn.armor
+	if health > 0: max_hp = health
+	if not spawn.title.is_empty(): _rename(spawn.title)
+	var path := "res://world/foes/%s.tres" % spawn.skin
+	if not spawn.skin.is_empty() and ResourceLoader.exists(path):
+		skin = load(path)
+		_rename(spawn.skin_title)
+		set_portrait(skin.texture, skin.frame_rects[0])
+	reset()
+
+func _rename(label: String) -> void:
+	title = label
+	if boss: boss_name = label
+
 func promote() -> void:
 	if elite or boss:
 		return
@@ -129,9 +155,11 @@ func reset() -> void:
 	patrol_side = 1 if int(home.x + home.y) % 3 == 0 else -1
 	patrol_wait = 0.0
 	returning = false
+	exposed_left = 0.0
 
 func take_hit(damage: int, critical := false) -> void:
 	if hp <= 0: return
+	if armor > 0.0 and exposed_left <= 0.0: damage = maxi(1, roundi(damage * (1.0 - armor)))
 	var above_half := hp * 2 > max_hp
 	super(damage, critical)
 	# One opportunity during combat, and one on defeat (including echo hits).
@@ -166,6 +194,7 @@ func lock_target(spirit: Summon) -> void:
 
 func pursue(dt: float) -> int:
 	if hp<=0: return 0
+	exposed_left = maxf(0.0, exposed_left - dt)
 	if stun_left > 0.0:
 		moving = false
 		return 0
@@ -193,9 +222,10 @@ func pursue(dt: float) -> int:
 				recovery = TIMING.slam_recovery_duration
 				cooldown = TIMING.post_slam_attack_cooldown
 				slam_cd = TIMING.slam_cooldown
+				exposed_left = EXPOSED_SECONDS
 				if ((field.hero.position-mark)/field.projection).length()<=SLAM_RADIUS:
 					hit_curse_weight = 1.0
-					return SLAM_DAMAGE
+					return roundi(SLAM_DAMAGE * power)
 			return 0
 		if recovery>0:
 			recovery = maxf(0,recovery-dt)
@@ -214,7 +244,7 @@ func pursue(dt: float) -> int:
 		var spirit := summon_target if _targets_summon else null
 		_targets_summon = false
 		if distance>=reach+36 or (not boss and absf(gap.y)>=95): return 0
-		var amount := 14 if boss else 4+kind+int(elite)*2
+		var amount := roundi((14 if boss else 4+kind+int(elite)*2) * power)
 		if spirit:
 			spirit.take_hit(amount)
 			return 0
@@ -315,7 +345,16 @@ func attack_phase() -> float:
 	if attack_time > 0: return 2.0 - attack_time / TIMING.attack_pose_duration
 	return -1.0
 
+func _skin_frame() -> int:
+	var phase := attack_phase()
+	if phase >= 1.5: return SKIN_START + 5
+	if phase >= 0.85: return SKIN_START + 4
+	if phase >= 0.0: return SKIN_START + 3
+	if not moving: return SKIN_START
+	return SKIN_START + [0, 1, 0, 2][int(stride * 4) % 4]
+
 func animation_frame() -> int:
+	if skin: return _skin_frame()
 	var phase := attack_phase()
 	if charging > 0 and not shrine_boss:
 		if phase < 0.20: return SLAM_START
@@ -337,6 +376,9 @@ func animation_frame() -> int:
 	return kind * 3
 
 func draw_frame(id: int, tint: Color) -> void:
+	if id >= SKIN_START:
+		draw_atlas(skin, id - SKIN_START, tint)
+		return
 	var factor := 1.85 if shrine_boss else 1.0
 	if id < MOTION_START:
 		draw_atlas(POSE_ATLAS, id, tint, factor)
@@ -386,5 +428,6 @@ func _draw() -> void:
 	var accent := Color("f64781") if boss else Color("ee5444")
 	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
 	var label := "TINH ANH" if elite else ""
-	draw_name(field.font, y, "BOSS • " + boss_name if boss else label)
+	if exposed_left > 0.0 and armor > 0.0: label = "LỘ SƠ HỞ"
+	draw_name(field.font, y, "BOSS • " + boss_name + ("  ·  " + label if not label.is_empty() else "") if boss else label)
 	if selected: draw_target_arrow(y - (48 if boss else 38))

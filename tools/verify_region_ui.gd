@@ -1,0 +1,296 @@
+extends SceneTree
+
+# Exercises the actual input path from M through the region map, without touching player saves.
+const CAMPUS := preload("res://world/campus.tscn")
+const Zone := preload("res://world/zones/zone.gd")
+var folder := "user://region_ui_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func click(stage: CampusGame, point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = point * stage.hud.scale
+	assert(stage.get_viewport_rect().has_point(event.position))
+	for state in [true, false]:
+		event.pressed = state
+		stage._unhandled_input(event)
+
+func show_world(stage: CampusGame) -> void:
+	var key := InputEventKey.new()
+	key.keycode = KEY_M
+	key.pressed = true
+	stage._unhandled_input(key)
+	assert(stage.hud.atlas.visible and stage.hud.atlas.world)
+
+func check_regions(stage: CampusGame) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	show_world(stage)
+	click(stage, atlas.position + regions.TAB.get_center())
+	assert(regions.active and regions.selected == 0)
+	assert(Zone.REGION_TITLES.size() == 7 and Zone.REGION_LEVELS.back().y == 80)
+	var seen: Array[int] = []
+	for i in regions.ISLANDS.size():
+		click(stage, atlas.position + atlas.AREA.position + regions.ISLANDS[i])
+		assert(regions.selected == i and not regions.places.is_empty())
+		var end := 0.0
+		for area in regions.places:
+			var rect := atlas.link(area)
+			assert(rect.position.y >= end and rect.end.y <= atlas.AREA.end.y)
+			assert(not area in seen and stage.zones[area].region == i)
+			seen.append(area)
+			end = rect.end.y
+			if not stage.zone_locked(area): continue
+			click(stage, atlas.position + rect.get_center())
+			assert(atlas.visible and atlas.selected_stop == area and not stage.destination.is_finite())
+			assert(not atlas.route_requirement(area).is_empty())
+	assert(seen.size() == stage.zones.size() - 1)
+	click(stage, atlas.position + atlas.CAMPUS.get_center())
+	assert(not regions.active)
+	click(stage, atlas.position + regions.TAB.get_center())
+	click(stage, atlas.position + regions.link(stage.FOREST).get_center())
+	assert(not atlas.visible and stage.route_target == stage.FOREST)
+	print("OK: seven islands, destinations, locks, returning to local routes and walking")
+
+func check_dungeons(stage: CampusGame) -> void:
+	var hud := stage.hud
+	var panel := hud.dungeons
+	var origin := (hud.size_ui() - panel.SIZE) * 0.5
+	assert(panel.BANDS.size() == 6)
+	for i in panel.BANDS.size():
+		var band: Vector2i = panel.BANDS[i]
+		assert(band == Zone.REGION_LEVELS[i + 1])
+		for level in [band.x, band.y]:
+			panel.open(level)
+			assert(panel.selected == i)
+		click(stage, origin + panel.row(i).get_center())
+		assert(panel.selected == i and not stage.dungeons.title(i).is_empty())
+		click(stage, origin + panel.ACTION.get_center())
+		assert(panel.visible and stage.map_index == 0)
+	click(stage, origin + panel.CLOSE)
+	assert(not panel.visible)
+	print("OK: six dungeon bands, destination buttons disabled for level one")
+
+func check_run_controls(stage: CampusGame) -> void:
+	var hud := stage.hud
+	var panel := hud.dungeons
+	stage.cancel_route()
+	var progress := stage.progress
+	progress.story.chapter = progress.story.chapters.size() - 1
+	progress.story.step = progress.story.Step.COMPLETE
+	for i in panel.BANDS.size():
+		progress.level = panel.BANDS[i].x
+		progress.earned_points = (progress.level - 1) * progress.GROWTH.points_per_level
+		var haven := -1
+		for place in stage.zones:
+			if place.is_haven and place.region == i + 1: haven = place.area
+		assert(haven >= 0)
+		stage.transfer(haven)
+		assert(stage.map_index == haven)
+		var npc := stage.Npc.COORDINATOR
+		stage.hero.position = stage.constrain(stage.npcs[npc].feet + Vector2(-120, 60))
+		stage.layout()
+		stage.open_npc(npc)
+		assert(panel.visible and panel.selected == i)
+		assert(stage.dungeons.blocked(stage, i).is_empty())
+		var before := progress.dungeon_runs_left(i)
+		click(stage, (hud.size_ui() - panel.SIZE) * 0.5 + panel.ACTION.get_center())
+		assert(stage.dungeons.active and not panel.visible and stage.dungeons.band == i)
+		click(stage, panel.exit_button(hud).get_center())
+		assert(stage.dungeons.active)
+		click(stage, panel.exit_button(hud).get_center())
+		assert(not stage.dungeons.active and stage.map_index == haven)
+		assert(progress.dungeon_runs_left(i) == before - 1)
+	print("OK: six dungeon entries, exit confirmation, remaining runs and return to the right haven")
+
+# Use the real farm levels and the combat reward for the last hit of every level.
+# The intervening EXP is batched to avoid weeks of waiting for Auto.
+func check_growth(stage: CampusGame) -> void:
+	const Target := preload("res://world/combat_target.gd")
+	const Save := preload("res://world/hunt_save.gd")
+	var id := stage.class_id
+	var path := folder.path_join("levels_" + str(id) + ".cfg")
+	var progress := Save.new(path, id).progress
+	var enemy := Target.new()
+	enemy.hp = 0
+	for level in range(1, progress.GROWTH.MAX_LEVEL):
+		var region := 0
+		while level > Zone.REGION_LEVELS[region].y: region += 1
+		var farm := -1
+		for place in stage.zones:
+			if place.region != region or not place.encounter or not place.encounter.individual_respawn: continue
+			var mob := place.encounter.mob_level
+			if absi(mob - level) > progress.GROWTH.LEVEL_RANGE: continue
+			if farm < 0 or absi(mob - level) < absi(stage.zones[farm].encounter.mob_level - level):
+				farm = place.area
+		assert(farm >= 0)
+		enemy.level = stage.zones[farm].encounter.mob_level
+		var gain := progress.GROWTH.damage_exp_cents(level, enemy.level, false, enemy.max_hp, 0, enemy.max_hp)
+		assert(gain > 0)
+		assert(progress.level == level and progress.exp_required > 0)
+		var missing := (progress.exp_required - progress.exp) * 100 - progress.exp_cents
+		@warning_ignore("integer_division")
+		var batch := (missing - 1) / gain
+		if batch > 0: progress._gain_exp(0, batch * gain)
+		assert(progress.level == level)
+		assert(progress.record_damage(enemy, enemy.max_hp))
+		assert(progress.level == level + 1)
+	assert(progress.level == 80 and progress.at_level_cap and progress.current_exp == 0.0)
+	assert(not progress.record_damage(enemy, enemy.max_hp))
+	assert(progress.earned_points == 79 * progress.GROWTH.points_per_level)
+	var save := Save.new(path, id)
+	save.progress = progress
+	assert(save.checkpoint() == OK)
+	var reload := Save.new(path, id)
+	assert(reload.load_error == OK and reload.progress.level == 80)
+	assert(reload.progress.profile.class_id == id)
+	const Tooltip := preload("res://world/campus_item_tooltip.gd")
+	for item in stage.Economy.POTIONS:
+		var restored := stage.Economy.potion_amount(reload.progress, item)
+		assert(Tooltip.effect(item, reload.progress).begins_with("Hồi %d " % restored))
+	enemy.free()
+	print("OK: ", id, " 79 level thresholds, cap, points and reloading level 80")
+
+func check_hint(stage: CampusGame) -> void:
+	var hud := stage.hud
+	stage.progress.level = 12
+	stage.transfer(stage.FOREST)
+	assert(hud.atlas.regions.needs_hint(stage))
+	click(stage, hud.farm_hint().get_center())
+	assert(hud.atlas.visible and hud.atlas.world and hud.atlas.regions.active)
+	hud.atlas.hide()
+	stage.progress.level = 11
+	assert(not hud.atlas.regions.needs_hint(stage))
+	stage.progress.level = 80
+	assert(not hud.atlas.regions.needs_hint(stage))
+	print("OK: farm hint at level gap 11, hidden at gap 10 and cap")
+
+func check_art(stage: CampusGame) -> void:
+	var atlas: Resource = load("res://characters/envoys.tres")
+	assert(atlas.validation_error(4).is_empty())
+	atlas = load("res://characters/notebook.tres")
+	assert(atlas.validation_error(1).is_empty())
+	var images := {}
+	for area in range(stage.FOREST_BOSS + 1, stage.zones.size()):
+		var bg := stage.zones[area].background
+		assert(bg != null and bg.get_width() >= 1610 and not images.has(bg.resource_path))
+		images[bg.resource_path] = true
+	var checked := 0
+	for chapter in stage.progress.story.chapters:
+		if not chapter.fight: continue
+		for spawn in chapter.fight.spawns:
+			if spawn.skin.is_empty(): continue
+			var path := "res://world/foes/%s.tres" % spawn.skin
+			if not ResourceLoader.exists(path): continue
+			atlas = load(path)
+			assert(atlas.validation_error(1 if spawn.kind == spawn.Kind.WARD else 6).is_empty())
+			checked += 1
+	assert(checked >= 26)
+	print("OK: ", images.size(), " distinct new maps and ", checked, " chapter sprite bindings")
+
+func check_havens(stage: CampusGame) -> void:
+	var p := stage.progress
+	var story := p.story
+	stage.cancel_route()
+	p.tutorial.progress = p.Tutorial.Progress.COMPLETE
+	for id in ["s05", "s07", "s09", "s10", "s12", "s16"]:
+		if id != "s05": assert(p.s05.restore({"step": 5, "clues": 3, "identified": true}, true))
+		story.chapter = story.index_of(id)
+		story.step = story.Step.OFFER
+		var mission := story.current
+		p.level = mission.min_level - 1
+		p.earned_points = (p.level - 1) * p.GROWTH.points_per_level
+		stage.transfer(mission.giver_area)
+		assert(stage.map_index == mission.giver_area)
+		stage.layout()
+		var giver := stage.Npc.NANAMI if id == "s05" else stage.Npc.ENVOY
+		stage.hero.position = stage.constrain(stage.npcs[giver].feet + Vector2(-120, 60))
+		stage.open_npc(giver)
+		assert(stage.dialogue and not stage.guide.blocked(stage).is_empty())
+		var action := stage.hud.choice().get_center()
+		click(stage, action)
+		assert(stage.dialogue and story.step == story.Step.OFFER)
+		p.level += 1
+		p.earned_points += p.GROWTH.points_per_level
+		click(stage, action)
+		assert(not stage.dialogue and story.step == story.Step.SEARCH)
+		assert(stage.route_target == mission.area and not stage.zone_locked(mission.area))
+		stage.cancel_route()
+		stage.transfer(mission.area)
+		assert(stage.map_index == mission.area)
+		stage.hud.atlas.open_map(true)
+		assert(stage.hud.atlas.regions.active and stage.hud.atlas.regions.selected == stage.zone.region)
+		var atlas := stage.hud.atlas
+		click(stage, atlas.position + atlas.AREA.position + atlas.regions.ISLANDS[0])
+		click(stage, atlas.position + atlas.regions.CHAPTER.get_center())
+		assert(atlas.regions.selected == stage.zone.region and atlas.selected_stop == mission.area)
+		stage.hud.atlas.hide()
+	print("OK: six regions, speaker buttons, level requirements and new chapter routes")
+
+# Endgame, an investigation in progress and a new recruit can share one local login.
+func check_roster() -> void:
+	const Accounts := preload("res://world/local_accounts.gd")
+	const Save := preload("res://world/hunt_save.gd")
+	const NAMES := ["Trúc", "Phong", "Tuyết"]
+	const LEVELS := [80, 21, 1]
+	const CLASSES := [&"summoner", &"brawler", &"summoner"]
+	var account := Accounts.new(folder.path_join("roster"))
+	assert(account.authenticate("tester80", "TrialSeat31", true).is_empty())
+	for slot in 3:
+		assert(account.create_character(NAMES[slot], CLASSES[slot]).is_empty())
+		var save := Save.new(account.save_path, account.class_id)
+		var p := save.progress
+		assert(p.level == 1 and p.story.chapter == 0)
+		p.level = LEVELS[slot]
+		p.earned_points = (p.level - 1) * p.GROWTH.points_per_level
+		if slot < 2:
+			p.tutorial.progress = p.Tutorial.Progress.COMPLETE
+			p.story.chapter = p.story.index_of("s19" if slot == 0 else "s05")
+			p.story.step = p.story.Step.COMPLETE if slot == 0 else p.story.Step.SEARCH
+			if slot == 0:
+				assert(p.s05.restore({"step": 5, "clues": 3, "identified": true}, true))
+			else:
+				p.s05.step = p.s05.Step.INVESTIGATE
+				assert(p.s05.inspect(p.s05.Clue.SEAT))
+		assert(save.checkpoint() == OK)
+	assert(not account.create_character("An").is_empty())
+	assert(account.authenticate("tester80", "TrialSeat31", false).is_empty())
+	for slot in [1, 0, 2]:
+		assert(account.select_character(slot).is_empty())
+		assert(account.nickname == NAMES[slot] and account.class_id == CLASSES[slot])
+		assert(account.characters[slot].level == LEVELS[slot])
+		var save := Save.new(account.save_path, account.class_id)
+		var p := save.progress
+		assert(save.load_error == OK and p.level == LEVELS[slot])
+		assert(p.s05.clues == [3, 1, 0][slot])
+		assert(p.story.step == [p.story.Step.COMPLETE, p.story.Step.SEARCH, p.story.Step.OFFER][slot])
+	var roster := folder.path_join("roster")
+	for file in DirAccess.get_files_at(roster):
+		DirAccess.remove_absolute(roster.path_join(file))
+	DirAccess.remove_absolute(roster)
+	print("OK: three independent slots at the end, mid-investigation and before training")
+
+func run() -> void:
+	assert(DirAccess.make_dir_absolute(folder) == OK)
+	check_roster()
+	for id in CampusGame.Classes.PROFILES:
+		var stage: CampusGame = CAMPUS.instantiate()
+		stage.class_id = id
+		stage.save_path = folder.path_join(str(id) + ".cfg")
+		root.add_child(stage)
+		stage.set_physics_process(false)
+		stage.layout()
+		check_dungeons(stage)
+		check_art(stage)
+		check_growth(stage)
+		check_regions(stage)
+		check_hint(stage)
+		check_havens(stage)
+		check_run_controls(stage)
+		stage.free()
+	for file in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder.path_join(file))
+	DirAccess.remove_absolute(folder)
+	quit()

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/regions/academy.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate11"]
+script = ExtResource("gate")
+destination = 11
+at = Vector2(330, 1156)
+arrival = Vector2(590, 1156)
+
+[sub_resource type="Resource" id="Gate13"]
+script = ExtResource("gate")
+destination = 13
+at = Vector2(3190, 1156)
+arrival = Vector2(2930, 1156)
+
+[resource]
+script = ExtResource("1")
+region = 2
+area = 12
+title = "Cao chuyên Kyoto"
+background = ExtResource("2")
+is_haven = true
+opens_after = "s06"
+gates = Array[ExtResource("gate")]([SubResource("Gate11"), SubResource("Gate13")])
+menu_row = 11
+walk_y = Vector2(663, 1650)

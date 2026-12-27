@@ -1,0 +1,28 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/regions/grove.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate13"]
+script = ExtResource("gate")
+destination = 13
+at = Vector2(330, 1094)
+arrival = Vector2(590, 1094)
+
+[sub_resource type="Resource" id="Gate15"]
+script = ExtResource("gate")
+destination = 15
+at = Vector2(3190, 1094)
+arrival = Vector2(2930, 1094)
+
+[resource]
+script = ExtResource("1")
+region = 2
+area = 14
+title = "Rừng sâu Kyoto"
+background = ExtResource("2")
+opens_with = "s08"
+gates = Array[ExtResource("gate")]([SubResource("Gate13"), SubResource("Gate15")])
+menu_row = 13
+walk_y = Vector2(539, 1650)

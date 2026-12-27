@@ -237,7 +237,8 @@ func draw_exp_bar() -> void:
 	if width > 0:
 		var fill := Rect2(track.position, Vector2(width, track.size.y))
 		draw_texture_rect_region(EXP_FILL, fill, Rect2(Vector2.ZERO, fill.size * 2))
-	text("EXP " + exp_percent(ratio), track.get_center() + Vector2(0, 5.5), 15, Color.WHITE, 5)
+	var note := "Cấp tối đa  ·  %d" % g.level if g.progress.at_level_cap else "EXP " + exp_percent(ratio)
+	text(note, track.get_center() + Vector2(0, 5.5), 15, Color.WHITE, 5)
 
 func bubble_position() -> Vector2:
 	return g.GOJO-Vector2(0,g.GOJO_SIZE.y+116)
@@ -309,7 +310,9 @@ func draw_names(layer: Node2D) -> void:
 		var s = g.progress.story
 		lines = ["Nhiệm vụ mới",s.current.title]
 		if s.step == s.Step.REPORT: lines = ["Vất vả rồi!", "Đến nhận thưởng nhé."]
-		elif s.step == s.Step.COMPLETE: lines = ["Có tin báo từ", "rạp phim!"]
+		elif s.step == s.Step.COMPLETE: lines = ["Hoàn thành", "mọi nhiệm vụ!"]
+		if s.current.giver_area != 0 and s.step != s.Step.COMPLETE:
+			lines = ["Đến gặp liên lạc", g.zones[s.current.giver_area].title]
 	for i in 2:
 		layer.draw_string(font,at+Vector2(-150,-5+33*i),lines[i],HORIZONTAL_ALIGNMENT_CENTER,300,26,INK)
 
@@ -351,6 +354,10 @@ func place_tab() -> Rect2:
 	var right := minimap_toggle().position.x if collapsed else minimap_frame().end.x
 	return Rect2(badge.end.x + 4, badge.position.y, right - 4 - badge.end.x - 4, badge.size.y)
 
+func farm_hint() -> Rect2:
+	var box := minimap_frame()
+	return Rect2(Vector2(box.position.x, box.end.y + 5), Vector2(box.size.x, 35))
+
 func draw_minimap() -> void:
 	var m := minimap()
 	var mouse := get_local_mouse_position()
@@ -364,6 +371,7 @@ func draw_minimap() -> void:
 	var badge := area_badge()
 	Look.tab(self, badge, badge.has_point(mouse))
 	var badge_title := "Boss" if g.zone.is_side_area else "Khu %d" % (g.map_index + 1)
+	if g.dungeons.active: badge_title = "PB"
 	text(badge_title, badge.get_center() + Vector2(0, 6), 17, Look.INK, 0)
 	var place := place_tab()
 	Look.tab(self, place, place.has_point(mouse))
@@ -374,13 +382,14 @@ func draw_minimap() -> void:
 		Look.key(self, self, Vector2(place.end.x - 14, place.get_center().y), "M")
 	var title: String = g.zone.title
 	if g.map_index == g.Story.JOGO and g.trial.domain >= 1: title = "Cái Quan Thiết Vi Sơn"
-	var title_size := 17
-	while title_size > 12 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > room:
-		title_size -= 1
-	text(title, Vector2(place.position.x + 26 + room * 0.5, place.get_center().y + 6), title_size, Look.INK, 0)
+	shop.centered(title, Rect2(place.position + Vector2(24, 0), Vector2(room, place.size.y)), 17, Look.INK)
 	var toggle := minimap_toggle()
 	Look.tab(self, toggle, toggle.has_point(mouse))
 	Look.arrow(self, toggle.get_center(), 11, not collapsed)
+	if atlas.regions.needs_hint(g):
+		var hint := farm_hint()
+		paper(hint, Color("531d14ed"), 8, GOLD)
+		shop.centered("Không có EXP  ·  Gợi ý bãi săn", hint, 17, GOLD)
 
 const BUTTON_RADIUS := 29.0
 const AUTO_SIZE := Vector2.ONE * BUTTON_RADIUS * 2
@@ -449,11 +458,14 @@ func click(p: Vector2) -> bool:
 	if lessons.open:
 		lessons.click(p)
 		return true
+	if g.dungeons.active and dungeons.exit_button(self).has_point(p):
+		dungeons.request_exit(g)
+		return true
 	if not g.dialogue and not g.shop_open and shortcuts.click(self, p):
 		return true
 	if g.dialogue:
 		if p.distance_to(close_at())<34: g.dialogue = false
-		elif g.map_index == g.KAWASAKI: station.click(self, p)
+		elif g.guide.covers(g): station.click(self, p)
 		elif g.speaker == g.Npc.VENDOR: shop.choose_service(p)
 		elif lessons.entry().has_point(p): lessons.toggle()
 		elif g.progress.forest_complete and shrine_button().has_point(p): g.choose_shrine()
@@ -466,6 +478,9 @@ func click(p: Vector2) -> bool:
 		return true
 	if over_auto(p):
 		g.toggle_auto()
+		return true
+	if atlas.regions.needs_hint(g) and farm_hint().has_point(p):
+		atlas.regions.suggest(atlas)
 		return true
 	if minimap_frame().has_point(p):
 		if minimap_toggle().has_point(p): collapsed = not collapsed
@@ -611,13 +626,16 @@ func _draw() -> void:
 		_last_vitals = vitals
 		_identity = identity
 		_vitals.queue_redraw()
+	preload("res://world/map/region_art.gd").draw_objectives(self)
 	draw_exp_bar()
 	if g.save_failed:
 		text("Chưa lưu được tiến độ",Vector2(mid,145),19,SCARLET)
 	quest_panel.draw(self)
 	var enemy := framed_target()
 	if enemy: draw_enemy(enemy)
-	if g.map_index == g.Story.JOGO and not g.director.passing:
+	if g.dungeons.active:
+		dungeons.draw_run(self)
+	elif g.map_index == g.Story.JOGO and not g.director.passing:
 		draw_trial(mid, enemy != null)
 	elif enemy == null and not g.npcs.is_empty():
 		draw_nearby_npc(mid)
@@ -667,7 +685,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,sz),Color("0f081ab0"))
 	var start := Vector2(mid-502,sz.y-223)
 	paper(Rect2(start,Vector2(766,173)),Color("24140ff2"),8,Look.TAN)
-	if g.map_index == g.KAWASAKI:
+	if g.guide.covers(g):
 		station.draw(self, start)
 	elif g.speaker == g.Npc.VENDOR:
 		draw_vendor_choices(start)
@@ -702,8 +720,8 @@ func draw_teacher_choices(start: Vector2) -> void:
 		var s = g.progress.story
 		var lines: PackedStringArray = s.teacher_lines()
 		label = s.action() + "   ›"
-		text(lines[0],start+Vector2(408,95),22)
-		text(lines[1],start+Vector2(408,134),20,IVORY)
+		shop.centered(lines[0], Rect2(start + Vector2(130,68),Vector2(594,40)),22, Color.WHITE)
+		shop.centered(lines[1], Rect2(start + Vector2(130,107),Vector2(594,40)),20,IVORY)
 		if g.progress.forest_complete:
 			var q = g.progress.quests
 			var caption := "Phụ  ·  Nhận việc ở đền"

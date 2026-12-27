@@ -93,6 +93,10 @@ func _decode(loaded: Progress) -> bool:
 	# Saves from before S05 have no entry and start with the offer.
 	if _config.has_section_key(SECTION, "s05") and not loaded.s05.restore(_config.get_value(SECTION, "s05"), loaded.s05_available()):
 		return false
+	if not loaded.sync_s05(): return false
+	# Saves from before the dungeons have no entry and start with every run.
+	if _config.has_section_key(SECTION, "dungeons") and not loaded.dungeon_log.restore(_config.get_value(SECTION, "dungeons")):
+		return false
 	if not loaded.quests.restore(_config.get_value(SECTION, "shrine_quests", {}), done):
 		return false
 	if not loaded.lessons.restore(_config.get_value(SECTION, "lessons", []), loaded.level, loaded.lesson_step):
@@ -158,6 +162,7 @@ func checkpoint() -> Error:
 	_config.set_value(SECTION, "shrine_quests", progress.quests.counts)
 	_config.set_value(SECTION, "main_story", progress.story.snapshot())
 	_config.set_value(SECTION, "s05", progress.s05.snapshot())
+	_config.set_value(SECTION, "dungeons", progress.dungeon_log.snapshot())
 	_config.set_value(SECTION, "exp", progress.exp)
 	_config.set_value(SECTION, "exp_cents", progress.exp_cents)
 	_config.set_value(SECTION, "exp_required", progress.exp_required)

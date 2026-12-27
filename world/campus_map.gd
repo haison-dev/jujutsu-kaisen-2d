@@ -2,6 +2,7 @@ extends Node2D
 
 const Curse := preload("res://world/forest_curse.gd")
 const Zone := preload("res://world/zones/zone.gd")
+const RegionAtlas := preload("res://world/map/region_atlas.gd")
 const Trail := preload("res://world/map/trail.gd")
 const WORLD := preload("res://world/map/world.png")
 const HEADING := preload("res://world/map/heading.png")
@@ -39,6 +40,7 @@ var hud: CampusHUD
 var g: CampusGame:
 	get: return hud.g
 var world := false
+var regions := RegionAtlas.new()
 var zoom := 1.0
 var pan := Vector2.ZERO
 var pressed := Vector2.INF
@@ -59,8 +61,9 @@ func _init(owner_hud: CampusHUD) -> void:
 
 func link(index: int) -> Rect2:
 	if not world: return LINKS[index]
+	if regions.active: return regions.link(index)
 	var zone := g.zones[index]
-	var height := (327.0 - REGION_HEADER * Zone.REGION_TITLES.size()) / world_areas.size()
+	var height := (327.0 - REGION_HEADER * REGION_COLORS.size()) / world_areas.size()
 	var top := 254.0 + zone.menu_row * height + REGION_HEADER * (zone.region + 1)
 	return Rect2(950, top, 205, height)
 
@@ -97,7 +100,7 @@ func _prepare_world() -> void:
 	footprints.resize(g.zones.size())
 	for zone in g.zones:
 		# A side area can share its parent's landmark without adding a route stop.
-		if zone.is_side_area: continue
+		if not zone.landmark_art: continue
 		world_areas.append(zone.area)
 		var mask := BitMap.new()
 		mask.create_from_image_alpha(zone.landmark_art.get_image(), 0.18)
@@ -121,6 +124,7 @@ func _prepare_world() -> void:
 
 func open_map(global_view := false) -> void:
 	world = global_view
+	regions.active = false
 	hovered = -1
 	hovered_stop = -1
 	selected_stop = -1
@@ -130,6 +134,7 @@ func open_map(global_view := false) -> void:
 	dragging = false
 	reset_view(world)
 	if world and g.zone.region == Zone.Region.KAWASAKI: focus_kawasaki()
+	if world and g.map_index > g.FOREST_BOSS: regions.select(self, g.zone.region)
 	pressed = Vector2.INF
 	show()
 	refresh()
@@ -138,17 +143,19 @@ func _prepare_symbols() -> void:
 	_symbols = [0]
 	if g.map_index == 0:
 		_symbols.append_array([1, 5])
-	elif g.map_index == g.KAWASAKI:
+	elif g.zone.is_haven:
+		_symbols.append(1)
+	elif g.map_index == g.progress.s05.mission.area:
 		_symbols.append(1)
 	elif not g.director.passing:
 		# Include respawning enemies, even while their marker is hidden.
 		if g.targets.any(func(target) -> bool: return not target.boss):
 			_symbols.append(3)
-			if g.zone.encounter.individual_respawn and g.targets.any(func(target) -> bool: return target is Curse and not target.boss):
+			if g.zone.encounter and g.zone.encounter.individual_respawn and g.targets.any(func(target) -> bool: return target is Curse and not target.boss):
 				_symbols.append(6)
 		if g.targets.any(func(target) -> bool: return target.boss):
 			_symbols.append(4)
-	_symbols.append(2)
+	if not g.dungeons.active: _symbols.append(2)
 
 func _set_pan(offset: Vector2) -> void:
 	pan = offset.clamp(AREA.size * (1 - zoom), Vector2.ZERO)
@@ -192,7 +199,9 @@ func advance_hover(dt: float) -> void:
 func update_hover(cursor: Vector2) -> void:
 	var stop := -1
 	var next := -1
-	if world and not dragging:
+	if regions.active:
+		next = _get_link_at(cursor)
+	elif world and not dragging:
 		if AREA.has_point(cursor): stop = stop_at(cursor - AREA.position)
 		next = stop if stop > 0 else zone_at(cursor)
 	if next == hovered and stop == hovered_stop: return
@@ -204,12 +213,22 @@ func update_hover(cursor: Vector2) -> void:
 func go_to(index: int) -> void:
 	if world:
 		_go_to_zone(index)
+	elif g.dungeons.active:
+		hide()
+		if index == 0: g.guide.follow(g, 0)
+		else: hud.dungeons.request_exit(g)
+	elif index == 2 and g.map_index != g.FOREST:
+		hide()
+		g.request_gate(g.zone.gates[1])
 	elif index == 2 and g.map_index == g.FOREST:
 		hide()
 		g.walk_to_zone(g.FOREST_BOSS)
 	elif index == 1:
 		hide()
 		g.request_gate(g.zone.gates[0])
+	elif g.map_index > g.FOREST_BOSS:
+		hide()
+		g.guide.follow(g, 0)
 	elif g.director.passing:
 		hide()
 		g.walk_to_zone(g.onward_area())
@@ -224,7 +243,15 @@ func go_to(index: int) -> void:
 		g.approach_npc(false)
 
 func _go_to_zone(index: int) -> void:
+	if regions.active and g.zone_locked(index):
+		selected_stop = index
+		refresh()
+		return
 	if index == g.map_index:
+		open_map(false)
+		return
+	if g.dungeons.active:
+		hud.shop.notify_player("Hãy rời phó bản trước khi chuyển khu.")
 		open_map(false)
 		return
 	var story := g.progress.story
@@ -233,7 +260,7 @@ func _go_to_zone(index: int) -> void:
 		if g.zone_locked(index) and g.progress.forest_complete: g.approach_npc(false)
 		else: g.request_shrine()
 		return
-	if index == story.current.area and story.step in [g.Story.Step.OFFER, g.Story.Step.REPORT]:
+	if story.current.giver_area == 0 and index == story.current.area and story.step in [g.Story.Step.OFFER, g.Story.Step.REPORT]:
 		hide()
 		if g.map_index == 0: g.approach_npc(false)
 		else: g.walk_to_zone(0)
@@ -278,7 +305,7 @@ func handle(e: InputEvent) -> bool:
 				if not dragging and AREA.has_point(cursor): select_point(cursor - AREA.position)
 				pressed = Vector2.INF
 				dragging = false
-		elif e.pressed and AREA.has_point(cursor):
+		elif e.pressed and AREA.has_point(cursor) and not regions.active:
 			if e.button_index == MOUSE_BUTTON_WHEEL_UP: magnify(ZOOM_STEP, cursor - AREA.position)
 			if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: magnify(-ZOOM_STEP, cursor - AREA.position)
 		if visible: update_hover(cursor)
@@ -287,13 +314,25 @@ func handle(e: InputEvent) -> bool:
 func _handle_press(cursor: Vector2) -> void:
 	if cursor.distance_to(CLOSE) < 33:
 		hide()
-	elif world and selected_stop > 0 and CONTINUE_BUTTON.has_point(cursor):
-		continue_route()
+	elif world and RegionAtlas.TAB.has_point(cursor):
+		regions.select(self, g.zone.region)
 	elif world and EAST.has_point(cursor):
+		if regions.active: selected_stop = -1
+		regions.active = false
 		focus_kawasaki()
 	elif world and (OVERVIEW.has_point(cursor) or CAMPUS.has_point(cursor)):
+		if regions.active: selected_stop = -1
+		regions.active = false
 		reset_view(CAMPUS.has_point(cursor))
 		refresh()
+	elif regions.active and AREA.has_point(cursor):
+		var island := regions.island_at(cursor - AREA.position)
+		if island >= 0: regions.select(self, island)
+	elif regions.active and cursor.y >= 590:
+		if RegionAtlas.CHAPTER.has_point(cursor): regions.locate_chapter(self)
+		return
+	elif world and selected_stop > 0 and CONTINUE_BUTTON.has_point(cursor):
+		continue_route()
 	elif AREA.has_point(cursor):
 		pressed = cursor
 		dragging = false
@@ -310,8 +349,11 @@ func _handle_press(cursor: Vector2) -> void:
 		if index >= 0: go_to(index)
 
 func _link_indices() -> Array[int]:
+	if regions.active: return regions.places
 	if world: return world_areas
-	return FOREST_ACTIONS if g.map_index == g.FOREST else LOCAL_ACTIONS
+	if g.dungeons.active: return LOCAL_ACTIONS
+	var forward := g.guide.covers(g) and g.zone.gates.size() > 1
+	return FOREST_ACTIONS if g.map_index == g.FOREST or forward else LOCAL_ACTIONS
 
 func _get_link_at(cursor: Vector2) -> int:
 	for i in _link_indices():
@@ -325,6 +367,7 @@ func select_campus_point(place: Vector2, radius: float) -> bool:
 		g.approach(id)
 	else:
 		for exit in g.zone.gates:
+			if g.dungeons.active: break
 			if place.distance_to(exit.at) < radius:
 				hide()
 				g.request_gate(exit)
@@ -423,18 +466,35 @@ func mark(node: CanvasItem,p: Vector2,kind: int,r: float) -> void:
 
 func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 	var pixels_per_unit := r.size / g.map_size
+	var inquiry := g.progress.s05
+	const Props := preload("res://world/map/region_art.gd")
+	if g.map_index == inquiry.mission.area and inquiry.step == inquiry.Step.INVESTIGATE:
+		for i in Props.TITLES.size():
+			if inquiry.has_clue(i): continue
+			var at := r.position + inquiry.mission.clue_positions[i] * pixels_per_unit
+			mark(node, at, 1, 6 if mini else 12)
+			if not mini: label(node, Props.TITLES[i], at - Vector2(0, 43), 18, GOLD, 5)
+	var way_out := Props.way_out(g)
+	if way_out.is_finite():
+		var stairs := r.position + way_out * pixels_per_unit
+		mark(node, stairs, 1, 6 if mini else 12)
+		if not mini: label(node, "Lối thoát", stairs + Vector2(0, 47), 18, GOLD, 5)
 	for id in g.npcs:
 		var resident := g.npcs[id]
 		var spot := r.position + resident.feet * pixels_per_unit
 		mark(node, spot, 1, 6 if mini else 13)
 		if not mini: label(node, resident.title, spot - Vector2(0,33), 18, Color.WHITE, 5)
 	for exit in g.zone.gates:
+		if g.dungeons.active: break
 		var at := r.position + exit.at * pixels_per_unit
 		mark(node, at, 2, 6 if mini else 13)
 		if not mini:
-			var caption := at + Vector2(0, 33 if exit.bottom_edge else -33)
-			caption.x = clampf(caption.x, r.position.x + 95, r.end.x - 95)
-			label(node, zone_title(exit.destination), caption, 18, Color.WHITE, 5)
+			var caption := at + Vector2(0, 36 if exit.bottom_edge else -33)
+			if g.map_index == inquiry.mission.area: caption.y = at.y + 61
+			var text := zone_title(exit.destination)
+			var limit := hud.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5 + 9
+			caption.x = clampf(caption.x, r.position.x + limit, r.end.x - limit)
+			label(node, text, caption, 18, Color.WHITE, 5)
 	for actor in g.targets:
 		if actor.hp <= 0: continue
 		var at: Vector2 = r.position + actor.position * pixels_per_unit
@@ -460,6 +520,9 @@ func _is_focused(index: int) -> bool:
 	return hovered == index or selected_stop == index
 
 func draw_map() -> void:
+	if regions.active:
+		regions.paint(self)
+		return
 	var r := Rect2(pan, AREA.size * zoom)
 	if not world:
 		g.draw_ground(art, r)
@@ -518,6 +581,16 @@ func draw_stop(i: int) -> void:
 
 func route_requirement(i: int) -> String:
 	if not g.zone_locked(i): return ""
+	if i > g.FOREST_BOSS:
+		var place := g.zones[i]
+		var story := g.progress.story
+		if not place.opens_after.is_empty(): return "Hoàn thành " + place.opens_after.to_upper()
+		if place.opens_with == "s05" and place.encounter: return "Tìm đủ hai dấu vết ở rạp phim"
+		var chapter := story.index_of(place.opens_with)
+		if chapter >= 0:
+			var mission := story.chapters[chapter]
+			return "Cấp %d   ·   Nhận %s tại %s" % [mission.min_level, mission.id.to_upper(), g.zones[mission.giver_area].title]
+		return "Tiếp tục nhiệm vụ chính"
 	if i == g.KAWASAKI: return "Nhận thưởng S04 từ Gojo"
 	if i == g.DETENTION_WING: return "Nhận thưởng Eishu từ Gojo"
 	if i == g.SHRINE:
@@ -564,7 +637,7 @@ func draw_landmark(i: int) -> void:
 	art.draw_texture_rect(g.zones[i].landmark_art, raised_rect(i), false, tint)
 
 func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
-	var here := i == (g.zone.destination if g.zone.is_side_area else g.map_index)
+	var here := i == (g.zone.destination if g.map_index == g.FOREST_BOSS else g.map_index)
 	var locked := not here and g.zone_locked(i)
 	var is_focused := _is_focused(i)
 	var center := rect.get_center()
@@ -591,7 +664,18 @@ func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
 	if here or locked: center.x += 9
 	var title := g.zones[i].title
 	if i == g.DETENTION_WING: title += "  ·  15–30"
-	label(node, title, center, 17, color)
+	var pixels := 17
+	while pixels > 11 and hud.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > rect.size.x - 36:
+		pixels -= 1
+	if regions.active and rect.size.y > 50:
+		var place := g.zones[i]
+		var note := "Khu an toàn" if place.is_haven else "Cốt truyện"
+		if place.encounter and place.encounter.individual_respawn:
+			note = "Bãi săn  ·  Cấp %d" % place.encounter.mob_level
+		label(node, note, center + Vector2(0, 11), 15, GOLD)
+		center.y -= 10
+
+	label(node, title, center, pixels, color)
 
 func zone_title(i: int) -> String:
 	if g.zone_locked(i): return g.zones[i].title + " · Khóa"
@@ -622,13 +706,14 @@ func _draw() -> void:
 		draw_line(CLOSE-d,CLOSE+d,PAPER,5,true)
 	panel(Rect2(32,73,340,40),WINE,GOLD,18)
 	var heading := "Bản đồ thế giới" if world else g.zone.title
-	if not world and not g.zone.is_side_area: heading += "   •   Khu %d" % (g.map_index + 1)
+	if not world and not g.zone.is_side_area and not g.dungeons.active: heading += "   •   Khu %d" % (g.map_index + 1)
 	label(self, heading, Vector2(202, 93), 20, PAPER)
 	if world:
-		draw_view_button(OVERVIEW, "Toàn cảnh", zoom == 1, INK)
-		draw_view_button(CAMPUS, Zone.REGION_TITLES[Zone.Region.TOKYO], zoom == CAMPUS_ZOOM, WINE)
-		draw_view_button(EAST, Zone.REGION_TITLES[Zone.Region.KAWASAKI], zoom == EAST_ZOOM, REGION_COLORS[Zone.Region.KAWASAKI])
-		label(self, "Bạn đang ở " + g.zone.title, Vector2(973, 93), 17, INK)
+		draw_view_button(OVERVIEW, "Toàn cảnh", not regions.active and zoom == 1, INK)
+		draw_view_button(CAMPUS, Zone.REGION_TITLES[Zone.Region.TOKYO], not regions.active and zoom == CAMPUS_ZOOM, WINE)
+		draw_view_button(EAST, Zone.REGION_TITLES[Zone.Region.KAWASAKI], not regions.active and zoom == EAST_ZOOM, REGION_COLORS[Zone.Region.KAWASAKI])
+		draw_view_button(RegionAtlas.TAB, "Bảy vùng", regions.active, WINE)
+		label(self, g.zone.title, Vector2(1053, 93), 16, INK)
 	else:
 		label(self, "Nhấn vào sân để di chuyển", Vector2(750, 93), 17, INK)
 	panel(AREA.grow(4),INK,GOLD)
@@ -638,20 +723,25 @@ func _draw() -> void:
 	if g.map_index == g.KAWASAKI: actor = "bảng việc săn"
 	if g.director.passing: actor = g.zones[g.onward_area()].title
 	if world:
-		for region in Zone.REGION_TITLES.size(): draw_region(region)
+		if not regions.active:
+			for region in REGION_COLORS.size(): draw_region(region)
 	else:
 		label(self, "KÝ HIỆU", Vector2(1053,278),17,WINE)
 		draw_line(Vector2(969,299),Vector2(1136,299),GOLD,2)
 		for i in _symbols.size():
 			var y := 316 + i * 25
 			var kind := _symbols[i]
-			var title: String = "Dịch vụ" if kind == 1 and g.map_index == g.KAWASAKI else MARK_NAMES[kind]
+			var title: String = "Dịch vụ" if kind == 1 and g.zone.is_haven else MARK_NAMES[kind]
+			if kind == 1 and g.map_index == g.progress.s05.mission.area: title = "Dấu vết"
 			mark(self, Vector2(978, y), kind, 8)
 			label(self, title, Vector2(1065, y), 17, INK)
 	for i in 2:
 		var active := i==int(world)
 		panel(TABS[i],WINE if active else Color("fae3b5"),INK,12)
 		label(self,["Khu hiện tại","Thế giới"][i],TABS[i].get_center(),20,PAPER if active else INK)
+	if regions.active:
+		regions.draw_list(self)
+		return
 	for i in _link_indices():
 		if world:
 			draw_destination(self, link(i).grow(-4), i)
@@ -659,8 +749,15 @@ func _draw() -> void:
 			panel(link(i).grow(-4), WINE if i == 2 else INK, GOLD, 10)
 			var action := ("Đến " if g.director.passing else "Tìm ") + actor
 			if i == 1: action = "Cổng " + g.zones[g.zone.destination].title
-			if i == 2: action = "Tới " + g.zones[g.FOREST_BOSS].title
-			label(self, action, link(i).get_center(), 17, PAPER)
+			if i == 2:
+				var next := g.FOREST_BOSS if g.map_index == g.FOREST else g.zone.gates[1].destination
+				action = "Tới " + g.zones[next].title
+			if i == 0 and g.map_index > g.FOREST_BOSS: action = "Theo nhiệm vụ"
+			if g.dungeons.active: action = "Theo mục tiêu" if i == 0 else "Rời phó bản"
+			var size := 17
+			while size > 12 and hud.font.get_string_size(action, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > link(i).size.x - 18:
+				size -= 1
+			label(self, action, link(i).get_center(), size, PAPER)
 	for i in 2:
 		var center := Vector2(59+i*113,612)
 		draw_circle(center,17,INK)

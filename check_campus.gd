@@ -55,7 +55,8 @@ func check_zones() -> void:
 	assert(Catalog.validation_error(zones).is_empty())
 	assert(zones.is_read_only() and zones[0].destination == 1)
 	for i in range(1, zones.size()):
-		assert(zones[i].destination == [1, 0, 1, 2, 3, 6, 4, 5, 1][i])
+		# From Kawasaki on the road runs straight from zone to zone.
+		assert(zones[i].destination == ([1, 0, 1, 2, 3, 6, 4, 5, 1, 7][i] if i < 10 else i - 1))
 		assert(zones[i].is_side_area == (i == CampusGame.FOREST_BOSS))
 		for exit in zones[i].gates: assert(zones[exit.destination].gate_to(i) != null)
 	assert(zones[CampusGame.FOREST].gates.map(func(exit) -> int: return exit.destination) == [0, CampusGame.SHRINE, CampusGame.FOREST_BOSS])
@@ -118,7 +119,7 @@ func check_zones() -> void:
 	assert(not Catalog.validation_error(invalid).is_empty())
 	invalid = zones.duplicate()
 	for zone in zones:
-		var enlarged := zone.area == 1
+		var enlarged := zone.area == CampusGame.FOREST or (zone.area > CampusGame.FOREST_BOSS and zone.encounter != null)
 		assert(zone.map_size == (Vector2(4224, 2563) if enlarged else CampusGame.MAP_SIZE))
 		assert(enlarged or zone.yard == CampusGame.YARD)
 	for size in [Vector2(3000, 1820), Vector2(4224, 2136), Vector2(INF, 2563)]:
@@ -1741,7 +1742,7 @@ func check_station() -> void:
 	wait_for_area(stage, stage.Story.JOGO, 180)
 	assert(stage.director.passing and not stage.trial_layers[0].visible)
 	wait_for_area(stage, station, 550)
-	assert(stage.npcs.size() == 3 and stage.npcs.has(n.NANAMI))
+	assert(stage.npcs.size() == 4 and stage.npcs.has(n.NANAMI) and stage.npcs.has(n.COORDINATOR))
 	hud.atlas.open_map(true)
 	assert(stage.level < 20 and hud.atlas.zoom == hud.atlas.EAST_ZOOM)
 	assert(Rect2(Vector2.ZERO, hud.atlas.AREA.size).encloses(hud.atlas.caption_rect(station)))
@@ -2280,7 +2281,8 @@ func check_megumi_character() -> void:
 func check_megumi_story() -> void:
 	var stage := create_megumi_stage("megumi-story.cfg")
 	var story := stage.progress.story
-	for chapter in story.chapters.size():
+	# The later chapters have their own checks in tools/check_regions.gd.
+	for chapter in story.index_of("s05"):
 		stage.progress.level = maxi(stage.level, stage.zones[story.current.area].encounter.mob_level)
 		stage.max_life = stage.progress.max_life
 		assert(stage.progress.interact_story(stage.save.checkpoint) == OK and story.chapter == chapter)
@@ -3293,9 +3295,11 @@ func check_jogo() -> void:
 	stage.hero.position=stage.GOJO+Vector2(150,0)
 	stage.talk()
 	click_at(stage,hud.choice().get_center())
-	assert(s.step==s.Step.COMPLETE and stage.progress.yen==yen+s.current.yen)
-	assert(stage.progress.interact_story(stage.save.checkpoint)==ERR_UNAVAILABLE)
-	assert(HuntSave.new(stage.save_path).progress.story.step==s.Step.COMPLETE)
+	# The next chapter waits in Kawasaki, and Gojo keeps offering the rematch.
+	var pay: int = s.chapters[2].yen
+	assert(s.completed(s.JOGO) and s.current.id=="s05" and s.step==s.Step.OFFER and stage.progress.yen==yen+pay)
+	assert(stage.level<20 and stage.progress.interact_story(stage.save.checkpoint)==ERR_UNAVAILABLE)
+	assert(HuntSave.new(stage.save_path).progress.story.current.id=="s05")
 	stage.talk()
 	click_at(stage,hud.choice().get_center())
 	wait_for_area(stage, s.JOGO, 2700)
@@ -3319,7 +3323,7 @@ func check_jogo() -> void:
 	for target in stage.targets: target.take_hit(9999)
 	stage.trial.domain=1.0
 	boss.take_hit(1)
-	assert(s.step==s.Step.COMPLETE and stage.progress.yen==yen+s.current.yen)
+	assert(s.current.id=="s05" and s.step==s.Step.OFFER and stage.progress.yen==yen+pay)
 	stage.transfer(0)
 	DirAccess.remove_absolute(stage.save_path)
 	stage.free()

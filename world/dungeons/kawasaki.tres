@@ -1,0 +1,161 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/dungeon.gd" id="dungeon"]
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="run20_0_0"]
+script = ExtResource("spawn")
+id = &"run20_0_0"
+kind = 15
+position = Vector2(1296, 1017.4)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="run20_0_1"]
+script = ExtResource("spawn")
+id = &"run20_0_1"
+kind = 15
+position = Vector2(1672.8, 1594.9)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="run20_0_2"]
+script = ExtResource("spawn")
+id = &"run20_0_2"
+kind = 15
+position = Vector2(2049.6, 1264.9)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="run20_0_3"]
+script = ExtResource("spawn")
+id = &"run20_0_3"
+kind = 15
+position = Vector2(2426.4, 1017.4)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="run20_0_4"]
+script = ExtResource("spawn")
+id = &"run20_0_4"
+kind = 15
+position = Vector2(2803.2, 1594.9)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="run20_0_5"]
+script = ExtResource("spawn")
+id = &"run20_0_5"
+kind = 15
+position = Vector2(3180, 1264.9)
+title = "Ruồi đầu"
+
+[sub_resource type="Resource" id="run20_1_0"]
+script = ExtResource("spawn")
+id = &"run20_1_0"
+kind = 1
+position = Vector2(1296, 1017.4)
+wave = 1
+
+[sub_resource type="Resource" id="run20_1_1"]
+script = ExtResource("spawn")
+id = &"run20_1_1"
+kind = 1
+position = Vector2(1610, 1594.9)
+wave = 1
+
+[sub_resource type="Resource" id="run20_1_2"]
+script = ExtResource("spawn")
+id = &"run20_1_2"
+kind = 1
+position = Vector2(1924, 1264.9)
+wave = 1
+
+[sub_resource type="Resource" id="run20_1_3"]
+script = ExtResource("spawn")
+id = &"run20_1_3"
+kind = 1
+position = Vector2(2238, 1017.4)
+wave = 1
+
+[sub_resource type="Resource" id="run20_1_4"]
+script = ExtResource("spawn")
+id = &"run20_1_4"
+kind = 7
+position = Vector2(2552, 1594.9)
+title = "Dị nhân"
+wave = 1
+
+[sub_resource type="Resource" id="run20_1_5"]
+script = ExtResource("spawn")
+id = &"run20_1_5"
+kind = 7
+position = Vector2(2866, 1264.9)
+title = "Dị nhân"
+wave = 1
+
+[sub_resource type="Resource" id="run20_1_6"]
+script = ExtResource("spawn")
+id = &"run20_1_6"
+kind = 7
+position = Vector2(3180, 1017.4)
+title = "Dị nhân"
+wave = 1
+
+[sub_resource type="Resource" id="run20_2_0"]
+script = ExtResource("spawn")
+id = &"run20_2_0"
+kind = 6
+position = Vector2(2520, 1292.4)
+title = "Khối dị hồn"
+skin_title = "Mahito"
+skin = &"mahito"
+hp = 10456
+wave = 2
+armor = 0.3
+
+[sub_resource type="Resource" id="run20_2_1"]
+script = ExtResource("spawn")
+id = &"run20_2_1"
+kind = 15
+position = Vector2(1296, 1017.4)
+title = "Ruồi đầu"
+wave = 2
+
+[sub_resource type="Resource" id="run20_2_2"]
+script = ExtResource("spawn")
+id = &"run20_2_2"
+kind = 15
+position = Vector2(2238, 1594.9)
+title = "Ruồi đầu"
+wave = 2
+
+[sub_resource type="Resource" id="run20_2_3"]
+script = ExtResource("spawn")
+id = &"run20_2_3"
+kind = 15
+position = Vector2(3180, 1264.9)
+title = "Ruồi đầu"
+wave = 2
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"run20"
+mob_level = 25
+boss_level = 25
+mob_hp = 523
+boss_hp = 10456
+power = 1.54
+spawns = Array[ExtResource("spawn")]([SubResource("run20_0_0"), SubResource("run20_0_1"), SubResource("run20_0_2"), SubResource("run20_0_3"), SubResource("run20_0_4"), SubResource("run20_0_5"), SubResource("run20_1_0"), SubResource("run20_1_1"), SubResource("run20_1_2"), SubResource("run20_1_3"), SubResource("run20_1_4"), SubResource("run20_1_5"), SubResource("run20_1_6"), SubResource("run20_2_0"), SubResource("run20_2_1"), SubResource("run20_2_2"), SubResource("run20_2_3")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("dungeon")
+title = "Mô phỏng Cống ngầm"
+boss = "Mahito"
+levels = Vector2i(20, 29)
+area = 10
+haven = 7
+seconds = 300.0
+exp = 3470000
+yen = 300
+stones = 4
+shards = 6
+fight = SubResource("fight")

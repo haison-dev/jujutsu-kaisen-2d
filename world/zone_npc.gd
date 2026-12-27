@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Sheet := preload("res://characters/sprite_atlas.gd")
+const SHADOW_RADIUS := 73.0
 
 var area: int
 var id: int
@@ -28,19 +29,33 @@ func bind(body: Sprite2D, shade: Node2D, sheet: Sheet, index: int) -> void:
 	shadow.scale = Vector2(1, 0.18)
 	shadow.z_index = -1
 	shadow.draw.connect(_draw_shadow)
+	sprite.centered = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.position = feet
+	_show_frame(sheet, index)
+
+func _show_frame(sheet: Sheet, index: int) -> void:
 	var frame := AtlasTexture.new()
 	frame.atlas = sheet.texture
 	frame.region = sheet.frame_rects[index]
 	frame.filter_clip = true
-	sprite.centered = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.texture = frame
 	sprite.scale = Vector2.ONE * sheet.frame_scale(index)
-	sprite.position = feet
 	sprite.offset = frame.region.position - sheet.foot_anchors[index]
 
+# The person is gone for good. An object with the same key takes over the spot.
+func leave_behind(object: String, service: String, sheet: Sheet, index: int) -> void:
+	title = object
+	role = service
+	turns = false
+	sprite.flip_h = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_show_frame(sheet, index)
+	var width := sheet.frame_rects[index].size.x * sprite.scale.x
+	shadow.scale = Vector2(1, 0.18) * minf(1.0, width / (SHADOW_RADIUS * 2.0))
+
 func _draw_shadow() -> void:
-	shadow.draw_circle(Vector2.ZERO, 73, Color("100c2e75"))
+	shadow.draw_circle(Vector2.ZERO, SHADOW_RADIUS, Color("100c2e75"))
 
 func face_player(player: Vector2) -> void:
 	sprite.z_index = 1 if player.y < feet.y else -1

@@ -13,8 +13,9 @@ const TrialTarget := preload("res://world/jogo/trial_target.gd")
 const Victim := preload("res://world/s05/victim.gd")
 const Cluster := preload("res://world/s05/cluster.gd")
 const Fly := preload("res://world/s05/fly.gd")
+const Ward := preload("res://world/chapters/ward.gd")
 # Scenery stays at level zero and gives no EXP.
-const UNRANKED := [Spawn.Kind.TRAINING_POST, Spawn.Kind.VENT, Spawn.Kind.VICTIM, Spawn.Kind.CURSE_CLUSTER]
+const UNRANKED := [Spawn.Kind.TRAINING_POST, Spawn.Kind.VENT, Spawn.Kind.VICTIM, Spawn.Kind.CURSE_CLUSTER, Spawn.Kind.WARD]
 
 const Zone := preload("res://world/zones/zone.gd")
 const Story := preload("res://world/main_story.gd")
@@ -53,6 +54,9 @@ class Tally:
 
 var _zones: Array[Zone]
 var _groups: Array[Array] = []
+# Chapter and dungeon enemies, made on the first visit and kept for the next one.
+var _event_groups: Dictionary[StringName, Array] = {}
+var _spawner: Callable
 var _active_definition: Definition
 var _active_targets: Array = []
 var _respawn_elapsed := 0.0
@@ -64,6 +68,9 @@ var _hunt_tallies: Array[Tally] = [_tally]
 var _saved_tallies: Dictionary[int, Tally] = {}
 var defeated: Dictionary[int, bool]:
 	get: return _tally.defeated
+# Null while the zone is peaceful.
+var active: Definition:
+	get: return _active_definition
 var elite: Curse
 var elite_wait: Dictionary[StringName,float] = {}
 var elite_rng := RandomNumberGenerator.new()
@@ -106,43 +113,50 @@ func validation_error() -> String:
 
 
 func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial) -> void:
-	for zone in _zones:
-		var definition := zone.encounter
-		var group: Array = []
-		if definition == null:
-			_groups.append(group)
-			continue
-		for spawn in definition.spawns:
-			var actor: Target
-			if spawn.kind == Spawn.Kind.TRAINING_POST:
-				actor = TrainingPost.new()
-				actor.position = spawn.position
-				actor.rooted = true
-			elif definition.id == &"jogo":
-				var opponent := TrialTarget.new()
-				opponent.setup(spawn.position, spawn.kind, field, trial)
-				opponent.defeated.connect(_on_roll.bind(group.size()))
-				actor = opponent
-			else:
-				var curse := _create_curse(spawn.kind)
-				curse.field = field
-				curse.setup(spawn.position, spawn.kind)
-				if curse is StoryCurse:
-					curse.configure_mission(story.chapters[curse.chapter])
-				curse.loot_roll.connect(_on_roll.bind(group.size()))
-				actor = curse
-			if spawn.kind not in UNRANKED:
-				actor.level = definition.boss_level if actor.boss else definition.mob_level
-				var archetype: String = FIGHTERS[spawn.kind] if spawn.kind < FIGHTERS.size() else ("story_boss" if actor.boss else "story_mob")
-				var rules: Dictionary = BUILDS.enemy_stats[archetype]
-				actor.guards = Vector2(rules.physical_guard, rules.curse_guard) * BUILDS.rating(actor.level)
-				actor.max_hp = rules.get("hp", roundi(actor.max_hp * float(rules.get("hp_scale", 1.0))))
-				actor.hp = actor.max_hp
-			actor.damaged.connect(parent.reward_damage.bind(actor))
-			actor.echo_landed.connect(parent.settings.play_echo)
-			group.append(actor)
-			parent.add_child(actor)
-		_groups.append(group)
+	_spawner = _spawn_group.bind(parent, field, story, trial)
+	for zone in _zones: _groups.append(_spawner.call(zone.encounter) if zone.encounter else [])
+
+func _spawn_group(definition: Definition, parent: CampusGame, field: Curse.Field, story: Story, trial: Trial) -> Array:
+	var group: Array = []
+	for spawn in definition.spawns:
+		var actor: Target
+		if spawn.kind == Spawn.Kind.TRAINING_POST:
+			actor = TrainingPost.new()
+			actor.position = spawn.position
+			actor.rooted = true
+		elif definition.id == &"jogo":
+			var opponent := TrialTarget.new()
+			opponent.setup(spawn.position, spawn.kind, field, trial)
+			opponent.defeated.connect(_on_roll.bind(group.size()))
+			actor = opponent
+		else:
+			var curse := _create_curse(spawn.kind)
+			curse.field = field
+			curse.setup(spawn.position, spawn.kind)
+			if curse is StoryCurse:
+				curse.configure_mission(story.chapters[curse.chapter])
+			curse.loot_roll.connect(_on_roll.bind(group.size()))
+			actor = curse
+		if spawn.kind not in UNRANKED:
+			actor.level = definition.boss_level if actor.boss else definition.mob_level
+			var archetype: String = FIGHTERS[spawn.kind] if spawn.kind < FIGHTERS.size() else ("story_boss" if actor.boss else "story_mob")
+			var rules: Dictionary = BUILDS.enemy_stats[archetype]
+			actor.guards = Vector2(rules.physical_guard, rules.curse_guard) * BUILDS.rating(actor.level)
+			actor.max_hp = rules.get("hp", roundi(actor.max_hp * float(rules.get("hp_scale", 1.0))))
+			actor.hp = actor.max_hp
+		if actor is Curse:
+			var health := spawn.hp
+			if health == 0 and actor.level > 0: health = definition.boss_hp if actor.boss else definition.mob_hp
+			actor.customize(spawn, health, definition.power)
+		actor.damaged.connect(parent.reward_damage.bind(actor))
+		actor.echo_landed.connect(parent.settings.play_echo)
+		group.append(actor)
+		parent.add_child(actor)
+	return group
+
+func _event_group(event: Definition) -> Array:
+	if not _event_groups.has(event.id): _event_groups[event.id] = _spawner.call(event)
+	return _event_groups[event.id]
 
 
 func _create_curse(kind: Spawn.Kind) -> Curse:
@@ -150,6 +164,7 @@ func _create_curse(kind: Spawn.Kind) -> Curse:
 		Spawn.Kind.VICTIM: return Victim.new()
 		Spawn.Kind.CURSE_CLUSTER: return Cluster.new()
 		Spawn.Kind.FLY_HEAD: return Fly.new()
+		Spawn.Kind.WARD: return Ward.new()
 	return StoryCurse.new() if kind >= Spawn.Kind.MANNEQUIN else Curse.new()
 
 func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
@@ -159,22 +174,49 @@ func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
 		enemy_defeated.emit(boss)
 	loot_roll.emit(at, boss, lethal, is_elite)
 
-# A shared hunt starts over unless keep_hunt is set.
-func activate(index: int, peaceful := false, keep_hunt := false) -> Array:
+# A shared hunt starts over unless keep_hunt is set. An event takes the place of the zone's own enemies.
+func activate(index: int, peaceful := false, keep_hunt := false, event: Definition = null) -> Array:
 	_dead_time.clear()
 	_respawn_elapsed = 0.0
-	_active_definition = null if peaceful else _zones[index].encounter
-	_active_targets = [] if peaceful else _groups[index]
+	if event:
+		_active_definition = event
+		_active_targets = _event_group(event)
+	else:
+		_active_definition = null if peaceful else _zones[index].encounter
+		_active_targets = [] if peaceful else _groups[index]
 	_start_tally(index, keep_hunt)
 	elite = null
 	if _active_definition and _active_definition.individual_respawn and not elite_wait.has(_active_definition.id):
 		schedule_elite()
-	for group_index in _groups.size():
-		for actor: Target in _groups[group_index]:
-			actor.visible = not peaceful and group_index == index
-			if actor.visible:
-				actor.reset()
+	for group: Array in _groups + _event_groups.values():
+		var present := is_same(group, _active_targets)
+		for actor: Target in group:
+			actor.visible = present
+			if present: actor.reset()
 	return _active_targets
+
+# Everyone in this wave comes back, the others stay down.
+func call_wave(wave: int) -> void:
+	for i in _active_targets.size():
+		var actor: Target = _active_targets[i]
+		if _active_definition.spawns[i].wave == wave: actor.reset()
+		else: actor.hp = 0
+		actor.queue_redraw()
+
+# Everyone leaves without a kill, EXP or loot.
+func dismiss() -> void:
+	for actor: Target in _active_targets:
+		actor.hp = 0
+		actor.queue_redraw()
+
+func wave_left(wave: int) -> int:
+	var count := 0
+	for i in _active_targets.size():
+		if _active_definition.spawns[i].wave == wave and _active_targets[i].hp > 0: count += 1
+	return count
+
+func wave_size(wave: int) -> int:
+	return _active_definition.spawns.filter(func(spawn: Spawn) -> bool: return spawn.wave == wave).size()
 
 
 # What the first clear still needs, counting every zone in the same hunt.

@@ -18,6 +18,7 @@ const CATALOG := {
 	REVIVE: {"name": "Bùa hồi sinh", "buy": 100, "sell": 0, "restore": 0},
 }
 const POTION_DELAY := 3.0
+const POTION_SHARE := 10
 const SAVE_ERROR := "Chưa thể lưu. Giao dịch đã hủy."
 
 var cooldown := 0.0
@@ -273,7 +274,13 @@ func consume(save: Save, id: String, missing: float) -> float:
 	if not _commit(save, id, -1, 0):
 		return -1.0
 	cooldown = POTION_DELAY
-	return minf(missing, CATALOG[id].restore)
+	return minf(missing, potion_amount(save.progress, id))
+
+# HP and CE grow with the level, so a potion restores a share of them once that beats the flat amount.
+static func potion_amount(progress: Save.Progress, id: String) -> int:
+	var full := progress.max_life if id == HP else progress.max_energy
+	@warning_ignore("integer_division")
+	return maxi(CATALOG[id].restore, full * POTION_SHARE / 100)
 
 # Persist the wallet and stack together. A failed write must not spend either.
 func _commit(save: Save, id: String, quantity: int, yen: int) -> bool:

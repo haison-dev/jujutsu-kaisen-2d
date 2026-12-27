@@ -1,0 +1,31 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/regions/avenue.png" id="2"]
+[ext_resource type="Resource" path="res://world/farms/avenue.tres" id="3"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate27"]
+script = ExtResource("gate")
+destination = 27
+at = Vector2(396, 1312)
+arrival = Vector2(708, 1312)
+
+[sub_resource type="Resource" id="Gate29"]
+script = ExtResource("gate")
+destination = 29
+at = Vector2(3828, 1312)
+arrival = Vector2(3516, 1312)
+
+[resource]
+script = ExtResource("1")
+region = 6
+area = 28
+title = "Đại lộ Shibuya"
+background = ExtResource("2")
+map_size = Vector2(4224, 2563)
+encounter = ExtResource("3")
+opens_with = "s16"
+gates = Array[ExtResource("gate")]([SubResource("Gate27"), SubResource("Gate29")])
+menu_row = 27
+walk_y = Vector2(657, 1968)

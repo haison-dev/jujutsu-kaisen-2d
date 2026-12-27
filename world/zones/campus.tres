@@ -21,6 +21,7 @@ filter_clip = true
 [resource]
 script = ExtResource("1")
 area = 0
+is_haven = true
 title = "Cao chuyên Tokyo"
 background = ExtResource("2")
 encounter = ExtResource("3")

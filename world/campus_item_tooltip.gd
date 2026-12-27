@@ -16,14 +16,14 @@ static func supply_name(id: String) -> String:
 	if Economy.Tools.CATALOG.has(id): return Economy.Tools.CATALOG[id].name
 	return Economy.CATALOG[id].name if Economy.CATALOG.has(id) else id
 
-static func effect(id: String) -> String:
+static func effect(id: String, progress: CampusGame.Progress) -> String:
 	if Gear.GEMS.is_gem(id): return Gear.GEMS.effect(id)
 	if id == Economy.STONE: return "Dùng cùng Yên để cường hóa trang bị"
 	if id == CampusGame.Progress.CHARM: return "Vật phẩm nhiệm vụ Rừng trúc"
 	if id == Economy.REVIVE: return "Hồi sinh tại chỗ với đầy HP"
 	if id == Economy.SHARD: return "Đổi ấn chú cụ tại Maki"
 	if id in Economy.POTIONS:
-		return "Hồi %d %s" % [Economy.CATALOG[id].restore, "HP" if id == Economy.HP else "CE"]
+		return "Hồi %d %s" % [Economy.potion_amount(progress, id), "HP" if id == Economy.HP else "CE"]
 	if Economy.Tools.CATALOG.has(id): return Economy.Tools.effect(id) + " trong 5 phút · Không cộng dồn"
 	return ""
 
@@ -72,7 +72,7 @@ static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 	hud.shop.label(requirement, p + Vector2(17, 102), 16, PALE if progress.level >= required else Color("ff8383"))
 	if item.is_empty():
 		hud.shop.label("Có  × %d" % progress.inventory.get(id, 0), p + Vector2(225, 102), 16, hud.GOLD)
-		hud.shop.label(effect(id), p + Vector2(17, 127), 16, GREEN)
+		hud.shop.label(effect(id, hud.g.progress), p + Vector2(17, 127), 16, GREEN)
 		return
 	hud.shop.label(Gear.class_label(id), p + Vector2(17, 127), 16, hud.GOLD)
 	var primary: String = Gear.STAT_NAMES[Gear.primary_stat(id)]

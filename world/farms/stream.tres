@@ -1,0 +1,171 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="stream_0"]
+script = ExtResource("spawn")
+id = &"stream_0"
+kind = 1
+position = Vector2(1165.2, 687.3)
+
+[sub_resource type="Resource" id="stream_1"]
+script = ExtResource("spawn")
+id = &"stream_1"
+kind = 5
+position = Vector2(1623.6, 715.3)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_2"]
+script = ExtResource("spawn")
+id = &"stream_2"
+kind = 1
+position = Vector2(1972.8, 743.3)
+
+[sub_resource type="Resource" id="stream_3"]
+script = ExtResource("spawn")
+id = &"stream_3"
+kind = 5
+position = Vector2(2431.2, 701.3)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_4"]
+script = ExtResource("spawn")
+id = &"stream_4"
+kind = 1
+position = Vector2(2780.4, 729.3)
+
+[sub_resource type="Resource" id="stream_5"]
+script = ExtResource("spawn")
+id = &"stream_5"
+kind = 5
+position = Vector2(3238.8, 687.3)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_6"]
+script = ExtResource("spawn")
+id = &"stream_6"
+kind = 5
+position = Vector2(1392, 1100.2)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_7"]
+script = ExtResource("spawn")
+id = &"stream_7"
+kind = 1
+position = Vector2(1741.2, 1128.2)
+
+[sub_resource type="Resource" id="stream_8"]
+script = ExtResource("spawn")
+id = &"stream_8"
+kind = 5
+position = Vector2(2199.6, 1086.2)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_9"]
+script = ExtResource("spawn")
+id = &"stream_9"
+kind = 1
+position = Vector2(2548.8, 1114.2)
+
+[sub_resource type="Resource" id="stream_10"]
+script = ExtResource("spawn")
+id = &"stream_10"
+kind = 5
+position = Vector2(3007.2, 1072.2)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_11"]
+script = ExtResource("spawn")
+id = &"stream_11"
+kind = 1
+position = Vector2(3356.4, 1100.2)
+
+[sub_resource type="Resource" id="stream_12"]
+script = ExtResource("spawn")
+id = &"stream_12"
+kind = 1
+position = Vector2(1258.8, 1513.1)
+
+[sub_resource type="Resource" id="stream_13"]
+script = ExtResource("spawn")
+id = &"stream_13"
+kind = 5
+position = Vector2(1608, 1471.1)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_14"]
+script = ExtResource("spawn")
+id = &"stream_14"
+kind = 1
+position = Vector2(1957.2, 1499.1)
+
+[sub_resource type="Resource" id="stream_15"]
+script = ExtResource("spawn")
+id = &"stream_15"
+kind = 5
+position = Vector2(2415.6, 1457.1)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_16"]
+script = ExtResource("spawn")
+id = &"stream_16"
+kind = 1
+position = Vector2(2764.8, 1485.1)
+
+[sub_resource type="Resource" id="stream_17"]
+script = ExtResource("spawn")
+id = &"stream_17"
+kind = 5
+position = Vector2(3223.2, 1513.1)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_18"]
+script = ExtResource("spawn")
+id = &"stream_18"
+kind = 5
+position = Vector2(1376.4, 1856)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_19"]
+script = ExtResource("spawn")
+id = &"stream_19"
+kind = 1
+position = Vector2(1834.8, 1884)
+
+[sub_resource type="Resource" id="stream_20"]
+script = ExtResource("spawn")
+id = &"stream_20"
+kind = 5
+position = Vector2(2184, 1842)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_21"]
+script = ExtResource("spawn")
+id = &"stream_21"
+kind = 1
+position = Vector2(2533.2, 1870)
+
+[sub_resource type="Resource" id="stream_22"]
+script = ExtResource("spawn")
+id = &"stream_22"
+kind = 5
+position = Vector2(2991.6, 1898)
+title = "Hình nhân nguyền"
+
+[sub_resource type="Resource" id="stream_23"]
+script = ExtResource("spawn")
+id = &"stream_23"
+kind = 1
+position = Vector2(3340.8, 1856)
+
+[resource]
+script = ExtResource("encounter")
+id = &"stream"
+mob_level = 45
+boss_level = 45
+mob_hp = 962
+power = 10.53
+spawns = Array[ExtResource("spawn")]([SubResource("stream_0"), SubResource("stream_1"), SubResource("stream_2"), SubResource("stream_3"), SubResource("stream_4"), SubResource("stream_5"), SubResource("stream_6"), SubResource("stream_7"), SubResource("stream_8"), SubResource("stream_9"), SubResource("stream_10"), SubResource("stream_11"), SubResource("stream_12"), SubResource("stream_13"), SubResource("stream_14"), SubResource("stream_15"), SubResource("stream_16"), SubResource("stream_17"), SubResource("stream_18"), SubResource("stream_19"), SubResource("stream_20"), SubResource("stream_21"), SubResource("stream_22"), SubResource("stream_23")])
+individual_respawn = true
+respawn_seconds = 10.0

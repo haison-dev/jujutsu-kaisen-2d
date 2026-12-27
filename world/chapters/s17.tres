@@ -1,0 +1,105 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/story_mission.gd" id="mission"]
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="s17_0_0"]
+script = ExtResource("spawn")
+id = &"s17_0_0"
+kind = 5
+position = Vector2(1296, 1046.1)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="s17_0_1"]
+script = ExtResource("spawn")
+id = &"s17_0_1"
+kind = 5
+position = Vector2(1565.1, 1606.4)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="s17_0_2"]
+script = ExtResource("spawn")
+id = &"s17_0_2"
+kind = 5
+position = Vector2(1834.3, 1286.2)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="s17_0_3"]
+script = ExtResource("spawn")
+id = &"s17_0_3"
+kind = 5
+position = Vector2(2103.4, 1046.1)
+title = "Hình nhân giao lộ"
+
+[sub_resource type="Resource" id="s17_0_4"]
+script = ExtResource("spawn")
+id = &"s17_0_4"
+kind = 7
+position = Vector2(2372.6, 1606.4)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="s17_0_5"]
+script = ExtResource("spawn")
+id = &"s17_0_5"
+kind = 7
+position = Vector2(2641.7, 1286.2)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="s17_0_6"]
+script = ExtResource("spawn")
+id = &"s17_0_6"
+kind = 7
+position = Vector2(2910.9, 1046.1)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="s17_0_7"]
+script = ExtResource("spawn")
+id = &"s17_0_7"
+kind = 7
+position = Vector2(3180, 1606.4)
+title = "Chú linh giao lộ"
+
+[sub_resource type="Resource" id="s17_1_0"]
+script = ExtResource("spawn")
+id = &"s17_1_0"
+kind = 6
+position = Vector2(2820, 1312.9)
+title = "Chú linh dẫn đàn"
+hp = 44719
+wave = 1
+armor = 0.5
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"s17"
+mob_level = 74
+boss_level = 74
+mob_hp = 1799
+boss_hp = 18633
+power = 9.55
+spawns = Array[ExtResource("spawn")]([SubResource("s17_0_0"), SubResource("s17_0_1"), SubResource("s17_0_2"), SubResource("s17_0_3"), SubResource("s17_0_4"), SubResource("s17_0_5"), SubResource("s17_0_6"), SubResource("s17_0_7"), SubResource("s17_1_0")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("mission")
+id = "s17"
+area = 29
+giver_area = 27
+min_level = 73
+title = "Vòng xoay ở giao lộ"
+enemy = "Chú linh giao lộ"
+boss = "Chú linh dẫn đàn"
+mob_hp = 1799
+boss_hp = 18633
+exp = 433000000
+yen = 1140
+briefing = PackedStringArray("Ma Hư La đã hiện thân ở giao lộ. Sukuna đang đối đầu với nó.", "Vẫn còn người kẹt lại. Dẹp chú linh để mở đường cho họ.")
+encounter = PackedStringArray("Bánh xe xoay một nấc. Ma Hư La đã thích nghi với nhát chém.", "Chú linh hoảng loạn tràn tới. Hạ con dẫn đàn!")
+turning_point = PackedStringArray("Sukuna thiêu rụi Ma Hư La. Cả giao lộ biến mất.", "Bụi lắng xuống, chỉ còn một khoảng trống mênh mông.")
+aftermath = PackedStringArray("Không ai còn nhận ra Shibuya nữa.", "Mahito đang chờ dưới hố sụt.")
+search = "Mở đường ở giao lộ"
+objective = "Hạ chú linh dẫn đàn"
+finish = "Xem diễn biến tiếp"
+fight = SubResource("fight")

@@ -4,15 +4,12 @@ extends SceneTree
 # Add -- --only=state, --only=yuji or --only=megumi to run one part.
 const HuntSave := preload("res://world/hunt_save.gd")
 const Quest := preload("res://world/s05/progress.gd")
-const Gate := preload("res://world/zones/gate.gd")
 const SEWER_PATH := "res://world/s05/encounter.tres"
 const TICK := 1.0 / 60.0
 const LEVEL := 22
 const VICTIM_AT := Vector2(1330, 1050)
 const ENTRY := Vector2(620, 1050)
 
-# Actor scripts preload art that only compiles once the game scene is loaded.
-var Sewer: GDScript
 var test_dir := "user://s05_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var failures := 0
 var started := false
@@ -36,8 +33,8 @@ func check(condition: bool, note: String) -> bool:
 
 func finish_s04(progress) -> void:
 	progress.tutorial.progress = progress.Tutorial.Progress.COMPLETE
-	progress.story.chapter = 2
-	progress.story.step = progress.story.Step.COMPLETE
+	progress.story.chapter = progress.story.index_of("s05")
+	progress.story.step = progress.story.Step.OFFER
 
 func set_level(progress) -> void:
 	progress.level = LEVEL
@@ -56,29 +53,32 @@ func reach(quest: Quest, step: Quest.Step) -> void:
 	var clues := Quest.ALL_CLUES if step >= Quest.Step.SEWER else 0
 	check(quest.restore({"step": int(step), "clues": clues, "identified": step > Quest.Step.SEWER}, true), "Không đặt được mốc thử")
 
+func reach_in(progress, step: Quest.Step) -> void:
+	reach(progress.s05, step)
+	check(progress.sync_s05(), "Bước cốt truyện không theo kịp S05")
+
 func check_old_saves() -> void:
 	var saved := load_save("old.cfg")
 	var progress := saved.progress
-	check(progress.interact_s05(saved.checkpoint) == ERR_UNAVAILABLE, "Save mới đã mở S05")
-	finish_s04(progress)
-	progress.story.step = progress.story.Step.REPORT
-	check(progress.interact_s05(saved.checkpoint) == ERR_UNAVAILABLE, "S05 mở trước khi nhận thưởng S04")
+	check(not progress.s05_available(), "Save mới đã mở S05")
 	finish_s04(progress)
 	check(saved.checkpoint() == OK, "Không lưu được save cũ")
+	# The build before this chapter stored Jogo as the finished end of the story.
 	var config := ConfigFile.new()
 	config.load(saved._path)
 	config.erase_section_key(HuntSave.SECTION, "s05")
+	config.set_value(HuntSave.SECTION, "main_story", {"id": "jogo", "step": 4})
 	config.save(saved._path)
-	var story: Dictionary = progress.story.snapshot()
 	saved = load_save("old.cfg")
 	progress = saved.progress
-	check(saved.load_error == OK and progress.s05_available(), "Save cũ xong S04 không mở được S05")
-	check(progress.story.snapshot() == story and story.id == "jogo", "Mã nhiệm vụ cũ bị đổi")
+	check(saved.load_error == OK and progress.s05_available() and progress.story.current.id == "s05", "Save cũ xong S04 không mở được S05")
 	check(progress.s05.step == Quest.Step.OFFER and not progress.s05.theatre_open(), "S05 không bắt đầu từ lời mời")
 	var reject := func() -> Error: return ERR_CANT_CREATE
-	check(progress.interact_s05(reject) == ERR_CANT_CREATE and progress.s05.step == Quest.Step.OFFER, "Lưu hỏng nhưng vẫn nhận nhiệm vụ")
-	check(progress.interact_s05(saved.checkpoint) == OK and progress.s05.theatre_open(), "Không nhận được S05")
-	check(progress.interact_s05(saved.checkpoint) == ERR_UNAVAILABLE, "Nhận S05 hai lần")
+	check(progress.interact_story(saved.checkpoint) == ERR_UNAVAILABLE and progress.s05.step == Quest.Step.OFFER, "Nhận S05 khi chưa đủ cấp 20")
+	set_level(progress)
+	check(progress.interact_story(reject) == ERR_CANT_CREATE and progress.s05.step == Quest.Step.OFFER, "Lưu hỏng nhưng vẫn nhận nhiệm vụ")
+	check(progress.interact_story(saved.checkpoint) == OK and progress.s05.theatre_open(), "Không nhận được S05")
+	check(progress.interact_story(saved.checkpoint) == ERR_UNAVAILABLE, "Nhận S05 hai lần")
 	# A save that claims S05 progress before S04 is damaged.
 	config.load(saved._path)
 	config.set_value(HuntSave.SECTION, "main_story", {"id": "jogo", "step": 1})
@@ -100,8 +100,9 @@ func check_clues() -> void:
 		var file_name := "clues_%d.cfg" % order[0]
 		var saved := load_save(file_name)
 		finish_s04(saved.progress)
+		set_level(saved.progress)
 		check(not saved.progress.s05.inspect(order[0]), "Điều tra được trước khi nhận nhiệm vụ")
-		check(saved.progress.interact_s05(saved.checkpoint) == OK, "Không nhận được S05")
+		check(saved.progress.interact_story(saved.checkpoint) == OK, "Không nhận được S05")
 		var quest := saved.progress.s05
 		var at := quest.mission.clue_positions
 		check(quest.clue_near(at[order[0]], CampusGame.PROJECT) == order[0], "Không nhận ra dấu vết ở gần")
@@ -121,18 +122,18 @@ func check_reward() -> void:
 	var progress := saved.progress
 	finish_s04(progress)
 	set_level(progress)
-	reach(progress.s05, Quest.Step.REPORT)
+	reach_in(progress, Quest.Step.REPORT)
 	var before := [progress.exp, progress.yen]
 	var reject := func() -> Error: return ERR_CANT_CREATE
-	check(progress.interact_s05(reject) == ERR_CANT_CREATE and progress.s05.step == Quest.Step.REPORT, "Lưu hỏng nhưng vẫn hoàn thành")
+	check(progress.interact_story(reject) == ERR_CANT_CREATE and progress.s05.step == Quest.Step.REPORT and progress.story.current.id == "s05", "Lưu hỏng nhưng vẫn hoàn thành")
 	check([progress.exp, progress.yen] == before, "Lưu hỏng nhưng vẫn trả thưởng")
-	check(progress.interact_s05(saved.checkpoint) == OK, "Không nhận được thưởng")
+	check(progress.interact_story(saved.checkpoint) == OK, "Không nhận được thưởng")
 	var mission := progress.s05.mission
 	check(progress.exp == before[0] + mission.exp and progress.yen == before[1] + mission.yen, "Sai phần thưởng")
-	check(progress.interact_s05(saved.checkpoint) == ERR_UNAVAILABLE, "Nhận thưởng hai lần")
+	check(progress.interact_story(saved.checkpoint) == ERR_UNAVAILABLE and progress.story.current.id == "s06", "Nhận thưởng hai lần")
 	saved = load_save("reward.cfg")
 	check(saved.load_error == OK and saved.progress.s05.step == Quest.Step.COMPLETE, "Tải lại mất trạng thái hoàn thành")
-	check(saved.progress.interact_s05(saved.checkpoint) == ERR_UNAVAILABLE and saved.progress.yen == before[1] + mission.yen, "Tải lại rồi nhận thưởng lần nữa")
+	check(saved.progress.interact_story(saved.checkpoint) == ERR_UNAVAILABLE and saved.progress.yen == before[1] + mission.yen, "Tải lại rồi nhận thưởng lần nữa")
 
 class Harness:
 	var stage
@@ -142,12 +143,11 @@ class Harness:
 	var hits: Dictionary = {}
 
 	func tick() -> void:
-		sewer.advance(stage.hero.position, stage.auto_combat)
 		stage.advance(TICK)
+		while stage.director.scene != stage.director.Scene.NONE: stage.director.proceed()
 
 	func visit() -> void:
 		stage.load_ground()
-		sewer.start()
 		stage.hero.position = ENTRY
 		stage.safe_time = 0.0
 
@@ -156,46 +156,10 @@ class Harness:
 		stage.free()
 		sewer = null
 
-func connect_zones(zones: Array, from: int, to: int) -> void:
-	for pair in [[from, to, Vector2(3190, 1050), Vector2(2930, 1050)], [to, from, Vector2(330, 1050), Vector2(590, 1050)]]:
-		var gate := Gate.new()
-		gate.destination = pair[1]
-		gate.at = pair[2]
-		gate.arrival = pair[3]
-		zones[pair[0]].gates.append(gate)
-
-# Stands in for the theatre and sewer until their zones are part of the game.
-func add_missing_zones(stage) -> void:
-	var sewer_area: int = load("res://world/s05/mission.tres").sewer_area
-	if stage.zones.size() > sewer_area: return
-	# The shared list is read-only.
-	var zones = stage.zones.duplicate()
-	# The route ends at the highest row. Side areas may come later in the list.
-	var last := 0
-	for zone in zones:
-		if zone.menu_row > zones[last].menu_row: last = zone.area
-	zones[last] = zones[last].duplicate()
-	zones[last].gates = zones[last].gates.duplicate()
-	var stops: Array[int] = [last]
-	for area in range(zones.size(), sewer_area + 1):
-		var zone = zones[last].duplicate()
-		zone.area = area
-		zone.menu_row = zones[last].menu_row + stops.size()
-		stops.append(area)
-		zone.gates = zone.gates.duplicate()
-		zone.gates.clear()
-		zones.append(zone)
-	for i in range(1, stops.size()): connect_zones(zones, stops[i - 1], stops[i])
-	assert(stage.Zones.validation_error(zones).is_empty())
-	zones[sewer_area].encounter = load(SEWER_PATH)
-	stage.zones = zones
-	stage.encounters = stage.Encounters.new(zones)
-
 func open_sewer(file_name: String, step: Quest.Step, with_megumi := false) -> Harness:
 	var stage = load("res://world/campus.tscn").instantiate()
 	stage.save_path = test_dir + "/" + file_name
 	if with_megumi: stage.class_id = &"summoner"
-	add_missing_zones(stage)
 	root.add_child(stage)
 	stage.set_physics_process(false)
 	finish_s04(stage.progress)
@@ -203,22 +167,19 @@ func open_sewer(file_name: String, step: Quest.Step, with_megumi := false) -> Ha
 	for id: String in stage.progress.lessons.book: stage.progress.lessons.levels[id] = 1
 	stage.max_life = stage.progress.max_life
 	if stage.progress.s05.step == Quest.Step.OFFER: reach(stage.progress.s05, step)
+	check(stage.progress.sync_s05(), "Bước cốt truyện không theo kịp S05")
+	stage.map_index = stage.progress.s05.mission.sewer_area
+	stage.load_ground()
 	var harness := Harness.new()
 	harness.stage = stage
-	harness.sewer = Sewer.new(stage.progress.s05, stage.PROJECT)
-	var mission: Quest.Mission = harness.sewer.quest.mission
-	var actors: Array = stage.encounters._groups[mission.sewer_area]
-	for slot in actors.size():
-		var actor = actors[slot]
+	harness.sewer = stage.director.sewer
+	for slot in stage.targets.size():
+		var actor = stage.targets[slot]
 		actor.damaged.connect(func(_amount: int, _critical: bool) -> void: harness.hits[slot] = harness.hits.get(slot, 0) + 1)
 		actor.loot_roll.connect(func(_at: Vector2, _boss: bool, _lethal: bool) -> void: harness.rolls.append(slot))
-	harness.sewer.bind(actors)
 	harness.sewer.milestone_reached.connect(func() -> void: harness.milestones.append(int(harness.sewer.quest.step)))
-	harness.sewer.milestone_reached.connect(stage.checkpoint)
-	stage.map_index = mission.sewer_area
 	harness.visit()
 	if with_megumi:
-		stage.summon_megumi()
 		check(stage.megumi.totality_unlocked, "S05 làm mất Totality đã mở sau Eishu")
 	return harness
 
@@ -318,7 +279,7 @@ func check_clusters() -> void:
 	harness.tick()
 	check(sewer.quest.step == Quest.Step.REPORT and load_save("clusters.cfg").progress.s05.step == Quest.Step.REPORT, "Tới bậc thang nhưng chưa lưu mốc nhận thưởng")
 	harness.visit()
-	check(not sewer.victim.visible and harness.stage.live_targets().is_empty(), "Đi ngang cống lại gặp trận cũ")
+	check(not sewer.victim.visible and harness.stage.director.event == null, "Đi ngang cống lại gặp trận cũ")
 	harness.close()
 
 func check_encounter() -> void:
@@ -405,7 +366,6 @@ func run() -> void:
 	started = true
 	if check(DirAccess.make_dir_absolute(test_dir) == OK, "Không tạo được thư mục save thử"):
 		load("res://world/campus.tscn")
-		Sewer = load("res://world/s05/sewer.gd")
 		var only := ""
 		for argument in OS.get_cmdline_user_args():
 			if argument.begins_with("--only="): only = argument.get_slice("=", 1)
@@ -419,7 +379,6 @@ func run() -> void:
 
 func finish() -> void:
 	finished = true
-	Sewer = null
 	if DirAccess.dir_exists_absolute(test_dir):
 		for file_name in DirAccess.get_files_at(test_dir):
 			DirAccess.remove_absolute(test_dir + "/" + file_name)

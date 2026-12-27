@@ -15,6 +15,14 @@ const Spawn := preload("res://world/encounter_spawn.gd")
 # Encounters with the same hunt are cleared together, even in different zones.
 @export var hunt: StringName
 @export var boss_respawn_seconds := 8.0
+# Zero keeps the health of each kind.
+@export var mob_hp: int
+@export var boss_hp: int
+# Scales enemy damage. Player health grows with level but the base blows do not.
+@export var power := 1.0
+
+var last_wave: int:
+	get: return spawns.reduce(func(top: int, spawn: Spawn) -> int: return maxi(top, spawn.wave), 0)
 
 
 func validation_error() -> String:
@@ -26,13 +34,20 @@ func validation_error() -> String:
 		return "Respawn delay must be finite and positive."
 	if individual_respawn and (not is_finite(boss_respawn_seconds) or boss_respawn_seconds <= 0):
 		return "Boss respawn delay must be finite and positive."
+	if mob_hp < 0 or boss_hp < 0 or not is_finite(power) or power <= 0.0: return "Invalid enemy health or damage."
 	var seen: Array[StringName] = []
+	var waves := {}
 	for spawn in spawns:
 		if spawn == null or spawn.id.is_empty() or spawn.id in seen:
 			return "Spawn IDs must be present and unique within an encounter."
 		if not spawn.position.is_finite() or spawn.kind not in Spawn.Kind.values():
 			return "Invalid position or actor kind for spawn %s." % spawn.id
+		if spawn.hp < 0 or spawn.wave < 0 or (spawn.wave > 0 and not single_wave): return "Invalid health or wave for spawn %s." % spawn.id
+		if spawn.skin.is_empty() != spawn.skin_title.is_empty(): return "A skin needs a title: %s." % spawn.id
+		waves[spawn.wave] = true
 		seen.append(spawn.id)
+	for wave in last_wave:
+		if not waves.has(wave): return "Wave %d has no enemies." % wave
 	var regular := spawns.filter(func(spawn: Spawn) -> bool: return spawn.kind not in [Spawn.Kind.FOREST_BOSS, Spawn.Kind.SHRINE_BOSS]).size()
 	if clear_goal < 0 or clear_goal > regular or (clear_goal > 0 and single_wave):
 		return "Invalid first clear goal."

@@ -44,6 +44,7 @@ var forest_complete := false
 var story := preload("res://world/main_story.gd").new()
 var quests := preload("res://world/shrine_quests.gd").new()
 var s05 := preload("res://world/s05/progress.gd").new()
+var dungeon_log := preload("res://world/dungeon_log.gd").new()
 
 func _init(class_id := Classes.YUJI) -> void:
 	profile = Classes.profile(class_id)
@@ -255,7 +256,7 @@ func try_clear_forest(remaining: int) -> bool:
 
 # Commit quest status and payout together before announcing a level-up.
 func interact_quest(quest: Quest, persist: Callable) -> Error:
-	if not quests.available(quest, forest_complete, story.chapter):
+	if not quests.available(quest, forest_complete, story):
 		return ERR_UNAVAILABLE
 	if not quests.accepted(quest):
 		quests.counts[quest.id] = 0
@@ -273,36 +274,54 @@ func interact_quest(quest: Quest, persist: Callable) -> Error:
 func interact_story(persist: Callable) -> Error:
 	if tutorial.progress != Tutorial.Progress.COMPLETE: return ERR_UNAVAILABLE
 	var previous := story.snapshot()
+	var inquiry := s05.snapshot()
+	var mission := story.current
 	var result := OK
 	if story.step == story.Step.REPORT:
-		var mission := story.current
+		if mission.id == s05.mission.id: s05.step = s05.Step.COMPLETE
 		story.report()
 		result = _reward(mission.exp, mission.yen, persist)
-	elif story.step == story.Step.OFFER:
+	elif story.step == story.Step.OFFER and level >= mission.min_level:
+		if mission.id == s05.mission.id: s05.step = s05.Step.INVESTIGATE
 		story.step = story.Step.SEARCH
 		result = persist.call()
 	else:
 		return ERR_UNAVAILABLE
-	if result != OK: story.restore(previous, true)
+	if result != OK:
+		story.restore(previous, true)
+		s05.restore(inquiry, true)
 	return result
 
 func s05_available() -> bool:
 	return story.completed(story.JOGO)
 
-# Accept S05 or collect its reward.
-func interact_s05(persist: Callable) -> Error:
-	if not s05_available(): return ERR_UNAVAILABLE
-	var previous := s05.snapshot()
-	var result := OK
+# S05 keeps finer steps than other chapters. The story step always follows them.
+func sync_s05() -> bool:
+	var goal := story.index_of(s05.mission.id)
+	if story.chapter != goal: return s05.step == (s05.Step.OFFER if story.chapter < goal else s05.Step.COMPLETE)
 	match s05.step:
-		s05.Step.OFFER:
-			s05.step = s05.Step.INVESTIGATE
-			result = persist.call()
-		s05.Step.REPORT:
-			s05.step = s05.Step.COMPLETE
-			result = _reward(s05.mission.exp, s05.mission.yen, persist)
-		_: return ERR_UNAVAILABLE
-	if result != OK: s05.restore(previous, true)
+		s05.Step.OFFER: story.step = story.Step.OFFER
+		s05.Step.INVESTIGATE: story.step = story.Step.SEARCH
+		s05.Step.SEWER, s05.Step.STAIRS: story.step = story.Step.BOSS
+		s05.Step.REPORT: story.step = story.Step.REPORT
+		s05.Step.COMPLETE: story.report()
+	return true
+
+func dungeon_runs_left(band: int) -> int:
+	return dungeon_log.runs_left(band)
+
+func start_dungeon(band: int, persist: Callable) -> Error:
+	var previous := dungeon_log.snapshot()
+	if not dungeon_log.use(band): return ERR_UNAVAILABLE
+	var result: Error = persist.call()
+	if result != OK: dungeon_log.restore(previous)
+	return result
+
+func finish_dungeon(amount: int, money: int, items: Dictionary[String, int], persist: Callable) -> Error:
+	var stock := inventory.duplicate()
+	for id in items: inventory[id] = inventory.get(id, 0) + items[id]
+	var result := _reward(amount, money, persist)
+	if result != OK: inventory = stock
 	return result
 
 func _reward(amount: int, money: int, persist: Callable) -> Error:

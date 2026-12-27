@@ -1,0 +1,31 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/regions/river.png" id="2"]
+[ext_resource type="Resource" path="res://world/farms/stream.tres" id="3"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate15"]
+script = ExtResource("gate")
+destination = 15
+at = Vector2(396, 1303)
+arrival = Vector2(708, 1303)
+
+[sub_resource type="Resource" id="Gate17"]
+script = ExtResource("gate")
+destination = 17
+at = Vector2(3828, 1303)
+arrival = Vector2(3516, 1303)
+
+[resource]
+script = ExtResource("1")
+region = 3
+area = 16
+title = "Bờ suối Yasohachi"
+background = ExtResource("2")
+map_size = Vector2(4224, 2563)
+encounter = ExtResource("3")
+opens_with = "s09"
+gates = Array[ExtResource("gate")]([SubResource("Gate15"), SubResource("Gate17")])
+menu_row = 15
+walk_y = Vector2(626, 1980)

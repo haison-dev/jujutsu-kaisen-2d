@@ -10,7 +10,10 @@ const BANDS := [
 	[20, 0], [25, 0], [29, 0],
 	[30, 1], [35, 1], [39, 1],
 	[40, 2], [45, 2], [49, 2],
-	[50, -1], [99, -1],
+	[50, 3], [55, 3], [59, 3],
+	[60, 4], [65, 4], [69, 4],
+	[70, 5], [75, 5], [80, 5],
+	[81, -1], [99, -1],
 ]
 
 var test_dir := "user://travel_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -71,6 +74,7 @@ func step(stage, frames: int) -> void:
 
 func check_bands(stage) -> void:
 	for entry in BANDS:
+		check(stage.dungeons.band_for_level(entry[0]) == entry[1], "Luật phó bản xếp sai cấp %d" % entry[0])
 		var actual: int = stage.hud.dungeons.band_for_level(entry[0])
 		check(actual == entry[1], "Cấp %d trả về dải %d, cần %d" % [entry[0], actual, entry[1]])
 

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/regions/crater.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate29"]
+script = ExtResource("gate")
+destination = 29
+at = Vector2(330, 1094)
+arrival = Vector2(590, 1094)
+
+[resource]
+script = ExtResource("1")
+region = 6
+area = 30
+title = "Hố sụt Shibuya"
+background = ExtResource("2")
+opens_with = "s18"
+gates = Array[ExtResource("gate")]([SubResource("Gate29")])
+menu_row = 29
+walk_y = Vector2(539, 1650)

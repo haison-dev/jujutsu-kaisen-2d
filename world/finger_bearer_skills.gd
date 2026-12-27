@@ -24,6 +24,9 @@ var active := false
 var hit := false
 var cooldown := 0.45
 var held := 0.0
+# Blows from shikigami keep the pressure up while Megumi stands farther back.
+const PRESSURE_SECONDS := 1.5
+var pressure := 0.0
 var empowered := false
 
 func charge() -> float:
@@ -40,7 +43,8 @@ func ray(i: int) -> Vector2:
 
 func advance(dt: float, gap: Vector2, actor, can_target := true) -> int:
 	var distance := gap.length()
-	if distance <= RULES.hold_radius and (held > 0 or actor.hp < actor.max_hp):
+	pressure = maxf(0.0, pressure - dt)
+	if (distance <= RULES.hold_radius or pressure > 0.0) and (held > 0 or actor.hp < actor.max_hp):
 		held = minf(HOLD, held + dt)
 	cooldown = maxf(0,cooldown-dt)
 	if not active and cooldown <= 0 and can_target and distance < (225 if skill == Skill.NOVA else 395) and actor.windup <= 0 and actor.attack_time <= 0:

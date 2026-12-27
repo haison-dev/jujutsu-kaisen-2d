@@ -25,6 +25,8 @@ const SLAM_CHARGE := [BOSS_START+8, CAST_START, BOSS_START+9, CAST_START+1,
 const SLAM_RELEASE := [CAST_START+3, BOSS_START+11, BOSS_START+10, CAST_START+2, BOSS_START+8]
 var chapter := 0
 var special: Skills
+# The special grade at Eishu outlasts any blow. Later ones with their own health can fall.
+var endures := true
 
 func setup(point: Vector2, species: int) -> void:
 	chapter = int(species in [Spawn.Kind.DETENTION_CURSE, Spawn.Kind.FINGER_BEARER])
@@ -33,6 +35,10 @@ func setup(point: Vector2, species: int) -> void:
 	super(point, Spawn.Kind.FOREST_BOSS if is_boss else Spawn.Kind.HOPPING_CURSE)
 
 const Mission := preload("res://world/story_mission.gd")
+
+func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
+	endures = spawn.hp == 0
+	super(spawn, health, damage_scale)
 
 func configure_mission(mission: Mission) -> void:
 	title = mission.boss if boss else mission.enemy
@@ -48,8 +54,11 @@ func reset() -> void:
 
 func take_hit(damage: int, critical := false) -> void:
 	# Yuji stalls the special grade. Only the retreat signal ends this fight.
-	if special: damage = mini(damage, hp - 1)
+	if special and endures: damage = mini(damage, hp - 1)
 	if damage > 0: super(damage, critical)
+
+func press() -> void:
+	if special: special.pressure = special.PRESSURE_SECONDS
 
 func patrol(dt: float) -> void:
 	if special and special.active: return
@@ -59,9 +68,9 @@ func pursue(dt: float) -> int:
 	if not special or hp <= 0: return super(dt)
 	slam_cd = 10.0
 	var gap: Vector2 = (field.hero.position - position) / field.projection
-	var damage := special.advance(dt, gap, self, not field.hero.vanished())
+	var damage := roundi(special.advance(dt, gap, self, not field.hero.vanished()) * power)
 	ground_fx.queue_redraw()
-	if special.held >= special.HOLD:
+	if endures and special.held >= special.HOLD:
 		_finish_hold()
 		return 0
 	if special.active or damage > 0:
@@ -116,6 +125,7 @@ func _attack_frame(phase: float, row: int, idle: int, step: int) -> int:
 	return cast
 
 func animation_frame() -> int:
+	if skin: return _skin_frame()
 	var idle := 0 if boss else 3
 	var row := chapter * 2 + int(not boss)
 	var step := STEP_START + row * 4
@@ -133,7 +143,9 @@ func animation_frame() -> int:
 	return idle
 
 func draw_frame(id: int, tint: Color) -> void:
-	if id >= BOSS_START:
+	if id >= SKIN_START:
+		super(id, tint)
+	elif id >= BOSS_START:
 		draw_atlas(BOSS_CAST, id - BOSS_START, tint)
 	elif id >= FINGER_START:
 		draw_atlas(FINGER_CAST, id - FINGER_START, tint)
@@ -163,8 +175,9 @@ func _draw() -> void:
 				Skills.Skill.NOVA: caption = "Sóng xung kích"
 				Skills.Skill.BOLT: caption = "Chú lực đạn"
 			if special.empowered: caption = "Đặc cấp  ·  " + caption
-		elif special.held > 0: caption = "Cầm chân  ·  %.1f s" % (special.HOLD-special.held)
+		elif endures and special.held > 0: caption = "Cầm chân  ·  %.1f s" % (special.HOLD-special.held)
+	if armor > 0.0 and exposed_left > 0.0: caption += "  ·  LỘ SƠ HỞ"
 	draw_name(field.font, y, caption)
-	var ratio := 1.0 - special.held / special.HOLD if special else float(hp) / max_hp
+	var ratio := 1.0 - special.held / special.HOLD if special and endures else float(hp) / max_hp
 	draw_meter(r, y, ratio, Color("ffad2e") if special else Color("ff534b"), boss)
 	if selected: draw_target_arrow(y-46)

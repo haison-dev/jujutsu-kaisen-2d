@@ -1,0 +1,171 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="cavern_0"]
+script = ExtResource("spawn")
+id = &"cavern_0"
+kind = 7
+position = Vector2(1165.2, 718.1)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_1"]
+script = ExtResource("spawn")
+id = &"cavern_1"
+kind = 0
+position = Vector2(1623.6, 746.1)
+
+[sub_resource type="Resource" id="cavern_2"]
+script = ExtResource("spawn")
+id = &"cavern_2"
+kind = 7
+position = Vector2(1972.8, 774.1)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_3"]
+script = ExtResource("spawn")
+id = &"cavern_3"
+kind = 0
+position = Vector2(2431.2, 732.1)
+
+[sub_resource type="Resource" id="cavern_4"]
+script = ExtResource("spawn")
+id = &"cavern_4"
+kind = 7
+position = Vector2(2780.4, 760.1)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_5"]
+script = ExtResource("spawn")
+id = &"cavern_5"
+kind = 0
+position = Vector2(3238.8, 718.1)
+
+[sub_resource type="Resource" id="cavern_6"]
+script = ExtResource("spawn")
+id = &"cavern_6"
+kind = 0
+position = Vector2(1392, 1120.7)
+
+[sub_resource type="Resource" id="cavern_7"]
+script = ExtResource("spawn")
+id = &"cavern_7"
+kind = 7
+position = Vector2(1741.2, 1148.7)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_8"]
+script = ExtResource("spawn")
+id = &"cavern_8"
+kind = 0
+position = Vector2(2199.6, 1106.7)
+
+[sub_resource type="Resource" id="cavern_9"]
+script = ExtResource("spawn")
+id = &"cavern_9"
+kind = 7
+position = Vector2(2548.8, 1134.7)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_10"]
+script = ExtResource("spawn")
+id = &"cavern_10"
+kind = 0
+position = Vector2(3007.2, 1092.7)
+
+[sub_resource type="Resource" id="cavern_11"]
+script = ExtResource("spawn")
+id = &"cavern_11"
+kind = 7
+position = Vector2(3356.4, 1120.7)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_12"]
+script = ExtResource("spawn")
+id = &"cavern_12"
+kind = 7
+position = Vector2(1258.8, 1523.4)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_13"]
+script = ExtResource("spawn")
+id = &"cavern_13"
+kind = 0
+position = Vector2(1608, 1481.4)
+
+[sub_resource type="Resource" id="cavern_14"]
+script = ExtResource("spawn")
+id = &"cavern_14"
+kind = 7
+position = Vector2(1957.2, 1509.4)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_15"]
+script = ExtResource("spawn")
+id = &"cavern_15"
+kind = 0
+position = Vector2(2415.6, 1467.4)
+
+[sub_resource type="Resource" id="cavern_16"]
+script = ExtResource("spawn")
+id = &"cavern_16"
+kind = 7
+position = Vector2(2764.8, 1495.4)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_17"]
+script = ExtResource("spawn")
+id = &"cavern_17"
+kind = 0
+position = Vector2(3223.2, 1523.4)
+
+[sub_resource type="Resource" id="cavern_18"]
+script = ExtResource("spawn")
+id = &"cavern_18"
+kind = 0
+position = Vector2(1376.4, 1856)
+
+[sub_resource type="Resource" id="cavern_19"]
+script = ExtResource("spawn")
+id = &"cavern_19"
+kind = 7
+position = Vector2(1834.8, 1884)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_20"]
+script = ExtResource("spawn")
+id = &"cavern_20"
+kind = 0
+position = Vector2(2184, 1842)
+
+[sub_resource type="Resource" id="cavern_21"]
+script = ExtResource("spawn")
+id = &"cavern_21"
+kind = 7
+position = Vector2(2533.2, 1870)
+title = "Chú linh hang"
+
+[sub_resource type="Resource" id="cavern_22"]
+script = ExtResource("spawn")
+id = &"cavern_22"
+kind = 0
+position = Vector2(2991.6, 1898)
+
+[sub_resource type="Resource" id="cavern_23"]
+script = ExtResource("spawn")
+id = &"cavern_23"
+kind = 7
+position = Vector2(3340.8, 1856)
+title = "Chú linh hang"
+
+[resource]
+script = ExtResource("encounter")
+id = &"cavern"
+mob_level = 45
+boss_level = 45
+mob_hp = 962
+power = 10.53
+spawns = Array[ExtResource("spawn")]([SubResource("cavern_0"), SubResource("cavern_1"), SubResource("cavern_2"), SubResource("cavern_3"), SubResource("cavern_4"), SubResource("cavern_5"), SubResource("cavern_6"), SubResource("cavern_7"), SubResource("cavern_8"), SubResource("cavern_9"), SubResource("cavern_10"), SubResource("cavern_11"), SubResource("cavern_12"), SubResource("cavern_13"), SubResource("cavern_14"), SubResource("cavern_15"), SubResource("cavern_16"), SubResource("cavern_17"), SubResource("cavern_18"), SubResource("cavern_19"), SubResource("cavern_20"), SubResource("cavern_21"), SubResource("cavern_22"), SubResource("cavern_23")])
+individual_respawn = true
+respawn_seconds = 10.0

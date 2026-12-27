@@ -1,0 +1,171 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="kyoto_woods_0"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_0"
+kind = 0
+position = Vector2(1165.2, 707.8)
+
+[sub_resource type="Resource" id="kyoto_woods_1"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_1"
+kind = 7
+position = Vector2(1623.6, 735.8)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_2"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_2"
+kind = 0
+position = Vector2(1972.8, 763.8)
+
+[sub_resource type="Resource" id="kyoto_woods_3"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_3"
+kind = 7
+position = Vector2(2431.2, 721.8)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_4"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_4"
+kind = 0
+position = Vector2(2780.4, 749.8)
+
+[sub_resource type="Resource" id="kyoto_woods_5"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_5"
+kind = 7
+position = Vector2(3238.8, 707.8)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_6"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_6"
+kind = 7
+position = Vector2(1392, 1113.9)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_7"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_7"
+kind = 0
+position = Vector2(1741.2, 1141.9)
+
+[sub_resource type="Resource" id="kyoto_woods_8"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_8"
+kind = 7
+position = Vector2(2199.6, 1099.9)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_9"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_9"
+kind = 0
+position = Vector2(2548.8, 1127.9)
+
+[sub_resource type="Resource" id="kyoto_woods_10"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_10"
+kind = 7
+position = Vector2(3007.2, 1085.9)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_11"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_11"
+kind = 0
+position = Vector2(3356.4, 1113.9)
+
+[sub_resource type="Resource" id="kyoto_woods_12"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_12"
+kind = 0
+position = Vector2(1258.8, 1519.9)
+
+[sub_resource type="Resource" id="kyoto_woods_13"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_13"
+kind = 7
+position = Vector2(1608, 1477.9)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_14"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_14"
+kind = 0
+position = Vector2(1957.2, 1505.9)
+
+[sub_resource type="Resource" id="kyoto_woods_15"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_15"
+kind = 7
+position = Vector2(2415.6, 1463.9)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_16"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_16"
+kind = 0
+position = Vector2(2764.8, 1491.9)
+
+[sub_resource type="Resource" id="kyoto_woods_17"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_17"
+kind = 7
+position = Vector2(3223.2, 1519.9)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_18"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_18"
+kind = 7
+position = Vector2(1376.4, 1856)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_19"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_19"
+kind = 0
+position = Vector2(1834.8, 1884)
+
+[sub_resource type="Resource" id="kyoto_woods_20"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_20"
+kind = 7
+position = Vector2(2184, 1842)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_21"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_21"
+kind = 0
+position = Vector2(2533.2, 1870)
+
+[sub_resource type="Resource" id="kyoto_woods_22"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_22"
+kind = 7
+position = Vector2(2991.6, 1898)
+title = "Chú linh rừng"
+
+[sub_resource type="Resource" id="kyoto_woods_23"]
+script = ExtResource("spawn")
+id = &"kyoto_woods_23"
+kind = 0
+position = Vector2(3340.8, 1856)
+
+[resource]
+script = ExtResource("encounter")
+id = &"kyoto_woods"
+mob_level = 35
+boss_level = 35
+mob_hp = 682
+power = 6.97
+spawns = Array[ExtResource("spawn")]([SubResource("kyoto_woods_0"), SubResource("kyoto_woods_1"), SubResource("kyoto_woods_2"), SubResource("kyoto_woods_3"), SubResource("kyoto_woods_4"), SubResource("kyoto_woods_5"), SubResource("kyoto_woods_6"), SubResource("kyoto_woods_7"), SubResource("kyoto_woods_8"), SubResource("kyoto_woods_9"), SubResource("kyoto_woods_10"), SubResource("kyoto_woods_11"), SubResource("kyoto_woods_12"), SubResource("kyoto_woods_13"), SubResource("kyoto_woods_14"), SubResource("kyoto_woods_15"), SubResource("kyoto_woods_16"), SubResource("kyoto_woods_17"), SubResource("kyoto_woods_18"), SubResource("kyoto_woods_19"), SubResource("kyoto_woods_20"), SubResource("kyoto_woods_21"), SubResource("kyoto_woods_22"), SubResource("kyoto_woods_23")])
+individual_respawn = true
+respawn_seconds = 10.0

@@ -1,0 +1,152 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/story_mission.gd" id="mission"]
+[ext_resource type="Script" path="res://world/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="s06_0_0"]
+script = ExtResource("spawn")
+id = &"s06_0_0"
+kind = 1
+position = Vector2(1080, 859.8)
+
+[sub_resource type="Resource" id="s06_0_1"]
+script = ExtResource("spawn")
+id = &"s06_0_1"
+kind = 1
+position = Vector2(1472.5, 1333.9)
+
+[sub_resource type="Resource" id="s06_0_2"]
+script = ExtResource("spawn")
+id = &"s06_0_2"
+kind = 1
+position = Vector2(1865, 1063)
+
+[sub_resource type="Resource" id="s06_0_3"]
+script = ExtResource("spawn")
+id = &"s06_0_3"
+kind = 7
+position = Vector2(2257.5, 859.8)
+title = "Chú linh hành lang"
+
+[sub_resource type="Resource" id="s06_0_4"]
+script = ExtResource("spawn")
+id = &"s06_0_4"
+kind = 7
+position = Vector2(2650, 1333.9)
+title = "Chú linh hành lang"
+
+[sub_resource type="Resource" id="s06_1_0"]
+script = ExtResource("spawn")
+id = &"s06_1_0"
+kind = 16
+position = Vector2(1080, 859.8)
+title = "Xúc tu Moon Dregs"
+skin = &"tentacle"
+skin_title = "Xúc tu Moon Dregs"
+hp = 3170
+wave = 1
+
+[sub_resource type="Resource" id="s06_1_1"]
+script = ExtResource("spawn")
+id = &"s06_1_1"
+kind = 16
+position = Vector2(2650, 1333.9)
+title = "Xúc tu Moon Dregs"
+skin = &"tentacle"
+skin_title = "Xúc tu Moon Dregs"
+hp = 3170
+wave = 1
+
+[sub_resource type="Resource" id="s06_2_0"]
+script = ExtResource("spawn")
+id = &"s06_2_0"
+kind = 16
+position = Vector2(1080, 859.8)
+title = "Vết nứt lãnh địa"
+skin = &"rift"
+skin_title = "Vết nứt lãnh địa"
+hp = 3170
+wave = 2
+
+[sub_resource type="Resource" id="s06_2_1"]
+script = ExtResource("spawn")
+id = &"s06_2_1"
+kind = 16
+position = Vector2(1394, 1333.9)
+title = "Vết nứt lãnh địa"
+skin = &"rift"
+skin_title = "Vết nứt lãnh địa"
+hp = 3170
+wave = 2
+
+[sub_resource type="Resource" id="s06_2_2"]
+script = ExtResource("spawn")
+id = &"s06_2_2"
+kind = 16
+position = Vector2(1708, 1063)
+title = "Vết nứt lãnh địa"
+skin = &"rift"
+skin_title = "Vết nứt lãnh địa"
+hp = 3170
+wave = 2
+
+[sub_resource type="Resource" id="s06_2_3"]
+script = ExtResource("spawn")
+id = &"s06_2_3"
+kind = 7
+position = Vector2(2022, 859.8)
+title = "Dị nhân"
+wave = 2
+
+[sub_resource type="Resource" id="s06_2_4"]
+script = ExtResource("spawn")
+id = &"s06_2_4"
+kind = 7
+position = Vector2(2336, 1333.9)
+title = "Dị nhân"
+wave = 2
+
+[sub_resource type="Resource" id="s06_2_5"]
+script = ExtResource("spawn")
+id = &"s06_2_5"
+kind = 7
+position = Vector2(2650, 1063)
+title = "Dị nhân"
+wave = 2
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"s06"
+mob_level = 27
+boss_level = 27
+mob_hp = 555
+boss_hp = 7924
+power = 2.76
+spawns = Array[ExtResource("spawn")]([SubResource("s06_0_0"), SubResource("s06_0_1"), SubResource("s06_0_2"), SubResource("s06_0_3"), SubResource("s06_0_4"), SubResource("s06_1_0"), SubResource("s06_1_1"), SubResource("s06_2_0"), SubResource("s06_2_1"), SubResource("s06_2_2"), SubResource("s06_2_3"), SubResource("s06_2_4"), SubResource("s06_2_5")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("mission")
+id = "s06"
+area = 11
+giver_area = 7
+min_level = 25
+title = "Một cánh cửa khép muộn"
+enemy = "Chú linh hành lang"
+boss = "Xúc tu Moon Dregs"
+mob_hp = 555
+boss_hp = 7924
+exp = 4630000
+yen = 300
+briefing = PackedStringArray("Junpei Yoshino đang ở trường Satozakura. Một màn chắn đã phủ kín nơi đó.", "Chặn thức thần của cậu ấy lại. Đừng làm cậu ấy bị thương.")
+encounter = PackedStringArray("Moon Dregs, thức thần sứa của Junpei, chắn ngang lối đi.", "Cắt đứt hai xúc tu để tới gần cậu ấy.")
+turning_point = PackedStringArray("Vỏ lãnh địa vỡ tan. Nanami bình an.", "Mahito chạy thoát theo đường cống.")
+aftermath = PackedStringArray("Có những người chúng ta đã không cứu kịp.", "Cao chuyên Kyoto vừa gửi thư mời giao lưu hai trường.")
+search = "Dẹp chú linh trong nhà thể chất"
+objective = "Phá vỏ lãnh địa của Mahito"
+finish = "Xem diễn biến tiếp"
+fight = SubResource("fight")
+interlude = PackedStringArray("Junpei vừa dừng tay thì Mahito xuất hiện. Không ai kịp cứu cậu ấy.", "Mahito khép lãnh địa quanh Nanami. Phá vỏ từ bên ngoài!")
+wave_goals = PackedStringArray("Cắt đứt hai xúc tu", "Phá ba vết nứt lãnh địa")

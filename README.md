@@ -43,7 +43,8 @@ Cả **F5** và `./play.ps1` đều mở đăng nhập. Riêng khi phát triển
 | Q hoặc nút Auto | Bật hoặc tắt tự đánh. Khi bật, nhân vật chờ mục tiêu hồi sinh rồi đánh tiếp |
 | Cài đặt | Chỉnh tiếng bấm và đòn đánh, nhạc nền, toàn màn hình hoặc kích thước cửa sổ |
 | Thiết lập | Kéo bán kính Auto, đặt ngưỡng dùng thuốc HP và CE, chọn nhặt Yên, trang bị và nguyên liệu |
-| M | Mở hoặc đóng bản đồ |
+| Bấm bản đồ nhỏ | Xem khu đang đứng, bấm một điểm để đi bộ |
+| M | Mở hoặc đóng bản đồ thế giới |
 | F11 | Chuyển chế độ toàn màn hình |
 | Esc | Đóng giao diện, dừng tự đánh hoặc bỏ chọn mục tiêu. Khi không còn thao tác cần hủy, Esc thoát game |
 
@@ -71,9 +72,27 @@ Các bản đồ đã mở có thể vào lại từ bản đồ thế giới �
 
 Dữ liệu nhiệm vụ nằm trong `world/roppongi_mission.tres`, `world/eishu_mission.tres` và `world/jogo/mission.tres`. Mốc truyện nằm trong `world/main_story.gd`, xử lý diễn biến ở `world/story_director.gd`. Chỉnh thời gian, sát thương và tầm đánh của Finger Bearer ở `world/finger_bearer.tres`. Kỹ năng của Jogo và hiệu ứng nằm trong `world/jogo/trial.gd` và `world/jogo/trial_fx.gd`.
 
+## Từ Kawasaki đến Shibuya
+
+Nhận thưởng S04 từ Gojo rồi tới Phố ga Kawasaki. Ở cấp 20, nói chuyện với Nanami để nhận S05. Tại rạp phim, tới ghế bị xô lệch và cửa thoát hiểm. Xuống cống, bảo vệ nạn nhân, phá hai cụm chú lực rồi đi tới cầu thang. Bấm dòng **Nv. Chính** để tìm đường. Nhận thưởng ở nơi đã giao việc.
+
+| Cấp gợi ý | Vùng | Chương | Bãi săn thường sau khi mở |
+|---|---|---|---|
+| 1–19 | Tokyo | S01–S04 | Rừng trúc, Đền hoang, Dãy giam cũ |
+| 20–29 | Kawasaki | S05–S06 | Cống ngầm Kawasaki |
+| 30–39 | Kyoto | S07–S08 | Rừng giao lưu Kyoto |
+| 40–49 | Cầu Yasohachi | S09 | Bờ suối Yasohachi, Hang dưới chân cầu |
+| 50–59 | Okinawa | S10–S11 | Làng biển Okinawa, Bãi đá Okinawa |
+| 60–69 | Ngoại vi Shibuya | S12–S15 | Lối ngầm Shibuya, Sân ga Shibuya |
+| 70–80 | Trung tâm Shibuya | S16–S19 | Đại lộ Shibuya, Giao lộ Shibuya |
+
+Nhấn **M → Bảy vùng** để xem cấp gợi ý và chọn nơi đến. Bấm khu khóa để xem yêu cầu. Khi chênh quá 10 cấp với quái ở bãi săn, bấm **Gợi ý bãi săn** dưới bản đồ nhỏ. Mỗi vùng từ Kawasaki có nơi nhận nhiệm vụ, bảng việc săn, máy tiếp tế và bảng phó bản. Khi gục, có thể về khu an toàn trong vùng.
+
+**Gợi ý khi mới tới Cống ngầm** · Ở cấp 25, thử cộng 40 điểm Thể lực để mở hồi máu. Dùng 32 điểm còn lại cho Sức mạnh nếu chơi Võ đấu sư hoặc Tinh thần nếu chơi Triệu hồi sư. Trong lần thử Auto 10 phút với chiêu cấp 1 và không trang bị, cả hai lớp đều trụ được với cách chia này.
+
 ## Khu phụ
 
-Bấm **cổng đông** ở sân trường để đi Rừng trúc. Quái thường hồi sinh sau 5 giây, boss sau 8 giây. Để hoàn thành nhiệm vụ, hạ quái ở từng điểm ít nhất một lần trong cùng lượt vào rừng.
+Bấm **cổng đông** ở sân trường để đi Rừng trúc. Hạ quái ở 12 điểm khác nhau trong rừng và đánh boss ở **Sân phong ấn** qua cổng bên phải. Hai mục tiêu có thể làm theo thứ tự bất kỳ. Tiến độ dở dang giữ trong phiên chơi.
 
 **Cổng tây** đi Đền hoang mở sau khi dọn Rừng trúc và chọn **Phụ · Nhận việc ở đền** tại Gojo. Có thể gặp Maki nhận thêm nhiệm vụ trước khi đến đền. Bấm cổng hoặc chọn Đền hoang trên bản đồ để tự đi tới cổng. Đi về qua cổng bên trái trong đền sẽ đưa bạn về phía tây sân trường. Hai khu phụ độc lập với Roppongi và Eishu.
 
@@ -90,7 +109,8 @@ Mỗi đòn nhận EXP theo lượng HP thực sự trừ được chia cho HP t
 
 | Khu | Cấp quái | Cấp boss |
 |---|---:|---:|
-| Rừng trúc | 1 | 5 |
+| Rừng trúc | 1 | — |
+| Sân phong ấn | — | 5 |
 | Đền hoang | 5 | 10 |
 | Roppongi | 10 | 15 |
 | Eishu | 15 | 20 |
@@ -136,7 +156,7 @@ Viền sáng theo cấp cường hóa. Từ +1 đến +3 là xanh lá, +4 đến
 
 ## Phó bản
 
-Bấm **Ijichi** gần cổng đông để tự đi đến và xem các nhóm cấp 20–29, 30–39, 40–49. Chọn từng nhóm để xem điều kiện. Danh sách hiện chỉ để tra cứu, chưa có trận đấu hay phần thưởng. Đóng bằng × hoặc Esc.
+Đến Ijichi gần cổng đông hoặc bảng phó bản ở khu an toàn. Mỗi nhân vật có ba lượt mỗi ngày cho từng dải cấp. Cần đúng cấp và đã mở khu an toàn tương ứng. Vào trận trừ một lượt ngay. Hạ ba đợt trong năm phút, nhặt đồ rồi trở về trong 30 giây. Khi đang đấu, bấm **Rời phó bản** rồi xác nhận trong ba giây để rút lui.
 
 ## Kiểm thử
 
@@ -148,4 +168,10 @@ godot --headless --script res://check_campus.gd
 godot --headless --script res://tools/check_travel.gd
 godot --headless --script res://tools/check_builds.gd
 godot --headless --script res://tools/check_entrance.gd
+godot --headless --script res://tools/check_detention.gd
+godot --headless --script res://tools/check_safe_zone.gd
+godot --headless --script res://tools/check_s05.gd
+godot --headless --script res://tools/check_regions.gd
+godot --headless --script res://tools/check_dungeons.gd
+godot --headless --script res://tools/verify_region_ui.gd
 ```

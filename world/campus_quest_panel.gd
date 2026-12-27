@@ -50,12 +50,16 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 		return true
 	var index := first + floori((point.y - LIST.position.y) / ROW_HEIGHT)
 	if index >= count: return true
+	if stage.dungeons.active and index == 1:
+		hud.dungeons.request_exit(stage)
+		return true
+	if stage.guide.covers(stage):
+		stage.guide.follow(stage, index)
+		return true
 	var q = stage.progress.quests
 	if stage.director.passing:
 		if index == 0: stage.walk_to_zone(stage.onward_area())
 		else: stage.replay_story()
-	elif stage.map_index == stage.KAWASAKI:
-		stage.approach([stage.Npc.NITTA, stage.Npc.MEI_MEI, stage.Npc.NANAMI][index])
 	elif stage.map_index == stage.DETENTION_WING:
 		if index == 0 and not q.ready(q.HUNT): walk_to_target(hud, false)
 		elif index == 0: stage.walk_to_zone(stage.KAWASAKI)
@@ -69,7 +73,10 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 			walk_to_target(hud,quest.boss)
 	elif stage.map_index == 0:
 		if index == 0:
-			if stage.training in [1, 2] and hud.lessons.has_news():
+			if stage.progress.story.current.giver_area != 0:
+				if stage.progress.story.step != stage.Story.Step.COMPLETE:
+					stage.walk_to_zone(stage.progress.story.current.giver_area)
+			elif stage.training in [1, 2] and hud.lessons.has_news():
 				hud.lessons.toggle()
 			elif stage.training in [1, 2]:
 				hud.request_walk(stage.training_post_position - Vector2(stage.hero.STRIKE_GAP, 0))
@@ -177,15 +184,16 @@ func draw_objectives(hud: CampusHUD) -> void:
 		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD)
 
 func objectives(g: CampusGame) -> Array[String]:
+	if g.guide.covers(g):
+		var rows := g.guide.goals(g)
+		if g.dungeons.active and not g.dungeons.over and Time.get_ticks_msec() < g.hud.dungeons.confirm_until:
+			rows[1] = "Xác nhận rời phó bản"
+		return rows
 	var quests := g.progress.quests
 	var hunt := "Nhận việc săn · Nitta"
 	if quests.paid(quests.HUNT): hunt = "Đã xong việc săn"
 	elif quests.ready(quests.HUNT): hunt = "Nhận thưởng · Nitta"
 	elif quests.accepted(quests.HUNT): hunt = "Việc săn · " + quests.tally(quests.HUNT)
-	if g.map_index == g.KAWASAKI:
-		var services: Array[String] = [hunt, "Mua bán · Mei Mei"]
-		if g.npcs.has(g.Npc.NANAMI): services.append("Chiến thuật · Nanami")
-		return services
 	if g.director.passing:
 		var next := g.onward_area()
 		var action := "Về trường gặp Gojo" if next == 0 else "Đi tới " + g.zones[next].title
@@ -230,8 +238,10 @@ func objectives(g: CampusGame) -> Array[String]:
 	if g.map_index == 0:
 		var objective := "Gặp Gojo nhận nhiệm vụ"
 		if s.step == s.Step.REPORT: objective = "Gặp Gojo nhận thưởng"
-		elif s.step == s.Step.COMPLETE: objective = "Đầu mối tiếp theo · Rạp phim"
+		elif s.step == s.Step.COMPLETE: objective = "Đã hoàn thành tuyến chính"
 		elif s.step != s.Step.OFFER: objective = "Gặp Gojo để tiếp tục"
+		if s.current.giver_area != 0 and s.step != s.Step.COMPLETE:
+			objective = "Đến " + g.zones[s.current.giver_area].title
 		if not g.progress.forest_complete: return [objective, "Dọn Rừng trúc"]
 		var rows: Array[String] = [objective]
 		for quest in q.ALL:

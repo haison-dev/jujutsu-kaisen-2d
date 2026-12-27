@@ -1,0 +1,29 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/zones/zone.gd" id="1"]
+[ext_resource type="Texture2D" path="res://world/regions/town.png" id="2"]
+[ext_resource type="Script" path="res://world/zones/gate.gd" id="gate"]
+
+[sub_resource type="Resource" id="Gate14"]
+script = ExtResource("gate")
+destination = 14
+at = Vector2(330, 1112)
+arrival = Vector2(590, 1112)
+
+[sub_resource type="Resource" id="Gate16"]
+script = ExtResource("gate")
+destination = 16
+at = Vector2(3190, 1112)
+arrival = Vector2(2930, 1112)
+
+[resource]
+script = ExtResource("1")
+region = 3
+area = 15
+title = "Thị trấn chân cầu"
+background = ExtResource("2")
+is_haven = true
+opens_after = "s08"
+gates = Array[ExtResource("gate")]([SubResource("Gate14"), SubResource("Gate16")])
+menu_row = 14
+walk_y = Vector2(575, 1650)
