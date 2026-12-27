@@ -286,7 +286,10 @@ func check_sukuna() -> void:
 	stage.load_ground()
 	var before := story.snapshot()
 	var yen := stage.progress.yen
-	check(boss.hp == 40000 and boss.skin.validation_error(6).is_empty(), "Thiếu Sukuna sau S17")
+	check(boss.hp == 100000 and boss.skin.validation_error(6).is_empty(), "Sai máu hoặc hình Sukuna sau S17")
+	# Existing fights keep their absolute HP until the next respawn.
+	var old := stage.encounters.Hunt.new()
+	check(old.restore({"damage": 8000, "hp": 32000, "returns_at": 0}) and old.health(boss.max_hp) == 32000, "Nâng HP làm mất tiến độ đánh Sukuna cũ")
 	var slot := stage.targets.find(boss)
 	stage.hero.position = boss.position - Vector2(150, 0)
 	stage.toggle_auto()

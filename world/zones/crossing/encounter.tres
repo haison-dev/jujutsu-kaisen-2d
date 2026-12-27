@@ -178,7 +178,7 @@ kind = 2
 position = Vector2(3820, 824)
 skin = &"sukuna"
 skin_title = "Sukuna · 15 ngón"
-hp = 40000
+hp = 100000
 
 [resource]
 script = ExtResource("encounter")
