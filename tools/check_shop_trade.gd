@@ -8,7 +8,7 @@ const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const Accounts := preload("res://world/accounts/local_accounts.gd")
 const SUPPLIES := [Economy.HP, Economy.CE, Economy.REVIVE]
-const BASICS := ["wraps", "headband", "jacket", "tabi", "amulet", "jade_ring"]
+const Sets := Gear.ShopSets
 const CLASSES: Array[StringName] = [&"brawler", &"summoner"]
 
 var test_dir := "user://shop_trade_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -55,8 +55,11 @@ func open_world(stage: CampusGame) -> void:
 	stage.max_life = progress.max_life
 	stage.life = stage.max_life
 
-func products() -> Array:
-	return SUPPLIES + [Economy.BAG] + BASICS
+func stock(stage: CampusGame) -> Array[String]:
+	return Sets.stock(stage.class_id, Gear.AFFIXES.band_for(stage.level))
+
+func products(stage: CampusGame) -> Array:
+	return SUPPLIES + [Economy.BAG] + stock(stage)
 
 # Everything a purchase may change.
 func wallet(progress: HuntSave.Progress) -> Array:
@@ -95,15 +98,15 @@ func check_purchase(stage: CampusGame, id: String, note: String, quantity := 1) 
 	expected[0] -= Economy.shop_price(id) * quantity
 	if id == Economy.BAG:
 		expected[1] += 1
-	elif id in BASICS:
+	elif Gear.is_gear(id):
 		var piece := id
 		var copy := 0
 		while piece in expected[3]:
 			copy += 1
 			piece = "%s#%d" % [id, copy]
 		expected[3].append(piece)
-		expected[4].merge(round_lines({piece: Economy.shop_lines(id)}))
-		expected[5][piece] = 1
+		expected[4].merge(round_lines({piece: Gear.item(id).lines}))
+		expected[5][piece] = Gear.item(id).band
 	else:
 		expected[2][id] = expected[2].get(id, 0) + quantity
 	var answer := buy(stage, id, quantity)
@@ -131,20 +134,20 @@ func check_every_zone() -> void:
 			var note := "%s, %s: " % [class_id, zone.title]
 			check(stage.map_index == zone.area and not stage.near_vendor(), note + "phải đứng xa người bán")
 			open_shop(stage)
-			for id: String in products(): check_purchase(stage, id, note)
+			for id: String in products(stage): check_purchase(stage, id, note)
 			check(stage.shop_open, note + "cửa hàng tự đóng sau khi mua")
 		stage.free()
 
 func check_dungeon() -> void:
 	var stage := create_stage(test_dir + "/dungeon.cfg")
 	open_world(stage)
-	stage.progress.yen = 1000
+	stage.progress.yen = 2000
 	stand_at(stage, stage.Npc.COORDINATOR)
 	var band: int = stage.dungeons.band_for_level(80)
 	if check(stage.dungeons.enter(stage, band), "Không vào được phó bản: " + stage.dungeons.blocked(stage, band)):
 		open_shop(stage)
 		check_purchase(stage, Economy.HP, "Phó bản: ", 5)
-		check_purchase(stage, "jacket", "Phó bản: ")
+		check_purchase(stage, Sets.key(stage.class_id, 80, "body"), "Phó bản: ")
 		check(stage.dungeons.active, "Mua hàng làm thoát phó bản")
 	stage.free()
 
@@ -167,7 +170,7 @@ func check_wrong_window() -> void:
 	check_refusal(stage, Economy.HP, "Sau khi sang khu: ")
 	open_shop(stage)
 	check_refusal(stage, Economy.SHARD, "Mảnh nguyền: ", "Không thể giao dịch vật phẩm này.")
-	for id: String in [Economy.STONE, "cloud_imprint", "wraps#1", "wraps@5", "jacket@3#2", ""] + Gear.ITEMS.keys().filter(func(piece): return piece not in BASICS):
+	for id: String in [Economy.STONE, "cloud_imprint", "wraps#1", "wraps@5", "jacket@3#2", ""] + Gear.ITEMS.keys():
 		check_refusal(stage, id, "Hàng lạ '%s': " % id, "Vật phẩm không có trong cửa hàng.")
 	stage.free()
 
@@ -191,47 +194,61 @@ func check_quantity() -> void:
 		check_purchase(stage, id, "Vừa đủ cho 9 món: ", 9)
 	stage.progress.yen = 100000
 	stage.checkpoint()
-	for id: String in [Economy.BAG] + BASICS:
+	for id: String in [Economy.BAG] + stock(stage):
 		check(Economy.purchase_limit(id) == 1, id + " phải mua từng món")
 		for quantity: int in [0, -1, 2, 99]: check_refusal(stage, id, "%d %s: " % [quantity, id], "Món này chỉ mua từng cái.", quantity)
 	stage.free()
 
-# Shop gear is plain, usable by every class and never touches a piece the player already has.
+# Check every set against the lowest boss rarity at equal level and enhancement.
 func check_gear() -> void:
-	check(Economy.SHOP_GEAR.keys() == BASICS, "Cửa hàng phải bán đúng sáu món cơ bản")
-	for class_id in CLASSES:
+	var boss_tier: int = Economy.GEAR_RATES.boss.keys().min()
+	for class_id: StringName in Sets.NAMES:
 		var stage := create_stage(test_dir + "/gear_%s.cfg" % class_id, class_id)
-		open_world(stage)
-		stage.jump_to(stage.FOREST)
 		open_shop(stage)
 		var progress := stage.progress
 		var gear := progress.gear
-		progress.yen = 5000
-		for id: String in BASICS:
-			var row := Gear.item(id)
-			var note := "%s, %s: " % [class_id, id]
-			check(row.tier <= 2 and not row.has("classes"), note + "không phải món cơ bản")
-			check(Economy.shop_price(id) > Gear.salvage_shards([id] as Array[String]) * Economy.CATALOG[Economy.SHARD].sell, note + "mua rồi phân giải có lãi")
-			if id not in gear.owned: check_purchase(stage, id, note)
-			if gear.equipped.get(row.slot) != id: check(gear.toggle(id, progress.level, stage.save.checkpoint), note + "không mặc được")
+		progress.yen = 100000
+		stage.checkpoint()
+		check_refusal(stage, Sets.key(class_id, 10, "head"), "Chưa đủ cấp", "Cần đạt cấp 10 để mua.")
+		var other := CLASSES[1] if class_id == CLASSES[0] else CLASSES[0]
+		check_refusal(stage, Sets.key(other, 1, "head"), "Sai lớp", "Trang bị không đúng lớp.")
+		open_world(stage)
+		stage.jump_to(stage.FOREST)
+		open_shop(stage)
+		for band in Sets.bands:
+			var ids := Sets.stock(class_id, band)
+			var slots := {}
+			for id in ids:
+				var row := Gear.item(id)
+				var note := "%s, %s" % [class_id, id]
+				slots[row.slot] = true
+				check(row.band == band and row.classes == [class_id], note + " sai bộ")
+				check(row.tier < boss_tier and row.lines.size() < Gear.AFFIXES.lines_per_rarity[boss_tier], note + " sai phẩm")
+				check(Gear.AFFIXES.valid_lines(row.lines, row.slot, row.tier, 0), note + " sai dòng phụ")
+				check(gear.primary_at(id, 0) < Gear.AFFIXES.primary(row.primary, boss_tier, band, 0), note + " ngang đồ boss")
+				check(Economy.shop_price(id) > Gear.salvage_shards([id] as Array[String]) * Economy.CATALOG[Economy.SHARD].sell, note + " mua rồi phân giải có lãi")
+			check(ids.size() == 6 and slots.size() == 6, "Bộ phải có đủ sáu ô")
+		for id in stock(stage):
+			check_purchase(stage, id, "Mua đúng bộ: ")
+			check(gear.toggle(id, progress.level, stage.save.checkpoint), "Không mặc được " + id)
 		gear.levels["wraps"] = 6
 		progress.allocated.clear()
 		stage.checkpoint()
 		var worn := gear.equipped.duplicate()
 		var strength := [progress.max_life, progress.max_energy]
-		for id: String in BASICS:
+		for id in stock(stage):
 			for copy: String in [id + "#1", id + "#2"]:
 				var note := "%s, mua trùng %s: " % [class_id, copy]
 				check_purchase(stage, id, note)
 				check(gear.owned.back() == copy and gear.can_use(copy), note + "sai ID")
 				check(gear.levels.get(copy, 0) == 0 and not gear.locks.has(copy) and not gear.sockets.has(copy), note + "món mới phải ở +0")
-				check(gear.required_level(copy) == Gear.rarity(id).required_level, note + "sai cấp yêu cầu")
+				check(gear.required_level(copy) == 80 and not gear.can_toggle(copy, 79), note + "sai cấp yêu cầu")
 				check(Gear.AFFIXES.valid_lines(gear.affixes[copy], Gear.item(id).slot, Gear.item(id).tier, 0), note + "dòng phụ không hợp lệ")
 		check(gear.equipped == worn and gear.levels["wraps"] == 6, "Mua trùng đổi món đang mặc")
 		check([progress.max_life, progress.max_energy] == strength, "Mua trùng đổi chỉ số")
-		# A piece bought again after salvage reuses the free ID without old data.
-		stage.economy.salvage(stage.save, "jacket#1")
-		check_purchase(stage, "jacket", "Mua lại sau khi phân giải: ")
+		var body := Sets.key(class_id, 80, "body")
+		stage.economy.salvage(stage.save, body + "#1")
+		check_purchase(stage, body, "Mua lại sau khi phân giải: ")
 		stage.free()
 
 # Selling, exchanging and the side quest keep their old distance rules.
@@ -295,7 +312,7 @@ func check_money() -> void:
 	open_world(stage)
 	stage.jump_to(stage.FOREST)
 	open_shop(stage)
-	for id: String in products():
+	for id: String in products(stage):
 		var price: int = Economy.shop_price(id)
 		for short: int in [price, 1]:
 			stage.progress.yen = price - short
@@ -312,18 +329,18 @@ func check_full_bag() -> void:
 	stage.jump_to(stage.FOREST)
 	open_shop(stage)
 	var progress := stage.progress
-	progress.yen = 1000
+	progress.yen = 5000
 	progress.inventory[Economy.HP] = 1
 	while progress.used_slots < progress.bag_capacity:
 		progress.inventory["fill_%d" % progress.used_slots] = 1
 	stage.checkpoint()
 	check_refusal(stage, Economy.CE, "Túi đầy: ", "Túi đã đầy. Hãy bán bớt đồ hoặc mua Túi mở rộng.")
-	for id: String in BASICS: check_refusal(stage, id, "Túi đầy, %s: " % id, "Túi đã đầy. Hãy bán bớt đồ hoặc mua Túi mở rộng.")
+	for id in stock(stage): check_refusal(stage, id, "Túi đầy, %s: " % id, "Túi đã đầy. Hãy bán bớt đồ hoặc mua Túi mở rộng.")
 	check_purchase(stage, Economy.HP, "Túi đầy, chồng có sẵn: ", 3)
 	check_purchase(stage, Economy.BAG, "Túi đầy, mở túi: ")
 	check(progress.bag_capacity == progress.used_slots + progress.EXTRA_SLOTS, "Túi mở rộng phải thêm đủ ô")
 	check_purchase(stage, Economy.CE, "Sau khi mở túi: ")
-	check_purchase(stage, "wraps", "Sau khi mở túi: ")
+	check_purchase(stage, stock(stage)[0], "Sau khi mở túi: ")
 	stage.free()
 
 # A folder in place of the temporary file makes every write fail.
@@ -332,15 +349,15 @@ func check_failed_save() -> void:
 	open_world(stage)
 	stage.jump_to(stage.FOREST)
 	open_shop(stage)
-	stage.progress.yen = 5000
+	stage.progress.yen = 12000
 	stage.progress.inventory[Economy.HP] = 2
 	stage.checkpoint()
 	var obstacle := stage.save_path + ".tmp"
 	check(DirAccess.make_dir_absolute(obstacle) == OK, "Không tạo được vật cản save")
-	for id: String in products(): check_refusal(stage, id, "Lưu lỗi khi mua %s: " % id, Economy.SAVE_ERROR)
+	for id: String in products(stage): check_refusal(stage, id, "Lưu lỗi khi mua %s: " % id, Economy.SAVE_ERROR)
 	for id: String in SUPPLIES: check_refusal(stage, id, "Lưu lỗi khi mua 7 %s: " % id, Economy.SAVE_ERROR, 7)
 	DirAccess.remove_absolute(obstacle)
-	for id: String in products(): check_purchase(stage, id, "Lưu lại được: ")
+	for id: String in products(stage): check_purchase(stage, id, "Lưu lại được: ")
 	stage.free()
 	# A damaged file is never replaced by a purchase.
 	var path := test_dir + "/damaged.cfg"
@@ -379,7 +396,7 @@ func check_characters() -> void:
 		stage.jump_to(stage.FOREST)
 		open_shop(stage)
 		check_purchase(stage, SUPPLIES[i], note, i + 1)
-		check_purchase(stage, BASICS[i + 1], note)
+		check_purchase(stage, stock(stage)[i + 1], note)
 		expected.append(wallet(stage.progress))
 		stage.free()
 		for path: String in others:
@@ -404,5 +421,5 @@ func finish() -> void:
 		if not DirAccess.dir_exists_absolute(folder): continue
 		for file_name in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder + "/" + file_name)
 		DirAccess.remove_absolute(folder)
-	if failures == 0: print("OK: remote buying in every zone and dungeon, quantities, basic gear, NPC services, money, full bag, failed saves and three characters")
+	if failures == 0: print("OK: remote buying in every zone and dungeon, quantities, class sets, NPC services, money, full bag, failed saves and three characters")
 	quit(1 if failures > 0 else 0)

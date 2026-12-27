@@ -1,5 +1,6 @@
 extends RefCounted
 
+const ShopSets := preload("res://world/equipment/shop_sets.gd")
 const SLOTS := {
 	"head": "Đầu", "body": "Thân", "feet": "Chân",
 	"hands": "Tay", "charm": "Bùa", "ring": "Nhẫn",
@@ -80,6 +81,7 @@ static var _variants: Dictionary[String, Dictionary] = {}
 static func item(id: String) -> Dictionary:
 	var base := template(id)
 	var kind := id.get_slice("#", 0)
+	if ShopSets.pieces.has(kind): return ShopSets.pieces[kind]
 	if kind == base or not ITEMS.has(base): return ITEMS.get(base, {})
 	if not _variants.has(kind):
 		var row: Dictionary = ITEMS[base].duplicate()
@@ -88,12 +90,12 @@ static func item(id: String) -> Dictionary:
 	return _variants[kind]
 
 static func is_gear(id: String) -> bool:
-	return ITEMS.has(template(id))
+	return ITEMS.has(template(id)) or ShopSets.pieces.has(id.get_slice("#", 0))
 
 static func valid_id(id: String) -> bool:
 	if not is_gear(id): return false
 	var tokens := id.split("#")
-	if tokens[0] != with_tier(template(id), item(id).tier): return false
+	if not ShopSets.pieces.has(tokens[0]) and tokens[0] != with_tier(template(id), item(id).tier): return false
 	return tokens.size() == 1 or (tokens.size() == 2 and tokens[1].is_valid_int() and int(tokens[1]) > 0 and str(int(tokens[1])) == tokens[1])
 
 # The art that suits a rarity: the best one that usually drops at or below it.
@@ -155,7 +157,7 @@ static func salvage_shards(items: Array[String]) -> int:
 	return total
 
 func required_level(id: String) -> int:
-	return maxi(rarity(id).required_level, bands.get(id, 1))
+	return maxi(rarity(id).required_level, bands.get(id, item(id).get("band", 1)))
 
 func restore(ids: Variant, slots: Variant, upgrades: Variant = {}) -> bool:
 	if not ids is Array or not slots is Dictionary or not upgrades is Dictionary:
@@ -188,6 +190,7 @@ func restore_affixes(data: Variant, lock_data: Variant, level_bands: Variant) ->
 		var row := item(id)
 		if not AFFIXES.valid_lines(data.get(id), row.slot, row.tier, levels.get(id, 0)): return false
 		var band = level_bands.get(id)
+		if row.has("band") and band != row.band: return false
 		if not band is int or band < 1 or band > 80 or band != AFFIXES.band_for(band): return false
 	for id in lock_data:
 		if id not in owned or not lock_data[id] is String or not data[id].has(lock_data[id]): return false
@@ -213,6 +216,7 @@ func migrate_affixes(seed_value: int) -> void:
 func grant(id: String, level: int, lines: Dictionary) -> String:
 	if "#" in id or not valid_id(id) or not supports(id, class_id): return ""
 	var row := item(id)
+	if row.has("band") and row.band != level: return ""
 	if not AFFIXES.valid_lines(lines, row.slot, row.tier, 0): return ""
 	var instance := id
 	var suffix := 1
@@ -269,12 +273,14 @@ func restore_sockets(data: Variant) -> bool:
 
 static func primary_stat(id: String) -> String:
 	var row := item(id)
+	if row.has("primary"): return row.primary
 	if row.slot in ["hands", "ring"] and (StringName("caster") in row.get("classes", []) or row.has("ce")):
 		return "curse_attack"
 	return AFFIXES.primary_by_slot[row.slot]
 
 func primary_at(id: String, level: int) -> float:
-	return AFFIXES.primary(primary_stat(id), item(id).tier, bands.get(id, 1), level)
+	var row := item(id)
+	return AFFIXES.primary(primary_stat(id), row.tier, bands.get(id, row.get("band", 1)), level)
 
 func main_bonus(stat: String) -> float:
 	var total := 0.0

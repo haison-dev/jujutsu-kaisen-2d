@@ -5762,7 +5762,14 @@ func check_remote_shop() -> void:
 	assert(stage.hero.position == here and not stage.destination.is_finite() and not stage.approaching)
 	click_at(stage, origin + catalog.side_tab(catalog.Tab.GEAR).get_center())
 	assert(catalog.products.size() == 6)
-	shop_order(stage, "wraps")
+	var first: String = catalog.products[0]
+	assert(catalog.band == 1 and Economy.Gear.item(first).slot == "hands")
+	click_at(stage, origin + catalog.band_button(1).get_center())
+	assert(catalog.band == 10 and catalog.selected != first)
+	click_at(stage, origin + catalog.BUY.get_center())
+	assert(stage.progress.yen == 450 and catalog.purchased.is_empty())
+	click_at(stage, origin + catalog.band_button(0).get_center())
+	shop_order(stage, first)
 	var copy := catalog.purchased
 	assert(copy != "wraps" and copy in stage.progress.gear.owned)
 	click_at(stage, origin + catalog.BAG.get_center())

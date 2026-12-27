@@ -23,7 +23,7 @@ const SHEETS := [
 ]
 
 static func item(hud: CanvasItem, id: String, center: Vector2, side: float, tint := Color.WHITE) -> void:
-	if Gear.is_gear(id): id = Gear.template(id)
+	if Gear.is_gear(id): id = Gear.item(id).get("icon", Gear.template(id))
 	var size := Vector2.ONE * side
 	if Gear.GEMS.is_gem(id):
 		hud.draw_texture_rect(SOCKET_GEM, Rect2(center - size * 0.5, size), false, Gear.GEMS.color_of(id) * tint)

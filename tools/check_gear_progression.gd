@@ -281,8 +281,8 @@ func check_saves() -> void:
 func check_profit() -> void:
 	var economy := Economy.new()
 	var shard: int = Economy.CATALOG[Economy.SHARD].sell
-	for id: String in Economy.SHOP_GEAR:
-		check(Affixes.salvage_amount(Gear.item(id).tier) * shard < Economy.SHOP_GEAR[id], "Mua rồi phân giải có lời: " + id)
+	for id: String in Gear.ShopSets.pieces:
+		check(Affixes.salvage_amount(Gear.item(id).tier) * shard < Economy.shop_price(id), "Mua rồi phân giải có lời: " + id)
 	var rng := random(6)
 	for tier in Gear.RARITIES.size():
 		var save := new_save("profit_%d.cfg" % tier)

@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Cửa hàng theo lớp và bậc cấp · nhánh thử thu/ngam-ban-nobara
+
+- Vào **Cửa hàng → Trang bị** hoặc **Xem bộ theo cấp**. [Danh mục](../world/ui/inventory/shop_catalog.gd) chọn sẵn bậc của nhân vật. Có thể xem trước bậc cao hơn. [Giao dịch](../world/equipment/hunt_economy.gd) kiểm tra lại lớp và cấp tối thiểu.
+- [Bảng bộ đồ](../world/equipment/shop_sets.gd) có 4 lớp × 9 bậc × 6 ô. Cấp 1–9 bán phẩm Thường, 10–29 bán Không phổ biến và 30–80 bán Hiếm. Dòng phụ cố định theo lớp, giá gốc 60/120/240 Yên nhân thứ tự bậc từ 1 đến 9. Giữ đồ cũ và bảng rơi boss từ Sử thi. Không cộng thưởng khi mặc đủ bộ.
+- Đã mở Godot 4.5.1, xuất ảnh bốn lớp ở 1080p trong `.codex-attachments/shop-sets/` của bản chính. Chờ Claude kiểm thử bản sao commit theo mục 09, chú ý `check_remote_shop()`, `tools/check_shop_trade.gd` và `tools/check_gear_progression.gd`.
+
 ## Hào quang bao quanh nhân vật · chờ Claude Code kiểm thử
 
 - Trên nhánh `thu/ngam-ban-nobara`, [energy_aura.gd](../characters/figure/energy_aura.gd) thêm lớp sáng phía trước chân. [Shader](../characters/figure/energy_aura.gdshader) nối hai bên lửa qua đầu. Giữ bảng màu và thời gian cường hóa. Đã xuất ảnh xem trước tại `.codex-attachments/aura-wrap/aura2.png` ở thư mục gốc bản chính.
@@ -71,7 +77,7 @@
 
 ## Mua hàng trực tiếp từ HUD
 
-- 27/12/2026 · Bấm **Cửa hàng** ở mọi khu, chọn ô, kiểm tra tổng tiền rồi bấm **Mua**. Bốn thẻ lọc, tối đa 99 thuốc hoặc bùa mỗi lượt. Sáu mẫu trang bị cơ bản giá 60/120/240 Yên. **Trang bị ngay** chọn đúng món vừa mua nếu đủ cấp. Bán đồ, đổi ấn và nhiệm vụ phụ vẫn cần đến điểm giao dịch.
+- 27/12/2026 · Bấm **Cửa hàng** ở mọi khu, chọn ô, kiểm tra tổng tiền rồi bấm **Mua**. Bốn thẻ lọc, tối đa 99 thuốc hoặc bùa mỗi lượt. Trang bị bán riêng theo lớp và bậc cấp. **Trang bị ngay** chọn đúng món vừa mua nếu đủ cấp. Bán đồ, đổi ấn và nhiệm vụ phụ vẫn cần đến điểm giao dịch.
 - [Khung cửa hàng](../world/ui/inventory/campus_shop.gd) · [Lưới và chi tiết](../world/ui/inventory/shop_catalog.gd) · [Túi đồ](../world/ui/inventory/campus_bag.gd) · [Giao dịch](../world/equipment/hunt_economy.gd). `CampusGame.buy(id, quantity)` lưu theo nhân vật và hoàn tác khi ghi lỗi. Giữ nguyên định dạng save.
 - Chạy [mục 09](../QUY-CHUAN-CODING.md#tests) bằng Godot 4.5.1. Đạt 11/11 bộ, gồm 156 mục trong `check_campus.gd` và [kiểm thử giao dịch](../tools/check_shop_trade.gd) ở 31 khu, phó bản, hai lớp và ba nhân vật. Đã kiểm tra cửa sổ thật với save thử. Ảnh ở `.codex-attachments/roster-20261227/shop/Cua-hang.html`. Chạy `./play.ps1` để vào game.
 
