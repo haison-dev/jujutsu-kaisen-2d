@@ -1,8 +1,8 @@
 # Bàn giao
 
-## Kiểm thử trước khi push
+## Kết quả kiểm thử
 
-- Claude chạy đủ bộ ở `a2e5e57`, 16/17 đạt. Trong `check_campus.gd`, `check_shrine()` bấm trúng Shoko sau bảng Tổ đội ở khung vuông 1920×1920. Claude thử riêng ở 720p và 1080p đều đạt. Đã cố định bài này ở 1920×1080 rồi trả lại kích thước cũ. Chờ Claude chạy lại `check_campus.gd` và soát ERROR, Assertion failed.
+- Claude xác nhận 17/17 bài đạt. 16 bài đạt ở `a2e5e57`. Sau khi cố định khung nhìn `check_shrine()` ở 1920×1080 để tránh bấm trúng Shoko, `check_campus.gd` đạt ở `c4f26bc` trong 179 giây, mã thoát 0, không có ERROR hay Assertion failed. Hai bản dùng cùng mã game.
 
 ## Chuyển động của năm boss
 
