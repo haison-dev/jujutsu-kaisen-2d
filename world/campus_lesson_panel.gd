@@ -104,7 +104,7 @@ func _choose_branch(id: String, choice: String) -> void:
 	var progress := stage.progress
 	if progress.skill_branches.has(id):
 		message = "Tẩy tiềm năng để chọn lại nhánh."
-	elif stage.hero.action >= 0 or (stage.megumi and stage.megumi.action >= 0):
+	elif stage.acting:
 		message = "Chờ chiêu đang dùng kết thúc."
 	elif progress.choose_branch(id, choice, stage.save.checkpoint) == OK:
 		message = "Đã chọn nhánh %s." % progress.branch(id).label
@@ -171,10 +171,20 @@ func _draw_detail() -> void:
 	var at := box.position
 	hud.Look.panel(hud, box)
 	_draw_icon(id, at + Vector2(74, 74), 50)
-	shop.label(lesson.title, at + Vector2(146, 52), 30, shop.GOLD)
+	var title_size := 30
+	while title_size > 19 and shop.width(lesson.title, title_size) > 269: title_size -= 1
+	shop.label(lesson.title, at + Vector2(146, 52), title_size, shop.GOLD)
 	if learned: shop.button(assign_button(), "Gán   [%s]" % hud.g.bindings.skill_label(selected), true)
 	shop.label("Cấp %d / %d" % [level, lessons.MAX_LEVEL] if learned else "Chưa học", at + Vector2(146, 82), 20, shop.CREAM)
-	shop.label(lesson.note, at + Vector2(146, 112), 19, SOFT)
+	var description := ""
+	var y := 106
+	for word in lesson.note.split(" "):
+		if shop.width(description + word, 18) > 418:
+			shop.label(description, at + Vector2(146, y), 18, SOFT)
+			description = ""
+			y += 21
+		description += word + " "
+	shop.label(description, at + Vector2(146, y), 18, SOFT)
 	shop.label("Điểm thành thục", at + Vector2(20, 164), 19, shop.CREAM)
 	if learned: _draw_mastery(id, Rect2(at + Vector2(170, 144), Vector2(394, 28)), 18)
 	else: shop.label("Học xong mới bắt đầu tích lũy", at + Vector2(170, 164), 18, SOFT)

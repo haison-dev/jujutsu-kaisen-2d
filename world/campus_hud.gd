@@ -12,6 +12,7 @@ const COPPER := Color("835037")
 const GOLD := Color("edbf70")
 const IVORY := Color("fff3ce")
 const SCARLET := Color("ff263c")
+const ClassIcons := preload("res://world/class_icons.gd")
 const YUJI_SKILLS := preload("res://world/hud_art/yuji_skills.png")
 # Source centers in combat slot order, starting with the basic attack.
 const SKILL_CENTERS: Array[Vector2] = [
@@ -87,6 +88,7 @@ func _ready() -> void:
 	add_child(_growth_layer)
 	add_child(atlas)
 	bag.character.attach(self)
+	if g.arts: preload("res://world/class_effects.gd").new().attach(g)
 
 # Text and meters read well at 30 Hz. Damage numbers move, so they redraw every frame.
 func refresh(dt: float) -> void:
@@ -159,7 +161,11 @@ func icon(id: int,center: Vector2,r: float, round_portrait := false, layer: Canv
 	var texture := YUJI_SKILLS if id >= 2 else ATLAS
 	var origin := SKILL_CENTERS[id - 2] / texture.get_size() if id >= 2 else (Vector2(id, 0) + Vector2(0.5, 0.5)) / Vector2(4, 2)
 	var extent := Vector2.ONE * 226.0 / texture.get_size() if id >= 2 else Vector2(0.12, 0.24)
-	if id >= 2 and g.megumi:
+	if id != 1 and ClassIcons.SHEETS.has(g.class_id):
+		texture = ClassIcons.SHEETS[g.class_id]
+		origin = ClassIcons.center(id - 1 if id >= 2 else 0)
+		extent = ClassIcons.RADIUS
+	elif id >= 2 and g.megumi:
 		texture = g.megumi.ICONS
 		origin = g.megumi.CENTERS[id - 2] / texture.get_size()
 		extent = Vector2.ONE * 245 / texture.get_size()
@@ -204,6 +210,10 @@ func _draw_vitals() -> void:
 	# The portrait fills one square cell of the atlas. Megumi's head has a sheet of its own and is shown whole.
 	var cell := face.get_width() * (1.0 if g.megumi else 0.25)
 	var span := 78.0 if g.megumi else 100.0
+	if ClassIcons.SHEETS.has(g.class_id):
+		face = ClassIcons.SHEETS[g.class_id]
+		cell = face.get_width() / ClassIcons.GRID.x
+		span = 108.0
 	for point in shape:
 		colors.append(Color("7a1f3d").lerp(Color("2a1030"), (point.y - 12) / 76.0))
 		uv.append((Vector2.ONE * cell * 0.5 + (point - Vector2(64, 51)) * cell / span) / face.get_size())
@@ -661,6 +671,9 @@ func _draw() -> void:
 			draw_arc(p,r+9,-PI/2,TAU*fraction-PI/2,48,color,4,true)
 			draw_circle(p,r-2,Color("10091ab0"))
 			text(str(ceili(delay)),p+Vector2(0,7),22)
+		elif i > 0 and g.arts and g.arts.action == i + 2:
+			var remaining := 1.0 - g.arts.elapsed / g.arts.duration()
+			draw_arc(p,r+9,-PI/2,TAU*remaining-PI/2,48,IVORY,4,true)
 		elif i>0 and g.hero.action==i+2:
 			var remaining: float = 1.0-g.hero.elapsed/g.hero.TIMES[i+2]
 			draw_arc(p,r+9,-PI/2,TAU*remaining-PI/2,48,IVORY,4,true)
@@ -668,6 +681,8 @@ func _draw() -> void:
 		var tip := hub-Vector2(135,ARC_RADIUS+72)
 		tip.x = minf(tip.x,sz.x-96)
 		var skill_name: String = "Thể thuật" if g.megumi else "Đấm"
+		if g.class_id == g.Classes.NOBARA: skill_name = "Phóng đinh"
+		elif g.class_id == g.Classes.PANDA: skill_name = "Đấm gấu"
 		if hover > 0:
 			skill_name = g.skill_title(hover)
 			var rank := g.progress.lessons.level_for(g.combat.profile.skill_slots[hover])

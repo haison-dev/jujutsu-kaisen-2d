@@ -83,5 +83,25 @@ branches = Dictionary[String, Dictionary]({
 "b": {"label": "Sét dồn", "note": "Chỉ đánh mục tiêu chính, mạnh hơn 60% và làm chậm.", "focus": true, "primary_bonus": 0.60, "slow": 0.30, "seconds": 1.5}},
 "energy_buff": {"a": {"label": "Cường hóa thức thần", "note": "Thêm 20% sát thương thức thần khi bật Chú lực.", "summon_damage": 0.20},
 "b": {"label": "Cường hóa bản thân", "note": "Thêm 20% sát thương thể thuật khi bật Chú lực.", "self_damage": 0.20}}
+},
+"caster": {
+"nail_volley": {"a": {"label": "Mưa đinh", "note": "Tăng 30% bán kính và trúng thêm ba quái.", "radius_bonus": 0.30, "targets": 3},
+"b": {"label": "Dồn đinh", "note": "Mạnh hơn 50% lên mục tiêu chính.", "primary_bonus": 0.50}},
+"hairpin": {"a": {"label": "Nổ lan", "note": "Mỗi quái ghim đinh đứng gần làm vụ nổ mạnh hơn 12%.", "chain": 0.12},
+"b": {"label": "Nổ dồn", "note": "Mỗi đinh ghim thêm làm vụ nổ mạnh hơn 25%.", "nail_bonus": 0.25}},
+"resonance": {"a": {"label": "Đinh kết liễu", "note": "Mạnh hơn 30% lên mục tiêu dưới 35% HP.", "execute": 0.30, "threshold": 0.35},
+"b": {"label": "Dội khắp", "note": "Quái đang ghim đinh cũng chịu 40% sát thương.", "echo": 0.40}},
+"straw_doll": {"a": {"label": "Chú oán", "note": "Tăng thêm sát thương khi bật Hình nhân rơm.", "damage": 0.12},
+"b": {"label": "Thế thân", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
+},
+"guardian": {
+"panda_rush": {"a": {"label": "Húc rộng", "note": "Tăng 40% bán kính cú húc.", "radius_bonus": 0.40},
+"b": {"label": "Húc choáng", "note": "Làm choáng lâu hơn 75%.", "stun_scale": 1.75}},
+"ground_slam": {"a": {"label": "Chấn động", "note": "Tăng 30% bán kính cú đập.", "radius_bonus": 0.30},
+"b": {"label": "Thủ thế", "note": "Khiên dày hơn 75%.", "shield_scale": 1.75}},
+"drumming_beat": {"a": {"label": "Xuyên giáp", "note": "Xuyên thêm 20% thủ và mạnh hơn 20%.", "pierce": 0.20, "primary_bonus": 0.20},
+"b": {"label": "Dư chấn", "note": "Dội thêm một nhịp bằng 15% sát thương và làm chậm.", "echo": 0.15, "slow": 0.30, "seconds": 1.5}},
+"gorilla_core": {"a": {"label": "Cuồng công", "note": "Tăng thêm sát thương khi bật Lõi Khỉ đột.", "damage": 0.12},
+"b": {"label": "Da dày", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
 }
 })

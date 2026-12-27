@@ -241,8 +241,9 @@ func authenticate() -> void:
 
 func add_choice(index: int, caption: String, detail: String, action: Callable) -> void:
 	var card := Button.new()
-	var y := 292 + choices.size() * (182 if page == Page.CREATE else 157)
-	place(card, Rect2(86, y, 460, 136), 25, IVORY)
+	var creating := page == Page.CREATE
+	var y := (274 if creating else 292) + choices.size() * (111 if creating else 157)
+	place(card, Rect2(86, y, 460, 103 if creating else 136), 25, IVORY)
 	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 		card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

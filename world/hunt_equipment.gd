@@ -21,19 +21,19 @@ const ITEMS := {
 	"wraps": {"name": "Băng tay tập luyện", "slot": "hands", "tier": 0, "attack": 2},
 	"jacket": {"name": "Áo võ sinh", "slot": "body", "tier": 1, "hp": 18, "defense": 1},
 	"amulet": {"name": "Bùa trúc xanh", "slot": "charm", "tier": 2, "ce": 20},
-	"gauntlets": {"name": "Quyền giáp sừng đỏ", "slot": "hands", "tier": 3, "attack": 6, "classes": [&"brawler"]},
-	"mantle": {"name": "Áo choàng trấn yêu", "slot": "body", "tier": 4, "hp": 36, "defense": 2, "classes": [&"brawler", &"summoner", &"support"]},
+	"gauntlets": {"name": "Quyền giáp sừng đỏ", "slot": "hands", "tier": 3, "attack": 6, "classes": [&"brawler", &"guardian"]},
+	"mantle": {"name": "Áo choàng trấn yêu", "slot": "body", "tier": 4, "hp": 36, "defense": 2, "classes": [&"brawler", &"summoner", &"caster", &"support"]},
 	"seal": {"name": "Ngón tay Sukuna", "slot": "charm", "tier": 5, "ce": 35, "attack": 3, "classes": [&"brawler", &"caster"]},
 	"headband": {"name": "Khăn buộc trán", "slot": "head", "tier": 0, "hp": 10},
 	"tabi": {"name": "Giày võ sinh", "slot": "feet", "tier": 1, "defense": 1},
 	"jade_ring": {"name": "Nhẫn ngọc bích", "slot": "ring", "tier": 2, "ce": 15},
 	"tengu": {"name": "Mặt nạ Thiên Cẩu", "slot": "head", "tier": 3, "hp": 22, "defense": 1, "classes": [&"brawler", &"summoner"]},
 	"wing_boots": {"name": "Giày hỏa vân", "slot": "feet", "tier": 4, "defense": 2, "hp": 14, "classes": [&"brawler", &"summoner", &"guardian"]},
-	"ruby_ring": {"name": "Nhẫn huyết ngọc", "slot": "ring", "tier": 5, "ce": 25, "attack": 2, "classes": [&"brawler"]},
+	"ruby_ring": {"name": "Nhẫn huyết ngọc", "slot": "ring", "tier": 5, "ce": 25, "attack": 2, "classes": [&"brawler", &"guardian"]},
 	"fox_charm": {"name": "Bùa hồ linh", "slot": "charm", "tier": 3, "ce": 32, "classes": [&"summoner"]},
 	"moon_ring": {"name": "Nhẫn tử nguyệt", "slot": "ring", "tier": 5, "ce": 40, "attack": 2, "classes": [&"summoner", &"caster"]},
 	"guardian_armor": {"name": "Giáp trấn thủ", "slot": "body", "tier": 4, "hp": 42, "defense": 3, "classes": [&"guardian"]},
-	"lotus_glove": {"name": "Găng thanh liên", "slot": "hands", "tier": 3, "ce": 26, "hp": 12, "classes": [&"summoner", &"support"]},
+	"lotus_glove": {"name": "Găng thanh liên", "slot": "hands", "tier": 3, "ce": 26, "hp": 12, "classes": [&"summoner", &"caster", &"support"]},
 }
 const RULES := preload("res://world/enhancement.tres")
 const AFFIXES := preload("res://world/equipment_affixes.tres")

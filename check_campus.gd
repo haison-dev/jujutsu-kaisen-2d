@@ -408,22 +408,29 @@ func skill_from_key(stage: CampusGame, key: Key) -> int:
 	return 0
 
 func check_skill_preview() -> void:
+	const EXPECTED := {
+		&"brawler": ["39", "20 CE", "47", "79", "13 + 18"],
+		&"summoner": ["16", "18 CE", "19,2", "32", "6"],
+		&"caster": ["40", "20 CE", "48", "80", "17"],
+		&"guardian": ["58", "20 CE", "68", "108", "28"],
+	}
+	assert(EXPECTED.size() == HuntSave.Progress.Classes.PROFILES.size())
 	for id: StringName in HuntSave.Progress.Classes.PROFILES:
+		var expected: Array = EXPECTED[id]
 		var stage := create_test_stage(test_dir + "/preview_%s.cfg" % id, id)
 		var panel := stage.hud.lessons
 		panel.selected = 3
-		var summoner := id == HuntSave.Progress.Classes.MEGUMI
-		assert(panel.rank_values(1)[0] == ("16" if summoner else "39"))
-		assert(panel.rank_values(1)[1] == ("18 CE" if summoner else "20 CE"))
-		assert(panel.rank_values(2)[0] == ("19,2" if summoner else "47"))
+		assert(panel.rank_values(1)[0] == expected[0])
+		assert(panel.rank_values(1)[1] == expected[1])
+		assert(panel.rank_values(2)[0] == expected[2])
 		assert(stage.bindings.assign_skill(1, 3) == OK)
-		assert(panel.rank_values(10)[0] == ("32" if summoner else "79"))
+		assert(panel.rank_values(10)[0] == expected[3])
 		panel.selected = 2
-		assert(panel.rank_values(1)[0] == ("6" if summoner else "13 + 18"))
+		assert(panel.rank_values(1)[0] == expected[4])
 		panel.selected = 4
 		assert(panel.rank_values(1)[0] == "+30%")
 		stage.free()
-	print("OK: both classes show combat values through rank ten regardless of key bindings")
+	print("OK: all four classes show combat values through rank ten regardless of key bindings")
 
 func check_bindings() -> void:
 	const Bindings := preload("res://world/campus_bindings.gd")
@@ -2138,7 +2145,7 @@ func _check_team(folder: String, password: String, first_path: String) -> void:
 	assert(accounts.characters.size() == 1 and accounts.slot == 0 and accounts.class_id == Classes.YUJI)
 	for taken in ["Nguyễn Ánh", "  nguyễn   ánh ", "Trần Đức"]: assert(not accounts.create_character(taken, Classes.MEGUMI).is_empty())
 	for bad in ["", "A", "Tên quá dài hơn mười sáu", "a/b", "../hunt"]: assert(not accounts.create_character(bad, Classes.MEGUMI).is_empty())
-	assert(accounts.create_character("Ảnh Pháp", &"caster") == LocalAccounts.BAD_CLASS)
+	assert(accounts.create_character("Ảnh Pháp", &"support") == LocalAccounts.BAD_CLASS)
 	assert(accounts.characters.size() == 1 and accounts.slot == 0)
 	assert(accounts.create_character("Ảnh  Pháp", Classes.MEGUMI) == "")
 	assert(accounts.slot == 1 and accounts.nickname == "Ảnh Pháp" and accounts.class_id == Classes.MEGUMI)

@@ -1,5 +1,9 @@
 # Bàn giao
 
+## Nhánh thử riêng cho Nobara
+
+- Nhánh cục bộ `thu/ngam-ban-nobara` dùng phần khung bốn lớp đã thử trong `classes/merge80` để có hồ sơ, dữ liệu và các đòn của Nobara. Cơ chế dùng chung của hai lớp thử nằm trong [class_arts.gd](../world/class_arts.gd), ca kiểm tra ở [check_classes.gd](../tools/check_classes.gd). Đã chạy cả ba phần của bộ này với bản chạy bắn. Hình nhân vật mới chưa được duyệt và chưa có trong `main`.
+
 ## Tranh chiến đấu của ba nhân vật
 
 - 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../tools/figure/megumi/), [Nobara](../tools/figure/nobara/) và [Panda](../tools/figure/panda/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
