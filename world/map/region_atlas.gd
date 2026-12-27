@@ -95,6 +95,12 @@ func press(view, cursor: Vector2) -> void:
 
 # Mark encounter sites, including replayable chapters. Obstacles have no boss.
 func _boss_at(game: CampusGame, area: int) -> String:
+	if game.dungeons.active:
+		return game.dungeons.boss(game.dungeons.band) if area == game.map_index else ""
+	if area == game.map_index:
+		for actor in game.targets:
+			if actor.boss and actor.hp > 0: return actor.boss_name
+		if area not in [game.SHRINE, game.FOREST_BOSS]: return ""
 	var chapter := game.progress.story.fight_at(area, true)
 	if chapter == null: return game.encounters.boss_name(area)
 	for spawn in chapter.fight.spawns:
@@ -104,8 +110,42 @@ func _boss_at(game: CampusGame, area: int) -> String:
 		return spawn.title
 	return ""
 
+func live_boss(g: CampusGame, area: int) -> bool:
+	return area == g.map_index and g.targets.any(func(actor) -> bool: return actor.boss and actor.hp > 0)
+
+func side_jobs(g: CampusGame, area: int) -> PackedStringArray:
+	var jobs := PackedStringArray()
+	if g.dungeons.active: return jobs
+	var q := g.progress.quests
+	for quest in q.ALL + q.HUNTS:
+		if q.paid(quest) or not q.available(quest, g.progress.forest_complete, g.progress.story): continue
+		var hunt: bool = quest in q.HUNTS
+		var board: int = quest.board if hunt else 0
+		var title: String = "săn" if hunt else "việc phụ"
+		if q.ready(quest):
+			if area == board: jobs.append("Trả " + title)
+		elif not q.accepted(quest):
+			if area == board: jobs.append("Nhận " + title)
+		elif (area in quest.areas if hunt else area == g.SHRINE):
+			jobs.append(("Săn " if hunt else "Phụ ") + q.tally(quest))
+	if jobs.size() == 2 and jobs[0] == jobs[1]:
+		return PackedStringArray([jobs[0].replace("việc phụ", "2 việc")])
+	return jobs
+
+func needs_level(g: CampusGame) -> bool:
+	var story := g.progress.story
+	return g.training >= g.Progress.Tutorial.Progress.COMPLETE and story.step == story.Step.OFFER and g.level < story.current.min_level
+
+func refresh_sites(g: CampusGame) -> void:
+	bosses.clear()
+	for area in places:
+		var boss := _boss_at(g, area)
+		if not boss.is_empty(): bosses[area] = boss
+	_collect_residents(g)
+
 func _collect_residents(game: CampusGame) -> void:
 	residents.clear()
+	if game.dungeons.active: return
 	for npc in game.residents:
 		if npc.area not in places or not npc.turns: continue
 		if npc.id == game.Npc.TEACHER and game.gojo_gone: continue
@@ -156,8 +196,6 @@ func select(view, index: int) -> void:
 		for zone: Zone in view.g.zones:
 			if zone.region != selected: continue
 			places.append(zone.area)
-			var boss := _boss_at(view.g, zone.area)
-			if not boss.is_empty(): bosses[zone.area] = boss
 			# Both gates describe the same road. Keep just one copy inside a region.
 			for gate in zone.gates:
 				var edge := Vector2i(zone.area, gate.destination)
@@ -165,7 +203,7 @@ func select(view, index: int) -> void:
 					exits.append(edge)
 				elif zone.area < gate.destination:
 					paths.append(edge)
-	_collect_residents(view.g)
+	refresh_sites(view.g)
 	view.refresh()
 
 func island_at(p: Vector2) -> int:

@@ -1,6 +1,9 @@
 extends Node2D
 
 const Curse := preload("res://world/forest_curse.gd")
+const Stationary := preload("res://world/s05/stationary.gd")
+const Victim := preload("res://world/s05/victim.gd")
+const Props := preload("res://world/map/region_art.gd")
 const Zone := preload("res://world/zones/zone.gd")
 const RegionAtlas := preload("res://world/map/region_atlas.gd")
 const Trail := preload("res://world/map/trail.gd")
@@ -54,6 +57,7 @@ var world_areas: Array[int] = []
 var art := Control.new()
 var _caption_widths: Dictionary[int, PackedFloat32Array] = {}
 var _symbols: Array[int] = []
+var _marker_time := 0.0
 
 func _init(owner_hud: CampusHUD) -> void:
 	hud = owner_hud
@@ -143,23 +147,32 @@ func open_map(global_view := false) -> void:
 	reset_view(false)
 	refresh()
 
+func target_symbol(actor) -> int:
+	if g.map_index == 0: return 5
+	if actor is Victim: return 9
+	if actor is Stationary: return 10
+	if actor.boss: return 4
+	if actor is Curse and actor.elite: return 6
+	return 3
+
 func _prepare_symbols() -> void:
+	var old := _symbols
 	_symbols = [0]
-	if g.map_index == 0:
-		_symbols.append_array([1, 5])
-	elif g.zone.is_haven:
-		_symbols.append(1)
-	elif g.map_index == g.progress.s05.mission.area:
-		_symbols.append(1)
-	elif not g.director.passing:
-		# Include respawning enemies, even while their marker is hidden.
-		if g.targets.any(func(target) -> bool: return not target.boss):
-			_symbols.append(3)
-			if g.zone.encounter and g.zone.encounter.individual_respawn and g.targets.any(func(target) -> bool: return target is Curse and not target.boss):
-				_symbols.append(6)
-		if g.targets.any(func(target) -> bool: return target.boss):
-			_symbols.append(4)
+	if not g.npcs.is_empty(): _symbols.append(1)
+	var inquiry := g.progress.s05
+	if g.map_index == inquiry.mission.area and inquiry.step == inquiry.Step.INVESTIGATE:
+		for i in Props.TITLES.size():
+			if not inquiry.has_clue(i):
+				_symbols.append(7)
+				break
+	if Props.way_out(g).is_finite(): _symbols.append(8)
+	var respawn: bool = not g.dungeons.active and not g.director.event and g.zone.encounter and g.zone.encounter.individual_respawn
+	for actor in g.targets:
+		if actor.hp <= 0 and not respawn: continue
+		var kind := target_symbol(actor)
+		if kind not in _symbols: _symbols.append(kind)
 	if not g.dungeons.active: _symbols.append(2)
+	if old != _symbols: queue_redraw()
 
 func _set_pan(offset: Vector2) -> void:
 	pan = offset.clamp(AREA.size * (1 - zoom), Vector2.ZERO)
@@ -181,9 +194,17 @@ func _process(dt: float) -> void:
 	if not visible: return
 	if position != (hud.size_ui() - Vector2(1194,650)) * 0.5: refresh()
 	if not world:
+		_prepare_symbols()
 		art.queue_redraw()
 		return
-	if regions.active: return
+	if regions.active:
+		_marker_time -= dt
+		if _marker_time <= 0.0:
+			_marker_time = 0.25
+			regions.refresh_sites(g)
+			queue_redraw()
+			art.queue_redraw()
+		return
 	advance_hover(dt)
 
 func advance_hover(dt: float) -> void:
@@ -465,8 +486,10 @@ func panel(r: Rect2,c: Color,edge:=GOLD,radius:=7) -> void:
 	box.set_corner_radius_all(radius)
 	draw_style_box(box,r)
 
-const MARK_COLORS := [BLUE, GREEN, PAPER, Color("ff5549"), Color("ff40ae"), Color("ffa13b"), Color("ffd04f")]
-const MARK_NAMES := ["Bản thân", "NPC", "Cổng", "Nguyền hồn", "Boss", "Người rơm", "Tinh anh"]
+const MARK_COLORS := [BLUE, GREEN, PAPER, Color("ff5549"), Color("ff40ae"), Color("ffa13b"), Color("ffd04f"),
+	Color("ffe54a"), Color("47ecc1"), Color("ffaece"), Color("ac8aff")]
+const MARK_NAMES := ["Bản thân", "NPC", "Cổng", "Nguyền hồn", "Boss", "Người rơm", "Tinh anh",
+	"Dấu vết", "Lối thoát", "Nạn nhân", "Vật cản"]
 
 func mark(node: CanvasItem,p: Vector2,kind: int,r: float) -> void:
 	if kind==2:
@@ -480,17 +503,16 @@ func mark(node: CanvasItem,p: Vector2,kind: int,r: float) -> void:
 func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 	var pixels_per_unit := r.size / g.map_size
 	var inquiry := g.progress.s05
-	const Props := preload("res://world/map/region_art.gd")
 	if g.map_index == inquiry.mission.area and inquiry.step == inquiry.Step.INVESTIGATE:
 		for i in Props.TITLES.size():
 			if inquiry.has_clue(i): continue
 			var at := r.position + inquiry.mission.clue_positions[i] * pixels_per_unit
-			mark(node, at, 1, 6 if mini else 12)
+			mark(node, at, 7, 6 if mini else 12)
 			if not mini: label(node, Props.TITLES[i], at - Vector2(0, 43), 18, GOLD, 5)
 	var way_out := Props.way_out(g)
 	if way_out.is_finite():
 		var stairs := r.position + way_out * pixels_per_unit
-		mark(node, stairs, 1, 6 if mini else 12)
+		mark(node, stairs, 8, 6 if mini else 12)
 		if not mini: label(node, "Lối thoát", stairs + Vector2(0, 47), 18, GOLD, 5)
 	for id in g.npcs:
 		var resident := g.npcs[id]
@@ -511,8 +533,7 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 	for actor in g.targets:
 		if actor.hp <= 0: continue
 		var at: Vector2 = r.position + actor.position * pixels_per_unit
-		var kind := 5 if g.map_index == 0 else (4 if actor.boss else 3)
-		if actor is Curse and actor.elite: kind = 6
+		var kind := target_symbol(actor)
 		if mini and kind == 3 and not actor.selected:
 			node.draw_circle(at, 3.2, INK)
 			node.draw_circle(at, 2.0, MARK_COLORS[kind])
@@ -740,7 +761,6 @@ func _draw() -> void:
 			var y := 316 + i * 25
 			var kind := _symbols[i]
 			var title: String = "Dịch vụ" if kind == 1 and g.zone.is_haven else MARK_NAMES[kind]
-			if kind == 1 and g.map_index == g.progress.s05.mission.area: title = "Dấu vết"
 			mark(self, Vector2(978, y), kind, 8)
 			label(self, title, Vector2(1065, y), 17, INK)
 	for i in 2:

@@ -92,6 +92,34 @@ func check_region_paths(stage: CampusGame, index: int) -> void:
 		click(stage, atlas.position + atlas.AREA.position + regions.ISLANDS[index])
 		assert(regions.selected == index)
 
+func check_job_marks(stage: CampusGame) -> void:
+	var map := stage.hud.atlas.regions
+	var story := stage.progress.story
+	var q := stage.progress.quests
+	var chapter := story.chapter
+	var step := story.step
+	var counts := q.counts.duplicate()
+	story.chapter = 0
+	story.step = story.Step.OFFER
+	assert(map.side_jobs(stage, q.HUNT.board).is_empty())
+	story.chapter = story.chapters.size() - 1
+	story.step = story.Step.COMPLETE
+	for job in q.HUNTS:
+		q.counts.erase(job.id)
+		assert(map.side_jobs(stage, job.board).size() == 1)
+		q.counts[job.id] = 0
+		assert(map.side_jobs(stage, job.board).is_empty())
+		for area in job.areas: assert(not map.side_jobs(stage, area).is_empty())
+		q.counts[job.id] = job.goal
+		assert(map.side_jobs(stage, job.board)[0].begins_with("Trả"))
+		q.counts[job.id] = q.PAID
+		assert(map.side_jobs(stage, job.board).is_empty())
+		assert(map.side_jobs(stage, job.areas[0]).is_empty())
+	q.counts = counts
+	story.chapter = chapter
+	story.step = step
+	print("OK: hunt markers for locked, available, active, return and paid states")
+
 func check_controls(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
@@ -99,6 +127,7 @@ func check_controls(stage: CampusGame) -> void:
 	assert(regions.selected == stage.zone.region and regions.residents[0].size() == 3)
 	assert(regions.bosses[stage.FOREST_BOSS] == stage.forest_boss_name())
 	assert(stage.FOREST not in regions.bosses and stage.DETENTION_WING not in regions.bosses)
+	check_job_marks(stage)
 	for i in Zone.REGION_TITLES.size():
 		click(stage, origin + regions.tab_rect(i).get_center())
 		assert(regions.selected == i and not regions.overview and atlas.zoom == 1)

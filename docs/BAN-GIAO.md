@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Ký hiệu nhiệm vụ và mục tiêu trên bản đồ
+
+- 27/12/2026 · [Bản đồ M](../world/map/region_atlas.gd) đánh dấu việc phụ và sáu việc săn, hiện cấp còn thiếu lúc nhận việc. Nhãn BOSS chỉ địa điểm, chấm xanh là boss đang sống tại khu hiện tại. Phó bản ẩn các việc ngoài trận. [Bản đồ khu](../world/campus_map.gd) tách dấu vết, lối thoát, nạn nhân và vật cản, cập nhật chú giải theo đợt.
+- Chạy [mục 09](../QUY-CHUAN-CODING.md#tests), đạt 11/11 bộ. Chạy lại [verify_region_ui](../tools/verify_region_ui.gd) sau khi chỉnh nhãn, đạt 21 mục. Ảnh thử bảy vùng trong `.codex-attachments/roster-20261227/classes/`. Khu ở xa không có dữ liệu sinh tồn theo thời gian thực.
+
 ## Mua hàng trực tiếp từ HUD
 
 - 27/12/2026 · Bấm **Cửa hàng** ở mọi khu, chọn ô, kiểm tra tổng tiền rồi bấm **Mua**. Bốn thẻ lọc, tối đa 99 thuốc hoặc bùa mỗi lượt. Sáu mẫu trang bị cơ bản giá 60/120/240 Yên. **Trang bị ngay** chọn đúng món vừa mua nếu đủ cấp. Bán đồ, đổi ấn và nhiệm vụ phụ vẫn cần đến điểm giao dịch.

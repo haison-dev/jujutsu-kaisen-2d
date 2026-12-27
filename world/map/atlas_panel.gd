@@ -23,10 +23,13 @@ static func _pin(layer: CanvasItem, at: Vector2) -> void:
 	Look.ring(layer, at - Vector2(0, 5), 14, Look.AMBER)
 	Look.glyph(layer, Look.Glyph.PIN, at - Vector2(0, 5), 19)
 
-static func _badge(view, layer: CanvasItem, at: Vector2, is_boss: bool) -> void:
+static func _badge(view, layer: CanvasItem, at: Vector2, is_boss: bool, live := false) -> void:
 	var box := Rect2(at - Vector2(24, 12), Vector2(48, 24))
 	Look.plate(layer, box, 5, Color("dc5050") if is_boss else Color("249a74"), RED if is_boss else FOREST, Look.CREAM, 1.4)
 	_text(view, layer, "BOSS" if is_boss else "NPC", at, 15, Color.WHITE, 3)
+	if live:
+		layer.draw_circle(box.end, 6, Look.INK)
+		layer.draw_circle(box.end, 4, LIME)
 
 static func _quest(view, layer: CanvasItem, at: Vector2, report: bool) -> void:
 	Look.ring(layer, at, 14, LIME if report else Color("ffba30"))
@@ -42,10 +45,22 @@ static func draw_site(view, pos: Vector2, area: int, target: int, focus: bool) -
 	art.draw_circle(pos + Vector2(-1, -1), size * 0.48, Look.LIGHT, true, -1, true)
 	if here: _pin(art, pos + Vector2(0, -38))
 	var badge := pos + Vector2(47, -20)
-	if area in view.regions.bosses: _badge(view, art, badge, true)
+	if area in view.regions.bosses: _badge(view, art, badge, true, view.regions.live_boss(view.g, area))
 	elif area in view.regions.residents: _badge(view, art, badge, false)
 	if area == target:
-		_quest(view, art, pos + Vector2(-43, -23), view.g.progress.story.step == view.g.Story.Step.REPORT)
+		var spot := pos + Vector2(-43, -23)
+		if view.regions.needs_level(view.g):
+			Look.ring(art, spot, 15, Color("ddd2c1"))
+			_text(view, art, str(view.g.progress.story.current.min_level), spot, 16, Look.INK)
+		else:
+			_quest(view, art, spot, view.g.progress.story.step == view.g.Story.Step.REPORT)
+	var jobs: PackedStringArray = view.regions.side_jobs(view.g, area)
+	if not jobs.is_empty():
+		var point := pos + Vector2(-73, -54)
+		var title := jobs[0]
+		if jobs.size() > 1: title += " +1"
+		Look.plate(art, Rect2(point - Vector2(50,12), Vector2(100,24)), 5, Color("435ba1"), Color("202f64"), Look.CREAM, 1.4)
+		_text(view, art, title, point, 15, Color.WHITE, 2)
 
 static func _header(view) -> void:
 	var regions = view.regions
@@ -131,18 +146,24 @@ static func _preview(view) -> void:
 	if regions.overview:
 		status = "Chọn một đảo hoặc bấm tên vùng bên phải"
 	elif status.is_empty():
-		if area in regions.residents: status = "NPC    ·    " + "  •  ".join(regions.residents[area])
+		if area == regions.chapter_target(view.g) and regions.needs_level(view.g):
+			status = "Đạt cấp %d để nhận nhiệm vụ" % view.g.progress.story.current.min_level
+		elif area in regions.residents: status = "NPC    ·    " + "  •  ".join(regions.residents[area])
 		elif area in regions.bosses:
 			var replay: bool = view.g.progress.story.completed(area) and view.g.progress.story.fight_at(area) == null
 			var kind := "Đấu lại" if replay else "Boss"
 			if area == view.g.Story.JOGO: kind = "Mô phỏng"
 			if zone.encounter and zone.encounter.individual_respawn and not zone.is_side_area:
 				kind = "Bãi săn cấp %d    ·    %s" % [zone.encounter.mob_level, kind]
+			if view.g.dungeons.active: kind = "Phó bản"
+			if regions.live_boss(view.g, area): kind = "Đang xuất hiện"
 			status = kind + "    ·    " + regions.bosses[area]
 		elif zone.is_haven: status = "Khu an toàn    ·    Dịch vụ"
 		elif zone.encounter and zone.encounter.individual_respawn: status = "Bãi săn    ·    Quái cấp %d" % zone.encounter.mob_level
 		else: status = "Khu nhiệm vụ"
-	if not locked and not regions.overview and area != view.g.map_index: title += "    ·    Bấm mốc để đi"
+	var jobs: PackedStringArray = regions.side_jobs(view.g, area)
+	if not regions.overview and not jobs.is_empty(): title += "    ·    " + "   /   ".join(jobs)
+	elif not locked and not regions.overview and area != view.g.map_index: title += "    ·    Bấm mốc để đi"
 	view.hud.text(title, Vector2(431,618), 19, Look.LIGHT, 2, view)
 	view.hud.text(status, Vector2(431,646), 17, Look.CREAM, 0, view)
 	if regions.chapter_target(view.g) >= 0:
