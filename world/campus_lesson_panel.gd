@@ -19,6 +19,7 @@ func _init(owner_hud: CampusHUD) -> void:
 	_skill_ids.assign(LessonBook.LESSONS.keys())
 
 func toggle() -> void:
+	hud.binding_panel.close()
 	open = not open
 	message = ""
 	if not open: return
@@ -56,6 +57,9 @@ func learn_button() -> Rect2:
 	var box := detail()
 	return Rect2(Vector2(box.get_center().x - 120, box.end.y - 62), Vector2(240, 48))
 
+func assign_button() -> Rect2:
+	return Rect2(detail().position + Vector2(425, 26), Vector2(138, 46))
+
 func branch_button(index: int) -> Rect2:
 	return Rect2(detail().position + Vector2(20 + index * 277, 396), Vector2(267, 44))
 
@@ -72,10 +76,19 @@ func click(point: Vector2) -> void:
 		if row(slot).has_point(point):
 			selected = slot
 			message = ""
+			if hud.g.progress.lessons.is_learned(_skill_ids[slot - 1]):
+				hud.binding_panel.arm_skill(slot, point)
 			return
 	var stage := hud.g
 	var progress := stage.progress
 	var id := _skill_ids[selected - 1]
+	if progress.lessons.is_learned(id):
+		if assign_button().has_point(point):
+			hud.binding_panel.show_skill(selected)
+			return
+		if point.distance_to(detail().position + Vector2(74, 74)) <= 57:
+			hud.binding_panel.arm_skill(selected, point)
+			return
 	if learnable(id) and learn_button().has_point(point):
 		var result := progress.lessons.learn(progress.lesson_step, id, stage.save.checkpoint, progress.level)
 		message = "Đã học %s." % LessonBook.LESSONS[id].title if result == OK else "Chưa lưu được. Hãy thử lại."
@@ -154,6 +167,7 @@ func _draw_detail() -> void:
 	hud.Look.panel(hud, box)
 	_draw_icon(id, at + Vector2(74, 74), 50)
 	shop.label(lesson.title, at + Vector2(146, 52), 30, shop.GOLD)
+	if learned: shop.button(assign_button(), "Gán   [%s]" % hud.g.bindings.skill_label(selected), true)
 	shop.label("Cấp %d / %d" % [level, lessons.MAX_LEVEL] if learned else "Chưa học", at + Vector2(146, 82), 20, shop.CREAM)
 	shop.label(lesson.note, at + Vector2(146, 112), 19, SOFT)
 	shop.label("Điểm thành thục", at + Vector2(20, 164), 19, shop.CREAM)

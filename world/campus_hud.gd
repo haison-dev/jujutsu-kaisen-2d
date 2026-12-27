@@ -20,7 +20,7 @@ const YUJI_SKILLS := preload("res://world/hud_art/yuji_skills.png")
 const SKILL_CENTERS: Array[Vector2] = [
 	Vector2(269,255), Vector2(764,255), Vector2(1260,255), Vector2(488,742), Vector2(1031,742),
 ]
-const KEYS := ["Space","1","2","3","4"]
+
 const EXP_FRAME := preload("res://world/hud_art/exp_frame.svg")
 const EXP_FILL := preload("res://world/hud_art/exp_fill.svg")
 const EXP_TRACK := Rect2(6, 3, 300, 14)
@@ -72,6 +72,10 @@ var font: Font = FONT
 @onready var forge := preload("res://world/campus_forge.gd").new(self)
 @onready var lessons := preload("res://world/campus_lesson_panel.gd").new(self)
 @onready var bag := preload("res://world/campus_bag.gd").new(self)
+@onready var binding_panel := preload("res://world/campus_binding_panel.gd").new(self)
+
+func bound_skill(slot: int) -> int:
+	return slot if slot == 0 or g.megumi else g.bindings.skill(slot)
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -468,7 +472,7 @@ func click(p: Vector2) -> bool:
 	if quest_panel.click(self,p): return true
 	for i in 5:
 		if over_skill(i,p):
-			g.cast(i)
+			g.use_bound_skill(i)
 			return true
 	return false
 
@@ -547,11 +551,12 @@ func draw_skill_art() -> void:
 			skill_art.draw_circle(at,r+3,GOLD)
 			skill_art.draw_texture_rect_region(g.megumi.ICONS,Rect2(at-Vector2(r,r),Vector2.ONE*r*2),Rect2(g.megumi.CENTERS[i]-Vector2(245,245),Vector2(490,490)))
 		else:
-			icon(i + 2, skill_center(i), skill_radius(i), false, skill_art)
+			icon(bound_skill(i) + 2, skill_center(i), skill_radius(i), false, skill_art)
 
 		var rect := key_rect(i)
 		paper(rect,Color("321820"),10,GOLD,skill_art)
-		text(KEYS[i],rect.get_center()+Vector2(0,6),16,GOLD,0,skill_art)
+		var key: String = "Space" if i == 0 else g.bindings.label(i - 1)
+		text(key,rect.get_center()+Vector2(0,6),16,GOLD,0,skill_art)
 	if target_visible:
 		draw_target_button()
 		shortcuts.draw_icons(self, _shortcut_hover)
@@ -585,6 +590,9 @@ func _draw() -> void:
 		skill_art.queue_redraw()
 	if dungeons.visible:
 		dungeons.draw(self)
+		return
+	if binding_panel.open:
+		binding_panel.draw()
 		return
 	if bag.open:
 		bag.draw_window()
@@ -627,10 +635,11 @@ func _draw() -> void:
 	draw_buff(mouse)
 	var hover := -1
 	var hub := skill_center(0)
-	for i in 5:
-		var p := skill_center(i)
-		var r := skill_radius(i)
-		if over_skill(i,mouse): hover = i
+	for slot in 5:
+		var i := bound_skill(slot)
+		var p := skill_center(slot)
+		var r := skill_radius(slot)
+		if over_skill(slot,mouse): hover = i
 		if i > 0 and not g.megumi and not g.progress.lessons.is_learned(g.COMBAT_PROFILE.skill_slots[i]):
 			draw_circle(p, r, Color("140b07b8"), true, -1, true)
 			Look.lock(self, p, r * 0.9)
@@ -712,10 +721,10 @@ func draw_teacher_choices(start: Vector2) -> void:
 			shop.button(shrine_button(),caption)
 	elif g.training == 2:
 		text("Cú đấm tốt lắm, Yuji.",start+Vector2(393,95),23)
-		text("Giờ học Hắc Thiểm [3] rồi tung vào người rơm.",start+Vector2(393,134),21,IVORY)
+		text("Giờ học Hắc Thiểm [%s] rồi tung vào người rơm." % g.bindings.skill_label(3),start+Vector2(393,134),21,IVORY)
 	else:
 		text("Yuji, luyện tập với dãy người rơm dưới sân nhé.",start+Vector2(393,95),23)
-		text("Mở bảng Kỹ năng học Đấm áp sát [1], rồi ra đòn.",start+Vector2(393,134),21,IVORY)
+		text("Mở bảng Kỹ năng học Đấm áp sát [%s], rồi ra đòn." % g.bindings.skill_label(1),start+Vector2(393,134),21,IVORY)
 	var btn := choice()
 	shop.button(lessons.entry(),"Học kỹ năng")
 	shop.button(btn,label,true)

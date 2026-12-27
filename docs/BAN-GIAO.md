@@ -20,6 +20,11 @@
 | Phố ga Kawasaki | `kawasaki.png` | 0,41 | 0,38 |
 | Roppongi | `roppongi.png` | 0,39 | 0,43 |
 
+## Đã xong · Gán kỹ năng và vật phẩm
+
+- Chạy `./play.ps1`, chọn một kỹ năng đã học hoặc thuốc HP, CE, ấn trong Túi đồ. Bấm **Gán** để chọn ô hoặc kéo thẳng biểu tượng vào ô. **Đổi phím** nhận chữ hoặc số còn dùng được, phím trùng đổi chỗ. Esc hủy. Megumi dùng chung phím, giữ thứ tự chiêu riêng.
+- [Bảng Gán](../world/campus_binding_panel.gd) và [cấu hình](../world/campus_bindings.gd) lưu riêng theo nhân vật trong `*_settings.cfg`. Đã kiểm tra Godot 4.5.1, import và cả 7 bộ mục 09 đạt. Thử riêng `check_bindings()` và `check_binding_panel()` trên bản chỉ có thay đổi này. Đã xem cả hai bảng ở 1280 × 720 và mở bảng Gán kỹ năng toàn màn hình.
+
 ## Đã xong · HUD và thành thục kỹ năng
 
 - [HUD](../world/campus_hud.gd) và các cửa sổ dùng chung [khung giao diện](../world/hud_look.gd), chữ Fira Sans Condensed và icon kỹ năng cũ. Mở Kỹ năng, Cửa hàng, Túi đồ và Nhân vật từ dải nút góc phải. Cửa hàng cho xem từ xa, mua khi ở gần người bán.

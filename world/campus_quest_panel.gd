@@ -176,7 +176,7 @@ func objectives(g: CampusGame) -> Array[String]:
 		var onward := "Về trường gặp Gojo" if g.zone_locked(g.Story.JOGO) else "Đường núi · Cổng phải"
 		return [goal, onward, "Trại Eishu · Cổng trái"]
 	if g.training < 3:
-		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Đấm áp sát [1] vào người rơm", "Dùng Hắc Thiểm [3] vào người rơm"]
+		var goals := ["Gặp Gojo ở Cao chuyên Tokyo", "Đấm áp sát [%s] vào người rơm" % g.bindings.skill_label(1), "Dùng Hắc Thiểm [%s] vào người rơm" % g.bindings.skill_label(3)]
 		for lesson: Array in [[1, "flash_cut", "Đấm áp sát"], [2, "black_flash", "Hắc Thiểm"]]:
 			if g.training == lesson[0] and not g.progress.lessons.is_learned(lesson[1]): goals[lesson[0]] = "Học %s · Kỹ năng" % lesson[2]
 		return [goals[g.training] if g.map_index == 0 else "Về sân tập để tiếp tục bài tập", "Mảnh bùa trúc  × %d" % g.progress.inventory.get(g.Progress.CHARM, 0)]

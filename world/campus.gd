@@ -104,6 +104,7 @@ var life := 100
 var save_path := "user://hunt.cfg"
 var player_name := "Yuji Itadori"
 var settings := preload("res://world/game_settings.gd").new()
+var bindings := preload("res://world/campus_bindings.gd").new()
 
 # Scene properties used by the HUD, map and existing smoke tests.
 var auto_target: int:
@@ -439,6 +440,7 @@ func _ready() -> void:
 	add_child(settings)
 	add_child(hit_fx)
 	settings.setup(save_path, MAP_SIZE / PROJECT)
+	bindings.setup(settings)
 	auto_combat.options = settings.values
 	auto_combat.rotation = combat.profile.rotation_slots()
 	get_viewport().size_changed.connect(layout)
@@ -728,6 +730,7 @@ func input_axis() -> Vector2:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if hud.binding_panel.handle(e): return
 	if route_target >= 0 and e is InputEventKey and e.pressed and e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT, KEY_ESCAPE]:
 		cancel_route()
 		if e.keycode == KEY_ESCAPE: return
@@ -788,9 +791,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: Key = e.keycode
+		var bound := bindings.find_key(k)
 		if k==KEY_I: hud.bag.toggle()
-		elif k==KEY_H: use_potion(Economy.HP)
-		elif k==KEY_C: use_potion(Economy.CE)
 		elif k==KEY_F6: switch_forest_style()
 		elif k==KEY_5 and megumi: cast(5)
 		elif k==KEY_Q: toggle_auto()
@@ -806,7 +808,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			options.screen = 2 if options.screen == 0 else 0
 			if not settings.save(options): hud.shop.notify_player("Không lưu được cài đặt.")
 		elif k==KEY_SPACE: cast(0)
-		elif k in [KEY_1,KEY_2,KEY_3,KEY_4]: cast(k-KEY_1+1)
+		elif bound >= bindings.SKILL_SLOTS: use_bound_item(bound - bindings.SKILL_SLOTS)
+		elif bound >= 0: use_bound_skill(bound + 1)
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		stop_auto()
 		strike.clear()
@@ -825,6 +828,17 @@ func _unhandled_input(e: InputEvent) -> void:
 					request_gate(exit)
 					return
 			destination = constrain(target)
+
+# Keys and clicks on the skill bar both come here. Megumi's skills keep their own order.
+func use_bound_skill(slot: int) -> void:
+	cast(slot if megumi else bindings.skill(slot))
+
+func use_bound_item(index: int) -> void:
+	var id := bindings.item(index)
+	if id in Economy.POTIONS:
+		use_potion(id)
+	elif not (dialogue or shop_open or hud.atlas.visible):
+		hud.shop.notify_player(economy.activate(save, id))
 
 func cast(slot: int, automatic:=false) -> void:
 	if megumi and not revival.waiting:

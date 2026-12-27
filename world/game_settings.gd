@@ -140,10 +140,27 @@ func _play(player: AudioStreamPlayer, sound: AudioStream) -> void:
 	player.stream = sound
 	if DisplayServer.get_name() != "headless": player.play()
 
-func save(options: Dictionary) -> bool:
+# Options and key bindings share this file, so each write keeps the other section.
+func write_section(section: String, entries: Dictionary) -> Error:
 	var file := ConfigFile.new()
-	for key in DEFAULTS: file.set_value("options", key, options[key])
-	if file.save(path) != OK: return false
+	if file.load(path) != OK: file.clear()
+	for key in entries: file.set_value(section, key, entries[key])
+	var temporary := path + ".tmp"
+	var result := file.save(temporary)
+	if result != OK: return result
+	return DirAccess.rename_absolute(temporary, path)
+
+func read_section(section: String) -> Dictionary:
+	var file := ConfigFile.new()
+	var entries := {}
+	if file.load(path) != OK or not file.has_section(section): return entries
+	for key in file.get_section_keys(section): entries[key] = file.get_value(section, key)
+	return entries
+
+func save(options: Dictionary) -> bool:
+	var entries := {}
+	for key in DEFAULTS: entries[key] = options[key]
+	if write_section("options", entries) != OK: return false
 	var resize: bool = options.screen != values.screen
 	values.assign(options)
 	set_audio(values)

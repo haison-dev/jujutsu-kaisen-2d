@@ -3,6 +3,7 @@ extends RefCounted
 const Gear := preload("res://world/hunt_equipment.gd")
 const GearFilter := preload("res://world/campus_gear_filter.gd")
 const Economy := preload("res://world/hunt_economy.gd")
+const Bindings := preload("res://world/campus_bindings.gd")
 const SIZE := Vector2(1192, 682)
 const GOLD := Color("f3cb86")
 const TEXT := Color("fff5e5")
@@ -12,7 +13,7 @@ const MENU_WIDTH := 248.0
 const MENU_BUTTON_HEIGHT := 39.0
 enum Filter { ALL, GEAR, SUPPLIES }
 enum View { ITEMS, CHARACTER }
-enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE }
+enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN }
 const Collection := preload("res://world/campus_collection.gd")
 const VIEW_NAMES := ["Túi đồ", "Nhân vật"]
 const Shop := preload("res://world/campus_shop.gd")
@@ -58,6 +59,7 @@ func side_tab(index: int) -> Rect2:
 	return Rect2(origin() + Vector2(SIZE.x - 16, 104 + index * 56), Vector2(154, 46))
 
 func toggle(initial_filter := Filter.ALL, initial_view := View.ITEMS) -> void:
+	hud.binding_panel.close()
 	open = not open
 	character.update_preview(origin(), open)
 	filter = initial_filter
@@ -160,6 +162,9 @@ func action() -> Rect2:
 func sell_button() -> Rect2:
 	return _action_rect(ItemAction.SELL)
 
+func assign_button() -> Rect2:
+	return _action_rect(ItemAction.ASSIGN)
+
 func forge_button() -> Rect2:
 	return _action_rect(ItemAction.FORGE)
 
@@ -174,7 +179,9 @@ func _menu_actions() -> Array[ItemAction]:
 			return [ItemAction.PRIMARY, ItemAction.FORGE, ItemAction.SALVAGE]
 		return [ItemAction.SALVAGE]
 	var actions: Array[ItemAction] = []
-	if selected in Economy.POTIONS or Economy.Tools.CATALOG.has(selected): actions.append(ItemAction.PRIMARY)
+	if Bindings.is_item(selected):
+		actions.append(ItemAction.PRIMARY)
+		actions.append(ItemAction.ASSIGN)
 	if Economy.CATALOG.has(selected) and Economy.CATALOG[selected].sell > 0: actions.append(ItemAction.SELL)
 	return actions
 
@@ -246,7 +253,7 @@ func hover(point: Vector2) -> void:
 
 func tick(dt: float) -> void:
 	character.idle_time += dt
-	character.update_preview(origin(), open)
+	character.update_preview(origin(), open and not hud.binding_panel.open)
 
 func click(point: Vector2) -> void:
 	hovered = ""
@@ -322,6 +329,8 @@ func click(point: Vector2) -> void:
 		_set_first_row(roundi((point.y - track.position.y) / track.size.y * last))
 		return
 	_select(item_at(point), point)
+	if Bindings.is_item(selected):
+		hud.binding_panel.arm_item(selected, point)
 
 func _click_batch_salvage(point: Vector2) -> void:
 	for tier in Gear.RARITIES.size():
@@ -345,6 +354,8 @@ func _select(id: String, at: Vector2) -> void:
 func _activate(kind: ItemAction) -> void:
 	if kind != ItemAction.SALVAGE: confirming_salvage = false
 	match kind:
+		ItemAction.ASSIGN:
+			hud.binding_panel.show_item(selected)
 		ItemAction.PRIMARY:
 			if not forging:
 				apply_selected()
@@ -381,7 +392,7 @@ func clear_empty_stack() -> void:
 		first_row = mini(first_row, max_first_row())
 
 func apply_selected() -> void:
-	if selected in Economy.POTIONS or Economy.Tools.CATALOG.has(selected):
+	if Bindings.is_item(selected):
 		if selected in Economy.POTIONS:
 			stage.use_potion(selected)
 			notice = hud.shop.message
@@ -503,6 +514,8 @@ func _draw_menu() -> void:
 		var available := true
 		var primary := actions[i] == ItemAction.PRIMARY
 		match actions[i]:
+			ItemAction.ASSIGN:
+				caption = "Gán"
 			ItemAction.PRIMARY:
 				if forging:
 					available = _can_forge()

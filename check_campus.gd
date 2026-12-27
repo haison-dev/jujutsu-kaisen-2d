@@ -276,6 +276,248 @@ func check_map_shortcuts() -> void:
 	DirAccess.remove_absolute(test_dir + "/map_shortcuts.cfg")
 	print("OK: minimap opens the current area without moving, M opens and closes the world map")
 
+# Puts the hero beside the straw dummy, ready to use any skill at once.
+func ready_to_cast(stage: CampusGame) -> void:
+	stage.stop_auto(true)
+	stage.strike.clear()
+	stage.queued_skill = 0
+	stage.destination = Vector2.INF
+	stage.targets[0].reset()
+	stage.hero.position = stage.targets[0].position - Vector2(stage.hero.STRIKE_GAP, 0)
+	stage.direction = Vector2.RIGHT
+	stage.movement.facing = 1.0
+	stage.hero.action = -1
+	stage.hero.combo = 0
+	stage.hero.buff = 0.0
+	stage.hero.cooldowns.fill(0.0)
+	stage.energy = stage.progress.max_energy
+
+# Returns the skill that went on cooldown, or 0 if none did.
+func skill_from_key(stage: CampusGame, key: Key) -> int:
+	ready_to_cast(stage)
+	press_in_scene(stage, key)
+	for slot in range(1, 5):
+		if stage.hero.cooldown(slot) > 0.0: return slot
+	return 0
+
+func check_bindings() -> void:
+	const Bindings := preload("res://world/campus_bindings.gd")
+	var path := test_dir + "/bindings.cfg"
+	var stage := create_test_stage(path)
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	var bindings: Bindings = stage.bindings
+	var labels := func() -> Array: return range(6).map(bindings.label)
+	assert(labels.call() == ["1", "2", "3", "4", "H", "C"])
+	assert(range(5).map(bindings.skill) == [0, 1, 2, 3, 4])
+	assert([bindings.item(0), bindings.item(1)] == [Economy.HP, Economy.CE])
+	for slot in range(1, 5): assert(skill_from_key(stage, KEY_0 + slot) == slot)
+
+	# Skills trade places. Cooldowns belong to the skill, not to its slot.
+	var rotation: Array[int] = stage.auto_combat.rotation.duplicate()
+	assert(bindings.assign_skill(1, 3) == OK)
+	assert(range(5).map(bindings.skill) == [0, 3, 2, 1, 4])
+	assert(bindings.skill_label(3) == "1" and bindings.skill_label(1) == "3")
+	assert(skill_from_key(stage, KEY_1) == 3 and stage.hero.cooldown(1) == 0.0)
+	assert(skill_from_key(stage, KEY_3) == 1)
+	ready_to_cast(stage)
+	stage.use_bound_skill(1)
+	assert(stage.hero.cooldown(3) > 0.0)
+	ready_to_cast(stage)
+	press_in_scene(stage, KEY_SPACE)
+	assert(stage.hero.action == 0)
+	ready_to_cast(stage)
+	stage.use_bound_skill(0)
+	assert(stage.hero.action == 0)
+	assert(stage.auto_combat.rotation == rotation)
+	ready_to_cast(stage)
+	stage.toggle_auto()
+	for i in 240: stage.advance(1.0 / 60)
+	assert(stage.auto_enabled and stage.hero.cooldown(1) > 0.0)
+	stage.progress.lessons.levels.erase("black_flash")
+	assert(skill_from_key(stage, KEY_1) == 0 and stage.hud.shop.message.begins_with("Chưa học"))
+	stage.progress.lessons.levels["black_flash"] = 1
+	for bad in [[0, 1], [5, 1], [1, 0], [1, 5]]: assert(bindings.assign_skill(bad[0], bad[1]) == ERR_INVALID_PARAMETER)
+
+	# A key belongs to its slot. The old key is free again after a change.
+	assert(bindings.assign_key(0, KEY_Z) == OK and bindings.label(0) == "Z")
+	assert(skill_from_key(stage, KEY_Z) == 3 and skill_from_key(stage, KEY_1) == 0)
+	assert(bindings.assign_key(4, KEY_1) == OK and bindings.assign_key(4, KEY_1) == OK)
+	assert(bindings.assign_key(1, KEY_Z) == OK)
+	assert(labels.call() == ["2", "Z", "3", "4", "1", "C"])
+	assert(skill_from_key(stage, KEY_2) == 3 and skill_from_key(stage, KEY_Z) == 2)
+	var keys: Array = labels.call()
+	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_I, KEY_M, KEY_Q, KEY_5]:
+		assert(bindings.assign_key(0, key) == ERR_ALREADY_IN_USE and Bindings.RESERVED[key] is String)
+	for key in [KEY_NONE, KEY_SPACE, KEY_ESCAPE, KEY_TAB, KEY_ENTER, KEY_UP, KEY_F6, KEY_F11, KEY_SHIFT, KEY_MINUS, KEY_KP_1]:
+		assert(bindings.assign_key(0, key) == ERR_INVALID_PARAMETER)
+	for index in [-1, 6]: assert(bindings.assign_key(index, KEY_Z) == ERR_INVALID_PARAMETER)
+	assert(labels.call() == keys)
+
+	# Items: the first slot now answers to 1 and the second to C.
+	var imprint: String = Economy.Tools.CATALOG.keys()[0]
+	assert(bindings.assign_item(0, Economy.CE) == OK)
+	assert([bindings.item(0), bindings.item(1)] == [Economy.CE, Economy.HP])
+	assert(bindings.assign_item(0, imprint) == OK and bindings.item(1) == Economy.HP)
+	for bad in ["", Economy.STONE, Economy.REVIVE, "unknown"]: assert(bindings.assign_item(0, bad) == ERR_INVALID_PARAMETER)
+	for index in [-1, 2]: assert(bindings.assign_item(index, imprint) == ERR_INVALID_PARAMETER)
+	press_in_scene(stage, KEY_1)
+	assert(stage.progress.tools.remaining() == 0 and stage.hud.shop.message == "Chưa có ấn này.")
+	stage.progress.inventory[imprint] = 2
+	stage.progress.inventory[Economy.HP] = 2
+	stage.hud.atlas.open_map()
+	stage.use_bound_item(0)
+	stage.hud.atlas.hide()
+	stage.hud.bag.toggle()
+	press_in_scene(stage, KEY_1)
+	stage.hud.bag.toggle()
+	assert(stage.progress.tools.remaining() == 0 and stage.progress.inventory[imprint] == 2)
+	press_in_scene(stage, KEY_1)
+	assert(stage.progress.tools.active == imprint and stage.progress.inventory[imprint] == 1)
+	stage.life = 1
+	press_in_scene(stage, KEY_H)
+	assert(stage.progress.inventory[Economy.HP] == 2)
+	stage.use_bound_item(1)
+	assert(stage.progress.inventory[Economy.HP] == 1 and stage.life > 1)
+
+	# Megumi uses the keys of the slots, but keeps the order of the skills.
+	stage.transfer(1)
+	stage.switch_forest_style()
+	for case in [[KEY_2, 1], [KEY_Z, 2], [KEY_3, 3], [KEY_4, 4], [KEY_5, 5]]:
+		stage.megumi.action = -1
+		stage.megumi.cooldowns.fill(0.0)
+		stage.energy = stage.progress.max_energy
+		stage.hero.position = stage.targets[0].position - Vector2(160, 0)
+		press_in_scene(stage, case[0])
+		assert(stage.megumi.action == case[1])
+	stage.transfer(0)
+
+	# Every accepted change is already on disk, beside the options.
+	var chosen := [range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], labels.call()]
+	var options: Dictionary = stage.settings.values.duplicate()
+	options.music = 40
+	assert(stage.settings.save(options))
+	stage.free()
+	stage = create_test_stage(path)
+	bindings = stage.bindings
+	assert([range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(6).map(bindings.label)] == chosen)
+	assert(bindings.assign_key(5, KEY_X) == OK and stage.settings.values.music == 40)
+	var other := create_test_stage(test_dir + "/bindings_other.cfg")
+	assert(range(6).map(other.bindings.label) == ["1", "2", "3", "4", "H", "C"])
+	assert(range(5).map(other.bindings.skill) == [0, 1, 2, 3, 4])
+	other.free()
+
+	# A failed write changes nothing.
+	var settings_path: String = stage.settings.path
+	chosen = [range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(6).map(bindings.label)]
+	stage.settings.path = test_dir + "/missing/settings.cfg"
+	assert(bindings.assign_skill(1, 4) != OK and bindings.assign_item(0, Economy.HP) != OK)
+	assert(bindings.assign_key(0, KEY_X) != OK and bindings.assign_key(0, KEY_V) != OK)
+	assert([range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(6).map(bindings.label)] == chosen)
+	stage.free()
+	stage = create_test_stage(path)
+	assert(stage.settings.values.music == 40 and stage.bindings.label(5) == "X")
+
+	# Only the damaged list returns to its defaults.
+	for case in [["skills", [1, 1, 2, 3]], ["skills", [1, 2, 3]], ["items", ["hp_potion", "hp_potion"]], ["items", 5],
+			["keys", [KEY_W, KEY_2, KEY_3, KEY_4, KEY_H, KEY_C]], ["keys", [KEY_2, KEY_2, KEY_3, KEY_4, KEY_H, KEY_C]], ["keys", ["1", 2, 3, 4, 5, 6]]]:
+		var file := ConfigFile.new()
+		file.set_value("bindings", "skills", [4, 3, 2, 1])
+		file.set_value("bindings", "items", [Economy.CE, Economy.HP])
+		file.set_value("bindings", "keys", [KEY_4, KEY_3, KEY_2, KEY_1, KEY_C, KEY_H])
+		file.set_value("bindings", case[0], case[1])
+		assert(file.save(settings_path) == OK)
+		var loaded := Bindings.new()
+		loaded.setup(stage.settings)
+		assert(range(5).map(loaded.skill) == ([0, 1, 2, 3, 4] if case[0] == "skills" else [0, 4, 3, 2, 1]))
+		assert(loaded.item(0) == (Economy.HP if case[0] == "items" else Economy.CE))
+		assert(loaded.label(0) == ("1" if case[0] == "keys" else "4"))
+	stage.free()
+	for name in ["/bindings.cfg", "/bindings_settings.cfg", "/bindings_other.cfg"]:
+		if FileAccess.file_exists(test_dir + name): DirAccess.remove_absolute(test_dir + name)
+	print("OK: skill, item and key slots swap, reject reserved keys, survive a reload and a failed save")
+
+func drag_binding(stage: CampusGame, start: Vector2, finish: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = start * stage.hud.scale
+	event.pressed = true
+	stage._unhandled_input(event)
+	hover_at(stage, finish)
+	event.position = finish * stage.hud.scale
+	event.pressed = false
+	stage._unhandled_input(event)
+
+func check_binding_panel() -> void:
+	var path := test_dir + "/binding_panel.cfg"
+	var stage := create_test_stage(path)
+	var hud := stage.hud
+	var panel = hud.binding_panel
+	var book = hud.lessons
+	var bag = hud.bag
+	var keys := stage.bindings
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	book.toggle()
+	click_at(stage, book.row(3).get_center())
+	assert(book.selected == 3 and not panel.open)
+	click_at(stage, book.assign_button().get_center())
+	assert(panel.open)
+	drag_binding(stage, panel.source(), Vector2(20, 20))
+	assert(keys.skill(1) == 1 and keys.skill(3) == 3)
+	drag_binding(stage, panel.source(), panel.card(0).get_center())
+	assert(keys.skill(1) == 3 and keys.skill(3) == 1)
+	click_at(stage, panel.key_button(0).get_center())
+	press_in_scene(stage, KEY_M)
+	assert(keys.label(0) == "1" and not hud.atlas.visible)
+	press_in_scene(stage, KEY_Z)
+	assert(keys.skill_label(3) == "Z" and keys.find_key(KEY_1) == -1)
+	click_at(stage, panel.key_button(1).get_center())
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(panel.open and keys.label(1) == "2")
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(book.open and not panel.open)
+	drag_binding(stage, book.row(4).get_center(), hud.skill_center(2))
+	assert(panel.open and keys.skill(2) == 4)
+	click_at(stage, panel.close_button())
+	assert(book.open and not panel.open)
+	stage.progress.lessons.levels.erase("double_hit")
+	drag_binding(stage, book.row(2).get_center(), hud.skill_center(1))
+	assert(not panel.open and keys.skill(1) == 3)
+	book.toggle()
+	ready_to_cast(stage)
+	click_at(stage, hud.skill_center(1))
+	assert(stage.hero.cooldown(3) > 0 and stage.hero.cooldown(1) == 0)
+	var imprint: String = Economy.Tools.CATALOG.keys()[0]
+	stage.progress.inventory[imprint] = 2
+	stage.progress.inventory[Economy.HP] = 3
+	stage.progress.inventory[Economy.SHARD] = 4
+	bag.toggle()
+	click_at(stage, bag.cell(bag.contents().find(Economy.SHARD)).get_center())
+	assert(not bag.assign_button().has_area())
+	click_at(stage, bag.tab(bag.Filter.SUPPLIES).get_center())
+	click_at(stage, bag.cell(bag.contents().find(imprint)).get_center())
+	click_at(stage, bag.assign_button().get_center())
+	assert(panel.open)
+	click_at(stage, panel.card(1).get_center())
+	assert(keys.item(1) == imprint and stage.progress.inventory[imprint] == 2)
+	click_at(stage, panel.key_button(1).get_center())
+	press_in_scene(stage, KEY_Z)
+	assert(keys.label(5) == "Z" and keys.label(0) == "C")
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(bag.open and not panel.open)
+	click_at(stage, bag.tab(bag.Filter.SUPPLIES).get_center())
+	var hp: Vector2 = bag.cell(bag.contents().find(Economy.HP)).get_center()
+	drag_binding(stage, hp, hud.shortcuts.potion(hud, 1).get_center())
+	assert(keys.item(1) == Economy.HP and keys.item(0) == imprint)
+	assert(stage.progress.inventory[Economy.HP] == 3)
+	press_in_scene(stage, KEY_ESCAPE)
+	bag.toggle()
+	click_at(stage, hud.shortcuts.potion(hud, 0).get_center())
+	assert(stage.progress.inventory[imprint] == 1 and stage.progress.tools.active == imprint)
+	stage.free()
+	for suffix in [".cfg", "_settings.cfg"]:
+		DirAccess.remove_absolute(test_dir + "/binding_panel" + suffix)
+	print("OK: assign buttons, drag to panel and HUD, cancel, rebind and use skills and items")
+
 func check_boss_approach() -> void:
 	var stage := create_test_stage(test_dir + "/boss_approach.cfg")
 	stage.progress.tutorial.progress = stage.progress.Tutorial.Progress.COMPLETE
@@ -3570,6 +3812,8 @@ func run():
 	check_forest_goal()
 	check_forest_map_clicks()
 	check_map_shortcuts()
+	check_bindings()
+	check_binding_panel()
 	check_boss_approach()
 	check_combat_profile()
 	check_animation_resources()
