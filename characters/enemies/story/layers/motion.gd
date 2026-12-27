@@ -78,7 +78,7 @@ func _legs(d: Dictionary, wind: float, hit: float) -> void:
 	var half: float = lerpf(profile.stance[0], 7.0, gait.weight)
 	var height: float = profile.leg[1] - profile.root[1]
 	var ankle_y: float = (profile.leg[5] - profile.root[2])
-	var length: float = profile.leg[5] - profile.leg[1] + profile.stance[2] - 0.2
+	var length: float = profile.leg[5] - profile.leg[1] + profile.stance[2] - Pieces.KNEE_RESERVE
 	var lower := 0.0
 	for i in 2:
 		var sign_x := 1.0 if i == 0 else -1.0
@@ -103,18 +103,23 @@ func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, 
 		var counter := -1.0 if i == 0 else 1.0
 		var socket := Skins.point(profile.sockets, i * 2)
 		pose.shoulder[i] = Pieces.trunk(d, pose, socket)
-		var beat: float = counter * (swing * profile.sway + breath * 0.034)
+		var arc: float = profile.sway
+		if i == 0:
+			# The high guard travels just ahead of the chin while the torso leans.
+			arc *= 0.28
+			pose.shoulder[i].x += 5.0 * gait.weight
+		var beat: float = counter * (swing * arc + breath * 0.034)
 		pose.upper[i] = Pieces.down(d.elbow[i] - d.shoulder[i]) + beat
 		pose.lower[i] = Pieces.down(d.wrist[i] - d.elbow[i]) + beat * 0.76 + 0.045 * sin(time * 3.1 - 0.6)
 		pose.wrist[i] = 0.0
+	active.set_arm_length(1, 1.0 if special else 1.0 + 0.20 * hit)
 	if not special:
 		# The near arm closes into a short hook. The far hand stays on guard.
-		pose.shoulder[1].x += (profile.sockets[2] - profile.sockets[0]) * 0.70 * hit
-		pose.shoulder[1].y += 8.0 * hit
-		pose.upper[1] = lerpf(pose.upper[1] - 0.54 * wind, 1.25, hit)
-		pose.lower[1] = lerpf(pose.lower[1] + 0.85 * wind, 1.91, hit)
-		pose.upper[0] -= 1.58 * hit
-		pose.lower[0] -= (2.65 if who == &"sukuna" else 2.08) * hit
+		pose.shoulder[1] += Vector2(17, 7) * hit
+		pose.upper[1] = lerpf(pose.upper[1] - 0.54 * wind, 1.32, hit)
+		pose.lower[1] = lerpf(pose.lower[1] + 0.85 * wind, 1.73, hit)
+		pose.upper[0] -= 1.32 * hit
+		pose.lower[0] += 0.09 * hit
 		return
 	pose.upper[1] += 0.64 * wind - 0.53 * hit
 	pose.lower[1] += 1.44 * wind + 0.32 * hit

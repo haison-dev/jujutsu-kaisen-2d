@@ -13,12 +13,18 @@ func begin(id: String) -> void:
 	assert(error == OK, file)
 
 # Each cap is a hidden pad of fabric or skin under a moving joint.
-func piece(id: String, outline: Array, caps := [], origin := 256) -> void:
+# Underpaint the hidden side seams and folds in source coordinates.
+func piece(id: String, outline: Array, caps := [], origin := 256, folds := []) -> void:
 	var shape := P(outline)
 	var bounds := Rect2(shape[0], Vector2.ZERO)
 	for point in shape: bounds = bounds.expand(point)
 	for pad in caps:
 		bounds = bounds.merge(Rect2(Vector2(pad[0], pad[1]), Vector2.ZERO).grow(pad[2]))
+	var fabric: Array[PackedVector2Array] = []
+	for fold in folds:
+		var path := P(fold[1])
+		fabric.append(path)
+		for point in path: bounds = bounds.expand(point)
 	var img := Image.create_empty(640, 544, false, Image.FORMAT_RGBA8)
 	var at := Vector2i(origin, 256 if bounds.position.y > 256 else 0)
 	for y in range(int(bounds.position.y * 2), int(bounds.end.y * 2)):
@@ -28,6 +34,8 @@ func piece(id: String, outline: Array, caps := [], origin := 256) -> void:
 			for pad in caps:
 				var gap: float = float(pad[2]) - point.distance_to(Vector2(pad[0], pad[1]))
 				if gap >= 0: ink = Color(pad[3]) if gap > 1.6 else Color("120d19")
+			for i in fabric.size():
+				if Geometry2D.is_point_in_polygon(point, fabric[i]): ink = Color(folds[i][0])
 			if Geometry2D.is_point_in_polygon(point, shape):
 				var pixel := src.get_pixel(x, y)
 				if pixel.a > 0.06: ink = ink.blend(pixel)

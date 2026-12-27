@@ -258,6 +258,12 @@ func check_boss_motion() -> void:
 			rig.reset(Vector2.ZERO, -side)
 			rig.sample(side, 1.0, false, 160.0)
 			var hook: float = rig.pose.upper[1]
+			var socket := BossRig.Skins.point(rig.profile.sockets, 2)
+			var shoulder := BossRig.Pieces.trunk(rig.active.set_data, rig.pose, socket)
+			check(shoulder.distance_to(rig.pose.shoulder[1]) < 20.0, "%s kéo vai ra khỏi lưng" % id)
+			check(rig.active.fist(rig.pose, 0).y < rig.pose.hips.y, "%s hạ tay thủ xuống hông" % id)
+			rig.sample(side, -1.0, false, 0.0)
+			check(is_equal_approx(rig.active.set_data.arm[1], 1.0), "%s chưa thu tay sau đòn thường" % id)
 			rig.sample(side, 1.0, true, 160.0)
 			check(rig.active == rig.release and absf(hook - rig.pose.upper[1]) > 0.1, "%s trùng dáng hai đòn" % id)
 		rig.free()

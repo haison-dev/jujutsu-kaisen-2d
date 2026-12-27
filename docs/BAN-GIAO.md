@@ -4,7 +4,8 @@
 
 - [Clip so sánh](../.codex-attachments/npc-hd/boss-layers.mp4) đặt Sukuna, Todo, Toji, Hanami và Mahito cạnh nhau. [Cảnh Sukuna tung chiêu](../.codex-attachments/npc-hd/corner-layer-hit.png) chụp trong game với dữ liệu thử sau S17. Dùng `./play.ps1` để vào game.
 - [Chuyển động](../characters/enemies/story/layers/motion.gd) gồm thở, bước luân phiên, đánh thường và tung chiêu theo nhịp giao chiến cũ. Để cắt lại, trong `characters/enemies/story/layers/` chạy từng `source/cut_*.gd` bằng Godot từ gốc dự án, rồi chạy `tools/figure/pack.gd` với hai đối số `source/art` và `parts` theo đường dẫn đầy đủ từ `res://characters/enemies/story/layers/`. Chỉ lưu atlas và mã cắt vào Git.
-- Đã xem ảnh hai hướng và kiểm tra cú pháp `check_campus.gd`, `tools/check_regions.gd`. Chờ Claude chạy đủ bộ, kiểm tra khớp, sát thương và FPS đông quái. Lệnh `godot --headless --audio-driver Dummy --script res://tools/check_regions.gd -- --only=saves` có bài đo chân trụ hai hướng ở 30, 60 và 120 FPS.
+- Claude so sánh trận 25 giây ở `e3ce71c`, thời điểm trúng, sát thương và vị trí khớp bản cũ. Ở Giao lộ 1080p, 25 quái, trung bình 92–153 FPS tùy lớp. Bài đo trượt chân hỏng 30/30 ca do vị trí hông cho phép chân duỗi dài hơn giới hạn của bộ giải khớp 0,3 px.
+- Đã dùng chung `Pieces.KNEE_RESERVE`, giữ ngưỡng trượt 0,05 px, vẽ bù nếp quần và lưng, giảm vung tay thủ và sửa [đòn thường](../.codex-attachments/npc-hd/bosses/119.jpg). Đã import, kiểm tra cú pháp và xem clip hai hướng. Chờ Claude chạy `godot --headless --audio-driver Dummy --script res://tools/check_regions.gd -- --only=saves` để đo lại ở 30, 60, 120 FPS và kiểm tra tay thủ, vai, thu tay.
 
 ## Megumi · Đòn gối, đá và kiểm thử
 

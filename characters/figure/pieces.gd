@@ -4,6 +4,7 @@ const Body := preload("res://characters/figure/body.gd")
 const Atlas := preload("res://characters/figure/part_atlas.gd")
 const LIMB := preload("res://characters/figure/limb.gdshader")
 const CELL := 18.0
+const KNEE_RESERVE := 0.5 # Keep the knee just short of a fully straight leg.
 static var meshes := {}
 var set_data: Dictionary
 var atlas: Atlas
@@ -101,6 +102,12 @@ static func trunk(data: Dictionary, pose: Body, p: Vector2) -> Vector2:
 	v += axis * v.dot(axis) * (data.spine * pose.spine - 1.0)
 	return pose.hips + (v * data.scale).rotated(pose.lean - data.lean)
 
+# Match the projected length of an arm turning from the camera towards the target.
+func set_arm_length(side: int, length: float) -> void:
+	if set_data.arm[side] == length: return
+	set_data.arm[side] = length
+	_give("arm" + str(side), {"stretch": Vector2.ONE * length})
+
 func elbow(pose: Body, side: int) -> Vector2:
 	var d := set_data
 	return pose.shoulder[side] + _down(pose.upper[side]) * d.shoulder[side].distance_to(d.elbow[side]) * d.arm[side] * d.scale
@@ -142,7 +149,7 @@ func _leg(side: int, pose: Body) -> void:
 		var ball: float = goal.y + ((d.ball[side] - d.ankle[side]) * d.shoe_size[side] * d.scale).rotated(tilt).y
 		goal.y -= maxf(0.0, ball - (d.ball[side].y - d.ground) * d.scale)
 	var gap: Vector2 = goal - pose.hip[side]
-	var span := clampf(gap.length(), absf(a - b) + 1.0, a + b - 0.5)
+	var span := clampf(gap.length(), absf(a - b) + 1.0, a + b - KNEE_RESERVE)
 	short = maxf(short, gap.length() - span)
 	var bend := acos(clampf((a * a + span * span - b * b) / (2.0 * a * span), -1.0, 1.0))
 	var knee: Vector2 = pose.hip[side] + gap.normalized().rotated(-bend) * a
