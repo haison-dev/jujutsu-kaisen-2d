@@ -114,7 +114,7 @@ Số bên cạnh tên khu là mã trong [danh mục](../world/zones/catalog.gd).
 | `world/equipment/hunt_economy.gd` | Quy định loot, giá mua bán, lượng hồi phục và thời gian hồi chung. Ghi ví và túi đồ cùng một checkpoint, hoàn tác giao dịch nếu ghi lỗi. |
 | `world/ui/inventory/campus_shop.gd`, `world/ui/inventory/shop_catalog.gd` | Khung cửa hàng, đổi ấn, nhiệm vụ phụ và thanh thuốc. Bảng mua dùng lưới bốn cột, bốn thẻ lọc và khung thông tin. Nút Trang bị ngay chuyển mã riêng của món vừa mua cho `campus_bag.show_purchase()`. |
 | `world/equipment/hunt_equipment.gd` | Danh mục trang bị, độ hiếm, thứ tự rơi, quyền sở hữu, ô đang mặc và các chỉ số cộng thêm. |
-| `world/ui/inventory/campus_forge.gd` | Chọn trang bị đã sở hữu, xem chỉ số chính qua `gear.primary_at`, khoảng dòng phụ qua `Gear.AFFIXES.line_range`, dùng chung giao dịch cường hóa với hành trang. |
+| `world/ui/inventory/campus_forge.gd`, `forge_preview.gd` | Chọn trang bị, lọc đồ đang mặc, so sánh trước và sau, tẩy dòng và khảm ngọc. `enhancement_rules.gd` tính phí và xác suất. `HuntEconomy.enhance_rolls` xử lý một hoặc năm lượt ở cùng cấp, thu đủ phí, tăng tối đa một cấp và lưu một lần. |
 | `world/ui/inventory/campus_bag.gd` | Vẽ ví ở đầu bảng và lưới 5 cột cuộn theo hàng. Hiện chi tiết khi rê chuột và mở menu thao tác khi bấm vật phẩm. |
 | `world/ui/inventory/campus_item_tooltip.gd` | Hiện thông tin món đang trỏ độc lập với món đã ghim. Tách chỉ số gốc khỏi phần cộng do cường hóa. |
 | `world/ui/inventory/campus_gear_filter.gd` | Duyệt đồ đã có hoặc danh mục, lọc theo nghề và độ hiếm. Không ghi trạng thái lọc vào save. |

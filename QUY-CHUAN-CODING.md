@@ -56,7 +56,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art), [thử dáng chạy](tools/figure/preview_run.gd) |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
 | HUD, bản đồ, bảng nhiệm vụ | `world/ui/campus_hud.gd`, `world/map/campus_map.gd`, `world/map/trail.gd`, `world/ui/campus_quest_panel.gd`, `world/ui/campus_shortcuts.gd`, `world/ui/hud_look.gd` |
-| Nút nhanh, học kỹ năng và cường hóa | `world/ui/campus_shortcuts.gd`, `world/ui/campus_lesson_panel.gd`, `world/progression/campus_lessons.gd`, `world/ui/inventory/campus_forge.gd` |
+| Nút nhanh, học kỹ năng và cường hóa | `world/ui/campus_shortcuts.gd`, `world/ui/campus_lesson_panel.gd`, `world/progression/campus_lessons.gd`, `world/ui/inventory/campus_forge.gd`, `world/ui/inventory/forge_preview.gd`, `world/equipment/enhancement_rules.gd` |
 | Bộ trang bị bán theo lớp và khoảng cấp | `world/equipment/shop_sets.gd`, `world/equipment/hunt_equipment.gd`, `tools/check_shop_trade.gd` |
 | Cửa hàng, mua theo số lượng và trang bị ngay | `world/ui/inventory/campus_shop.gd`, `world/ui/inventory/shop_catalog.gd`, `world/equipment/hunt_economy.gd`, `world/ui/inventory/campus_bag.gd`, `tools/check_shop_trade.gd` |
 | Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |

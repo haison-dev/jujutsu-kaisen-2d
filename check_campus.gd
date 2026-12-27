@@ -5442,7 +5442,52 @@ func check_equipment(stage) -> void:
 	assert(stage.hero.reaction.kind == Hero.ReactionPose.Kind.HIT)
 	print("OK: equipment drops, bag tabs, slots, swap, stats, damage, removal, rollback and reload")
 
+func check_batch_enhancement() -> void:
+	var path := test_dir + "/forge_batch.cfg"
+	var save := HuntSave.new(path)
+	var p := save.progress
+	var economy := Economy.new()
+	var rules := Economy.Gear.RULES
+	assert(is_equal_approx(rules.probability(12, 5), 0.8839709375))
+	var wins := PackedInt32Array([1, 1, 1, 1, 1])
+	p.gear.levels["wraps"] = 12
+	p.yen = 550
+	p.inventory[Economy.STONE] = 24
+	economy.enhance_rolls(save, "wraps", wins)
+	assert(p.yen == 550 and p.inventory[Economy.STONE] == 24 and p.gear.levels.wraps == 12)
+	p.yen = 549
+	p.inventory[Economy.STONE] = 25
+	economy.enhance_rolls(save, "wraps", wins)
+	assert(p.yen == 549 and p.inventory[Economy.STONE] == 25 and p.gear.levels.wraps == 12)
+	p.yen = 550
+	economy.enhance_rolls(save, "wraps", PackedInt32Array([1, 1]))
+	assert(p.yen == 550 and p.inventory[Economy.STONE] == 25 and p.gear.levels.wraps == 12)
+	var last := PackedInt32Array([100, 100, 100, 100, 35])
+	var misses := PackedInt32Array([36, 36, 100, 100, 100])
+	for rolls: PackedInt32Array in [wins, last, misses]:
+		p.gear.levels["wraps"] = 12
+		p.yen = 550
+		p.inventory[Economy.STONE] = 25
+		economy.enhance_rolls(save, "wraps", rolls)
+		var expected := 12 if rolls == misses else 13
+		assert(p.gear.levels.wraps == expected and p.yen == 0 and not p.inventory.has(Economy.STONE))
+		var loaded := HuntSave.new(path).progress
+		assert(loaded.gear.levels.wraps == expected and loaded.yen == 0 and not loaded.inventory.has(Economy.STONE))
+	DirAccess.remove_absolute(path)
+	var blocked := HuntSave.new(test_dir + "/missing/forge_batch.cfg")
+	var progress := blocked.progress
+	var id := give_gear(progress.gear, "jacket")
+	progress.gear.levels[id] = 4
+	progress.yen = 150
+	progress.inventory[Economy.STONE] = 10
+	var before: Dictionary = progress.gear.affixes[id].duplicate()
+	assert(economy.enhance_rolls(blocked, id, wins) == Economy.SAVE_ERROR)
+	assert(progress.gear.levels[id] == 4 and progress.gear.affixes[id] == before)
+	assert(progress.yen == 150 and progress.inventory[Economy.STONE] == 10)
+	print("OK: five rolls, one level at most, full price, reload and rollback")
+
 func check_enhancement(stage) -> void:
+	check_batch_enhancement()
 	const Effect := preload("res://world/equipment/gear_effect.gd")
 	const Gear := preload("res://world/equipment/hunt_equipment.gd")
 	var rules := Gear.RULES
@@ -7165,8 +7210,15 @@ func check_hud_upgrades() -> void:
 	click_at(stage, forge.action().get_center())
 	assert(progress.gear.item_bonus("jacket", "hp") == expected and progress.yen == 0)
 	assert(HuntSave.new(stage.save_path).progress.gear.levels.get("jacket") == 1)
+	var bundle_cost := forge.RULES.cost(1, 5)
+	progress.yen = bundle_cost.x
+	progress.inventory[Economy.STONE] = bundle_cost.y
+	assert(forge.available(5))
+	click_at(stage, forge.action(5).get_center())
+	assert(progress.gear.levels.jacket == 2 and progress.yen == 0 and not progress.inventory.has(Economy.STONE))
+	assert(HuntSave.new(stage.save_path).progress.gear.levels.jacket == 2)
 	progress.gear.levels["jacket"] = forge.RULES.MAX_LEVEL
-	assert(not forge.available())
+	assert(not forge.available() and not forge.available(5))
 	await process_frame
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(not forge.open)

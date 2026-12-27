@@ -27,7 +27,7 @@ static func halo_image(rank: int) -> Image:
 			image.set_pixel(x, y, Color(tint.lightened(core * 0.46), alpha))
 	return image
 
-static func draw(hud: CampusHUD, box: Rect2, level: int, seconds: float) -> void:
+static func draw(hud: CampusHUD, box: Rect2, level: int, seconds: float, show_level := true) -> void:
 	var rank := band(level)
 	if rank < 0:
 		return
@@ -58,6 +58,7 @@ static func draw(hud: CampusHUD, box: Rect2, level: int, seconds: float) -> void
 		var point: Vector2 = corners[edge].lerp(corners[(edge + 1) % 4], step - edge)
 		var radius := 2.0 + (3.0 + rank * 0.45) * pow(0.5 + 0.5 * sin(phase * 2 + i * 3), 2)
 		star(hud, point, radius, tint)
+	if not show_level: return
 	var badge := Rect2(box.position - Vector2(2, 2), Vector2(36 if level >= 10 else 29, 22))
 	hud.paper(badge, Color("28151e"), 5, tint)
 	hud.shop.centered("+%d" % level, badge, 15, tint.lightened(0.34))

@@ -85,32 +85,47 @@ func roll_loot(gear, reserved: Array[String], boss: bool, lethal: bool, elite: b
 		if not gem.is_empty(): items[gem] = 1
 	return items
 
-# The UI and the transaction read the same row, indexed by the current level.
+static func can_enhance(progress: Save.Progress, id: String, attempts := 1) -> bool:
+	var gear := progress.gear
+	var rules := Gear.RULES
+	var level: int = gear.levels.get(id, 0)
+	if attempts not in [1, rules.BATCH] or not gear.can_use(id) or not rules.valid() or level >= rules.MAX_LEVEL: return false
+	var price := rules.cost(level, attempts)
+	return progress.yen >= price.x and progress.inventory.get(STONE, 0) >= price.y
+
 func enhance(save: Save, id: String, roll: int) -> String:
+	return enhance_rolls(save, id, PackedInt32Array([roll]))
+
+func enhance_rolls(save: Save, id: String, rolls: PackedInt32Array) -> String:
 	var progress := save.progress
 	var gear := progress.gear
 	var rules := gear.RULES
-	if not gear.can_use(id) or not rules.valid() or roll < 1 or roll > 100:
+	var attempts := rolls.size()
+	if not gear.can_use(id) or not rules.valid() or attempts not in [1, rules.BATCH]:
 		return "Không thể cường hóa."
 	var level: int = gear.levels.get(id, 0)
 	if level >= rules.MAX_LEVEL:
 		return "Đã đạt cấp tối đa."
-	if progress.yen < rules.yen[level] or progress.inventory.get(STONE, 0) < rules.stones[level]:
-		return "Chưa đủ Yên hoặc đá."
-	var success: bool = roll <= rules.chance[level]
+	if not can_enhance(progress, id, attempts): return "Chưa đủ Yên hoặc đá."
+	var price := rules.cost(level, attempts)
+	var success := false
+	for roll in rolls:
+		if roll < 1 or roll > 100: return "Không thể cường hóa."
+		if roll <= rules.chance[level]: success = true
 	var had_level := gear.levels.has(id)
 	var previous: Dictionary = gear.affixes.get(id, {}).duplicate()
 	if success:
 		gear.levels[id] = level + 1
 		Gear.AFFIXES.boost(gear.affixes.get(id, {}), level + 1, rng)
-	if not _commit(save, STONE, -rules.stones[level], -rules.yen[level]):
+	if not _commit(save, STONE, -price.y, -price.x):
 		if had_level:
 			gear.levels[id] = level
 		else:
 			gear.levels.erase(id)
 		gear.affixes[id] = previous
 		return SAVE_ERROR
-	return "Thành công  ·  +%d" % (level + 1) if success else "Thất bại  ·  Giữ cấp +%d" % level
+	var result := "Thành công  ·  +%d" % (level + 1) if success else "Thất bại  ·  Giữ cấp +%d" % level
+	return result + "   ·   −%d Yên   −%d đá" % [price.x, price.y]
 
 func toggle_affix_lock(save: Save, id: String, line: String) -> Error:
 	var gear := save.progress.gear

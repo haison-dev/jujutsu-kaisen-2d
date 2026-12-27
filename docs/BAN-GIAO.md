@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Cường hóa một lượt và ×5
+
+- Chạy `./play.ps1`, mở **Cường hóa** hoặc từ **Túi đồ → chọn trang bị → Cường hóa → Xem trước / Cường hóa ×5**. [Cửa sổ](../world/ui/inventory/campus_forge.gd) có lọc đồ đang mặc, thẻ tẩy dòng và đục lỗ / khảm. [Bảng so sánh](../world/ui/inventory/forge_preview.gd) hiển thị chỉ số, xác suất và phí cho hai lựa chọn.
+- [Gói ×5](../world/equipment/hunt_economy.gd) tính đủ Yên và đá năm lượt theo cấp ban đầu. Xác suất thành công là `1 − (1 − p)⁵`. Trúng ít nhất một lần thì tăng đúng một cấp, trượt cả năm giữ cấp. Lưu một lần, hoàn tác nếu lỗi. Giữ trần +15 và định dạng lưu cũ.
+- Godot 4.5.1 đã import, kiểm tra cú pháp `check_campus.gd` và chụp [màn +12 lên +13](../.codex-attachments/forge-review/enhance1920.png) bằng dữ liệu thử cục bộ. Chờ Claude chạy các ca mới trong `check_campus.gd`, kiểm tra trang bị, giao dịch và thao tác cửa sổ.
+
 ## Bản chính · bốn nhân vật và trang bị theo lớp
 
 - Đã gộp `thu/ngam-ban-nobara` đến `f6ab993b8c91` vào `main`. Mở `./play.ps1` ở gốc dự án. Nếu PowerShell chặn tệp, dùng `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\play.ps1` cho lần mở đó. [Màn tạo nhân vật](../world/ui/entrance/entrance.gd) có Yuji, Megumi, Nobara và Panda. Mỗi tài khoản vẫn có ba ô lưu.

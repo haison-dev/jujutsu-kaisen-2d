@@ -437,10 +437,12 @@ func exchange(id: String) -> void:
 	if shop_open and hud.shop.exchanging and in_npc_range(Npc.VENDOR):
 		hud.shop.notify_player(economy.exchange(save, id))
 
-func enhance_gear(id: String) -> String:
-	if not hud.bag.open and not hud.forge.open:
-		return ""
-	var result := economy.enhance(save, id, randi_range(1, 100))
+func enhance_gear(id: String, attempts := 1) -> String:
+	if not hud.bag.open and not hud.forge.open: return ""
+	if attempts not in [1, Economy.Gear.RULES.BATCH]: return ""
+	var rolls := PackedInt32Array()
+	for i in attempts: rolls.append(randi_range(1, 100))
+	var result := economy.enhance_rolls(save, id, rolls)
 	sync_equipment_stats()
 	return result
 

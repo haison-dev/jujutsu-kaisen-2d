@@ -13,7 +13,7 @@ const MENU_WIDTH := 248.0
 const MENU_BUTTON_HEIGHT := 39.0
 enum Filter { ALL, GEAR, SUPPLIES }
 enum View { ITEMS, CHARACTER }
-enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN, GEMS }
+enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN, GEMS, OPEN_FORGE }
 const Collection := preload("res://world/ui/inventory/campus_collection.gd")
 const VIEW_NAMES := ["Túi đồ", "Nhân vật"]
 const Shop := preload("res://world/ui/inventory/campus_shop.gd")
@@ -183,7 +183,7 @@ func salvage_button() -> Rect2:
 func _menu_actions() -> Array[ItemAction]:
 	if Gear.is_gear(selected):
 		if selected not in stage.progress.gear.owned: return []
-		if forging: return [ItemAction.PRIMARY, ItemAction.FORGE]
+		if forging: return [ItemAction.PRIMARY, ItemAction.OPEN_FORGE, ItemAction.FORGE]
 		if stage.progress.gear.can_toggle(selected, stage.level):
 			return [ItemAction.PRIMARY, ItemAction.FORGE, ItemAction.GEMS, ItemAction.SALVAGE]
 		return [ItemAction.SALVAGE]
@@ -365,10 +365,11 @@ func _activate(kind: ItemAction) -> void:
 	match kind:
 		ItemAction.ASSIGN:
 			hud.binding_panel.show_item(selected)
-		ItemAction.GEMS:
+		ItemAction.GEMS, ItemAction.OPEN_FORGE:
 			var id := selected
 			toggle()
-			hud.forge.show_gems(id)
+			if kind == ItemAction.GEMS: hud.forge.show_gems(id)
+			else: hud.forge.show_item(id)
 		ItemAction.PRIMARY:
 			if not forging:
 				apply_selected()
@@ -393,11 +394,7 @@ func _activate(kind: ItemAction) -> void:
 			first_row = mini(first_row, max_first_row())
 
 func _can_forge() -> bool:
-	var progress := stage.progress
-	var level: int = progress.gear.levels.get(selected, 0)
-	var rules := Gear.RULES
-	return rules.valid() and level < rules.MAX_LEVEL and progress.yen >= rules.yen[level] \
-		and progress.inventory.get(Economy.STONE, 0) >= rules.stones[level]
+	return Economy.can_enhance(stage.progress, selected)
 
 func clear_empty_stack() -> void:
 	if not stage.progress.inventory.has(selected):
@@ -531,6 +528,8 @@ func _draw_menu() -> void:
 				caption = "Gán"
 			ItemAction.GEMS:
 				caption = "Đục lỗ / Khảm ngọc"
+			ItemAction.OPEN_FORGE:
+				caption = "Xem trước / Cường hóa ×5"
 			ItemAction.PRIMARY:
 				if forging:
 					available = _can_forge()
