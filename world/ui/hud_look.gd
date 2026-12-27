@@ -102,15 +102,15 @@ static func tab(layer: CanvasItem, box: Rect2, hover := false) -> void:
 	sheen.set_corner_radius_all(3)
 	layer.draw_style_box(sheen, Rect2(box.position + Vector2(3, 3), Vector2(box.size.x - 6, box.size.y * 0.38)))
 
-static func chevron(layer: CanvasItem, at: Vector2, side: float, left: bool, hover := false) -> void:
+static func chevron(layer: CanvasItem, at: Vector2, side: float, left: bool, hover := false, tint := Color.WHITE) -> void:
 	var way := -1.0 if left else 1.0
 	for pass_index in 2:
 		for i in 2:
 			var tip := at + Vector2(way * (side * 0.12 + side * 0.34 * i), 0)
 			var arm := Vector2(-way * side * 0.30, side * 0.42)
 			var line := PackedVector2Array([tip + Vector2(arm.x, -arm.y), tip, tip + arm])
-			if pass_index == 0: layer.draw_polyline(line, INK, side * 0.34, true)
-			else: layer.draw_polyline(line, LIGHT if hover else [AMBER, Color("ffd66b")][i], side * 0.18, true)
+			if pass_index == 0: layer.draw_polyline(line, INK * tint, side * 0.34, true)
+			else: layer.draw_polyline(line, (LIGHT if hover else [AMBER, Color("ffd66b")][i]) * tint, side * 0.18, true)
 
 static func arrow(layer: CanvasItem, at: Vector2, side: float, up: bool, color := INK) -> void:
 	var rise := -side * 0.25 if up else side * 0.25

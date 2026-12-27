@@ -1366,15 +1366,23 @@ func check_npc_art(stage: CampusGame) -> void:
 	print("OK: campus NPCs and Nanami, mipmap filtering, proportions, foot anchors and facing")
 
 func check_school_services() -> void:
+	var old_size := root.size
+	root.size = Vector2i(1920, 1080)
 	var stage := create_test_stage(test_dir + "/school_services.cfg")
 	var hud := stage.hud
 	var panel := hud.quest_panel
 	stage.hero.position = stage.SHOKO + Vector2(-165, 52)
 	stage.layout()
-	var feet := (stage.get_viewport().canvas_transform * stage.hero.position) / hud.scale
-	assert(panel.origin.y + panel.ICON.position.y > feet.y)
-	assert(hud.click(panel.origin + panel.ICON.get_center()) and hud.expanded)
-	assert(hud.click(panel.origin + panel.social_offset(hud) + panel.MINIMIZE.get_center()) and not panel.social_open)
+	var offset := panel.social_offset(hud)
+	var hover := panel.PANEL.get_center() + offset
+	assert(panel.opacity(hud, offset, true, Vector2.INF) < 0.5)
+	assert(panel.opacity(hud, offset, true, hover) == 1.0)
+	assert(hud.click(panel.ICON.get_center()) and hud.expanded)
+	assert(hud.click(panel.social_offset(hud) + panel.MINIMIZE.get_center()) and not panel.social_open)
+	stage.hero.position = stage.SHOKO + Vector2(940, 30)
+	stage.layout()
+	var doctor := (stage.get_viewport().canvas_transform * (stage.SHOKO - Vector2(0, 128))) / hud.scale
+	assert(panel.LIST.has_point(doctor) and not panel.click(hud, doctor))
 	stage.hero.position = stage.SHOKO + Vector2(120, 60)
 	stage.layout()
 	stage.open_npc(stage.Npc.DOCTOR)
@@ -1395,6 +1403,7 @@ func check_school_services() -> void:
 	hud.station.click(hud, hud.choice().get_center())
 	assert(hud.station.page == 1 and stage.progress.story.chapter == 2)
 	stage.free()
+	root.size = old_size
 
 func opaque_columns(source: Image, region: Rect2i) -> Vector2i:
 	var strip := source.get_region(region)

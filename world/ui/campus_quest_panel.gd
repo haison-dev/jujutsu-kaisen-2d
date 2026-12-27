@@ -9,27 +9,11 @@ const ROW_HEIGHT := 38
 const LIST := Rect2(27, 203, 225, ROWS * ROW_HEIGHT)
 const LABELS := [["Nv. Chính", "Nv. Ngày"], ["Tổ đội", "Bang hội"]]
 
-# Keep both panels in one of two fixed positions so they never follow the player's steps.
-var origin := Vector2.ZERO
 var first := 0
 var zone := -1
 var daily := false
 var social_open := true
 var guild := false
-
-func place(hud: CampusHUD) -> void:
-	var next := _campus_offset(hud) if hud.g.map_index == 0 else Vector2.ZERO
-	if origin == next: return
-	origin = next
-	hud.queue_redraw()
-
-func _campus_offset(hud: CampusHUD) -> Vector2:
-	var g := hud.g
-	var camera := hud.get_viewport().canvas_transform
-	var player := (camera * g.hero.position) / hud.scale
-	var doctor := (camera * g.SHOKO) / hud.scale
-	var left := Rect2(-70, ICON.position.y - 12, MINIMIZE.end.x + 140, 322)
-	return Vector2(0, 330) if left.has_point(player) or left.has_point(doctor) else Vector2.ZERO
 
 func social_offset(hud: CampusHUD) -> Vector2:
 	return Vector2(0, 124 if hud.expanded else 48)
@@ -38,18 +22,24 @@ func expand_button() -> Rect2:
 	return Rect2(47, 174, 30, 32)
 
 func scroll(hud: CampusHUD, point: Vector2, direction: int) -> void:
-	if not hud.expanded or daily or not PANEL.has_point(point - origin): return
+	if not hud.expanded or daily or not PANEL.has_point(point): return
 	var count := objectives(hud.g).size()
 	first = clampi(first + direction, 0, maxi(0, count - ROWS))
 	hud.queue_redraw()
 
+# Leave the tab and collapse buttons active. An NPC behind a faded row can still be selected.
+func _npc_under_row(hud: CampusHUD, point: Vector2, offset: Vector2) -> bool:
+	if hud.g.map_index != 0 or not LIST.has_point(point - offset): return false
+	var world := hud.get_viewport().canvas_transform.affine_inverse() * (point * hud.scale)
+	return hud.g.npc_at(world) >= 0
+
 func click(hud: CampusHUD, point: Vector2) -> bool:
-	point -= origin
 	var local := point - social_offset(hud)
 	if ICON.has_point(local) or (MINIMIZE if social_open else expand_button()).has_point(local):
 		social_open = not social_open
 		return true
 	if social_open and PANEL.has_point(local):
+		if _npc_under_row(hud, point, social_offset(hud)): return false
 		if local.y < LIST.position.y: guild = local.x >= PANEL.get_center().x
 		return true
 	if ICON.has_point(point) or (MINIMIZE if hud.expanded else expand_button()).has_point(point):
@@ -59,11 +49,12 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 	if point.y < LIST.position.y:
 		daily = point.x >= PANEL.get_center().x
 		return true
+	if _npc_under_row(hud, point, Vector2.ZERO): return false
 	if daily or not LIST.has_point(point): return true
 	var stage := hud.g
 	var count := objectives(stage).size()
 	if count > ROWS and point.x >= LIST.end.x - 16:
-		scroll(hud, point + origin, -1 if point.y < LIST.get_center().y else 1)
+		scroll(hud, point, -1 if point.y < LIST.get_center().y else 1)
 		return true
 	var index := first + floori((point.y - LIST.position.y) / ROW_HEIGHT)
 	if index >= count: return true
@@ -149,34 +140,52 @@ func walk_to_target(hud: CampusHUD, boss: bool) -> void:
 			closest = actor.position
 	if closest.is_finite(): hud.request_walk(closest - Vector2(130,0))
 
+# Only the panel covering a face or a name fades. Hover restores it for reading.
+func opacity(hud: CampusHUD, offset: Vector2, opened: bool, mouse: Vector2) -> float:
+	if hud.g.map_index != 0: return 1.0
+	var bounds := ICON.merge(PANEL.merge(MINIMIZE) if opened else expand_button())
+	bounds.position += offset
+	if bounds.has_point(mouse) and not _npc_under_row(hud, mouse, offset): return 1.0
+	var camera := hud.get_viewport().canvas_transform
+	var covered := _overlap(bounds, camera, hud.scale, hud.g.hero.position)
+	for npc in hud.g.npcs.values():
+		covered = maxf(covered, _overlap(bounds, camera, hud.scale, npc.feet))
+	return lerpf(1.0, 0.18, smoothstep(0.0, 36.0 if not opened else 44.0, covered))
+
+func _overlap(bounds: Rect2, camera: Transform2D, scale: Vector2, feet: Vector2) -> float:
+	var body := camera * Rect2(feet - Vector2(122, 305), Vector2(244, 320))
+	var overlap := bounds.intersection(Rect2(body.position / scale, body.size / scale))
+	return minf(overlap.size.x, overlap.size.y)
+
 func draw(hud: CampusHUD) -> void:
-	draw_panel(hud, origin, false, hud.expanded, daily)
-	draw_panel(hud, origin + social_offset(hud), true, social_open, guild)
+	draw_panel(hud, Vector2.ZERO, false, hud.expanded, daily)
+	draw_panel(hud, social_offset(hud), true, social_open, guild)
 
 func draw_panel(hud: CampusHUD, offset: Vector2, social: bool, opened: bool, second: bool) -> void:
+	var tint := Color(Color.WHITE, opacity(hud, offset, opened, hud.get_local_mouse_position()))
 	var box := Rect2(PANEL.position + offset, PANEL.size)
 	var center := box.get_center()
 	if opened:
 		var head := Rect2(box.position, Vector2(box.size.x, LIST.position.y - PANEL.position.y))
 		hud.draw_polygon(PackedVector2Array([Vector2(box.position.x, head.end.y), Vector2(box.end.x, head.end.y), box.end, Vector2(box.position.x, box.end.y)]),
-			PackedColorArray([Color("2b1711d8"), Color("2b1711d8"), Color("4a2d1c98"), Color("4a2d1c98")]))
-		hud.draw_rect(head, Color("5a3519f0"))
+			PackedColorArray([Color("2b1711d8") * tint, Color("2b1711d8") * tint, Color("4a2d1c98") * tint, Color("4a2d1c98") * tint]))
+		hud.draw_rect(head, Color("5a3519f0") * tint)
 		var half := Rect2(head.position + Vector2(head.size.x * 0.5 * int(second), 0), Vector2(head.size.x * 0.5, head.size.y))
-		hud.Look.strip(hud, half, Color("b9752ae0"), 30, 30)
-		hud.draw_rect(box, Color("e6c27ab0"), false, 1.5)
+		hud.Look.strip(hud, half, Color("b9752ae0") * tint, 30, 30)
+		hud.draw_rect(box, Color("e6c27ab0") * tint, false, 1.5)
 		for i in 2:
 			var at := Vector2(center.x + (-46 if i == 0 else 54), box.position.y + 19)
-			hud.text(LABELS[int(social)][i], at, 17, Color.WHITE if i == int(second) else Color("e3c9a2"), 5)
+			hud.text(LABELS[int(social)][i], at, 17, tint if i == int(second) else Color("e3c9a2") * tint, 5)
 		if social or second:
-			hud.text("Chưa mở", center + Vector2(0, 17), 17, hud.IVORY, 5)
+			hud.text("Chưa mở", center + Vector2(0, 17), 17, hud.IVORY * tint, 5)
 		else:
-			draw_objectives(hud)
+			draw_objectives(hud, tint)
 	var cell := ICONS.get_size().y
-	hud.draw_texture_rect_region(ICONS, Rect2(ICON.position + offset, ICON.size), Rect2(cell * int(social), 0, cell, cell))
+	hud.draw_texture_rect_region(ICONS, Rect2(ICON.position + offset, ICON.size), Rect2(cell * int(social), 0, cell, cell), tint)
 	var button := MINIMIZE if opened else expand_button()
-	hud.Look.chevron(hud, button.get_center() + offset, 24, opened, button.has_point(hud.get_local_mouse_position() - offset))
+	hud.Look.chevron(hud, button.get_center() + offset, 24, opened, button.has_point(hud.get_local_mouse_position() - offset), tint)
 
-func draw_objectives(hud: CampusHUD) -> void:
+func draw_objectives(hud: CampusHUD, tint: Color) -> void:
 	var rows := objectives(hud.g)
 	if zone != hud.g.map_index:
 		first = 0
@@ -184,21 +193,21 @@ func draw_objectives(hud: CampusHUD) -> void:
 	first = clampi(first, 0, maxi(0, rows.size() - ROWS))
 	for i in mini(ROWS, rows.size()):
 		var index := first + i
-		var row := Rect2(origin + LIST.position + Vector2(0, i * ROW_HEIGHT), Vector2(211, ROW_HEIGHT))
-		if row.has_point(hud.get_local_mouse_position()): hud.draw_rect(row, Color("ffde9226"))
+		var row := Rect2(LIST.position + Vector2(0, i * ROW_HEIGHT), Vector2(211, ROW_HEIGHT))
+		if tint.a == 1.0 and row.has_point(hud.get_local_mouse_position()): hud.draw_rect(row, Color("ffde9226"))
 		var color := Color("ffda61") if index == 0 else Color.WHITE
 		if rows[index].begins_with("Đã "): color = Color("b7ffc6")
 		var label := ("– " if index == 0 else "• ") + rows[index]
 		var fits := not label.contains("\n") and hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x <= row.size.x
 		var size := 17 if fits else 15
 		var at := hud.crisp(row.position + Vector2(4, 25 if fits else 16))
-		hud.draw_multiline_string_outline(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, 5, hud.Look.INK)
-		hud.draw_multiline_string(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, color)
+		hud.draw_multiline_string_outline(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, 5, hud.Look.INK * tint)
+		hud.draw_multiline_string(hud.font, at, label, HORIZONTAL_ALIGNMENT_LEFT, row.size.x, size, 2, color * tint)
 	if rows.size() > ROWS:
-		var track := Rect2(origin + Vector2(LIST.end.x - 4, LIST.position.y + 3), Vector2(3, LIST.size.y - 10))
-		hud.draw_rect(track, hud.Look.INK)
+		var track := Rect2(LIST.end.x - 4, LIST.position.y + 3, 3, LIST.size.y - 10)
+		hud.draw_rect(track, hud.Look.INK * tint)
 		var unit := track.size.y / rows.size()
-		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD)
+		hud.draw_rect(Rect2(track.position + Vector2(0, first * unit), Vector2(3, unit * ROWS)), hud.GOLD * tint)
 
 func objectives(g: CampusGame) -> Array[String]:
 	if g.guide.covers(g):
