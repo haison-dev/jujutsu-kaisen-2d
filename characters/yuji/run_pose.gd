@@ -17,9 +17,10 @@ const SOLE: float = RUN.sole[1]
 const LEG: float = RUN.leg[1]
 const TRUNK: float = RUN.spine
 const SHOE: float = RUN.shoe_size[1]
-# Share of the cycle that each foot stays on the ground, and the same when running straight up or down the map.
+# Share of the cycle each foot stays on the ground, side-on and at full depth.
 const STANCE := 0.27
 const DEPTH_STANCE := 0.13
+const DIAGONAL := 1.0 / sqrt(2.0)
 const LAND_X := 185.0
 const LEAVE_X := -255.0
 const STRIDE := (LAND_X - LEAVE_X) / STANCE
@@ -49,11 +50,16 @@ var low := [0.0, 0.0]
 var reach := 0.0
 # Travel per unit of ground distance, x forward and y down the screen.
 var axis := Vector2.RIGHT
+var swing_axis := Vector2.RIGHT
 var contact := STANCE
 
 func solve(phase: float, direction := Vector2.RIGHT) -> void:
 	axis = direction
-	contact = lerpf(STANCE, DEPTH_STANCE, minf(1.0, absf(axis.y) / 0.707))
+	# Keep the diagonal silhouette on steeper paths, including the map's vertical projection.
+	swing_axis = axis
+	if absf(axis.x) < DIAGONAL and not is_zero_approx(axis.y):
+		swing_axis = Vector2(DIAGONAL, axis.y * DIAGONAL / sqrt(1.0 - axis.x * axis.x))
+	contact = lerpf(STANCE, DEPTH_STANCE, minf(1.0, absf(swing_axis.y) / 0.707))
 	var beat := TAU * 2.0 * (phase - contact * 0.5)
 	hips = Vector2(5.0 * sin(beat), HEIGHT + 24.0 * cos(beat - 0.3))
 	# Going up or down the map a foot can land below the reach of the leg. Lower the hips, never stretch it.
@@ -121,15 +127,14 @@ func _toe(t: float, pitch: float) -> float:
 func _foot(t: float) -> Vector3:
 	if t <= contact: return _planted(t)
 	var s := (t - contact) / (1.0 - contact)
-	# Running up or down the map the feet pass under the body with a shorter swing.
-	var swing := lerpf(1.0, axis.x, 0.75)
+	var swing := lerpf(1.0, swing_axis.x, 0.75)
 	var ahead := LAND_X * contact / STANCE; var behind := LEAVE_X * contact / STANCE
 	var times: Array[float] = [0.0]
 	var keys: Array[Vector3] = [_planted(contact)]
 	for key: Array in SWING:
 		times.append(key[0])
 		var along: float = key[1] * 0.78
-		keys.append(Vector3(along * swing, axis.y * clampf(along, behind, ahead) - 149.0 * SHOE - (key[2] - 149.0) * 0.78, key[3]))
+		keys.append(Vector3(along * swing, swing_axis.y * clampf(along, behind, ahead) - 149.0 * SHOE - (key[2] - 149.0) * 0.78, key[3]))
 	times.append(1.0)
 	keys.append(_planted(0.0))
 	var i := 0
@@ -158,6 +163,8 @@ func _planted(t: float) -> Vector3:
 	var pitch := 0.92 * pow(maxf(0.0, (u - 0.42) / 0.58), 1.8) - 0.16 * pow(maxf(0.0, 1.0 - u / 0.22), 2.0)
 	var flat := (ANKLE - BALL).rotated(-SOLE) * SHOE
 	# Lands on the heel edge: lift the ball while the toe is still up.
-	var along := LAND_X * contact / STANCE - STRIDE * t
-	var ball := Vector2(axis.x * along - flat.x, axis.y * along - 149.0 * SHOE - flat.y + minf(pitch, 0.0) * 150.0)
+	# Match the diagonal at mid-stance, then follow the actual ground velocity during contact.
+	var middle := (LAND_X + LEAVE_X) * 0.5 * contact / STANCE
+	var ball := swing_axis * middle + axis * STRIDE * (contact * 0.5 - t) - flat
+	ball.y += -149.0 * SHOE + minf(pitch, 0.0) * 150.0
 	return Vector3(ball.x + flat.rotated(pitch).x, ball.y + flat.rotated(pitch).y, pitch)

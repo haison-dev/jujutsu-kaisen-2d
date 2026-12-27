@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Chạy thẳng bằng W hoặc S
+
+- [Dáng chạy chung](../characters/yuji/run_pose.gd) của bốn lớp giữ sải chân như chạy chéo khi đi lên hoặc xuống. Chân trụ bám theo hướng đi thật. Giữ nguyên hướng mặt gần nhất, tốc độ và đường di chuyển.
+- Chạy `./play.ps1 -Megumi`, giữ W hoặc S rồi nhấn và nhả A/D. Đã kiểm tra cú pháp và xem [clip so sánh cục bộ](../.codex-attachments/megumi-restyle/vertical.mp4). Chờ Claude chạy `check_campus.gd` gồm `check_vertical_stride`, kiểm tra chân trụ và đổi hướng trên sân tập và trong game.
+
 ## Megumi dùng bộ hình đã duyệt
 
 - Chạy `./play.ps1` rồi chọn Triệu hồi sư hoặc dùng `./play.ps1 -Megumi` cho sân tập. [Chuyển động](../characters/megumi/motion.gd) và [các đòn](../characters/megumi/moves.gd) dùng 52 mảnh từ [sáu tranh](../characters/megumi/source/). Hình dùng chung khi chọn lớp, mở túi, ra sân, gục và hồi sinh. Đã thay chân dung và bỏ hai bộ khung pixel cũ. Bước tới khi đánh chỉ dịch hình, không đổi vị trí chiến đấu.

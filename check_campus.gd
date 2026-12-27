@@ -960,7 +960,23 @@ func check_picture_sets(actor: Hero) -> void:
 	for id in rig.Skins.SETS: assert(seen.has(String(id)))
 	print("OK: one visible picture set at a time, all six in use")
 
+func check_vertical_stride(projection: Vector2) -> void:
+	var straight := Hero.Figure.Stride.new()
+	var diagonal := Hero.Figure.Stride.new()
+	for depth: float in [1.0, projection.y]:
+		for vertical: float in [-depth, depth]:
+			var axis := Vector2(0, vertical)
+			var reference := Vector2(1, vertical) / sqrt(2.0)
+			diagonal.solve(0.0, reference)
+			# The airborne foot matches the diagonal. Ground contact follows actual motion.
+			for swing: float in [0.33, 0.52, 0.70]:
+				var phase := lerpf(diagonal.contact, 1.0, swing)
+				straight.solve(phase, axis)
+				diagonal.solve(phase, reference)
+				assert(straight.ankle[0].distance_to(diagonal.ankle[0]) < 0.1)
+
 func check_locomotion(stage) -> void:
+	check_vertical_stride(stage.PROJECT)
 	var actor := Hero.new()
 	root.add_child(actor)
 	var rig := actor.rig
