@@ -1,5 +1,7 @@
 extends SceneTree
 
+# Load the scene before its shared scripts so Megumi's atlas has its script on first use.
+const CAMPUS := preload("res://world/campus.tscn")
 const COMBAT_PROFILE := preload("res://characters/yuji/combat.tres")
 const Hero := preload("res://characters/yuji/yuji.gd")
 const ForestCurse := preload("res://characters/enemies/forest_curse.gd")
@@ -17,7 +19,7 @@ func _initialize():
 	run.call_deferred()
 
 func create_test_stage(save_path: String, class_id := HuntSave.Progress.Classes.YUJI) -> CampusGame:
-	var stage = load("res://world/campus.tscn").instantiate()
+	var stage = CAMPUS.instantiate()
 	stage.class_id = class_id
 	stage.combat.profile = stage.combat.profile.duplicate()
 	stage.combat.profile.critical_chance = 0.0
@@ -3553,7 +3555,14 @@ func check_megumi_motion() -> void:
 			yard._process(0.01)
 			assert(yard.posts[0].hp == hp-10 and skin.combo == action and yard.facing == side)
 			assert(rig.look == ["punch", "kick", "kick"][action])
-			assert(yard.actor.position.x == yard.flames.position.x)
+			assert(yard.flames.front.position == yard.flames.position)
+			if action == 0:
+				assert(yard.actor.position.x == yard.flames.position.x)
+			else:
+				var ankle := rig.pose.ankle[0].x * skin.SCALE * rig.UNIT
+				assert(absf(yard.flames.position.x - yard.actor.position.x - side * ankle) < 1.0)
+				assert(yard.actor.position.x == yard.player.x)
+				assert(skin.step_in(yard.cast_age, 150.0) == 0.0)
 			assert(skin.step_in(yard.cast_age, 60.0) == 0.0)
 			assert(skin.step_in(yard.cast_age, 180.0) > 0.0 and skin.step_in(0.40, 180.0) == 0.0)
 			if action == 2: assert(rig.pose.ankle[1].x > rig.pose.hip[1].x + 350)

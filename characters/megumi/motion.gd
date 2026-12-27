@@ -62,13 +62,22 @@ func begin_cast(slot: int, clock: float) -> void:
 	fighter.attack(combo if slot == 0 else slot + 2)
 
 # Close the visible gap to the front of a distant target, leaving combat positions untouched.
-const CONTACT_DISTANCE := [105.0, 112.0, 167.0]
+const CONTACT_DISTANCE := [105.0, 167.0, 167.0]
 func step_in(age: float, gap: float) -> float:
 	if combo < 0: return 0.0
 	var impact: float = fighter.moves.actions[combo].impact
 	var end: float = fighter.moves.actions[combo].time
 	var reach := clampf(gap - CONTACT_DISTANCE[combo], 0.0, 68.0)
 	return reach * smoothstep(0.03, impact, age) * (1.0 - smoothstep(impact + 0.04, end, age))
+
+# The near leg lifts for both the knee and the kick. Follow the standing ankle
+# as the weight transfers, including the frames where the artwork switches.
+func support_offset() -> float:
+	if fighter.action not in [1, 2]: return 0.0
+	var ankles := fighter.pose.ankle
+	var unit := Fighter.UNIT * SCALE
+	var lift := (ankles[0].y - ankles[1].y) * unit
+	return ankles[0].x * unit * smoothstep(2.0, 30.0, lift)
 
 func sample(dt: float, clock: float, delta: Vector2, facing: float, slot: int, age: float) -> void:
 	if slot >= 0:

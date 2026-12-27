@@ -628,7 +628,7 @@ func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
 	actor.flip_h = facing < 0
 	# Let both hounds pass behind the hand seal during their initial rush.
 	actor.z_index = 3 if action == 1 else 0
-	flames.position = feet
+	flames.position = feet + Vector2(facing * pose.support_offset(), 0)
 	flames.sync(delays[4] - cooldowns[4], cooldowns[4], aura)
 	flames.front.visible = flames.visible
 	flames.front.transform = flames.transform

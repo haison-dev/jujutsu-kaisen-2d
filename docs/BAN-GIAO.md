@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Megumi · Đòn gối, đá và kiểm thử
+
+- [Chuyển động](../characters/megumi/motion.gd) và [sân tập](../characters/megumi/practice.gd) dùng chung cho game. Tầm bước hình của đòn gối đổi từ 112 sang 167 px. Bóng, vòng dưới chân và hai lớp hào quang theo cổ chân trụ khi nhấc chân. Giữ nguyên vị trí chiến đấu, sát thương và thời điểm trúng.
+- Claude thấy `check_campus.gd` trước đây vẫn in OK dù log có lỗi nạp atlas Megumi. Đã nạp `campus.tscn` trước các script dùng chung và thêm kiểm tra hai hướng. Cú pháp đạt, đã xem [ảnh cách quái 150 px](../.codex-attachments/npc-hd/corrected.png) khi bật và tắt hào quang. Chờ Claude chạy lại `godot --headless --script res://check_campus.gd`, xem cả ERROR và Assertion failed trong log. Mở `./play.ps1 -Megumi` để thử combo ở sân tập.
+
 ## Đối thủ cốt truyện và Giao lộ Shibuya
 
 - Chạy `./play.ps1`. Ở S07, thua Todo thì đấu lại tại chỗ, không tốn bùa. Todo không rơi đồ. S08 phá hai gốc rễ rồi cầm chân Hanami. S11 đấu Toji trong hồi ức. Các chương đã xong có thể đấu lại. Hai phó bản tương ứng cũng dùng Hanami và Toji. Đã tăng kích thước Mahito. Xem [bốn boss](../.codex-attachments/npc-hd/four-boss.png) và [hiệu ứng](../characters/enemies/story/duel_boss.gd).
