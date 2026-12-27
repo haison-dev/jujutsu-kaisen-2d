@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Ping và FPS
+
+- Chạy `./play.ps1` rồi vào sân trường. Góc dưới trái [HUD](../world/ui/campus_hud.gd) hiển thị FPS và ping mỗi giây. Game hiện chạy cục bộ nên hiện **PING —**. Chỉ đọc độ trễ khi có kết nối máy khách ENet.
+- Đã xem ảnh chụp 1080p ở giới hạn thử 45 FPS. Giữ nguyên cấu hình game 120 FPS. Chờ Claude chạy `check_campus.gd` và đối chiếu 720p, 1080p. Chưa kiểm tra kết nối ENet thực.
+
 ## Đục tối đa sáu lỗ mỗi món
 
 - Chạy `./play.ps1` rồi vào **Cường hóa → Đục lỗ / Khảm**. Xem [quy tắc](../docs/storyboard/character-classes.md#c07). Đã xem ảnh xác nhận lỗ 2, lỗ 6 và khảm đủ 6 viên trên dữ liệu thử. Godot kiểm tra cú pháp đạt. Chờ Claude chạy `check_campus.gd`, `tools/check_gear_progression.gd`, `tools/check_classes.gd` và `tools/check_builds.gd`. Thử lưu cũ có ngọc, trượt, thiếu Yên, ghi lỗi và chặn lỗ 7.

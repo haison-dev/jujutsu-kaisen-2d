@@ -4888,6 +4888,10 @@ func check_hud_art(stage) -> void:
 	const Art := preload("res://world/ui/hud_art.gd")
 	const Gear := preload("res://world/equipment/hunt_equipment.gd")
 	var hud: CampusHUD = stage.hud
+	var stats := hud.performance_rect()
+	assert(Rect2(Vector2.ZERO, hud.size_ui()).encloses(stats))
+	assert(stats.position.x < 20 and hud.size_ui().y - stats.end.y < 20)
+	assert(not stats.intersects(hud.exp_bar()) and hud._server_ping_ms() == -1)
 	assert(hud.exp_bar().size.x <= 320 and hud.exp_bar().size.y <= 20)
 	assert(Rect2(Vector2.ZERO, hud.exp_bar().size).encloses(hud.EXP_TRACK))
 	assert(hud.EXP_TRACK.get_center() == hud.exp_bar().size * 0.5)

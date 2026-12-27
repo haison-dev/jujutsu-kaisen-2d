@@ -47,6 +47,9 @@ var skill_art := Node2D.new()
 var _vitals := Node2D.new()
 var _growth_layer := Node2D.new()
 var _refresh_in := 0.0
+var _next_sample_ms := 0
+var _fps := 0
+var _ping_ms := -1
 var _last_vitals := []
 var _identity := ""
 var skill_layout := Vector2.ZERO
@@ -256,6 +259,40 @@ func draw_exp_bar() -> void:
 		draw_texture_rect_region(EXP_FILL, fill, Rect2(Vector2.ZERO, fill.size * 2))
 	var note := "Cấp tối đa  ·  %d" % g.level if g.progress.at_level_cap else "EXP " + exp_percent(ratio)
 	text(note, track.get_center() + Vector2(0, 5.5), 15, Color.WHITE, 5)
+
+# The local game has no server. Only display the RTT of an active client connection.
+func _server_ping_ms() -> int:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer == null or peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED or multiplayer.is_server():
+		return -1
+	var server := peer.get_peer(MultiplayerPeer.TARGET_PEER_SERVER)
+	if server == null: return -1
+	return roundi(server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+
+func performance_rect() -> Rect2:
+	return Rect2(12, size_ui().y - 40, 206, 31)
+
+func _draw_performance() -> void:
+	var now := Time.get_ticks_msec()
+	if now >= _next_sample_ms:
+		_next_sample_ms = now + 1000
+		_fps = roundi(Engine.get_frames_per_second())
+		_ping_ms = _server_ping_ms()
+	var box := performance_rect()
+	var at := box.position
+	paper(box, Color("160e10d9"), 6, Color("966335cd"))
+	draw_line(at + Vector2(114, 6), at + Vector2(114, 25), Color("b98751aa"))
+	text("PING", at + Vector2(28, 21), 15, GOLD, 2)
+	var latency := "%d ms" % _ping_ms if _ping_ms >= 0 else "—"
+	var ping_color := IVORY if _ping_ms < 0 else _quality_color(_ping_ms <= 80, _ping_ms <= 150)
+	text(latency, at + Vector2(80, 21), 16, ping_color, 2)
+	text("FPS", at + Vector2(141, 21), 15, GOLD, 2)
+	var fps_color := IVORY if _fps <= 0 else _quality_color(_fps >= 55, _fps >= 30)
+	text(str(_fps) if _fps > 0 else "—", at + Vector2(180, 22), 18, fps_color, 2)
+
+static func _quality_color(good: bool, fair: bool) -> Color:
+	if good: return Color("85efab")
+	return Color("ffd36c") if fair else Color("ff8575")
 
 func bubble_position() -> Vector2:
 	return g.GOJO-Vector2(0,g.GOJO_SIZE.y+116)
@@ -645,6 +682,7 @@ func _draw() -> void:
 		_vitals.queue_redraw()
 	preload("res://world/map/region_art.gd").draw_objectives(self)
 	draw_exp_bar()
+	_draw_performance()
 	if g.save_failed:
 		text("Chưa lưu được tiến độ",Vector2(mid,145),19,SCARLET)
 	quest_panel.draw(self)
