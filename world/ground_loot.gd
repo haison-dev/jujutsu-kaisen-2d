@@ -37,11 +37,11 @@ func drop(point: Vector2, items: Dictionary) -> void:
 	pile.point = point
 	pile.items = items
 	for id in items:
-		if Gear.ITEMS.has(id):
+		if Gear.is_gear(id):
 			reserved.append(id)
 			if not items[id] is Dictionary:
 				var row := Gear.item(id)
-				pile.items[id] = {"level": 1, "lines": Gear.AFFIXES.roll(row.slot, row.tier, _gear_rng)}
+				pile.items[id] = {"level": 1, "lines": Gear.AFFIXES.roll(row.slot, row.tier, _gear_rng, "", 0.0, 1)}
 	piles.append(pile)
 	queue_redraw()
 
@@ -53,7 +53,7 @@ func tick(dt: float) -> void:
 		pile.age += dt
 		if pile.age >= LIFETIME:
 			for id in pile.items:
-				if Gear.ITEMS.has(id):
+				if Gear.is_gear(id):
 					reserved.erase(id)
 			piles.remove_at(i)
 	queue_redraw()
@@ -61,7 +61,7 @@ func tick(dt: float) -> void:
 func _can_take(id: String, progress: Progress, salvage := false) -> bool:
 	if id == Economy.YEN:
 		return true
-	if Gear.ITEMS.has(id):
+	if Gear.is_gear(id):
 		if salvage: return progress.can_add_stack(Economy.SHARD)
 		return Gear.supports(id, progress.gear.class_id) and progress.used_slots < progress.bag_capacity
 	return progress.can_add_stack(id)
@@ -69,10 +69,10 @@ func _can_take(id: String, progress: Progress, salvage := false) -> bool:
 func allowed(id: String, controller: Auto) -> bool:
 	if not controller or not controller.enabled: return true
 	if id == Economy.YEN: return controller.options.yen
-	return controller.options.gear if Gear.ITEMS.has(id) else controller.options.materials
+	return controller.options.gear if Gear.is_gear(id) else controller.options.materials
 
 func should_salvage(id: String, piece: Variant, controller: Auto) -> bool:
-	if not controller or not controller.enabled or not Gear.ITEMS.has(id) or not piece is Dictionary: return false
+	if not controller or not controller.enabled or not Gear.is_gear(id) or not piece is Dictionary: return false
 	var limit: int = controller.options.get("salvage_tier", -1)
 	if Gear.item(id).tier > limit: return false
 	var keep: int = controller.options.get("salvage_keep", 0)
@@ -121,7 +121,7 @@ func collect(origin: Vector2, progress: Progress, notify: Callable, controller: 
 				var quantity: int = pile.items[id]
 				progress.yen += quantity
 				notes.append("+%d Yên" % quantity)
-			elif Gear.ITEMS.has(id):
+			elif Gear.is_gear(id):
 				var piece: Dictionary = pile.items[id]
 				if salvage:
 					var amount := Gear.AFFIXES.salvage_amount(Gear.item(id).tier)
@@ -158,7 +158,7 @@ func _draw() -> void:
 			var ground := pile.point + Vector2(x * t, 0)
 			var center := ground - Vector2(0, lift)
 			var color := Color("ffcf65")
-			if Gear.ITEMS.has(id):
+			if Gear.is_gear(id):
 				color = Gear.rarity(id).color
 			elif id == Economy.STONE:
 				color = Color("4ce4d4")
@@ -169,7 +169,7 @@ func _draw() -> void:
 			draw_set_transform(ground, 0, Vector2(1, 0.28))
 			draw_circle(Vector2.ZERO, 23, Color("21162b90"), true, -1, true)
 			draw_set_transform(Vector2.ZERO)
-			if Gear.ITEMS.has(id) and Gear.ITEMS[id].tier >= 3:
+			if Gear.is_gear(id) and Gear.item(id).tier >= 3:
 				var shine := 0.5 + 0.5 * sin(pile.age * 3.0)
 				draw_circle(center, 25 + 3 * shine, Color(color, 0.14), true, -1, true)
 				draw_circle(center, 22, Color(color, 0.28), true, -1, true)

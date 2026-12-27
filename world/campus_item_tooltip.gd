@@ -76,9 +76,18 @@ static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 		hud.shop.label(effect(id, hud.g.progress), p + Vector2(17, 127), 16, GREEN)
 		return
 	hud.shop.label(Gear.class_label(id), p + Vector2(17, 127), 16, hud.GOLD)
-	var primary: String = Gear.STAT_NAMES[Gear.primary_stat(id)]
+	var key := Gear.primary_stat(id)
+	var primary: String = Gear.STAT_NAMES[key]
 	var amount := String.num(gear.primary_at(id, level), 1).replace(".", ",")
 	hud.shop.label("%s  +%s" % [primary, amount], p + Vector2(17, 152), 17, PALE)
+	var worn: String = gear.equipped.get(item.slot, "")
+	if worn == id:
+		hud.shop.label("Đang mặc", p + Vector2(224, 102), 16, GREEN)
+	elif not worn.is_empty() and Gear.primary_stat(worn) == key:
+		var change := gear.primary_at(id, level) - gear.primary_at(worn, gear.levels.get(worn, 0))
+		if absf(change) >= 0.05:
+			var delta := ("%+.1f" % change).replace(".", ",")
+			hud.shop.centered(delta, Rect2(p + Vector2(232,132),Vector2(92,27)), 17, GREEN if change > 0.0 else hud.shop.RED)
 	var y := 177
 	for stat: String in lines:
 		var locked := " · Khóa" if gear.locks.get(id) == stat else ""
@@ -86,11 +95,19 @@ static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 		y += 25
 	y = height - 13
 	var filled: Dictionary = gear.sockets.get(id, {})
-	hud.shop.label("Ô khảm ngọc    %d / %d" % [filled.size(), rarity.sockets], p + Vector2(17, y), 16, PALE)
-	for i in rarity.sockets:
-		hud.draw_circle(p + Vector2(220 + 31 * i, y - 6), 10, color)
-		hud.draw_circle(p + Vector2(220 + 31 * i, y - 6), 8, Color("100b12"))
-		if filled.has(i): Art.item(hud, filled[i], p + Vector2(220 + 31 * i, y - 6), 23)
+	var capacity := gear.socket_count(id)
+	var limit := Gear.socket_limit(id)
+	var info := "Đã khảm %d/%d" % [filled.size(), capacity]
+	if capacity == 0: info = "Chưa đục lỗ"
+	hud.shop.label(info, p + Vector2(17, y), 16, PALE)
+	for i in limit:
+		var center := p + Vector2(WIDTH - 27 - 32 * (limit - i - 1), y - 6)
+		if i >= capacity:
+			hud.Look.lock(hud, center, 19)
+		else:
+			hud.draw_circle(center, 10, color, true, -1, true)
+			hud.draw_circle(center, 8, Color("100b12"), true, -1, true)
+			if filled.has(i): Art.item(hud, filled[i], center, 23)
 
 static func _draw_collection(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 	var entry: Dictionary = Collection.ENTRIES[id]

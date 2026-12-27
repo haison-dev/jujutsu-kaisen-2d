@@ -9,6 +9,9 @@ merge_quantity = 3
 active_per_type = 3
 drop_chance = 0.05
 removal_price = Vector2i(50, 25)
+socket_limits = PackedInt32Array(1, 1, 2, 3, 3, 4)
+drill_yen = 500
+drill_yen_growth = 0.3
 types = Dictionary[String, Dictionary]({
 "mob_damage": {"name": "Trừ tà", "effect": "Sát thương lên quái", "max": 0.03, "color": Color(0.85, 1, 0.81, 1)},
 "boss_damage": {"name": "Trấn nguyền", "effect": "Sát thương lên boss", "max": 0.03, "color": Color(1, 0.78, 0.53, 1)},

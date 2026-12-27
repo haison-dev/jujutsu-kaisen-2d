@@ -70,7 +70,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Đường bay của Nue và quỹ đạo tia sét | `characters/megumi/nue_flight.gd`, `characters/megumi/nue.png` |
 | Hành trang, thông tin khi rê chuột, chỉ số và cấp mặc | `world/campus_bag.gd`, `world/campus_item_tooltip.gd`, `world/hunt_equipment.gd`, `world/hud_art.gd` |
 | Dòng phụ, khóa dòng, tẩy dòng và phân giải tự động | `world/equipment_affixes.tres`, `world/hunt_equipment.gd`, `world/hunt_economy.gd`, `world/campus_forge.gd`, `world/ground_loot.gd` |
-| Ghép, khảm, tháo ngọc và tính giới hạn theo loại | `world/gem_rules.tres`, `world/hunt_equipment.gd`, `world/hunt_economy.gd`, `world/campus_gem_panel.gd` |
+| Đục lỗ, ghép, khảm, tháo ngọc và giới hạn theo loại | `world/gem_rules.tres`, `world/hunt_equipment.gd`, `world/hunt_economy.gd`, `world/campus_gem_panel.gd` |
 | Cốt truyện, tiến độ, giao dịch, lưu game | `world/main_story.gd`, `world/story_director.gd`, `world/hunt_progress.gd`, `world/hunt_economy.gd`, `world/hunt_save.gd` |
 | Thang EXP, phân bổ EXP và hiển thị số rút gọn | `world/growth.tres`, `world/growth_rules.gd`, `world/hunt_progress.gd`, `world/exp_format.gd` |
 | Chỉ số class, phát triển tiềm năng và hệ số kháng của quái | `world/build_rules.tres`, `world/build_rules.gd`, `world/hunt_progress.gd`, `world/campus_combat.gd` |
@@ -156,6 +156,7 @@ Invoke-CampusCheck -Options @('--import')
 Invoke-CampusCheck -Options @('--script', 'res://check_campus.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_builds.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_gear_progression.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_entrance.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_detention.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_safe_zone.gd')

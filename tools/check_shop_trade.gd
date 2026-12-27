@@ -167,7 +167,7 @@ func check_wrong_window() -> void:
 	check_refusal(stage, Economy.HP, "Sau khi sang khu: ")
 	open_shop(stage)
 	check_refusal(stage, Economy.SHARD, "Mảnh nguyền: ", "Không thể giao dịch vật phẩm này.")
-	for id: String in [Economy.STONE, "cloud_imprint", "wraps#1", ""] + Gear.BOSS_DROPS:
+	for id: String in [Economy.STONE, "cloud_imprint", "wraps#1", "wraps@5", "jacket@3#2", ""] + Gear.ITEMS.keys().filter(func(piece): return piece not in BASICS):
 		check_refusal(stage, id, "Hàng lạ '%s': " % id, "Vật phẩm không có trong cửa hàng.")
 	stage.free()
 

@@ -13,7 +13,7 @@ const MENU_WIDTH := 248.0
 const MENU_BUTTON_HEIGHT := 39.0
 enum Filter { ALL, GEAR, SUPPLIES }
 enum View { ITEMS, CHARACTER }
-enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN }
+enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN, GEMS }
 const Collection := preload("res://world/campus_collection.gd")
 const VIEW_NAMES := ["Túi đồ", "Nhân vật"]
 const Shop := preload("res://world/campus_shop.gd")
@@ -185,7 +185,7 @@ func _menu_actions() -> Array[ItemAction]:
 		if selected not in stage.progress.gear.owned: return []
 		if forging: return [ItemAction.PRIMARY, ItemAction.FORGE]
 		if stage.progress.gear.can_toggle(selected, stage.level):
-			return [ItemAction.PRIMARY, ItemAction.FORGE, ItemAction.SALVAGE]
+			return [ItemAction.PRIMARY, ItemAction.FORGE, ItemAction.GEMS, ItemAction.SALVAGE]
 		return [ItemAction.SALVAGE]
 	var actions: Array[ItemAction] = []
 	if Bindings.is_item(selected):
@@ -365,6 +365,10 @@ func _activate(kind: ItemAction) -> void:
 	match kind:
 		ItemAction.ASSIGN:
 			hud.binding_panel.show_item(selected)
+		ItemAction.GEMS:
+			var id := selected
+			toggle()
+			hud.forge.show_gems(id)
 		ItemAction.PRIMARY:
 			if not forging:
 				apply_selected()
@@ -436,7 +440,7 @@ func draw_window() -> void:
 	hud.shop.button(sort_button(), "Thứ tự gốc" if sorted else "Sắp xếp", sorted)
 	var count := "%d / %d ô" % [progress.used_slots, progress.bag_capacity]
 	if filter == Filter.GEAR and gear_filter.catalog:
-		count = "%d / %d món" % [progress.gear.owned.size(), Gear.ITEMS.size()]
+		count = "%d mẫu" % contents().size()
 	hud.shop.centered(count, Rect2(p + Vector2(900,616),Vector2(138,43)),19,GOLD)
 	if not notice.is_empty():
 		hud.text(notice, p + Vector2(SIZE.x * 0.5, SIZE.y + 28), 18, TEXT)
@@ -458,7 +462,7 @@ func _draw_batch_salvage() -> void:
 		var rarity: String = Gear.RARITIES[batch_salvage_tier].name
 		summary = "%s trở xuống · %d món · +%d Mảnh nguyền" % [rarity, _batch_salvage_items.size(), _batch_salvage_shards]
 	hud.shop.centered(summary, Rect2(box.position + Vector2(0, 214), Vector2(box.size.x, 24)), 17, GOLD)
-	hud.shop.centered("Giữ đồ đang mặc, có ngọc, đã cường hóa hoặc khóa dòng.", Rect2(box.position + Vector2(0, 238), Vector2(box.size.x, 24)), 15, TEXT)
+	hud.shop.centered("Giữ đồ đang mặc, có ngọc, đã đục lỗ, cường hóa hoặc khóa dòng.", Rect2(box.position + Vector2(0, 238), Vector2(box.size.x, 24)), 15, TEXT)
 	hud.shop.button(batch_salvage_action(false), "Hủy")
 	hud.shop.button(batch_salvage_action(true), "Phân giải", true, not _batch_salvage_items.is_empty())
 
@@ -525,6 +529,8 @@ func _draw_menu() -> void:
 		match actions[i]:
 			ItemAction.ASSIGN:
 				caption = "Gán"
+			ItemAction.GEMS:
+				caption = "Đục lỗ / Khảm ngọc"
 			ItemAction.PRIMARY:
 				if forging:
 					available = _can_forge()
@@ -551,5 +557,7 @@ func _draw_menu() -> void:
 				available = caption.is_empty()
 				if available:
 					var amount := Gear.AFFIXES.salvage_amount(Gear.item(selected).tier)
-					caption = "Bấm lần nữa để xóa" if confirming_salvage else "Phân giải  ·  +%d mảnh" % amount
+					caption = "Phân giải  ·  +%d mảnh" % amount
+					if confirming_salvage:
+						caption = "Xóa, mất phí đục lỗ" if progress.gear.drilled.has(selected) else "Bấm lần nữa để xóa"
 		hud.shop.button(_menu_row(box, i), caption, primary, available)

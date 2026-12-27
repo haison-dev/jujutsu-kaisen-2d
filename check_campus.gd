@@ -4429,6 +4429,7 @@ func run():
 	check_forest_map_clicks()
 	check_map_shortcuts()
 	check_remote_shop()
+	check_drilling()
 	check_skill_preview()
 	check_bindings()
 	check_binding_panel()
@@ -4879,6 +4880,10 @@ func check_hud_art(stage) -> void:
 		assert(matches == 1)
 	print("OK: EXP bar and unique inventory, shop and currency artwork")
 
+func give_supported_templates(gear) -> void:
+	for id in gear.ITEMS:
+		if id not in gear.owned and gear.supports(id, gear.class_id): give_gear(gear, id)
+
 func check_professions(stage) -> void:
 	const Gear := preload("res://world/hunt_equipment.gd")
 	const Tip := preload("res://world/campus_item_tooltip.gd")
@@ -4907,9 +4912,7 @@ func check_professions(stage) -> void:
 		assert(not Gear.supports(id, &"unknown"))
 	for profession in Gear.CLASSES:
 		var gear := Gear.new(profession)
-		for boss in [false, true]:
-			while gear.next_drop(boss) not in gear.owned:
-				give_gear(gear, gear.next_drop(boss))
+		give_supported_templates(gear)
 		for id in Gear.ITEMS:
 			assert((id in gear.owned) == Gear.supports(id, profession))
 		for id in gear.owned:
@@ -5114,6 +5117,10 @@ func check_visibility_popup(stage) -> void:
 	print("OK: visibility popup toggles, stays open, closes outside, saves and rolls back in both bag views")
 
 func check_equipment(stage) -> void:
+	# Start from the same four pieces, independent of the previous boss drop.
+	stage.progress.gear = stage.Progress.Gear.new(stage.class_id)
+	for piece in ["jacket", "amulet", "gauntlets"]:
+		give_gear(stage.progress.gear, piece)
 	while stage.level < 9: stage.progress.restore_exp(stage.progress.exp_required)
 	stage.max_life = stage.progress.max_life
 	check_hud_text(stage)
@@ -5242,7 +5249,7 @@ func check_equipment(stage) -> void:
 	click_at(stage, bag.cell(0).get_center())
 	click_at(stage, bag.sort_button().get_center())
 	assert(bag.sorted and not bag.pinned and bag.selected.is_empty())
-	assert(gear.ITEMS[bag.contents()[0]].tier > gear.ITEMS["wraps"].tier)
+	assert(gear.item(bag.contents()[0]).tier > gear.item("wraps").tier)
 	click_at(stage, bag.sort_button().get_center())
 	assert(not bag.sorted and original == bag.contents())
 	print("OK: reversible bag sorting preserves inventory order")
@@ -5308,14 +5315,12 @@ func check_equipment(stage) -> void:
 	assert(not loaded.progress.gear.restore(["wraps"], {"hands": "gauntlets"}))
 	assert(not gear.toggle("jacket", stage.level, func(): return ERR_CANT_CREATE))
 	assert(gear.equipped.body == "jacket")
-	for boss in [false, true]:
-		while gear.next_drop(boss) not in gear.owned:
-			give_gear(gear, gear.next_drop(boss))
+	give_supported_templates(gear)
 	assert(gear.owned.size() == 12 and gear.SLOTS.size() == 6)
 	for id in ["headband", "tabi", "jade_ring", "tengu", "wing_boots", "ruby_ring"]:
 		click_cell(stage, bag.cell(gear.owned.find(id)).get_center())
 		click_at(stage, bag.action().get_center())
-		assert(gear.equipped[gear.ITEMS[id].slot] == id)
+		assert(gear.equipped[gear.item(id).slot] == id)
 	assert(gear.equipped.size() == 6 and gear.bonus("attack") == 8)
 	assert(stage.max_life == base_hp + 18 and stage.progress.max_energy == 124 and gear.bonus("defense") == 4)
 	assert(HuntSave.new(stage.save_path).progress.gear.equipped == gear.equipped)
@@ -5340,7 +5345,7 @@ func check_equipment(stage) -> void:
 	stage.life = base_hp + 18
 	stage.energy = 120
 	for id in ["jacket", "amulet"]:
-		click_cell(stage, panel.equipped_cell(bag.origin(), gear.SLOTS.keys().find(gear.ITEMS[id].slot)).get_center())
+		click_cell(stage, panel.equipped_cell(bag.origin(), gear.SLOTS.keys().find(gear.item(id).slot)).get_center())
 		assert(bag.selected == id)
 		click_at(stage, bag.action().get_center())
 	assert(stage.max_life == base_hp and stage.life == base_hp and stage.energy == 100)
@@ -5621,6 +5626,75 @@ func shop_order(stage: CampusGame, id: String) -> void:
 	assert(catalog.selected == id)
 	click_at(stage, shop.origin() + catalog.BUY.get_center())
 
+func check_drilling() -> void:
+	const Gear := preload("res://world/hunt_equipment.gd")
+	var path := test_dir + "/drilling.cfg"
+	var stage := create_test_stage(path)
+	stage.layout()
+	var progress := stage.progress
+	var gear := progress.gear
+	var gem := Gear.GEMS.make_id("crit", 1)
+	var first := "wraps"
+	var copy := give_gear(gear, "wraps")
+	var bag := stage.hud.bag
+	var forge := stage.hud.forge
+	var gems := forge.gems
+	var at := forge.preview_origin()
+	var accept := gems.action(at, false).get_center()
+	var hole := gems.slot_button(at, 0).get_center()
+	var price := gear.drill_price(copy)
+	progress.inventory[gem] = 2
+	progress.yen = price - 1
+	bag.toggle()
+	click_at(stage, bag.cell(bag.contents().find(copy)).get_center())
+	assert(bag.selected == copy)
+	click_at(stage, bag._action_rect(bag.ItemAction.GEMS).get_center())
+	assert(not bag.open and forge.open and forge.gem_mode and forge.selected == copy)
+	click_at(stage, hole)
+	assert(gems.drilling and gear.socket_count(copy) == 0)
+	click_at(stage, accept)
+	assert(progress.yen == price - 1 and gear.socket_count(copy) == 0)
+	progress.yen = price
+	click_at(stage, gems.action(at, true).get_center())
+	assert(not gems.drilling and progress.yen == price)
+	click_at(stage, hole)
+	click_at(stage, forge.cell(forge.items.find(first)).get_center())
+	assert(forge.selected == first and not gems.drilling)
+	click_at(stage, forge.cell(forge.items.find(copy)).get_center())
+	click_at(stage, hole)
+	stage.save.load_error = ERR_CANT_CREATE
+	click_at(stage, accept)
+	assert(gems.drilling and gear.drilled.is_empty() and progress.yen == price)
+	stage.save.load_error = OK
+	click_at(stage, accept)
+	assert(not gems.drilling and gear.socket_count(copy) == 1 and gear.socket_count(first) == 0)
+	click_at(stage, accept)
+	assert(gear.sockets.is_empty() and progress.inventory[gem] == 2)
+	assert(progress.yen == 0 and not gear.can_drill(copy) and copy not in gear.salvage_candidates(5))
+	click_at(stage, hole)
+	assert(not gems.drilling)
+	click_at(stage, gems.gem_row(at, 0).get_center())
+	click_at(stage, accept)
+	assert(gear.sockets[copy][0] == gem and progress.inventory[gem] == 1)
+	var saved := HuntSave.new(path)
+	assert(saved.load_error == OK and saved.progress.gear.socket_count(copy) == 1)
+	assert(saved.progress.gear.sockets[copy][0] == gem and saved.progress.yen == 0)
+	progress.yen = Gear.GEMS.cost(gem)
+	click_at(stage, accept)
+	assert(not gear.sockets.has(copy) and progress.inventory[gem] == 2 and gear.socket_count(copy) == 1)
+	var seal := give_gear(gear, Gear.with_tier("jade_ring", 5))
+	assert(Gear.rarity(seal).name == "Thần thoại" and Gear.template(seal) == "jade_ring")
+	forge.toggle()
+	forge.show_gems(seal)
+	assert(gear.socket_count(seal) == 3 and Gear.socket_limit(seal) == 4)
+	assert(gems.slot_button(at, 3).end.x <= at.x + 500)
+	click_at(stage, gems.slot_button(at, 3).get_center())
+	assert(gems.drilling and gems.selected_slot == 3)
+	click_at(stage, forge.mode_button(false).get_center())
+	assert(not gems.drilling and not forge.gem_mode)
+	stage.free()
+	print("OK: drill from bag, cancel, rollback, duplicate items, gem, reload, removal and fourth socket")
+
 func check_remote_shop() -> void:
 	var path := test_dir + "/remote_shop.cfg"
 	var stage := create_test_stage(path)
@@ -5736,14 +5810,6 @@ func check_economy(stage) -> void:
 	stage.progress.yen = 200
 	items[Economy.SHARD] = 16
 	items[Economy.STONE] = 4
-	for piece in ["jacket", "amulet", "gauntlets"]:
-		var gear = stage.progress.gear
-		if piece not in gear.owned:
-			give_gear(gear, piece)
-			continue
-		# The forest may have dropped one already, with random lines.
-		gear.affixes[piece] = fixed_lines(gear, piece)
-		gear.bands[piece] = gear.AFFIXES.band_for(1)
 	var before: int = stage.progress.yen
 	stage.load_ground()
 	stage.economy.rng.seed = 3
@@ -6769,13 +6835,14 @@ func check_elite_loot() -> void:
 		for roll in range(1,1001):
 			var id: String = economy.gear_drop(gear,reserved,rank,roll)
 			if id.is_empty(): continue
-			if gear.ITEMS[id].tier == 5: red += 1
-			if gear.ITEMS[id].tier == 4: gold += 1
+			if gear.item(id).tier == 5: red += 1
+			if gear.item(id).tier == 4: gold += 1
 		assert(red == (2 if rank in ["boss","elite"] else 0))
 		assert(gold == {"boss":80,"elite":20,"normal":0,"wound":0}[rank])
 	give_gear(gear, "seal")
-	reserved.append("ruby_ring")
-	# Owned pieces drop again. Reserved ones wait for the pile on the ground.
+	# Reserve every mythic slot except the charm. An owned model can still drop.
+	for slot: String in gear.SLOTS:
+		if slot != "charm": reserved.append(gear.piece_for(slot, 5, gear.class_id, economy.rng))
 	assert(economy.gear_drop(gear,reserved,"boss",1) == "seal")
 	reserved.append("seal")
 	assert(economy.gear_drop(gear,reserved,"boss",1).is_empty())
@@ -6851,7 +6918,9 @@ func check_field_loot() -> void:
 	for i in [1, 2]:
 		stage.economy.rng.seed = 13
 		stage.targets[i].take_hit(999)
-	assert(stage.loot.reserved == ["jacket","amulet"] and stage.progress.gear.owned == ["wraps"])
+	var held := stage.loot.reserved
+	assert(held.size() == 2 and held[0] != held[1] and stage.progress.gear.owned == ["wraps"])
+	for id in held: assert(stage.progress.gear.valid_id(id))
 	stage.loot.tick(stage.loot.LIFETIME)
 	assert(stage.loot.piles.is_empty() and stage.loot.reserved.is_empty())
 	var p = stage.progress

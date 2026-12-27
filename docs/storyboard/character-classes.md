@@ -166,10 +166,12 @@ Mỗi món có một **chỉ số chính** cố định theo ô và các **dòng
 
 | Độ hiếm | Thường | Không phổ biến | Hiếm | Sử thi | Huyền thoại | Thần thoại |
 |---|---:|---:|---:|---:|---:|---:|
-| Dòng phụ | 0 | 1 | 2 | 3 | 4 | 4, mỗi dòng đạt ít nhất 85% mức tối đa |
-| Ô ngọc (đã có trong mã) | 0 | 0 | 1 | 1 | 2 | 3 |
+| Dòng phụ của đồ mới | 0 | 1 | 2 | 3 | 4 | 5 |
+| Chất lượng dòng theo mức tối đa của bậc cấp | — | 50–70% | 55–80% | 60–90% | 70–100% | 85–100% |
+| Lỗ mở sẵn | 0 | 0 | 1 | 1 | 2 | 3 |
+| Tổng lỗ tối đa | 1 | 1 | 2 | 3 | 3 | 4 |
 
-**Mức tối đa của một dòng phụ** · Khi rơi, dòng nhận ngẫu nhiên 60–100% mức này.
+**Mức tối đa của một dòng phụ** · Mức dưới đây ứng với bậc 80. Mức gốc của bậc 1 bằng 60% và tăng theo bậc trang bị. Mỗi phẩm lấy một khoảng ngẫu nhiên theo bảng trên. Đồ Thần thoại cũ giữ bốn dòng cho đến khi tẩy.
 
 | Dòng | Tối đa | Dòng | Tối đa |
 |---|---:|---|---:|
@@ -180,6 +182,9 @@ Mỗi món có một **chỉ số chính** cố định theo ô và các **dòng
 | Xuyên thủ | 7% | Giảm hồi chiêu | 5% |
 | Kháng khống chế / Hiệu lực khống chế | 12% | Chính xác | 5% |
 | Hồi CE | 12% | Hồi HP / Tốc chạy | 0,3% / 4% |
+| Sát thương lên quái | 1,5% | Sát thương lên boss | 1,5% |
+
+Hai dòng sát thương lên quái và boss bắt đầu từ Huyền thoại. Từng ô có nhóm dòng riêng trong [bảng phẩm](../../world/equipment_affixes.tres). Khi tẩy, khóa dòng cũ muốn giữ nếu dòng đó không còn rơi ở phẩm hiện tại.
 
 - Một món không có hai dòng giống nhau.
 - Cường hóa chỉ tăng chỉ số chính. Mốc +5, +10 và +15 nâng một dòng phụ ngẫu nhiên thêm 10%.
@@ -193,7 +198,7 @@ Mỗi món có một **chỉ số chính** cố định theo ô và các **dòng
 <a id="c07"></a>
 ## C07 · Ngọc khảm
 
-Khảm vào ô ngọc có sẵn trên đồ từ độ hiếm Hiếm. Ngọc có cấp 1–10, ba viên cùng loại và cùng cấp ghép thành một viên cấp kế tiếp. Mỗi cấp cho 10% mức tối đa.
+Mọi phẩm đều đục được lỗ bằng Yên, thành công 100%. Mở **Túi đồ → chọn món → Đục lỗ / Khảm ngọc** hoặc vào thẻ cùng tên trong Cường hóa. Chọn lỗ khóa kế tiếp rồi xác nhận giá. Đục thêm lần thứ hai trên cùng món tốn gấp đôi. Không hoàn phí khi phân giải. Ngọc có cấp 1–10, ba viên cùng loại và cùng cấp ghép thành một viên cấp kế tiếp. Mỗi cấp cho 10% mức tối đa.
 
 | Nhóm | Ngọc | Cấp 10 | Hợp với |
 |---|---|---:|---|
@@ -210,7 +215,7 @@ Khảm vào ô ngọc có sẵn trên đồ từ độ hiếm Hiếm. Ngọc có
 | Khống chế | Kháng khống chế / Hiệu lực khống chế | 6% | PK |
 | Tiện ích | Giảm hồi chiêu / Hồi CE | 2,5% / 6% | Megumi, dạng chú thuật |
 
-- **Mỗi món không khảm hai viên cùng loại. Cả người chỉ có tác dụng tối đa ba viên cùng loại.** Với 12–18 ô ngọc, người chơi phải phối ít nhất 4–6 loại.
+- **Mỗi món không khảm hai viên cùng loại. Cả người chỉ có tác dụng tối đa ba viên cùng loại.** Một bộ sáu món Thần thoại mở đủ 24 lỗ cần tám loại để mọi viên đều có tác dụng.
 - Tháo ngọc không làm vỡ ngọc, chỉ tốn Yên.
 - Một ngọc cấp 10 cần 19.683 viên cấp 1. Nếu quái rơi ngọc với tỉ lệ 5%, treo 24/24 mất khoảng 10 ngày mỗi viên. Ngọc cấp 7 chỉ mất khoảng 9 giờ mà đã đạt 70% sức mạnh.
 - Giải đấu có thể giới hạn cấp ngọc theo khoảng cấp nhân vật.

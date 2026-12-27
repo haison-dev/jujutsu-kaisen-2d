@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Trang bị cấp 1–80 và đục lỗ
+
+- 27/12/2026 · Sáu ô trang bị có sáu phẩm, tối đa năm dòng phụ, tăng theo cấp nguồn từ 1 tới 80. Xem [bảng phẩm và ngọc](storyboard/character-classes.md#c07), [chỉ số](../world/equipment_affixes.tres) và [cơ chế](../world/hunt_equipment.gd). Bộ cũ giữ dòng đã có. Chưa thêm hiệu ứng đồng bộ khi mặc đủ bộ. Chỉ kiểm tra hai lớp đang chơi được.
+- Mở **Túi đồ → chọn trang bị → Đục lỗ / Khảm ngọc** hoặc vào Cường hóa. Chọn lỗ khóa kế tiếp, xác nhận phí, chọn ngọc rồi khảm. Tối đa 1/1/2/3/3/4 lỗ. [Giao diện](../world/campus_gem_panel.gd), [giá](../world/gem_rules.tres), [giao dịch](../world/hunt_economy.gd). Lưu thêm `gear_drilled` theo từng món. Phân giải hàng loạt giữ món đã đục.
+- [Mục 09](../QUY-CHUAN-CODING.md#tests) đạt 12/12 bộ sau khi sửa bài cửa hàng và chạy riêng lại đăng nhập. Bản ghép đã đối chiếu với dự án, 157 mục trong `check_campus.gd`. [Bài mới](../tools/check_gear_progression.gd) đạt 9 phần, gồm lưu cũ, hoàn tác, tỉ lệ rơi và mô phỏng 60 bộ mỗi phẩm. Đã thử Godot có hình, ảnh và số liệu trên MSI ở `.codex-attachments/gear-80/Trang-bi.html`. Chạy `./play.ps1` để mở game.
+
 ## Ba dáng chạy đang chờ duyệt
 
 - Kiểm thử chính đạt 11/11 bộ mục 09 sau khi chạy lại `check_campus.gd` (156 mục). Trong `check_growth`, một điểm nhanh nhẹn cộng 0,15% chí mạng kể cả khi tỉ lệ gốc bằng 0. Đã tái hiện đòn 28 thay vì 14 và cố định hạt giống cho riêng phép thử đòn thường. Không đổi sát thương trong game.

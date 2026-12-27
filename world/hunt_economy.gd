@@ -36,10 +36,10 @@ const RATES := {
 	"elite": {YEN: 85, SHARD: 80, STONE: 60},
 	"boss": {YEN: 95, SHARD: 100, STONE: 100},
 }
-# Mutually exclusive outcomes per 1,000 defeats. Never reroll a missing tier.
+# Rarities per 1,000 defeats. They exclude each other.
 const GEAR_RATES := {
-	"wound": {-1: 40},
-	"normal": {-1: 180},
+	"wound": {1: 10, 0: 30},
+	"normal": {3: 6, 2: 30, 1: 56, 0: 88},
 	"elite": {5: 2, 4: 20, 3: 120},
 	"boss": {5: 2, 4: 80, 3: 600},
 }
@@ -48,9 +48,16 @@ var rng := RandomNumberGenerator.new()
 func gear_drop(gear, reserved: Array[String], rank: String, roll: int) -> String:
 	for tier: int in GEAR_RATES[rank]:
 		roll -= GEAR_RATES[rank][tier]
-		if roll <= 0:
-			return gear.next_drop(tier >= 0,reserved,tier)
+		if roll <= 0: return _any_piece(gear, reserved, tier)
 	return ""
+
+# Every slot is as likely as the others. A kind that already lies on the ground does not drop again.
+func _any_piece(gear, reserved: Array[String], tier: int) -> String:
+	var found: Array[String] = []
+	for slot: String in Gear.SLOTS:
+		var id := Gear.piece_for(slot, tier, gear.class_id, rng)
+		if not id.is_empty() and id not in reserved: found.append(id)
+	return found[rng.randi_range(0, found.size() - 1)] if not found.is_empty() else ""
 
 func roll_loot(gear, reserved: Array[String], boss: bool, lethal: bool, elite: bool, map_level: int) -> Dictionary:
 	var rank := "normal"
@@ -75,7 +82,7 @@ func roll_loot(gear, reserved: Array[String], boss: bool, lethal: bool, elite: b
 	var piece := gear_drop(gear,reserved,rank,rng.randi_range(1,1000))
 	if not piece.is_empty():
 		var row := Gear.item(piece)
-		items[piece] = {"level": map_level, "lines": Gear.AFFIXES.roll(row.slot, row.tier, rng)}
+		items[piece] = {"level": map_level, "lines": Gear.AFFIXES.roll(row.slot, row.tier, rng, "", 0.0, Gear.AFFIXES.band_for(map_level))}
 	if lethal:
 		var gem := Gear.GEMS.drop(rng)
 		if not gem.is_empty(): items[gem] = 1
@@ -130,7 +137,7 @@ func reroll_affixes(save: Save, id: String) -> String:
 	var price := Gear.AFFIXES.reroll_price(row.tier, not locked.is_empty())
 	if progress.yen < price.x or progress.inventory.get(SHARD, 0) < price.y:
 		return "Chưa đủ Yên hoặc Mảnh nguyền."
-	gear.affixes[id] = Gear.AFFIXES.roll(row.slot, row.tier, rng, locked, current.get(locked, 0.0))
+	gear.affixes[id] = Gear.AFFIXES.roll(row.slot, row.tier, rng, locked, current.get(locked, 0.0), gear.bands.get(id, 1))
 	if not _commit(save, SHARD, -price.y, -price.x):
 		gear.affixes[id] = current
 		return SAVE_ERROR
@@ -152,7 +159,7 @@ func _salvage_items(save: Save, items: Array[String]) -> String:
 	var gear := save.progress.gear
 	var amount := Gear.salvage_shards(items)
 	var owned := gear.owned.duplicate()
-	var tables: Array[Dictionary] = [gear.levels, gear.affixes, gear.locks, gear.bands, gear.sockets]
+	var tables: Array[Dictionary] = [gear.levels, gear.affixes, gear.locks, gear.bands, gear.sockets, gear.drilled]
 	var previous := tables.map(func(table): return table.duplicate())
 	var removed: Dictionary[String, bool] = {}
 	for id in items:
@@ -192,6 +199,22 @@ func socket_gem(save: Save, id: String, slot: int, gem: String) -> Error:
 	else: gear.sockets[id] = current
 	return ERR_CANT_CREATE
 
+# Always works. The socket stays with the piece and its price is never returned.
+func drill_socket(save: Save, id: String) -> Error:
+	var progress := save.progress
+	var gear := progress.gear
+	if not gear.can_drill(id): return ERR_UNAVAILABLE
+	var price := gear.drill_price(id)
+	if progress.yen < price: return ERR_CANT_ACQUIRE_RESOURCE
+	var before: int = gear.drilled.get(id, 0)
+	gear.drilled[id] = before + 1
+	progress.yen -= price
+	if save.checkpoint() == OK: return OK
+	progress.yen += price
+	if before > 0: gear.drilled[id] = before
+	else: gear.drilled.erase(id)
+	return ERR_CANT_CREATE
+
 func remove_gem(save: Save, id: String, slot: int) -> Error:
 	var progress := save.progress
 	var gear := progress.gear
@@ -223,8 +246,8 @@ static func shop_lines(id: String) -> Dictionary[String, float]:
 	var rules := Gear.AFFIXES
 	var lines: Dictionary[String, float] = {}
 	for i in rules.lines_per_rarity[row.tier]:
-		var stat: String = rules.pools[row.slot][i]
-		lines[stat] = snappedf(rules.maximums[stat] * rules.minimum_quality[row.tier], 0.00001)
+		var stat := rules.lines_for(row.slot, row.tier)[i]
+		lines[stat] = snappedf(rules.line_range(stat, row.tier, 1).x, 0.00001)
 	return lines
 
 # The whole order is paid, added and saved once, or nothing changes.

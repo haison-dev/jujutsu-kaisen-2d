@@ -22,6 +22,7 @@ var products: Array[String] = []
 var selected := ""
 var quantity := 1
 var purchased := ""
+var sample: Gear
 
 func _init() -> void:
 	select_tab(Tab.ALL)
@@ -155,9 +156,10 @@ func _gear_info(shop, at: Vector2) -> void:
 	var needed: int = rarity.required_level
 	_line(shop, at, 119, "%s   ·   %s   ·   Cấp %d" % [Gear.SLOTS[row.slot], rarity.name, needed], shop.CREAM if stage.level >= needed else shop.RED)
 	var stat := Gear.primary_stat(selected)
-	var value := Gear.AFFIXES.primary(stat, row.tier, 1, 0)
+	if not sample or sample.class_id != stage.class_id: sample = Gear.new(stage.class_id)
+	var value := sample.primary_at(selected, 0)
 	_line(shop, at, 161, "%s  +%s" % [Gear.STAT_NAMES[stat], String.num(value, 1).replace(".", ",")], MINT, 20)
-	_line(shop, at, 192, Tooltip.stats(gear, selected, false), MINT)
+	_line(shop, at, 192, "Lỗ khảm   %d mở sẵn  ·  Tối đa %d" % [rarity.sockets, Gear.socket_limit(selected)], MINT)
 	var lines := Economy.shop_lines(selected)
 	var y := 223
 	for key in lines:

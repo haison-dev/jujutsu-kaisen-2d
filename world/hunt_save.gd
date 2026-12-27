@@ -118,6 +118,8 @@ func _decode(loaded: Progress) -> bool:
 		else:
 			if not loaded.gear.restore_affixes(_config.get_value(SECTION, "gear_affixes"),
 				_config.get_value(SECTION, "gear_locks"), _config.get_value(SECTION, "gear_bands")): return false
+	# Saves from before drilling have no entry.
+	if not loaded.gear.restore_drilled(_config.get_value(SECTION, "gear_drilled", {})): return false
 	if version >= SOCKET_VERSION and not loaded.gear.restore_sockets(_config.get_value(SECTION, "gear_sockets", {})):
 		return false
 	# Award level-ups only after restoring the points from disk.
@@ -180,6 +182,7 @@ func checkpoint() -> Error:
 	_config.set_value(SECTION, "gear_locks", progress.gear.locks)
 	_config.set_value(SECTION, "gear_bands", progress.gear.bands)
 	_config.set_value(SECTION, "gear_sockets", progress.gear.sockets)
+	_config.set_value(SECTION, "gear_drilled", progress.gear.drilled)
 	_config.set_value(SECTION, "hidden_cosmetics", progress.collection.hidden)
 	var temporary := _path + ".tmp"
 	var result := _config.save(temporary)

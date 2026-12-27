@@ -35,9 +35,6 @@ const ITEMS := {
 	"guardian_armor": {"name": "Giáp trấn thủ", "slot": "body", "tier": 4, "hp": 42, "defense": 3, "classes": [&"guardian"]},
 	"lotus_glove": {"name": "Găng thanh liên", "slot": "hands", "tier": 3, "ce": 26, "hp": 12, "classes": [&"summoner", &"support"]},
 }
-const MOB_DROPS := ["jacket", "amulet", "headband", "tabi", "jade_ring"]
-const BOSS_DROPS := ["gauntlets", "mantle", "seal", "tengu", "wing_boots", "ruby_ring",
-	"fox_charm", "moon_ring", "guardian_armor", "lotus_glove"]
 const RULES := preload("res://world/enhancement.tres")
 const AFFIXES := preload("res://world/equipment_affixes.tres")
 const GEMS := preload("res://world/gem_rules.tres")
@@ -47,12 +44,14 @@ const STAT_NAMES := {
 	"crit_damage": "Sát thương chí mạng", "accuracy": "Chính xác", "regen": "Hồi HP", "attack_speed": "Tốc đánh",
 	"crit": "Chí mạng", "penetration": "Xuyên thủ", "leech": "Hút máu", "dodge": "Né tránh", "cooldown": "Giảm hồi chiêu",
 	"move_speed": "Tốc chạy", "control": "Hiệu lực khống chế", "energy_regen": "Hồi CE",
+	"mob_damage": "Sát thương lên quái", "boss_damage": "Sát thương lên boss",
 }
 
 static func line_text(id: String, value: float) -> String:
 	return "%s  +%s%%" % [STAT_NAMES.get(id, id), String.num(value * 100.0, 2).replace(".", ",")]
 
 # Each unique piece has its own persistent ID, separate from stackable items.
+# "jacket@3#2" is the third jacket of rarity 3. A piece of its usual rarity leaves out the "@" part.
 var owned: Array[String] = ["wraps"]
 var equipped: Dictionary[String, String] = {}
 var levels: Dictionary[String, int] = {}
@@ -60,6 +59,8 @@ var affixes: Dictionary[String, Dictionary] = {}
 var locks: Dictionary[String, String] = {}
 var bands: Dictionary[String, int] = {}
 var sockets: Dictionary[String, Dictionary] = {}
+# Sockets added to a piece after it dropped.
+var drilled: Dictionary[String, int] = {}
 var class_id: StringName
 
 func _init(profession: StringName) -> void:
@@ -68,19 +69,47 @@ func _init(profession: StringName) -> void:
 	bands["wraps"] = 1
 
 static func template(id: String) -> String:
-	return id.get_slice("#", 0)
+	return id.get_slice("#", 0).get_slice("@", 0)
+
+# The ID of a template in another rarity.
+static func with_tier(base: String, tier: int) -> String:
+	return base if ITEMS[base].tier == tier else "%s@%d" % [base, tier]
+
+static var _variants: Dictionary[String, Dictionary] = {}
 
 static func item(id: String) -> Dictionary:
-	return ITEMS.get(template(id), {})
+	var base := template(id)
+	var kind := id.get_slice("#", 0)
+	if kind == base or not ITEMS.has(base): return ITEMS.get(base, {})
+	if not _variants.has(kind):
+		var row: Dictionary = ITEMS[base].duplicate()
+		row.tier = clampi(int(kind.get_slice("@", 1)), 0, RARITIES.size() - 1)
+		_variants[kind] = row
+	return _variants[kind]
 
 static func is_gear(id: String) -> bool:
 	return ITEMS.has(template(id))
 
 static func valid_id(id: String) -> bool:
 	if not is_gear(id): return false
-	if ITEMS.has(id): return true
 	var tokens := id.split("#")
-	return tokens.size() == 2 and tokens[1].is_valid_int() and int(tokens[1]) > 0 and str(int(tokens[1])) == tokens[1]
+	if tokens[0] != with_tier(template(id), item(id).tier): return false
+	return tokens.size() == 1 or (tokens.size() == 2 and tokens[1].is_valid_int() and int(tokens[1]) > 0 and str(int(tokens[1])) == tokens[1])
+
+# The art that suits a rarity: the best one that usually drops at or below it.
+static func piece_for(slot: String, tier: int, profession: StringName, rng: RandomNumberGenerator) -> String:
+	var best: Array[String] = []
+	for id: String in ITEMS:
+		if ITEMS[id].slot != slot or not supports(id, profession): continue
+		var rank := _fit(id, tier)
+		var current := _fit(best[0], tier) if not best.is_empty() else -INF
+		if rank > current: best.clear()
+		if rank >= current: best.append(id)
+	return with_tier(best[rng.randi_range(0, best.size() - 1)], tier) if not best.is_empty() else ""
+
+static func _fit(id: String, tier: int) -> float:
+	var usual: int = ITEMS[id].tier
+	return usual if usual <= tier else -usual
 
 static func supports(id: String, profession: StringName) -> bool:
 	if not is_gear(id) or not CLASSES.has(profession):
@@ -116,7 +145,7 @@ func salvage_candidates(max_tier: int) -> Array[String]:
 	var items: Array[String] = []
 	if max_tier < 0 or max_tier >= RARITIES.size(): return items
 	for id in owned:
-		if item(id).tier > max_tier or levels.get(id, 0) > 0 or locks.has(id): continue
+		if item(id).tier > max_tier or levels.get(id, 0) > 0 or locks.has(id) or drilled.has(id): continue
 		if salvage_blocker(id).is_empty(): items.append(id)
 	return items
 
@@ -182,7 +211,7 @@ func migrate_affixes(seed_value: int) -> void:
 		bands[id] = 1
 
 func grant(id: String, level: int, lines: Dictionary) -> String:
-	if not ITEMS.has(id) or not supports(id, class_id): return ""
+	if "#" in id or not valid_id(id) or not supports(id, class_id): return ""
 	var row := item(id)
 	if not AFFIXES.valid_lines(lines, row.slot, row.tier, 0): return ""
 	var instance := id
@@ -195,8 +224,28 @@ func grant(id: String, level: int, lines: Dictionary) -> String:
 	bands[instance] = AFFIXES.band_for(clampi(level, 1, 80))
 	return instance
 
+# Sockets that can hold a gem now.
+func socket_count(id: String) -> int:
+	return rarity(id).sockets + drilled.get(id, 0)
+
+static func socket_limit(id: String) -> int:
+	return GEMS.socket_limits[item(id).tier]
+
+func can_drill(id: String) -> bool:
+	return can_use(id) and socket_count(id) < socket_limit(id)
+
+func drill_price(id: String) -> int:
+	return GEMS.drill_price(item(id).tier, bands.get(id, 1), drilled.get(id, 0))
+
+func restore_drilled(data: Variant) -> bool:
+	if not data is Dictionary: return false
+	for id in data:
+		if id not in owned or not data[id] is int or data[id] < 1 or rarity(id).sockets + data[id] > socket_limit(id): return false
+	drilled.assign(data)
+	return true
+
 func can_socket(id: String, slot: int, gem: String) -> bool:
-	if not can_use(id) or not GEMS.is_gem(gem) or slot < 0 or slot >= rarity(id).sockets: return false
+	if not can_use(id) or not GEMS.is_gem(gem) or slot < 0 or slot >= socket_count(id): return false
 	var current: Dictionary = sockets.get(id, {})
 	if current.has(slot): return false
 	for other: String in current.values():
@@ -207,7 +256,7 @@ func restore_sockets(data: Variant) -> bool:
 	if not data is Dictionary: return false
 	for id in data:
 		if id not in owned or not data[id] is Dictionary: return false
-		var capacity: int = rarity(id).sockets
+		var capacity := socket_count(id)
 		var types := PackedStringArray()
 		for slot in data[id]:
 			var gem = data[id][slot]
@@ -217,16 +266,6 @@ func restore_sockets(data: Variant) -> bool:
 			types.append(type)
 	sockets.assign(data)
 	return true
-
-func next_drop(boss: bool, reserved: Array[String] = [], tier := -1) -> String:
-	var duplicate := ""
-	for id in (BOSS_DROPS if boss else MOB_DROPS):
-		if tier >= 0 and ITEMS[id].tier != tier:
-			continue
-		if id in reserved or not supports(id, class_id): continue
-		if id not in owned: return id
-		if duplicate.is_empty(): duplicate = id
-	return duplicate
 
 static func primary_stat(id: String) -> String:
 	var row := item(id)
