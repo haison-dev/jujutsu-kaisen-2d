@@ -46,6 +46,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Màn chuyển cảnh khi qua cổng | `world/zones/zone_transition.gd` |
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/settings/game_settings.gd`, `world/ui/settings_panel.gd`, `world/combat/campus_auto_combat.gd`, `world/equipment/ground_loot.gd` |
 | Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*/zone.tres`, `world/zones/{zone,gate,catalog}.gd` |
+| Boss cốt truyện, đấu tập và lịch hồi Sukuna | `characters/enemies/story/duel_boss.gd`, `world/story/story_director.gd`, `world/story/sukuna_hunt.gd` |
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/encounters/campus_encounters.gd`, `world/encounters/enemy_field.gd` |
 | Dịch vụ từng vùng và chỉ đường | `characters/npcs/zone_npc.gd`, `characters/npcs/haven_staff.gd`, `world/story/region_guide.gd`, `world/ui/station_panel.gd`, `world/campus.gd` |
 | Phó bản đơn, lượt mỗi ngày và điều phối viên | `world/dungeons/dungeon.gd`, `world/dungeons/dungeons.gd`, `world/zones/*/dungeon.tres`, `world/dungeons/dungeon_log.gd`, `world/ui/dungeon_panel.gd`, `tools/check_dungeons.gd` |

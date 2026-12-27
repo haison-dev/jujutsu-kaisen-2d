@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/hanami.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(62, 0, 375, 520), Rect2i(515, 0, 440, 520), Rect2i(1060, 0, 425, 520), Rect2i(10, 520, 430, 504), Rect2i(440, 520, 591, 504), Rect2i(1040, 520, 496, 504)])
+foot_anchors = PackedVector2Array(238, 495, 737, 494, 1272, 494, 231, 997, 758, 996, 1340, 998)
+scale = 0.59

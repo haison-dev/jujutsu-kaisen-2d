@@ -158,6 +158,9 @@ static func _preview(view) -> void:
 			if view.g.dungeons.active: kind = "Phó bản"
 			if regions.live_boss(view.g, area): kind = "Đang xuất hiện"
 			status = kind + "    ·    " + regions.bosses[area]
+			var hunt = view.g.progress.sukuna
+			if area == hunt.AREA and regions.bosses[area] == view.g.encounters.sukuna.boss_name and hunt.seconds_left() > 0:
+				status = hunt.label()
 		elif zone.is_haven: status = "Khu an toàn    ·    Dịch vụ"
 		elif zone.encounter and zone.encounter.individual_respawn: status = "Bãi săn    ·    Quái cấp %d" % zone.encounter.mob_level
 		else: status = "Khu nhiệm vụ"

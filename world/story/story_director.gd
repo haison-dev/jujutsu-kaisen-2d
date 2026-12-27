@@ -10,12 +10,36 @@ var passing := false
 # The chapter fought in this zone right now. Null for the older missions, which run on their own rules.
 var event: Story.Mission
 var wave := 0
+var _before_practice := 0
+
 # All waves are down and only the way out is left.
 var leaving := false
 var sewer: Sewer
 var _sewer_moved := false
 # The last page is closed, so the zone goes back to its everyday state.
 var event_over := false
+
+func sparring() -> bool:
+	return _before_practice > 0
+
+func restart_practice(g: CampusGame) -> void:
+	g.stop_auto(true)
+	g.destination = Vector2.INF
+	g.encounters.call_wave(wave)
+	g.settle_targets()
+	g.hero.position = g.constrain(g.targets.back().position - Vector2(355, 0))
+	g.life = g.max_life
+	g.hurt = 0.0
+	g.safe_time = 1.0
+	g.hero.reaction.clear()
+	g.hero.action = -1
+	g.queued_skill = 0
+	if g.megumi:
+		g.megumi.fall()
+		g.megumi.stand()
+	if g.arts: g.arts.clear()
+	scene = Scene.ENCOUNTER
+	g.hud.reveal_combat_prompt()
 
 func depart(g: CampusGame) -> void:
 	if not g.dialogue or not g.near_teacher(): return
@@ -46,6 +70,7 @@ func settle(g: CampusGame) -> void:
 
 func enter(g: CampusGame, peaceful := false) -> void:
 	scene = Scene.NONE
+	_before_practice = 0
 	replay = false
 	event_over = false
 	passing = peaceful
@@ -76,6 +101,7 @@ func _begin_event(g: CampusGame) -> void:
 	# A retry starts at the first wave after the search once that search is done.
 	wave = 1 if not replay and s.step == Story.Step.BOSS else 0
 	g.encounters.call_wave(wave)
+	if event.id == "s07" and wave == 1: _before_practice = g.max_life
 
 func _begin_sewer(g: CampusGame) -> void:
 	if not sewer:
@@ -115,6 +141,9 @@ func tick(g: CampusGame) -> void:
 		g.encounters.call_wave(wave)
 		g.settle_targets()
 		if wave == 1:
+			if event.id == "s07":
+				_before_practice = g.life
+				g.life = g.max_life
 			_reach(g, Story.Step.BOSS)
 			scene = Scene.ENCOUNTER
 		elif not event.interlude.is_empty():
@@ -149,6 +178,9 @@ func _reach(g: CampusGame, step: Story.Step) -> void:
 	g.checkpoint()
 
 func _finish(g: CampusGame) -> void:
+	if sparring():
+		g.life = mini(_before_practice, g.max_life)
+		_before_practice = 0
 	_reach(g, Story.Step.REPORT)
 	scene = Scene.RESCUE
 	leaving = false

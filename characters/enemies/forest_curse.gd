@@ -75,6 +75,7 @@ const EXPOSED_SECONDS := 2.5
 const SKIN_START := 1000
 const SKIN_FRAMES := 6
 var skin: Atlas
+var sparring := false
 
 static func resource_validation_error() -> String:
 	var error := POSE_ATLAS.validation_error(9)
@@ -115,6 +116,7 @@ func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 	if health > 0: max_hp = health
 	if not spawn.title.is_empty(): _rename(spawn.title)
 	if spawn.has_skin():
+		sparring = spawn.skin == &"todo"
 		skin = load(spawn.skin_path())
 		_rename(spawn.skin_title)
 		set_portrait(skin.texture, skin.frame_rects[0])
@@ -221,7 +223,7 @@ func pursue(dt: float) -> int:
 				recovery = TIMING.slam_recovery_duration
 				cooldown = TIMING.post_slam_attack_cooldown
 				slam_cd = TIMING.slam_cooldown
-				exposed_left = EXPOSED_SECONDS
+				exposed_left = 1.2 if sparring else EXPOSED_SECONDS
 				if ((field.hero.position-mark)/field.projection).length()<=SLAM_RADIUS:
 					hit_curse_weight = 1.0
 					return roundi(SLAM_DAMAGE * power)
@@ -239,6 +241,7 @@ func pursue(dt: float) -> int:
 		windup = maxf(0, windup - dt)
 		if windup>0: return 0
 		attack_time = TIMING.attack_pose_duration
+		if sparring: exposed_left = 1.2
 		cooldown = TIMING.boss_attack_cooldown if boss else TIMING.curse_attack_cooldown
 		var spirit := summon_target if _targets_summon else null
 		_targets_summon = false
@@ -420,10 +423,10 @@ func _draw() -> void:
 	var radius := 138.0 if boss else 68.0
 	draw_contact(radius)
 	var tint := Color(1.7,0.6,0.6) if flash>0 else Color.WHITE
-	if shrine_boss and flash <= 0: tint = Color(1.3,0.85,0.78)
+	if shrine_boss and not skin and flash <= 0: tint = Color(1.3,0.85,0.78)
 	draw_body(tint)
 	draw_set_transform(Vector2.ZERO)
-	var y: float = -355 if shrine_boss else [-184,-191,-318][kind]
+	var y: float = -355 if shrine_boss and not skin else (-318 if boss else [-184,-191][kind])
 	var accent := Color("f64781") if boss else Color("ee5444")
 	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
 	var label := "TINH ANH" if elite else ""

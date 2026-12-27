@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/toji.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(100, 0, 315, 520), Rect2i(544, 0, 406, 520), Rect2i(1066, 0, 440, 520), Rect2i(6, 520, 411, 504), Rect2i(418, 520, 587, 504), Rect2i(1017, 520, 505, 504)])
+foot_anchors = PackedVector2Array(261, 505, 735, 504, 1250, 503, 208, 1006, 755, 1006, 1313, 1006)
+scale = 0.54

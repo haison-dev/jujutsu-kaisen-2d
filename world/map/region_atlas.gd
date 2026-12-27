@@ -97,6 +97,8 @@ func press(view, cursor: Vector2) -> void:
 func _boss_at(game: CampusGame, area: int) -> String:
 	if game.dungeons.active:
 		return game.dungeons.boss(game.dungeons.band) if area == game.map_index else ""
+	if area == game.progress.sukuna.AREA and game.progress.story.finished("s17") and (area != game.map_index or not game.director.event):
+		return game.encounters.sukuna.boss_name
 	if area == game.map_index:
 		for actor in game.targets:
 			if actor.boss and actor.hp > 0: return actor.boss_name

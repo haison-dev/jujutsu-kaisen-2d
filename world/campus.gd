@@ -362,7 +362,14 @@ func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> vo
 		if life > 0 and life < max_life and not reflecting:
 			var area := megumi.striking in megumi.AREA_SLOTS if megumi else (arts.is_area() if arts else hero.action == 3)
 			life = mini(max_life, life + combat.leech(damage, progress, area))
-	if target.level == 0 or not progress.record_damage(target, damage): return
+	if target == encounters.sukuna:
+		var hunt := progress.sukuna
+		if hunt.record(damage, target.hp):
+			progress.yen += hunt.YEN
+			hud.shop.notify_player("Đã gây %d sát thương lên Sukuna  ·  +%d Yên" % [hunt.DAMAGE_GOAL, hunt.YEN])
+			checkpoint()
+		elif exp_save_in <= 0: exp_save_in = 1.0
+	if director.sparring() or target.level == 0 or not progress.record_damage(target, damage): return
 	if progress.max_life != max_life:
 		checkpoint()
 	elif exp_save_in <= 0:
@@ -468,7 +475,7 @@ func use_potion(id: String, automatic := false) -> void:
 		hud.shop.notify_player("Hết thuốc. Mua thêm trong Cửa hàng.")
 
 func auto_potion() -> void:
-	if not auto_enabled or economy.cooldown > 0 or life <= 0: return
+	if not auto_enabled or economy.cooldown > 0 or life <= 0 or director.sparring(): return
 	var options := settings.values
 	if life < max_life and life * 100 <= max_life * options.hp and progress.inventory.get(Economy.HP, 0) > 0:
 		use_potion(Economy.HP, true)
@@ -926,6 +933,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		approaching = false
 		var target: Vector2 = get_viewport().canvas_transform.affine_inverse()*e.position
 		var npc := npc_at(target)
+		for i in targets.size():
+			if targets[i] is Encounters.DuelBoss and targets[i].contains_point(target):
+				auto_combat.select_target(i, targets, true)
+				destination = Vector2.INF
+				return
 		if npc >= 0:
 			approach(npc as Npc)
 		elif npcs.has(Npc.TEACHER) and hud.show_bubble() and Rect2(hud.bubble_position()-Vector2(178,69), Vector2(340,132)).has_point(target):
@@ -1194,6 +1206,9 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 	hit_fx.spark(hero.position - Vector2(0, 98), boss)
 	hurt = 0.55
 	if life==0:
+		if director.sparring():
+			director.restart_practice(self)
+			return true
 		if megumi: megumi.fall()
 		if arts: arts.clear()
 		revival.begin(self)

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/sukuna.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(100, 0, 328, 530), Rect2i(566, 0, 402, 530), Rect2i(1086, 0, 400, 530), Rect2i(73, 535, 386, 489), Rect2i(452, 535, 576, 489), Rect2i(1042, 535, 480, 489)])
+foot_anchors = PackedVector2Array(264, 518, 767, 514, 1286, 512, 266, 1014, 780, 1013, 1307, 1014)
+scale = 0.57

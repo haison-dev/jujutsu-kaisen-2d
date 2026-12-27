@@ -44,6 +44,7 @@ var forest_complete := false
 var story := preload("res://world/story/main_story.gd").new()
 var quests := preload("res://world/story/shrine_quests.gd").new()
 var s05 := preload("res://world/story/s05/progress.gd").new()
+var sukuna := preload("res://world/story/sukuna_hunt.gd").new()
 var dungeon_log := preload("res://world/dungeons/dungeon_log.gd").new()
 
 func _init(class_id := Classes.YUJI) -> void:

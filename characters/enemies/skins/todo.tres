@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/todo.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(75, 0, 350, 520), Rect2i(530, 0, 430, 520), Rect2i(1050, 0, 450, 520), Rect2i(43, 520, 389, 504), Rect2i(432, 520, 570, 504), Rect2i(1015, 520, 514, 504)])
+foot_anchors = PackedVector2Array(252, 513, 757, 511, 1286, 510, 244, 1011, 756, 1010, 1301, 1013)
+scale = 0.53

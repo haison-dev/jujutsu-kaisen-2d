@@ -13,6 +13,8 @@ const TrialTarget := preload("res://world/zones/jogo/trial_target.gd")
 const Victim := preload("res://world/zones/sewer/victim.gd")
 const Cluster := preload("res://world/zones/sewer/cluster.gd")
 const Fly := preload("res://world/zones/sewer/fly.gd")
+const DuelBoss := preload("res://characters/enemies/story/duel_boss.gd")
+const Hunt := preload("res://world/story/sukuna_hunt.gd")
 const Ward := preload("res://characters/enemies/ward.gd")
 # Scenery stays at level zero and gives no EXP.
 const UNRANKED := [Spawn.Kind.TRAINING_POST, Spawn.Kind.VENT, Spawn.Kind.VICTIM, Spawn.Kind.CURSE_CLUSTER, Spawn.Kind.WARD]
@@ -71,6 +73,9 @@ var defeated: Dictionary[int, bool]:
 # Null while the zone is peaceful.
 var active: Definition:
 	get: return _active_definition
+var sukuna: DuelBoss
+var _hunt: Hunt
+var _story: Story
 var elite: Curse
 var elite_wait: Dictionary[StringName,float] = {}
 var elite_rng := RandomNumberGenerator.new()
@@ -93,6 +98,8 @@ func validation_error() -> String:
 		if not error.is_empty():
 			return "%s: %s" % [definition.id, error]
 		seen.append(definition.id)
+	var king := preload("res://characters/enemies/skins/sukuna.tres")
+	if not king.validation_error(6).is_empty(): return "Invalid Sukuna frames."
 	if not StoryCurse.Skills.RULES.valid(): return "Invalid special grade attack data."
 	for atlas in StoryCurse.ATLASES:
 		var error: String = atlas.validation_error(6)
@@ -113,6 +120,8 @@ func validation_error() -> String:
 
 
 func populate(parent: CampusGame, field: Curse.Field, story: Story, trial: Trial) -> void:
+	_hunt = parent.progress.sukuna
+	_story = story
 	_spawner = _spawn_group.bind(parent, field, story, trial)
 	for zone in _zones: _groups.append(_spawner.call(zone.encounter) if zone.encounter else [])
 
@@ -130,12 +139,13 @@ func _spawn_group(definition: Definition, parent: CampusGame, field: Curse.Field
 			opponent.defeated.connect(_on_roll.bind(group.size()))
 			actor = opponent
 		else:
-			var curse := _create_curse(spawn.kind)
+			var curse := DuelBoss.new() if spawn.skin in DuelBoss.SKINS else _create_curse(spawn.kind)
+			if spawn.id == &"sukuna": sukuna = curse as DuelBoss
 			curse.field = field
 			curse.setup(spawn.position, spawn.kind)
 			if curse is StoryCurse:
 				curse.configure_mission(story.chapters[curse.chapter])
-			curse.loot_roll.connect(_on_roll.bind(group.size()))
+			if spawn.skin != &"todo": curse.loot_roll.connect(_on_roll.bind(group.size()))
 			actor = curse
 		if spawn.kind not in UNRANKED:
 			actor.level = definition.boss_level if actor.boss else definition.mob_level
@@ -192,7 +202,10 @@ func activate(index: int, peaceful := false, keep_hunt := false, event: Definiti
 		var present := is_same(group, _active_targets)
 		for actor: Target in group:
 			actor.visible = present
-			if present: actor.reset()
+			if not present: continue
+			actor.reset()
+			if actor == sukuna:
+				actor.hp = _hunt.health(actor.max_hp) if _story.finished("s17") else 0
 	return _active_targets
 
 # Everyone in this wave comes back, the others stay down.
@@ -240,6 +253,7 @@ func settled() -> Dictionary[int, bool]:
 
 func boss_name(index: int) -> String:
 	for actor: Target in _groups[index]:
+		if actor == sukuna and not _story.finished("s17"): continue
 		if actor.boss: return actor.boss_name
 	return ""
 
@@ -268,6 +282,11 @@ func tick_respawn(dt: float, player_busy: bool) -> bool:
 		for i in _active_targets.size():
 			var actor: Target = _active_targets[i]
 			if actor.hp > 0:
+				continue
+			if actor == sukuna:
+				if _story.finished("s17") and _hunt.health(actor.max_hp) > 0:
+					actor.reset()
+					changed = true
 				continue
 			var delay := _active_definition.boss_respawn_seconds if actor.boss else _active_definition.respawn_seconds
 			_dead_time[i] = _dead_time.get(i, 0.0) + dt

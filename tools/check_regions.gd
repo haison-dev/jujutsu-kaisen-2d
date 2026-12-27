@@ -231,6 +231,49 @@ func check_potions() -> void:
 	stage.free()
 
 # Nanami is gone once S18 is accepted. The notebook keeps the two pages and never offers a talk.
+func check_sukuna() -> void:
+	var stage := create_stage("sukuna.cfg")
+	finish_tokyo(stage)
+	set_level(stage, 80)
+	var story := stage.progress.story
+	stage.progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+	story.chapter = story.index_of("s17")
+	story.step = story.Step.REPORT
+	var hunt := stage.progress.sukuna
+	stage.jump_to(hunt.AREA)
+	var boss := stage.encounters.sukuna
+	check(boss.hp == 0, "Sukuna ra trước khi trả S17")
+	story.chapter += 1
+	story.step = story.Step.OFFER
+	stage.load_ground()
+	var before := story.snapshot()
+	var yen := stage.progress.yen
+	check(boss.hp == 40000 and boss.skin.validation_error(6).is_empty(), "Thiếu Sukuna sau S17")
+	boss.take_hit(hunt.DAMAGE_GOAL - 1)
+	check(stage.progress.yen == yen, "Trao thưởng Sukuna quá sớm")
+	stage.jump_to(27)
+	stage.jump_to(hunt.AREA)
+	check(boss.hp == boss.max_hp - hunt.damage, "Đổi khu làm Sukuna đầy máu")
+	boss.take_hit(1)
+	check(stage.progress.yen == yen + hunt.YEN and boss.hp > 0, "Phải thưởng ngay khi đủ sát thương")
+	boss.take_hit(boss.max_hp * 2)
+	var deadline := hunt.returns_at
+	check(hunt.seconds_left() in [1199, 1200] and story.snapshot() == before, "Sai lịch hồi hoặc tiến độ S17")
+	stage.free()
+	stage = create_stage("sukuna.cfg")
+	stage.jump_to(hunt.AREA)
+	boss = stage.encounters.sukuna
+	hunt = stage.progress.sukuna
+	check(stage.save.load_error == OK and hunt.returns_at == deadline and boss.hp == 0, "Tải lại làm mất thời hạn Sukuna")
+	stage.encounters.tick_respawn(12.0, false)
+	check(boss.hp == 0, "Sukuna hồi theo quái thường")
+	hunt.returns_at = 1
+	stage.encounters.tick_respawn(TICK, false)
+	check(boss.hp == boss.max_hp and hunt.returns_at == 0, "Sukuna không trở lại khi hết hạn")
+	boss.take_hit(hunt.DAMAGE_GOAL)
+	check(stage.progress.yen == yen + hunt.YEN, "Nhận hai lần thưởng sát thương")
+	stage.free()
+
 func check_notebook() -> void:
 	var stage := create_stage("notebook.cfg")
 	var story := stage.progress.story
@@ -381,6 +424,10 @@ func play_waves(stage: CampusGame, mission: CampusGame.Story.Mission) -> void:
 	for i in stage.targets.size():
 		var scenery: bool = mission.fight.spawns[i].kind == stage.Encounters.Spawn.Kind.WARD
 		check((stage.targets[i].level == 0) == scenery, note + "%s sai cấp quái" % mission.fight.spawns[i].id)
+	var skins := {"s07": &"todo", "s08": &"hanami", "s11": &"toji"}
+	if skins.has(mission.id):
+		var opponent = stage.targets.back()
+		check(opponent.boss and opponent.title == mission.boss and opponent.skin != null and opponent.skin.validation_error(6).is_empty() and mission.fight.spawns.back().skin == skins[mission.id], note + "thiếu đối thủ hoặc sai hình")
 	if mission.id == "s14" and stage.megumi: check_pressure(stage)
 	for wave in range(0, mission.fight.last_wave + 1):
 		check(stage.guide.goals(stage)[0].contains("Còn %d" % stage.encounters.wave_size(wave)), note + "bảng nhiệm vụ đếm sai đợt %d" % wave)
@@ -395,12 +442,17 @@ func play_waves(stage: CampusGame, mission: CampusGame.Story.Mission) -> void:
 			for i in 200:
 				if stage.receive_damage(99999, Vector2.ZERO, true): break
 				stage.hurt = 0.0
-			check(stage.revival.waiting, note + "không gục được")
-			var home := stage.home_area()
-			stage.revival.choose(stage, false)
-			check(stage.map_index == home and home == mission.giver_area, note + "gục xong về %s" % stage.zone.title)
-			stage.transfer(mission.fight_area())
-			check(stage.director.wave == 1 and stage.live_targets().size() == stage.encounters.wave_size(1), note + "gục xong phải đánh lại từ đợt đầu")
+			if mission.id == "s07":
+				check(not stage.revival.waiting and stage.life == stage.max_life, note + "đấu tập mở hồi sinh")
+				check(close_scenes(stage) == [int(scenes.ENCOUNTER)], note + "thiếu lời mời đấu lại")
+				check(stage.targets.back().hp == stage.targets.back().max_hp, note + "Todo chưa về vạch")
+			else:
+				check(stage.revival.waiting, note + "không gục được")
+				var home := stage.home_area()
+				stage.revival.choose(stage, false)
+				check(stage.map_index == home and home == mission.giver_area, note + "gục xong về %s" % stage.zone.title)
+				stage.transfer(mission.fight_area())
+				check(stage.director.wave == 1 and stage.live_targets().size() == stage.encounters.wave_size(1), note + "gục xong phải đánh lại từ đợt đầu")
 		if mission.id == "s14" and wave == mission.fight.last_wave:
 			# This one cannot be beaten, only held off.
 			var bearer = stage.targets.back()
@@ -446,7 +498,7 @@ func check_pressure(stage: CampusGame) -> void:
 
 # Rematches give no second reward and never touch the saved chapter.
 func check_rematches(stage: CampusGame) -> void:
-	for area in [10, 11, 25, 30]:
+	for area in [10, 11, 13, 14, 22, 25, 30]:
 		stage.transfer(area)
 		var before := stage.progress.story.snapshot()
 		var inquiry := stage.progress.s05.snapshot()
@@ -634,6 +686,7 @@ func run() -> void:
 		if only in ["", "saves"]:
 			check_zones()
 			check_notebook()
+			check_sukuna()
 			check_absences()
 			check_potions()
 			check_growth()

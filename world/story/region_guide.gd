@@ -3,7 +3,7 @@ extends RefCounted
 # Says what to do next in the zones from Kawasaki on, for whoever gives the work and for the quest panel.
 const Story := preload("res://world/story/main_story.gd")
 const Step := Story.Step
-enum Goal { MAIN, FIGHT, HUNT, SHOP, DUNGEON, TACTICS, REMATCH, HAVEN, WAVE, LEAVE }
+enum Goal { MAIN, FIGHT, HUNT, SHOP, DUNGEON, TACTICS, REMATCH, HAVEN, WAVE, LEAVE, SUKUNA }
 
 func covers(g: CampusGame) -> bool:
 	return g.dungeons.active or g.map_index == g.KAWASAKI or g.map_index > g.FOREST_BOSS
@@ -83,6 +83,12 @@ func follow(g: CampusGame, index: int) -> void:
 		Goal.SHOP: g.approach(g.Npc.MEI_MEI)
 		Goal.DUNGEON: g.approach(g.Npc.COORDINATOR)
 		Goal.TACTICS: g.approach(g.Npc.NANAMI)
+		Goal.SUKUNA:
+			if g.map_index != g.progress.sukuna.AREA: g.walk_to_zone(g.progress.sukuna.AREA)
+			elif g.encounters.sukuna.hp > 0:
+				g.walk_to(g.encounters.sukuna.position - Vector2(145, 0))
+				g.auto_combat.select_target(g.targets.find(g.encounters.sukuna), g.targets, true)
+			else: g.hud.shop.notify_player(g.progress.sukuna.label())
 		Goal.REMATCH: g.replay_story()
 		Goal.HAVEN: g.walk_to_zone(g.home_area())
 		Goal.WAVE: _walk_to_nearest(g)
@@ -94,14 +100,17 @@ func _goals(g: CampusGame) -> Array[Goal]:
 	if g.zone.is_haven:
 		var services: Array[Goal] = [Goal.MAIN, Goal.HUNT, Goal.SHOP, Goal.DUNGEON]
 		if g.npcs.has(g.Npc.NANAMI): services.append(Goal.TACTICS)
+		if g.map_index == 27 and g.progress.story.finished("s17"): services.insert(1, Goal.SUKUNA)
 		return services
 	var rows: Array[Goal] = [Goal.MAIN]
+	if g.map_index == g.progress.sukuna.AREA and g.progress.story.finished("s17"): rows.append(Goal.SUKUNA)
 	if g.local_hunt(): rows.append(Goal.HUNT)
 	if g.progress.story.fight_at(g.map_index, true): rows.append(Goal.REMATCH)
 	return rows
 
 func _text(g: CampusGame, goal: Goal) -> String:
 	match goal:
+		Goal.SUKUNA: return g.progress.sukuna.label()
 		Goal.MAIN: return _chapter_text(g)
 		Goal.FIGHT: return _fight_text(g)
 		Goal.HUNT: return _hunt_text(g)
