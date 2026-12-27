@@ -1,5 +1,10 @@
 # Bàn giao
 
+## Tên game và thư mục lưu
+
+- Tên hiển thị là **Jujutsu Kaisen 2D**. Trong [project.godot](../project.godot), giữ `config/use_custom_user_dir=true` và `config/custom_user_dir_name="Godot/app_userdata/Sakura Passage"` để `user://` tiếp tục trỏ tới tài khoản và nhân vật cũ.
+- Godot 4.5.1 chạy ẩn trên cả hai nhánh. Đã đối chiếu đường dẫn trước và sau khi đổi tên, ba tệp trong `accounts` giữ nguyên nội dung. Chạy `--headless --script res://tools/check_entrance.gd` và `--headless --script res://tools/check_travel.gd` đều đạt. Chưa xem tiêu đề cửa sổ trực tiếp.
+
 ## Panda · nhánh thử thu/ngam-ban-nobara
 
 - [Chuyển động](../characters/panda/motion.gd) ghép từ bộ tranh đã có của dự án tại `classes/merge80`. [Hiệu ứng](../characters/panda/fx.gd) theo đòn trúng, bán kính Đập đất, lượng khiên, tín hiệu dư chấn và thời gian cường hóa. Tách phần đinh của Nobara về thư mục nhân vật. Giữ nguyên chỉ số, nhịp chiêu và save.
