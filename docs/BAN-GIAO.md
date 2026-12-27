@@ -1,10 +1,10 @@
 # Bàn giao
 
-## Việc kế tiếp · Vẽ lại tám nền khu
+## Chờ duyệt · Nền mẫu Cao chuyên Tokyo
 
-- Theo [mục 16](../QUY-CHUAN-CODING.md#map-art), **không vẽ viền quanh vật thể và không dùng màu nền quá rực khiến nhân vật bị chìm**. Claude nhận thấy cả tám nền còn viền tối. Chưa thay ảnh nào.
-- Làm **một khu mẫu**, xem cùng nhân vật ở tỉ lệ chơi trong Godot và chờ người dùng duyệt trước khi vẽ bảy khu còn lại. Đề xuất Rừng trúc vì có mặt đất rực nhất. Đối chiếu [storyboard](storyboard/JJK-Storyboard.json) và [cấu hình khu](../world/zones/) trước khi vẽ.
-- Bảng ghi số đo mặt đất do Claude cung cấp. Các ngưỡng trong mục 16 mới là đề xuất, người dùng chưa duyệt.
+- Đã vẽ lại [hiên trường, sân tập và hồ cá](../world/campus_pond.png) theo [mục 16](../QUY-CHUAN-CODING.md#map-art). Giữ 1610 × 977, cách ghép nền, NPC và cổng. **Chờ người dùng duyệt mẫu trước khi vẽ bảy khu còn lại.**
+- Ngày 27/12/2026, Godot 4.5.1 import và 7 bộ [mục 09](../QUY-CHUAN-CODING.md#tests) đạt. Xem lại bằng `./play.ps1` tại trường. Đã soi nền 200%, kiểm tra hai góc hồ, cổng, màn chọn nhân vật, sân tập Megumi và so Yuji với Gojo ở ba vùng sáng, tối và đậm màu nhất. Ảnh 720p và bản xám trong `.codex-attachments/tokyo-review-20261227/`.
+- Trong game, mặt sân có độ rực trung bình 0,11 và độ sáng trung vị 0,71, nhỉnh hơn mốc đề xuất 0,70. Hai nhân vật vẫn rõ trên bản xám. Bảng dưới là số đo của Claude cho bảy nền chưa sửa. Đối chiếu [storyboard](storyboard/JJK-Storyboard.json) và [cấu hình khu](../world/zones/) trước khi vẽ.
 
 | Khu | Ảnh nền trong `world/` | Độ rực trung bình | Độ sáng trung vị |
 |---|---|---:|---:|
@@ -15,7 +15,6 @@
 | Đền hoang | `abandoned_shrine.png` | 0,41 | 0,34 |
 | Phố ga Kawasaki | `kawasaki.png` | 0,41 | 0,38 |
 | Roppongi | `roppongi.png` | 0,39 | 0,43 |
-| Cao chuyên Tokyo | `campus_pond.png` | 0,22 | 0,71 |
 
 ## Đã xong · HUD và thành thục kỹ năng
 
