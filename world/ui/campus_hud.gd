@@ -219,7 +219,7 @@ func _draw_vitals() -> void:
 	var face: Texture2D = g.megumi.Motion.HEAD if g.megumi else ATLAS
 	# The portrait fills one square cell of the atlas. Megumi's head has a sheet of its own and is shown whole.
 	var cell := face.get_width() * (1.0 if g.megumi else 0.25)
-	var span := 78.0 if g.megumi else 100.0
+	var span := 84.0 if g.megumi else 100.0
 	if ClassIcons.SHEETS.has(g.class_id):
 		face = ClassIcons.SHEETS[g.class_id]
 		cell = face.get_width() / ClassIcons.GRID.x

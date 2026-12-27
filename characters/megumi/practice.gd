@@ -139,14 +139,18 @@ func setup_combat_visuals() -> void:
 func setup_actor() -> void:
 	# Isolate the current frame so the shared aura samples only Megumi's silhouette.
 	var pixels := SubViewport.new()
-	pixels.size = Vector2i(384,384)
+	const DENSITY := 2
+	pixels.size = Vector2i(384, 384) * DENSITY
 	pixels.transparent_bg = true
 	pixels.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(pixels)
 	pixels.add_child(pose)
-	actor.texture_filter = TEXTURE_FILTER_NEAREST
+	pixels.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * DENSITY)
+	actor.scale = Vector2.ONE / DENSITY
+	actor.texture_filter = TEXTURE_FILTER_LINEAR
 	actor.texture = pixels.get_texture()
 	aura.shader = preload("res://characters/yuji/energy_rim.gdshader")
+	aura.set_shader_parameter("density", float(DENSITY))
 	add_child(flames)
 	add_child(actor)
 	# Draw the sweep immediately after Megumi, in his depth layer even during the seal.
@@ -349,8 +353,7 @@ func cast(slot: int) -> void:
 		pulse_count = 0
 		adapted.clear()
 		feedback = "Đang kết ấn"
-	if slot == 0:
-		pose.strike(elapsed)
+	pose.begin_cast(slot, elapsed)
 	if slot == 2:
 		spirits[2].summon(owner_hp,aim)
 		spirits[2].hover = 0
@@ -618,13 +621,14 @@ func update_spirits(dt: float) -> void:
 	spirits[4].position = mahoraga.position
 
 func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
-	var impact := NUE_IMPACT if action == 3 else SummonMotion.WINDUP
-	pose.sample(dt,elapsed,delta,facing,action,cast_age,impact)
-	actor.position = player - Vector2(0,98)
+	pose.sample(dt, elapsed, delta, facing, action, cast_age)
+	var feet := player
+	if action == 0: feet.x += facing * pose.step_in(cast_age, (aim.x - player.x) * facing)
+	actor.position = feet - Vector2(0,98)
 	actor.flip_h = facing < 0
 	# Let both hounds pass behind the hand seal during their initial rush.
 	actor.z_index = 3 if action == 1 else 0
-	flames.position = player
+	flames.position = feet
 	flames.sync(delays[4] - cooldowns[4], cooldowns[4], aura)
 	flames.front.visible = flames.visible
 	flames.front.transform = flames.transform
@@ -632,11 +636,12 @@ func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
 	actor.material = aura if flames.visible else null
 
 func _draw() -> void:
-	draw_set_transform(player,0,Vector2(1,0.2))
+	var feet := flames.position if action == 0 else player
+	draw_set_transform(feet,0,Vector2(1,0.2))
 	draw_circle(Vector2.ZERO,75,Color("12112470"))
 	draw_set_transform(Vector2.ZERO)
 	if cooldowns[4] > 0:
-		shadow_fx.cloak(self, player, delays[4] - cooldowns[4], flames.self_modulate.a)
+		shadow_fx.cloak(self, feet, delays[4] - cooldowns[4], flames.self_modulate.a)
 	elif action > 0:
 		shadow_fx.emerge(self, player, cast_age / 0.4, 99)
 	if focus.manual:

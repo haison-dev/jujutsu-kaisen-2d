@@ -281,7 +281,7 @@ Nobara và Panda làm theo cùng khuôn khi có bộ chiêu. Hai nhánh của m�
 <a id="m01"></a>
 ## M01 · Megumi Fushiguro
 
-**Chuyển động trong game** · Megumi dùng [bảng 16 tư thế](megumi-poses.png) cho mọi trạng thái. Đấm, lên gối và đá luân phiên chạm mục tiêu ở giây 0,18. Ngọc Khuyển và Ma Hư La bắt chéo tay, Cóc chạm đất, Nue giơ hai tay, Chú lực tụ tay trước ngực. [Đối chiếu dáng cũ](megumi-motion-comparison.png)
+**Chuyển động trong game** · Megumi dùng [sáu tranh toàn thân](../../characters/megumi/source/) và [chuyển động theo khớp](../../characters/megumi/moves.gd). Đấm, lên gối và đá luân phiên chạm mục tiêu ở giây 0,18 khi tốc độ đánh cơ bản. Megumi kết ấn trước ngực khi gọi Ngọc Khuyển, hạ thấp khi gọi Cóc, nâng tay khi gọi Nue, vận lực với hai tay mở rộng và đẩy ấn về trước khi gọi Ma Hư La.
 
 **Bản phác thảo ban đầu** · [Xem thử 10 chuyển động](megumi-animation.html) · [Bảng 16 tư thế](megumi-poses.png) · [Lệnh ImageGen](megumi-poses-prompt.txt)
 

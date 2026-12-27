@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Megumi dùng bộ hình đã duyệt
+
+- Chạy `./play.ps1` rồi chọn Triệu hồi sư hoặc dùng `./play.ps1 -Megumi` cho sân tập. [Chuyển động](../characters/megumi/motion.gd) và [các đòn](../characters/megumi/moves.gd) dùng 52 mảnh từ [sáu tranh](../characters/megumi/source/). Hình dùng chung khi chọn lớp, mở túi, ra sân, gục và hồi sinh. Đã thay chân dung và bỏ hai bộ khung pixel cũ. Bước tới khi đánh chỉ dịch hình, không đổi vị trí chiến đấu.
+- Khi cần đóng gói lại, chạy sáu lệnh cắt `cut_*.gd` trong thư mục nguồn theo [mục 15](../QUY-CHUAN-CODING.md#figure-art). Dùng `tools/figure/pack.gd` rồi import. `cut_guard.gd` xuất cả chân dung. Đo bằng `tools/figure/measure.gd -- megumi`. Thân và chân ngang dáng chạy, đầu lệch tối đa khoảng 3%. Diện tích nắm tay và giày ở một số góc lệch trên 15% khi đo theo màu, giữ hình đã duyệt.
+- Đã kiểm tra cú pháp, import, đóng gói lại trùng ảnh, xem màn chọn lớp, túi đồ, sân trường và [clip sân tập cục bộ](../.codex-attachments/megumi-restyle/practice.mp4). Chờ Claude chạy `check_campus.gd`, `tools/check_entrance.gd`, `tools/check_classes.gd`, `tools/check_structure.gd` và xem chuyển động, gục, hồi sinh, hào quang, Auto ở hai hướng.
+
 ## Ping và FPS
 
 - Chạy `./play.ps1` rồi vào sân trường. Góc dưới trái [HUD](../world/ui/campus_hud.gd) hiển thị FPS và ping mỗi giây. Game hiện chạy cục bộ nên hiện **PING —**. Chỉ đọc độ trễ khi có kết nối máy khách ENet.

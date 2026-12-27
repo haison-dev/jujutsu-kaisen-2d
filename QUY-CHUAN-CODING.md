@@ -61,7 +61,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Cửa hàng, mua theo số lượng và trang bị ngay | `world/ui/inventory/campus_shop.gd`, `world/ui/inventory/shop_catalog.gd`, `world/equipment/hunt_economy.gd`, `world/ui/inventory/campus_bag.gd`, `tools/check_shop_trade.gd` |
 | Sân thử Megumi độc lập | `characters/megumi/practice.tscn`, `characters/megumi/practice.gd`, `characters/megumi/mahoraga.gd`, `characters/megumi/mahoraga.tres` |
 | Chọn mục tiêu, nhịp cắn và màu lông của Song Khuyển | `characters/megumi/hound.gd`, `characters/megumi/white_hound.gdshader` |
-| Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/poses.tres`, `characters/megumi/source/bake_megumi.gd` |
+| Dáng đứng, chạy, cận chiến và kết ấn của Megumi | `characters/megumi/motion.gd`, `characters/megumi/moves.gd`, `characters/megumi/parts.tres`, `characters/megumi/source/` |
 | S05 · Điều tra và cống ngầm | `world/story/s05/progress.gd`, `world/zones/theatre/s05.tres`, `world/zones/sewer/sewer.gd`, `world/zones/sewer/s05_encounter.tres`, `tools/check_s05.gd` |
 | S06–S19 · Nhiệm vụ, đợt quái và diễn biến | `world/zones/*/`, `world/story/main_story.gd`, `world/story/story_director.gd`, `tools/check_regions.gd` |
 | Bảy vùng · Nền, vật chứng, bản đồ và kiểm thử đến cấp 80 | `world/zones/*/background.png`, `world/regions/`, `characters/enemies/skins/`, `world/map/region_art.gd`, `world/map/region_atlas.gd`, `world/map/atlas_panel.gd`, `tools/verify_region_ui.gd` |

@@ -3463,76 +3463,81 @@ func check_megumi_motion() -> void:
 	root.add_child(yard)
 	yard.set_process(false)
 	var skin := yard.pose
-	assert(skin.RUN_ATLAS.validation_error(8).is_empty())
-	var atlas := skin.ATLAS
-	assert(atlas.validation_error(16).is_empty())
-	# Hard edges, soles (or the crouching palm) on the anchor row, and adults within 10% of Yuji's height.
-	var sheet := atlas.texture.get_image()
-	for id in 16:
-		var cell := sheet.get_region(atlas.frame_rects[id])
-		var bounds := cell.get_used_rect()
-		assert(bounds.position.x > 0 and bounds.end.x < cell.get_width())
-		assert(absf(atlas.frame_rects[id].position.y+bounds.end.y-atlas.foot_anchors[id].y) <= 3)
-		for y in range(bounds.position.y,bounds.end.y,3):
-			for x in range(bounds.position.x,bounds.end.x,3):
-				assert(cell.get_pixel(x,y).a in [0.0,1.0])
-	var rows := opaque_rows(sheet,atlas.frame_rects[skin.RELAXED])
-	var ratio: float = (rows.y-rows.x+1)*atlas.scale/Hero.Figure.HEIGHT
-	assert(ratio > 0.9 and ratio < 1.1)
-	for side in [-1.0,1.0]:
+	var rig := skin.fighter
+	var sheet := skin.SHEET
+	assert(sheet.validation_error(sheet.boxes.keys()).is_empty())
+	assert(sheet.boxes.size() == 52 and skin.HEAD.get_width() >= 400)
+	var head_size := Vector2(sheet.boxes[&"run_head"].size) * float(rig.moves.of("run").head_size)
+	for name: String in rig.moves.rows:
+		var data := rig.moves.of(name)
+		var ratio := Vector2(sheet.boxes[data.art.head].size) * float(data.head_size) / head_size
+		assert(absf(ratio.x - 1.0) < 0.06 and absf(ratio.y - 1.0) < 0.06)
+		for leg in 2:
+			var length: float = data.hip[leg].distance_to(data.knee[leg]) + data.knee[leg].distance_to(data.ankle[leg])
+			assert(absf(length * data.leg[leg] * data.scale - 472.0) < 4.0)
+	for side: float in [-1.0, 1.0]:
 		yard.reset_yard()
-		yard.player = yard.posts[0].position-Vector2(160*side,0)
+		yard.player = yard.posts[0].position - Vector2(160 * side, 0)
 		yard.select_post(0)
 		yard.facing = side
 		yard.update_actor()
-		assert(yard.actor.flip_h == (side < 0) and skin.frame == skin.READY)
-		# Breathing moves the jacket and overlaps the still trousers.
-		var feet := skin.legs.transform
+		assert(yard.actor.flip_h == (side < 0) and rig.look == "guard")
+		var feet := rig.skin().feet.duplicate()
+		var collar := rig.pose.collar
 		for tick in 32:
-			skin.sample(1.0/60,tick*PI/64,Vector2.ZERO,side,-1,0,0.18)
-			assert(skin.legs.visible and skin.legs.transform == feet)
-			var hem := skin.body.position.y+skin.body.region_rect.size.y*skin.body.scale.y
-			assert(hem >= skin.legs.position.y and hem < skin.legs.position.y+4)
-		# Distance drives the stride. Eight distinct frames alternate through two footfalls.
+			skin.sample(1.0 / 60, tick / 24.0, Vector2.ZERO, side, -1, 0)
+			for leg in 2: assert(rig.skin().feet[leg].distance_to(feet[leg]) < 0.1)
+		assert(rig.pose.collar.distance_to(collar) > 2.0)
+		# Measure the stride after the transition from standing to running.
 		skin.reset()
-		for beat in 16:
-			var travel := skin.STRIDE/8.0*(0.5 if beat == 0 else 1.0)
-			skin.sample(1.0/60,0,Vector2(side*travel*skin.SCALE,0),side,-1,0,0.18)
-			assert(skin.frame == skin.RUN + beat % 8 and not skin.legs.visible)
-			assert(skin.body.texture == skin.RUN_ATLAS.texture)
-			assert(skin.body.region_rect == Rect2(skin.RUN_ATLAS.frame_rects[beat % 8]))
-		skin.sample(1.0/60,0,Vector2.ZERO,side,-1,0,0.18)
-		assert(skin.frame == skin.READY and skin.body.texture == atlas.texture)
+		var travel := skin.STRIDE * skin.SCALE / 32.0
+		for beat in 64:
+			skin.sample(1.0 / 60, 0, Vector2(side * travel, 0), side, -1, 0)
+			assert(absf(wrapf(rig.phase - (beat + 1) / 32.0, -0.5, 0.5)) < 0.0001)
+			if beat < 32: continue
+			assert(rig.look == "run" and rig.skin().short < 0.1)
+			for leg in 2:
+				if rig.moves.planted(rig.phase, leg):
+					var target := rig.moves.ball(rig.pose, "run", leg)
+					assert(rig.skin().feet[leg].distance_to(target) < 0.1)
+		skin.sample(0.2, 0, Vector2.ZERO, side, -1, 0)
+		assert(rig.look == "guard" and rig.run_weight == 0.0)
 		for action in 3:
 			yard.cast(0)
 			var hp := yard.posts[0].hp
 			yard._process(0.05)
-			assert(skin.frame in [skin.WINDUP,skin.KNEE])
+			assert(rig.action == action and rig.moves.actions[action].impact == 0.18)
 			yard._process(0.12)
 			assert(yard.posts[0].hp == hp)
 			yard._process(0.01)
 			assert(yard.posts[0].hp == hp-10 and skin.combo == action and yard.facing == side)
-			assert(skin.frame == [skin.PUNCH,skin.KNEE,skin.KICK][action])
+			assert(rig.look == ["punch", "kick", "kick"][action])
+			assert(yard.actor.position.x == yard.flames.position.x)
+			assert(skin.step_in(yard.cast_age, 60.0) == 0.0)
+			assert(skin.step_in(yard.cast_age, 180.0) > 0.0 and skin.step_in(0.40, 180.0) == 0.0)
+			if action == 2: assert(rig.pose.ankle[1].x > rig.pose.hip[1].x + 350)
 			yard._process(0.26)
 	for slot in range(1,6):
 		yard.reset_yard()
 		yard.cast(slot)
 		yard._process(0.05)
-		assert(skin.frame == skin.GATHER)
+		assert(rig.action == slot + 2 and rig.look == "guard")
 		yard._process((yard.NUE_IMPACT if slot == 3 else 0.18)-0.05)
-		assert(skin.frame == [skin.CROSSED,skin.CROUCH,skin.RAISED,skin.GATHER,skin.CROSSED][slot-1])
+		assert(rig.look == ("power" if slot == 4 else "seal"))
+		assert(is_equal_approx(rig.moves.actions[slot + 2].impact, yard.cast_age))
 		yard._process(0.3)
-		assert(skin.frame == skin.READY)
+		assert(rig.action == -1 and rig.look == "guard")
 	for side in [-1.0,1.0]:
 		yard.facing = side
 		for front in [true,false]:
 			skin.reaction.hit(10*side*(1 if front else -1),front)
 			yard._process(0.05)
-			assert(skin.frame == (skin.HURT if front else skin.GUARD))
+			assert(skin.reaction.active() and skin.reaction.from_front == front)
+			assert(rig.pose.hips.x < -20 if front else rig.pose.hips.x > 20)
 			yard._process(0.5)
-			assert(skin.frame == skin.READY and not skin.reaction.active())
+			assert(rig.look == "guard" and not skin.reaction.active())
 	yard.free()
-	print("Megumi motion OK: eight running poses, return to stance, three strikes, five seals and recoil")
+	print("Megumi motion OK: continuous stride, return to stance, three strikes, five seals and recoil")
 
 func check_megumi_lock() -> void:
 	var yard := preload("res://characters/megumi/practice.gd").new()
@@ -3822,9 +3827,9 @@ func check_megumi_practice() -> void:
 		yard._process(1.0 / fps)
 		key(KEY_S, false)
 		var stopped: Vector2 = yard.player
-		assert(yard.pose.frame >= yard.pose.RUN)
+		assert(yard.pose.fighter.run_weight > 0)
 		yard._process(1.0 / fps)
-		assert(yard.player == stopped and yard.pose.frame == yard.pose.READY)
+		assert(yard.player == stopped and yard.pose.fighter.look == "guard")
 		yard.reset_yard()
 		yard.cast(4)
 		assert(yard.flames.hframes * yard.flames.vframes == 8)
@@ -4348,7 +4353,7 @@ func check_forest_farm() -> void:
 		assert(stage.megumi and stage.auto_enabled and not stage.revival.waiting)
 		if farm.action == farm.RITUAL: assert(stage.progress.forest_complete)
 		if farm.action >= 0 and farm.cast_age >= 0.18 and not used.has(farm.action):
-			assert(farm.pose.frame not in [farm.pose.READY, farm.pose.GUARD])
+			assert(farm.pose.fighter.action == (farm.pose.combo if farm.action == 0 else farm.action + 2))
 			match farm.action:
 				1: assert(farm.summons.dog_frame >= 0 and farm.white_motion.dog_frame >= 0)
 				2: assert(farm.summons.toad_age > 0)

@@ -64,7 +64,7 @@ func fall() -> void:
 	approaching = false
 	moving = false
 	pose.reset()
-	pose.show_pose(pose.HURT)
+	pose.recoil(1.0, true)
 	flames.hide()
 	flames.front.hide()
 	actor.material = null

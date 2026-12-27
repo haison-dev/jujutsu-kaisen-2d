@@ -29,23 +29,33 @@ func area(img: Image, middle: Vector2, radius: float, skin: bool) -> float:
 		var c := img.get_pixel(x, y)
 		if c.a < 0.5: continue
 		if skin and not (c.h > 0.02 and c.h < 0.12 and c.s > 0.15 and c.s < 0.72 and c.v > 0.6): continue
-		if not skin and not (c.s > 0.55 and (c.h < 0.05 or c.h > 0.93) and c.v > 0.3): continue
+		if not skin and not (c.s > 0.55 and (c.h < (0.16 if hero == "megumi" else 0.05) or c.h > 0.93) and c.v > 0.3): continue
 		n += 4
 	return sqrt(n)
 func _init() -> void:
 	for name in OS.get_cmdline_user_args(): hero = name
 	var home := "res://characters/%s/" % hero
-	var Skins: GDScript = load(home + "skins.gd"); var Moves: GDScript = load(home + "moves.gd")
+	var moves: Variant = load(home + "moves.gd")
+	var skins: Variant
 	var table := {}; var ids := ["run"]
-	for id in Skins.SETS: if id != &"run": ids.append(String(id))
+	if hero == "yuji":
+		skins = load(home + "skins.gd")
+		for id in skins.SETS: if id != &"run": ids.append(String(id))
+	else:
+		moves = moves.new()
+		skins = moves
+		ids.append_array(moves.rows.keys())
 	for id in ids:
-		var d: Dictionary = Skins.of(id); var s: float = d.scale; var row := {}
+		var d: Dictionary = skins.of(id); var s: float = d.scale; var row := {}
 		row["head width"] = pic(d.art.head).get_used_rect().size.x * d.head_size
 		row["head height"] = pic(d.art.head).get_used_rect().size.y * d.head_size
 		var axis: Vector2 = (d.neck - d.origin).normalized()
 		var hip: Vector2 = (d.hip[0] + d.hip[1]) / 2.0
 		row["hip to shoulder"] = ((d.shoulder[0] + d.shoulder[1]) / 2.0 - hip).dot(axis) * d.spine * s
-		var pose: RefCounted = Moves.painted(id) if id != "run" else Moves.run(0.0, load(home + "run_pose.gd").new())
+		var pose: RefCounted
+		if id != "run": pose = moves.painted(id)
+		elif hero == "yuji": pose = moves.run(0.0, load(home + "run_pose.gd").new())
+		else: pose = moves.run(0.0)
 		var head := pic(d.art.head).get_used_rect()
 		var top: Vector2 = pose.collar + ((d.chin - d.hood_at + Vector2(head.get_center().x, head.position.y) - d.chin) * d.head_size).rotated(pose.hood - d.hood)
 		var chin: Vector2 = pose.collar + ((Vector2(d.chin.x, head.end.y) - d.hood_at) * d.head_size).rotated(pose.hood - d.hood)
