@@ -1,5 +1,11 @@
 # Bàn giao
 
+## Kế hoạch ngày 28/12/2026
+
+- Làm lại hiệu ứng kỹ năng và thêm **Mở rộng Lĩnh vực** riêng cho Sukuna, Todo, Toji, Hanami và Mahito. Đây là kế hoạch, chưa triển khai.
+- Đề xuất làm mẫu Sukuna trước. Xem rõ lúc lấy đà, vùng nguy hiểm và lúc trúng chiêu ở cả hai hướng. Đồng bộ hiệu ứng với chuyển động hiện có trong `characters/enemies/story/layers/`. Xem `duel_boss.gd` và `story_curse.gd` trong `characters/enemies/story/`.
+- Tra storyboard trước khi thiết kế. Với lĩnh vực sáng tạo riêng cho game, phân biệt rõ với nguyên tác. Điều kiện kích hoạt, thời lượng và tác động chiến đấu chưa chốt. Cho người dùng xem clip, giao Claude kiểm thử.
+
 ## Kết quả kiểm thử
 
 - Claude xác nhận 17/17 bài đạt. 16 bài đạt ở `a2e5e57`. Sau khi cố định khung nhìn `check_shrine()` ở 1920×1080 để tránh bấm trúng Shoko, `check_campus.gd` đạt ở `c4f26bc` trong 179 giây, mã thoát 0, không có ERROR hay Assertion failed. Hai bản dùng cùng mã game.
