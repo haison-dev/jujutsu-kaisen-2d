@@ -5765,7 +5765,7 @@ func check_drilling() -> void:
 	assert(not gems.drilling and gear.socket_count(copy) == 1 and gear.socket_count(first) == 0)
 	click_at(stage, accept)
 	assert(gear.sockets.is_empty() and progress.inventory[gem] == 2)
-	assert(progress.yen == 0 and not gear.can_drill(copy) and copy not in gear.salvage_candidates(5))
+	assert(progress.yen == 0 and gear.can_drill(copy) and copy not in gear.salvage_candidates(5))
 	click_at(stage, hole)
 	assert(not gems.drilling)
 	click_at(stage, gems.gem_row(at, 0).get_center())
@@ -5781,14 +5781,19 @@ func check_drilling() -> void:
 	assert(Gear.rarity(seal).name == "Thần thoại" and Gear.template(seal) == "jade_ring")
 	forge.toggle()
 	forge.show_gems(seal)
-	assert(gear.socket_count(seal) == 3 and Gear.socket_limit(seal) == 4)
-	assert(gems.slot_button(at, 3).end.x <= at.x + 500)
+	assert(gear.socket_count(seal) == 3 and Gear.socket_limit(seal) == 6)
+	assert(gems.slot_button(at, 5).end.x <= at.x + 500)
+	click_at(stage, gems.slot_button(at, 5).get_center())
+	assert(not gems.drilling)
 	click_at(stage, gems.slot_button(at, 3).get_center())
 	assert(gems.drilling and gems.selected_slot == 3)
+	gear.drilled[seal] = 2
+	click_at(stage, gems.slot_button(at, 5).get_center())
+	assert(gems.drilling and gems.selected_slot == 5 and gear.drill_chance(seal) == 25)
 	click_at(stage, forge.mode_button(false).get_center())
 	assert(not gems.drilling and not forge.gem_mode)
 	stage.free()
-	print("OK: drill from bag, cancel, rollback, duplicate items, gem, reload, removal and fourth socket")
+	print("OK: drill from bag, cancel, rollback, duplicate items, gem, reload, removal and sixth socket")
 
 func check_remote_shop() -> void:
 	var path := test_dir + "/remote_shop.cfg"

@@ -212,19 +212,22 @@ func socket_gem(save: Save, id: String, slot: int, gem: String) -> Error:
 	return ERR_CANT_CREATE
 
 # Always works. The socket stays with the piece and its price is never returned.
-func drill_socket(save: Save, id: String) -> Error:
+# FAILED means a paid miss. A rejected request or a write error never costs Yen.
+func drill_socket(save: Save, id: String, roll: int = rng.randi_range(1, 100)) -> Error:
 	var progress := save.progress
 	var gear := progress.gear
-	if not gear.can_drill(id): return ERR_UNAVAILABLE
+	if not gear.can_drill(id) or roll < 1 or roll > 100: return ERR_UNAVAILABLE
 	var price := gear.drill_price(id)
 	if progress.yen < price: return ERR_CANT_ACQUIRE_RESOURCE
+	var success := roll <= gear.drill_chance(id)
 	var before: int = gear.drilled.get(id, 0)
-	gear.drilled[id] = before + 1
+	if success: gear.drilled[id] = before + 1
 	progress.yen -= price
-	if save.checkpoint() == OK: return OK
+	if save.checkpoint() == OK: return OK if success else FAILED
 	progress.yen += price
-	if before > 0: gear.drilled[id] = before
-	else: gear.drilled.erase(id)
+	if success:
+		if before > 0: gear.drilled[id] = before
+		else: gear.drilled.erase(id)
 	return ERR_CANT_CREATE
 
 func remove_gem(save: Save, id: String, slot: int) -> Error:

@@ -38,10 +38,8 @@ func select_item() -> void:
 	message = ""
 
 func slot_button(at: Vector2, slot: int) -> Rect2:
-	var id := hud.forge.selected
-	var columns := maxi(3, Gear.socket_limit(id)) if not id.is_empty() else 3
-	var step := 464.0 / columns
-	return Rect2(at + Vector2(22 + slot * step, 93), Vector2(step - 8, 60))
+	var step := 464.0 / GEMS.MAX_SOCKETS
+	return Rect2(at + Vector2(22 + slot * step, 87), Vector2(step - 8, 73))
 
 func list_rect(at: Vector2) -> Rect2:
 	return Rect2(at + Vector2(22, 199), Vector2(456, ROWS * 49))
@@ -79,6 +77,8 @@ func click(at: Vector2, id: String, point: Vector2) -> void:
 					drilling = false
 					wait_for_gem = true
 					message = "Đã mở lỗ %d. Chọn ngọc để khảm." % (selected_slot + 1)
+				FAILED:
+					message = "Đục thất bại   ·   −%s Yên   ·   Giữ nguyên lỗ và ngọc" % hud.grouped(gear.drill_price(id))
 				ERR_CANT_ACQUIRE_RESOURCE: message = "Không đủ Yên."
 				ERR_UNAVAILABLE: select_item()
 				_: message = "Không lưu được. Đã hoàn lại Yên."
@@ -147,15 +147,20 @@ func draw(at: Vector2, id: String) -> void:
 func _draw_slot(at: Vector2, slot: int, capacity: int, gem: String) -> void:
 	var panel := hud.shop
 	var box := slot_button(at, slot)
-	var center := box.position + Vector2(26, 30)
+	var center := box.get_center() - Vector2(0, 13)
 	var chosen := selected_slot == slot and (slot < capacity or drilling)
 	hud.Look.card(hud, box, chosen)
 	var caption := "Trống"
 	var color := panel.CREAM
 	if slot >= capacity:
-		hud.Look.lock(hud, center, 29)
-		caption = "Đục lỗ" if slot == capacity else "Khóa"
-		color = panel.GOLD if slot == capacity else Color("ac9984")
+		if slot == capacity:
+			hud.text("+", center + Vector2(0, 11), 36, panel.GOLD, 5)
+			caption = "Đục lỗ"
+			color = panel.GOLD
+		else:
+			hud.Look.lock(hud, center, 27)
+			caption = "Lỗ %d" % (slot + 1)
+			color = Color("cfb59b")
 	elif gem.is_empty():
 		hud.draw_circle(center, 16, panel.BORDER, true, -1, true)
 		hud.draw_circle(center, 13, panel.DARK, true, -1, true)
@@ -163,7 +168,7 @@ func _draw_slot(at: Vector2, slot: int, capacity: int, gem: String) -> void:
 		Art.item(hud, gem, center, 41)
 		caption = "Cấp %d" % GEMS.level_of(gem)
 		color = GEMS.color_of(gem)
-	panel.centered(caption, box.grow_individual(-46,0,-5,0), 18, color)
+	panel.centered(caption, box.grow_individual(-3,-43,-3,-4), 16, color)
 
 func _draw_drill(at: Vector2, id: String) -> void:
 	var panel := hud.shop
@@ -172,15 +177,19 @@ func _draw_drill(at: Vector2, id: String) -> void:
 	var balance := progress.yen - price
 	var box := Rect2(at + Vector2(22, 174), Vector2(456, 219))
 	hud.Look.card(hud, box)
-	panel.centered("Đục lỗ thứ %d" % (selected_slot + 1), Rect2(box.position + Vector2(0, 15), Vector2(456, 38)), 24, panel.GOLD)
-	panel.centered("Thành công 100%   ·   Giữ nguyên ngọc đã khảm", Rect2(box.position + Vector2(0, 56), Vector2(456, 34)), 17, panel.CREAM)
+	var chance := progress.gear.drill_chance(id)
+	panel.centered("Đục lỗ thứ %d" % (selected_slot + 1), Rect2(box.position + Vector2(0, 9), Vector2(456, 38)), 24, panel.GOLD)
+	var bar := Rect2(box.position + Vector2(32, 57), Vector2(392, 30))
+	hud.Look.bar(hud, bar, chance / 100.0, [Color("ffdf5f"), Color("eb860d")], 6)
+	hud.text("Thành công %d%%" % chance, bar.get_center() + Vector2(0, 7), 20, Color.WHITE, 6)
 	hud.draw_line(box.position + Vector2(25, 104), box.position + Vector2(431, 104), panel.BORDER)
-	panel.label("Chi phí", box.position + Vector2(33, 143), 18, panel.CREAM)
+	Art.item(hud, "yen", box.position + Vector2(46, 136), 29)
+	panel.label("Phí mỗi lần", box.position + Vector2(69, 143), 18, panel.CREAM)
 	panel.label("Còn lại" if balance >= 0 else "Còn thiếu", box.position + Vector2(33, 183), 18, panel.CREAM)
 	panel.label(hud.grouped(price) + " Yên", box.position + Vector2(248, 143), 20, panel.GOLD)
 	panel.label(hud.grouped(absi(balance)) + " Yên", box.position + Vector2(248, 183), 20, panel.GOLD if balance >= 0 else panel.RED)
-	var hint := "Lỗ mới chỉ mở trên món đồ đã chọn." if message.is_empty() else message
-	panel.centered(hint, Rect2(at + Vector2(22, 404), Vector2(456, 42)), 18, panel.CREAM)
+	var hint := "Thất bại vẫn mất phí. Lỗ và ngọc cũ được giữ nguyên." if chance < 100 else "Lỗ đầu tiên chắc chắn thành công."
+	panel.centered(message if message else hint, Rect2(at + Vector2(22, 404), Vector2(456, 42)), 18, panel.CREAM if message.is_empty() else panel.RED)
 	panel.button(action(at, true), "Hủy")
 	panel.button(action(at, false), "Xác nhận đục lỗ" if balance >= 0 else "Chưa đủ Yên", true, balance >= 0)
 

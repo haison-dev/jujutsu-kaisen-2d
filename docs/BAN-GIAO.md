@@ -1,5 +1,9 @@
 # Bàn giao
 
+## Đục tối đa sáu lỗ mỗi món
+
+- Chạy `./play.ps1` rồi vào **Cường hóa → Đục lỗ / Khảm**. Xem [quy tắc](../docs/storyboard/character-classes.md#c07). Đã xem ảnh xác nhận lỗ 2, lỗ 6 và khảm đủ 6 viên trên dữ liệu thử. Godot kiểm tra cú pháp đạt. Chờ Claude chạy `check_campus.gd`, `tools/check_gear_progression.gd`, `tools/check_classes.gd` và `tools/check_builds.gd`. Thử lưu cũ có ngọc, trượt, thiếu Yên, ghi lỗi và chặn lỗ 7.
+
 ## Hình toàn thân khi tạo và chọn nhân vật
 
 - [Màn chọn lớp](../world/ui/entrance/class_preview.gd) và túi đồ dùng chung [dáng nghỉ theo lớp](../world/ui/character_preview.gd). Đã thay ảnh tròn ở giữa bằng mô hình toàn thân của Nobara và Panda. Giữ ảnh nhỏ trong danh sách.
@@ -38,7 +42,7 @@
 ## Trang bị cấp 1–80 và đục lỗ
 
 - 27/12/2026 · Sáu ô trang bị có sáu phẩm, tối đa năm dòng phụ, tăng theo cấp nguồn từ 1 tới 80. Xem [bảng phẩm và ngọc](storyboard/character-classes.md#c07), [chỉ số](../world/equipment/equipment_affixes.tres) và [cơ chế](../world/equipment/hunt_equipment.gd). Bộ cũ giữ dòng đã có. Chưa thêm hiệu ứng đồng bộ khi mặc đủ bộ.
-- Mở **Túi đồ → chọn trang bị → Đục lỗ / Khảm ngọc** hoặc vào Cường hóa. Chọn lỗ khóa kế tiếp, xác nhận phí, chọn ngọc rồi khảm. Tối đa 1/1/2/3/3/4 lỗ. [Giao diện](../world/ui/inventory/campus_gem_panel.gd), [giá](../world/equipment/gem_rules.tres), [giao dịch](../world/equipment/hunt_economy.gd). Lưu thêm `gear_drilled` theo từng món. Phân giải hàng loạt giữ món đã đục.
+- Mở **Túi đồ → chọn trang bị → Đục lỗ / Khảm ngọc** hoặc vào Cường hóa. Chọn dấu +, xem phí và tỉ lệ rồi xác nhận. Mọi phẩm tối đa 6 lỗ tính cả lỗ sẵn có. Tỉ lệ mở lỗ 1–6 là 100%, 90%, 75%, 60%, 40%, 25%. Phí tăng theo số lỗ tự đục. Trượt chỉ mất phí, lưu lỗi hoàn tác. [Giao diện](../world/ui/inventory/campus_gem_panel.gd), [giá](../world/equipment/gem_rules.tres), [giao dịch](../world/equipment/hunt_economy.gd). Lưu thêm `gear_drilled` theo từng món. Phân giải hàng loạt giữ món đã đục.
 - [Mục 09](../QUY-CHUAN-CODING.md#tests) đạt 12/12 bộ sau khi sửa bài cửa hàng và chạy riêng lại đăng nhập. Bản ghép đã đối chiếu với dự án, 157 mục trong `check_campus.gd`. [Bài mới](../tools/check_gear_progression.gd) đạt 9 phần, gồm lưu cũ, hoàn tác, tỉ lệ rơi và mô phỏng 60 bộ mỗi phẩm. Đã thử Godot có hình, ảnh và số liệu trên MSI ở `.codex-attachments/gear-80/Trang-bi.html`. Chạy `./play.ps1` để mở game.
 
 ## Ký hiệu nhiệm vụ và mục tiêu trên bản đồ

@@ -169,7 +169,7 @@ Mỗi món có một **chỉ số chính** cố định theo ô và các **dòng
 | Dòng phụ của đồ mới | 0 | 1 | 2 | 3 | 4 | 5 |
 | Chất lượng dòng theo mức tối đa của bậc cấp | — | 50–70% | 55–80% | 60–90% | 70–100% | 85–100% |
 | Lỗ mở sẵn | 0 | 0 | 1 | 1 | 2 | 3 |
-| Tổng lỗ tối đa | 1 | 1 | 2 | 3 | 3 | 4 |
+| Tổng lỗ tối đa | 6 | 6 | 6 | 6 | 6 | 6 |
 
 **Mức tối đa của một dòng phụ** · Mức dưới đây ứng với bậc 80. Mức gốc của bậc 1 bằng 60% và tăng theo bậc trang bị. Mỗi phẩm lấy một khoảng ngẫu nhiên theo bảng trên. Đồ Thần thoại cũ giữ bốn dòng cho đến khi tẩy.
 
@@ -198,7 +198,7 @@ Hai dòng sát thương lên quái và boss bắt đầu từ Huyền thoại. T
 <a id="c07"></a>
 ## C07 · Ngọc khảm
 
-Mọi phẩm đều đục được lỗ bằng Yên, thành công 100%. Mở **Túi đồ → chọn món → Đục lỗ / Khảm ngọc** hoặc vào thẻ cùng tên trong Cường hóa. Chọn lỗ khóa kế tiếp rồi xác nhận giá. Đục thêm lần thứ hai trên cùng món tốn gấp đôi. Không hoàn phí khi phân giải. Ngọc có cấp 1–10, ba viên cùng loại và cùng cấp ghép thành một viên cấp kế tiếp. Mỗi cấp cho 10% mức tối đa.
+Mọi phẩm có tối đa 6 lỗ, gồm cả lỗ mở sẵn. Mở **Túi đồ → chọn món → Đục lỗ / Khảm ngọc** hoặc vào thẻ tương ứng trong Cường hóa. Chọn dấu + rồi xem phí và xác suất trước khi xác nhận. Tỉ lệ thành công cho lỗ 1 đến 6 lần lượt là 100%, 90%, 75%, 60%, 40% và 25%. Phí gốc phụ thuộc phẩm và cấp nguồn. Lỗ tự đục thứ hai tốn gấp đôi phí gốc, thứ ba gấp ba và cứ thế tăng. Trượt mất phí, giữ lỗ và ngọc cũ. Thử lại cùng lỗ tốn cùng mức phí. Không hoàn phí khi phân giải. Ngọc có cấp 1–10, ba viên cùng loại và cùng cấp ghép thành một viên cấp kế tiếp. Mỗi cấp cho 10% mức tối đa.
 
 | Nhóm | Ngọc | Cấp 10 | Hợp với |
 |---|---|---:|---|
@@ -215,7 +215,7 @@ Mọi phẩm đều đục được lỗ bằng Yên, thành công 100%. Mở **
 | Khống chế | Kháng khống chế / Hiệu lực khống chế | 6% | PK |
 | Tiện ích | Giảm hồi chiêu / Hồi CE | 2,5% / 6% | Megumi, dạng chú thuật |
 
-- **Mỗi món không khảm hai viên cùng loại. Cả người chỉ có tác dụng tối đa ba viên cùng loại.** Một bộ sáu món Thần thoại mở đủ 24 lỗ cần tám loại để mọi viên đều có tác dụng.
+- **Mỗi món không khảm hai viên cùng loại. Cả người chỉ có tác dụng tối đa ba viên cùng loại.** Một bộ sáu món mở đủ 36 lỗ cần ít nhất 12 loại để mọi viên đều có tác dụng.
 - Tháo ngọc không làm vỡ ngọc, chỉ tốn Yên.
 - Một ngọc cấp 10 cần 19.683 viên cấp 1. Nếu quái rơi ngọc với tỉ lệ 5%, treo 24/24 mất khoảng 10 ngày mỗi viên. Ngọc cấp 7 chỉ mất khoảng 9 giờ mà đã đạt 70% sức mạnh.
 - Giải đấu có thể giới hạn cấp ngọc theo khoảng cấp nhân vật.

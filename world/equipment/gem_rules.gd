@@ -8,8 +8,9 @@ const PREFIX := "gem/"
 @export var drop_chance: float
 @export var removal_price: Vector2i
 @export var types: Dictionary[String, Dictionary]
-# Most sockets a piece of each rarity can have, counting those it drops with.
-@export var socket_limits: PackedInt32Array
+# Index by the number of open sockets, including those the item came with.
+const MAX_SOCKETS := 6
+@export var drill_chances: PackedInt32Array
 @export var drill_yen: int
 # Growth of that price for each level of the map that a piece dropped on. Yen from drops grows by 0.2.
 @export var drill_yen_growth: float
@@ -17,7 +18,11 @@ const PREFIX := "gem/"
 func valid() -> bool:
 	if maximum_level < 1 or merge_quantity < 2 or active_per_type < 1 or drop_chance < 0.0 or drop_chance > 1.0 \
 		or removal_price.x < 0 or removal_price.y < 0 or types.is_empty() \
-		or socket_limits.is_empty() or drill_yen < 1 or drill_yen_growth < 0.0: return false
+		or drill_chances.size() != MAX_SOCKETS or drill_yen < 1 or drill_yen_growth < 0.0: return false
+	var previous := 101
+	for chance in drill_chances:
+		if chance < 1 or chance >= previous: return false
+		previous = chance
 	for type in types:
 		var row := types[type]
 		if type.is_empty() or "/" in type or not row.get("name") is String or not row.get("color") is Color \

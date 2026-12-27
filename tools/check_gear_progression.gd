@@ -15,8 +15,8 @@ const CURSE_SHARE := {&"brawler": 0.2, &"summoner": 0.5, &"caster": 0.8, &"guard
 # A usual upgrade for each rarity.
 const UPGRADES := [0, 2, 4, 7, 10, 15]
 const SETS := 60
-# Three gems of a type count, so half of the set takes the first four and the other half the rest.
-const GEM_TYPES := ["physical_attack", "curse_attack", "crit", "crit_damage", "attack_speed", "mob_damage", "penetration", "hp"]
+# Three gems of a type count, so each half of the set uses six distinct types.
+const GEM_TYPES := ["physical_attack", "curse_attack", "crit", "crit_damage", "attack_speed", "mob_damage", "penetration", "hp", "guard", "leech", "dodge", "cooldown"]
 
 var test_dir := "user://gear_progression_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var failures := 0
@@ -83,7 +83,7 @@ func state(progress: HuntSave.Progress) -> Array:
 
 func check_pieces() -> void:
 	check(Affixes.valid(Gear.SLOTS.keys(), Gear.RARITIES.size()) and Gems.valid(), "Bảng dữ liệu không hợp lệ")
-	check(Gems.socket_limits.size() == Gear.RARITIES.size(), "Mỗi phẩm cần một trần lỗ")
+	check(Gems.MAX_SOCKETS == 6 and Gems.drill_chances[0] == 100, "Sáu lỗ, lỗ đầu chắc chắn thành công")
 	var rng := random(1)
 	for class_id in CLASSES:
 		for slot: String in Gear.SLOTS:
@@ -197,7 +197,7 @@ func check_sockets() -> void:
 				var free: int = Gear.RARITIES[tier].sockets
 				var limit: int = Gear.socket_limit(id)
 				var note := "%s bậc %d cấp %d: " % [class_id, tier, level]
-				check(gear.socket_count(id) == free and limit > free, note + "số lỗ ban đầu")
+				check(gear.socket_count(id) == free and limit == 6, note + "số lỗ ban đầu và giới hạn")
 				var last := 0
 				while gear.can_drill(id):
 					var count := gear.socket_count(id)
@@ -208,9 +208,17 @@ func check_sockets() -> void:
 					progress.yen = price - 1
 					var before := state(progress)
 					check(economy.drill_socket(save, id) == ERR_CANT_ACQUIRE_RESOURCE and state(progress) == before, note + "thiếu Yên phải từ chối")
+					var chance := gear.drill_chance(id)
+					check(chance == Gems.drill_chances[count], note + "tỉ lệ phải tính cả lỗ mở sẵn")
+					if count > 0:
+						check(chance < Gems.drill_chances[count - 1], note + "lỗ sau khó hơn")
+						progress.yen = price + 7
+						var expected := state(progress)
+						expected[0] = 7
+						check(economy.drill_socket(save, id, chance + 1) == FAILED and state(progress) == expected, note + "trượt chỉ trừ phí")
 					progress.yen = price + 7
-					check(economy.drill_socket(save, id) == OK and progress.yen == 7 and gear.socket_count(id) == count + 1, note + "đục phải thành công và trừ đúng giá")
-				check(gear.socket_count(id) == limit, note + "phải đạt trần")
+					if not check(economy.drill_socket(save, id, chance) == OK and progress.yen == 7 and gear.socket_count(id) == count + 1, note + "đục sát ngưỡng và trừ đúng giá"): break
+				check(gear.socket_count(id) == limit and gear.drill_chance(id) == 0, note + "phải đạt trần")
 				progress.yen = 1 << 40
 				var full := state(progress)
 				check(economy.drill_socket(save, id) == ERR_UNAVAILABLE and state(progress) == full, note + "vượt trần phải từ chối")
@@ -234,7 +242,8 @@ func check_rollback() -> void:
 	for holes in 2:
 		if holes > 0: gear.drilled[id] = holes
 		var before := state(progress)
-		check(economy.drill_socket(save, id) == ERR_CANT_CREATE and state(progress) == before, "Đục lưu lỗi phải hoàn tác (đã đục %d)" % holes)
+		for roll in [1, 100]:
+			check(economy.drill_socket(save, id, roll) == ERR_CANT_CREATE and state(progress) == before, "Đục lưu lỗi phải hoàn tác (đã đục %d)" % holes)
 	var gem: String = Gems.make_id("crit", 1)
 	progress.inventory[gem] = 1
 	var before := state(progress)
@@ -267,11 +276,17 @@ func check_saves() -> void:
 		check(state(loaded.progress) == state(progress), "Save cũ phải giữ nguyên đồ, ngọc và ô")
 		var ring: String = loaded.progress.gear.equipped.ring
 		loaded.progress.yen = loaded.progress.gear.drill_price(ring)
-		check(economy.drill_socket(loaded, ring) == OK, "Đục thêm lỗ trên đồ cũ")
+		var miss := state(loaded.progress)
+		miss[0] = 0
+		check(economy.drill_socket(loaded, ring, 100) == FAILED, "Trượt trên đồ cũ có ngọc")
+		var missed := HuntSave.new(path, class_id)
+		check(missed.load_error == OK and state(missed.progress) == miss, "Nạp lại sau khi trượt phải giữ lỗ, ngọc và trừ phí")
+		loaded.progress.yen = loaded.progress.gear.drill_price(ring)
+		check(economy.drill_socket(loaded, ring, 1) == OK, "Đục thêm lỗ trên đồ cũ")
 		var again := HuntSave.new(path, class_id)
 		check(again.load_error == OK and state(again.progress) == state(loaded.progress), "Nạp lại sau khi đục đồ cũ")
 		# Damaged entries are refused as a whole.
-		for data: Variant in [{"headband": 2}, {"headband": 0}, {"headband": -1}, {"headband": 1.0}, {"gauntlets#9": 1}, {ring: 2}, [], "x"]:
+		for data: Variant in [{"headband": 7}, {"headband": 0}, {"headband": -1}, {"headband": 1.0}, {"gauntlets#9": 1}, {ring: 7 - Gear.rarity(ring).sockets}, [], "x"]:
 			file.load(path)
 			file.set_value(HuntSave.SECTION, "gear_drilled", data)
 			file.save(test_dir + "/bad.cfg")
@@ -289,7 +304,8 @@ func check_profit() -> void:
 		var progress := save.progress
 		var id := give(progress.gear, Gear.piece_for("body", tier, CLASSES[0], rng), 80, rng)
 		progress.yen = 1000000
-		while progress.gear.can_drill(id): check(economy.drill_socket(save, id) == OK, "Đục")
+		while progress.gear.can_drill(id):
+			if not check(economy.drill_socket(save, id, 1) == OK, "Đục"): break
 		var paid := 1000000 - progress.yen
 		check(id not in progress.gear.salvage_candidates(5), "Phân giải hàng loạt phải bỏ qua món đã đục")
 		check(not economy.salvage(save, id).is_empty() and id not in progress.gear.owned and not progress.gear.drilled.has(id), "Phân giải phải xóa lỗ")
@@ -335,7 +351,8 @@ func average_set(class_id: StringName, level: int, tier: int, source := 0, gems 
 				wear(progress.gear, id, UPGRADES[tier] if upgrade < 0 else upgrade, rng)
 				var row := {}
 				if gems > 0:
-					for hole in Gear.socket_limit(id): row[hole] = Gems.make_id(GEM_TYPES[hole + (4 if total_holes(progress.gear) >= 12 else 0)], gems)
+					var offset := Gems.MAX_SOCKETS if progress.gear.sockets.size() >= 3 else 0
+					for hole in Gear.socket_limit(id): row[hole] = Gems.make_id(GEM_TYPES[hole + offset], gems)
 					progress.gear.drilled[id] = Gear.socket_limit(id) - Gear.rarity(id).sockets
 					progress.gear.sockets[id] = row
 		total += power(progress)
@@ -368,11 +385,6 @@ func check_shop_power() -> void:
 				var ratio := power(progress) / boss
 				var note := "%s cấp %d +%d: cửa hàng / boss %.3f công, %.3f thủ" % [class_id, level, upgrade, ratio.x, ratio.y]
 				check(ratio.x < 1.0 and ratio.y < 1.0, note)
-
-func total_holes(gear: Gear) -> int:
-	var total := 0
-	for gems: Dictionary in gear.sockets.values(): total += gems.size()
-	return total
 
 func check_power() -> void:
 	for level: int in [10, 20, 30, 40, 50, 60, 70, 80]:

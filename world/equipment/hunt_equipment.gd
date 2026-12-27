@@ -233,12 +233,16 @@ func socket_count(id: String) -> int:
 	return rarity(id).sockets + drilled.get(id, 0)
 
 static func socket_limit(id: String) -> int:
-	return GEMS.socket_limits[item(id).tier]
+	return GEMS.MAX_SOCKETS if is_gear(id) else 0
 
 func can_drill(id: String) -> bool:
 	return can_use(id) and socket_count(id) < socket_limit(id)
 
+func drill_chance(id: String) -> int:
+	return GEMS.drill_chances[socket_count(id)] if can_drill(id) else 0
+
 func drill_price(id: String) -> int:
+	if not can_drill(id): return 0
 	return GEMS.drill_price(item(id).tier, bands.get(id, 1), drilled.get(id, 0))
 
 func restore_drilled(data: Variant) -> bool:

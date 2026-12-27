@@ -157,7 +157,10 @@ func draw() -> void:
 	var hint := "×5 trừ đủ Yên và đá cho 5 lượt, chỉ tăng tối đa 1 cấp."
 	if gem_mode:
 		gems.draw(at, selected)
-		hint = "Mỗi loại tính %d viên cấp cao nhất đang mặc." % Gear.GEMS.active_per_type
+		if gems.drilling:
+			hint = "Lỗ sau tốn nhiều Yên hơn và khó đục hơn."
+		else:
+			hint = "Mỗi loại tính %d viên cấp cao nhất đang mặc." % Gear.GEMS.active_per_type
 	elif selected.is_empty():
 		panel.centered("Chọn trang bị từ túi đồ.", Rect2(at, Vector2(500, 506)), 22, panel.CREAM)
 		hint = "Chọn Tất cả để xem các món trong túi." if worn_only else ""

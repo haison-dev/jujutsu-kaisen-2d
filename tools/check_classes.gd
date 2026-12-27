@@ -236,7 +236,7 @@ func check_gear() -> void:
 				check(gear.toggle(piece, progress.level, save.checkpoint) and gear.equipped.get(slot) == piece, note + "không mặc được " + kind)
 				while gear.can_drill(piece):
 					progress.yen = gear.drill_price(piece)
-					if not check(economy.drill_socket(save, piece) == OK and progress.yen == 0, note + "không đục được " + kind): break
+					if not check(economy.drill_socket(save, piece, 1) == OK and progress.yen == 0, note + "không đục được " + kind): break
 				check(gear.socket_count(piece) == Gear.socket_limit(piece), note + "chưa mở hết lỗ " + kind)
 				for hole in gear.socket_count(piece):
 					var gem: String = Gear.GEMS.make_id(Gear.GEMS.types.keys()[hole], 1)
