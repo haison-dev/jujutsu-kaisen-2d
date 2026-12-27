@@ -122,6 +122,10 @@ func _aim(upper: Body, t: float) -> float:
 	upper.head += angle * 0.36
 	return angle
 
+func doll() -> Vector2:
+	var hand := fighter.skin().fist(fighter.pose, 0)
+	return game.hero.position + (hand + Vector2(30, -55)) * Fighter.UNIT * Vector2(face, 1) * absf(game.hero.scale.x)
+
 func hammer() -> Vector2:
 	# The release event comes before the frame is painted. Sample the instant of contact, not the previous wrist.
 	var shot := course.sample(fighter._keys, game.arts.release_time())

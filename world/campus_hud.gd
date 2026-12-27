@@ -88,7 +88,10 @@ func _ready() -> void:
 	add_child(_growth_layer)
 	add_child(atlas)
 	bag.character.attach(self)
-	if g.arts: preload("res://world/class_effects.gd").new().attach(g)
+	if g.arts:
+		var effects := preload("res://world/class_effects.gd").new()
+		effects.attach(g)
+		growth.hits_cleared.connect(effects.reset)
 
 # Text and meters read well at 30 Hz. Damage numbers move, so they redraw every frame.
 func refresh(dt: float) -> void:

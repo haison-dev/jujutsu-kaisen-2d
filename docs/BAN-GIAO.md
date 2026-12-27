@@ -2,7 +2,10 @@
 
 ## Nobara vừa chạy vừa phóng đinh
 
-- Kiểm tra bốn kỹ năng bằng Godot có hình, xem `../nobara-fx.mp4` ở nửa tốc độ. Đã sửa lỗi vẽ tia nhỏ của Trâm bằng cách tính tam giác trong hệ tọa độ cục bộ tại điểm trúng trong [class_effects.gd](../world/class_effects.gd). Quay lại 384 khung, đủ bốn lần kích hoạt, không lỗi hay cảnh báo. Không đổi sát thương.
+- Đã chạy đủ 14 bộ mục 09. Sau khi sửa khai báo kiểu mục tiêu của Trâm, chạy lại các bộ di chuyển qua khu, trang bị, cửa hàng, lớp, chạy bắn và vùng. Tất cả đạt, gồm cả chạy bắn ở 30/60/120 Hz. Chưa đo FPS khi đông người.
+
+- [Hiệu ứng Nobara](../world/nobara_fx.gd) và [nét vẽ](../world/nobara_brush.gd) dùng vị trí búa, hình nhân và điểm trúng. Loạt đinh tỏa quạt, Trâm nổ theo số đinh và lóe nhỏ khi dính lan, Cộng Hưởng nối hình nhân với mục tiêu, Hình nhân rơm có đinh vàng bay quanh khi còn cường hóa. HUD xóa tia sáng khi tải lại khu. Giữ nguyên sát thương, tốc đánh và di chuyển.
+- [Quay thử](../tools/preview_nobara_fx.gd) theo [mục 09](../QUY-CHUAN-CODING.md#tests) đạt 768 khung ở cả hai hướng, mỗi lượt lần lượt trúng 3, 3, 1, 0 quái. Đã kiểm tra riêng sát thương lan và tải lại cùng khu. Xem `../nobara-nhanh.mp4` hoặc `../nobara-chu-luc.mp4` tính từ thư mục gốc nhánh thử trên MSI.
 
 - Trong thư mục của nhánh thử, dùng `./play.ps1 -Nobara -GodotPath D:/CODE/Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64.exe`. [Cảnh thử](../kite_preview.gd) đặt Nobara ở Đại lộ Shibuya với một quái tập đánh nhiều HP và thư mục lưu riêng. Vẫn chờ duyệt hình trước khi đưa vào bản chính.
 - Giữ hoặc nhấn liên tục Space khi di chuyển bằng WASD, phím mũi tên hoặc chuột. Tốc chạy và nhịp combo giữ nguyên. Chỉ đòn thường được vừa chạy vừa đánh. Trong tầm 520 ưu tiên mục tiêu đã chọn. Khi chạy ra xa, đinh đã phóng vẫn trúng, không tự đổi đường để đuổi. Nhả rồi bấm lại khi đứng yên để tiếp cận. [Nhận phím và di chuyển](../world/campus.gd), [chọn mục tiêu](../world/class_arts.gd), [chân chạy và thân ngắm](../world/nobara_motion.gd), [đường bay](../world/class_effects.gd).

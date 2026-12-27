@@ -42,6 +42,7 @@ Tra [kiến trúc](docs/architecture.md) và đọc mã gọi hàm trước khi 
 | Khởi động, đăng nhập, chọn lớp, đặt tên và đường dẫn lưu theo tài khoản | `world/entrance.tscn`, `world/entrance.gd`, `world/class_preview.gd`, `world/local_accounts.gd`, `world/character_classes.gd`, `world/summoner_combat.tres` |
 | Điều phối scene, input, chuyển khu | `world/campus.gd` |
 | Bản thử Nobara vừa chạy vừa ném | `world/class_arts.gd`, `world/nobara_arts.gd`, `world/nobara_motion.gd`, `world/class_effects.gd`, `kite_preview.gd` |
+| Hiệu ứng bốn kỹ năng Nobara | `world/nobara_fx.gd`, `world/nobara_brush.gd`, `tools/preview_nobara_fx.gd` |
 | Màn chuyển cảnh khi qua cổng | `world/zone_transition.gd` |
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/game_settings.gd`, `world/settings_panel.gd`, `world/campus_auto_combat.gd`, `world/ground_loot.gd` |
 | Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*.tres`, `zone.gd`, `gate.gd`, `catalog.gd` trong cùng thư mục |
@@ -173,6 +174,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```
 
 4. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
+
+Khi thay hiệu ứng Nobara, chạy thêm bằng Godot có hình. Lệnh sau ghi 768 khung JPEG ở 60 bước mỗi giây, kiểm tra số mục tiêu trúng từng chiêu ở cả hai hướng. Phát 384 khung đầu ở tốc độ thật và 384 khung sau ở nửa tốc độ.
+
+```powershell
+& $godot --path . --windowed --resolution 1280x720 --script res://tools/preview_nobara_fx.gd --audio-driver Dummy --disable-vsync --quit-after 880 -- "$env:TEMP/nobara-fx"
+```
+
 5. Khi sửa chế độ màn hình hoặc kích thước cửa sổ, chạy [check_window.gd](tools/check_window.gd) trên desktop Windows với cửa sổ thật. Dùng Godot đã xác định ở bước 3 và bỏ `--headless`.
 
 ```powershell

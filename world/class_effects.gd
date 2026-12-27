@@ -1,13 +1,14 @@
 extends Node2D
 # Cosmetic effects read combat events and world positions. Only the combat controller applies damage.
 const CYAN := Color("38e9ff")
-const RED := Color("ff2958")
 const GOLD := Color("ffb12a")
 const DARK := Color("20142d")
 const CHEST := Vector2(0,-88)
 var game: CampusGame
 const NobaraMotion := preload("res://world/nobara_motion.gd")
 var motion: NobaraMotion
+const NobaraFX := preload("res://world/nobara_fx.gd")
+var spells: NobaraFX
 var caster := false
 var impacts: Array[Dictionary] = []
 var origin := Vector2.ZERO
@@ -20,29 +21,41 @@ func attach(stage: CampusGame) -> void:
 	area = game.map_index
 	game.arts.released.connect(_release)
 	game.arts.landed.connect(_impact)
-	game.arts.stopped.connect(_reset)
+	game.arts.stopped.connect(reset)
 	z_index = 2
 	game.arts.add_child(self)
 	if caster:
 		motion = NobaraMotion.new()
 		motion.attach(stage)
+		spells = NobaraFX.new()
+		spells.motion = motion
+		game.arts.started.connect(spells.prepare)
+		add_child(spells)
 
-func _reset() -> void:
+func reset() -> void:
+	if spells: spells.clear()
 	impacts.clear()
 	shot = false
 	area = game.map_index
 
 func _process(_dt: float) -> void:
-	if area != game.map_index or game.revival.waiting: _reset()
+	if area != game.map_index or game.revival.waiting: reset()
 	while impacts and game.clock - impacts.front().time > 0.46: impacts.pop_front()
+	if spells: spells.tick()
 	queue_redraw()
 
-func _release(_index: int) -> void:
+func _release(index: int) -> void:
 	origin = motion.hammer() if motion else game.hero.position + Vector2(game.arts.facing*93,-115)
+	if spells and index == NobaraFX.VOLLEY:
+		spells.launch = origin
+		return
 	shot = true
 
 func _impact(index: int) -> void:
 	shot = false
+	if spells and index >= NobaraFX.VOLLEY:
+		spells.land(index)
+		return
 	var arts := game.arts
 	if index == arts.BOOST:
 		impacts.append({"time":game.clock,"p":game.hero.position,"index":index})
@@ -70,11 +83,7 @@ func _flight() -> void:
 	var point := arts.aim + CHEST
 	var dir := origin.direction_to(point)
 	if dir.is_zero_approx(): return
-	var fan := 2 if arts.action == 3 else 0
-	for i in range(-fan,fan+1):
-		var offset := dir.orthogonal()*i*34.0
-		var p := origin.lerp(point,progress) + offset * sin(progress*PI)
-		_nail(p,dir.rotated(i*0.12),1.25)
+	_nail(origin.lerp(point,progress),dir,1.25)
 
 func _wave(p: Vector2, radius: float, tint: Color, squash: float) -> void:
 	draw_set_transform(p, 0.0, Vector2(1.0,squash))
@@ -85,7 +94,7 @@ func _wave(p: Vector2, radius: float, tint: Color, squash: float) -> void:
 func _burst(p: Vector2, t: float, index: int) -> void:
 	var fade := 1.0-t
 	var bloom := 1.0-fade*fade*fade
-	var tint := Color((RED if index in [4,5] else CYAN) if caster else (GOLD if index >= 4 else CYAN), fade)
+	var tint := Color(GOLD if index >= 4 else CYAN, fade)
 	if index == 6 or (index in [3,4] and not caster):
 		_wave(p, 35+bloom*(115 if index == 6 else 175), tint, 0.34)
 		if index == 6:
