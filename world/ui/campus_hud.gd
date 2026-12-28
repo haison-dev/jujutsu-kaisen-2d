@@ -395,6 +395,11 @@ func minimap_frame() -> Rect2:
 	var m := minimap()
 	return m.grow_individual(4, 4, 4, MINI_FOOTER - (m.size.y if collapsed else 0.0))
 
+func minimap_world_bounds() -> Rect2:
+	if not is_visible_in_tree(): return Rect2()
+	var to_world := get_viewport().canvas_transform.affine_inverse() * get_global_transform_with_canvas()
+	return to_world * minimap_frame().grow(6.0)
+
 func minimap_toggle() -> Rect2:
 	var frame := minimap_frame()
 	return Rect2(frame.end.x - 32, frame.position.y + 5, 27, 26)

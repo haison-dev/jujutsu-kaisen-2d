@@ -556,6 +556,7 @@ func _ready() -> void:
 	progress.experience_gained.connect(hud.growth.on_gain)
 	for layer in trial_layers: add_child(layer)
 	var field := EnemyField.new(hero, PROJECT, hud.font, constrain)
+	field.minimap_bounds = hud.minimap_world_bounds
 	encounters.populate(self, field, progress.story, trial)
 	$Ground.draw.connect(func(): draw_ground($Ground,Rect2(Vector2.ZERO,map_size)))
 	var teacher := ZoneNpc.new(0, Npc.TEACHER, "Gojo Satoru", "", GOJO, GOJO_SIZE + Vector2(0, 65))

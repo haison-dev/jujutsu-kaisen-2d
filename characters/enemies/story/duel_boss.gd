@@ -15,4 +15,4 @@ func contains_point(point: Vector2) -> bool:
 func _draw() -> void:
 	super()
 	if hp > 0 and boss_domain and boss_domain.running:
-		draw_name(field.font, boss_meter_y - 58.0, BossFX.DOMAIN_TITLES[opponent])
+		draw_name(field.font, boss_meter_y - 58.0, BossFX.DOMAIN_TITLES[opponent], field.minimap_bounds.call())

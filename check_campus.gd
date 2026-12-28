@@ -4623,6 +4623,7 @@ func run():
 	check_stride_frames()
 	check_enemy_effects()
 	check_boss_shots()
+	check_boss_title()
 	await check_enemy_motion()
 	await check_slow_frames()
 	await check_dungeon_panel()
@@ -6869,6 +6870,30 @@ func check_enemy_effects() -> void:
 				previous = point
 			assert(previous.is_equal_approx(direction * skills.FAN_RANGE - Vector2(0, 88)))
 	print("OK: 64 FX frames, contact, loop, fade and bolt travel at 30/60/120 Hz")
+
+func check_boss_title() -> void:
+	var original := root.size
+	var stage := create_test_stage(test_dir + "/boss_title.cfg")
+	var boss := stage.encounters.sukuna
+	var hud := stage.hud
+	stage.jump_to(stage.progress.sukuna.AREA, boss.home - Vector2(170, 0))
+	var label := boss.level_label(boss.BossFX.DOMAIN_TITLES[&"sukuna"])
+	var baseline := boss.boss_meter_y - 68.0
+	var half := hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5 + 7.0
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = size
+		stage.layout()
+		hud.collapsed = false
+		var offset := boss.name_offset(hud.font, label, 30, baseline, boss.field.minimap_bounds.call())
+		assert(offset < 0.0)
+		var right := root.canvas_transform * (boss.global_position + Vector2(offset + half, baseline))
+		assert(right.x <= hud.minimap_frame().position.x * hud.scale.x)
+		assert(boss.name_offset(hud.font, label, 30, baseline + 200, hud.minimap_world_bounds()) == 0.0)
+		hud.collapsed = true
+		assert(boss.name_offset(hud.font, label, 30, baseline, hud.minimap_world_bounds()) == 0.0)
+	stage.free()
+	root.size = original
+	print("OK: Sukuna title clears the expanded minimap and stays centered when collapsed at 720p and 1080p")
 
 func check_boss_shots() -> void:
 	const FX := ForestCurse.BossFX

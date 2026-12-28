@@ -182,7 +182,7 @@ func _draw() -> void:
 	if armor > 0.0 and exposed_left > 0.0: caption += "  ·  LỘ SƠ HỞ"
 	draw_name(field.font, y, caption)
 	if layers and boss_domain and boss_domain.running:
-		draw_name(field.font, y - 58.0, BossFX.DOMAIN_TITLES[layers.who])
+		draw_name(field.font, y - 58.0, BossFX.DOMAIN_TITLES[layers.who], field.minimap_bounds.call())
 	var ratio := 1.0 - special.held / special.HOLD if special and endures else float(hp) / max_hp
 	draw_meter(r, y, ratio, Color("ffad2e") if special else Color("ff534b"), boss)
 	if selected: draw_target_arrow(y-46)

@@ -21,10 +21,18 @@ func level_label(title := "") -> String:
 	if level == 0: return title
 	return "Lv.%d" % level if title.is_empty() else "Lv.%d  %s" % [level, title]
 
-func draw_name(font: Font, y: float, title: String) -> void:
+func name_offset(font: Font, label: String, size: int, baseline: float, obstacle: Rect2) -> float:
+	if not obstacle.has_area(): return 0.0
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var top_left := global_position + Vector2(-width * 0.5, baseline - font.get_ascent(size))
+	var bounds := Rect2(top_left, Vector2(width, font.get_height(size))).grow(7.0)
+	return obstacle.position.x - bounds.end.x if obstacle.intersects(bounds) else 0.0
+
+func draw_name(font: Font, y: float, title: String, obstacle := Rect2()) -> void:
 	var label := level_label(title)
 	var size := 30 if boss else 26
 	var at := Vector2(-260, y - 10)
+	if obstacle.has_area(): at.x += name_offset(font, label, size, at.y, obstacle)
 	# The letters are drawn at the zoom of the camera to stay sharp.
 	var zoom := get_viewport().canvas_transform.get_scale().x
 	draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_CENTER, 520, size, 7, Color("260f20"), 3, 0, 0, zoom)
