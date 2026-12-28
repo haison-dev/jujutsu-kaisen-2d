@@ -350,6 +350,7 @@ func checkpoint() -> void:
 	save_retry = 5.0
 
 func drop_loot(at: Vector2, boss: bool, lethal: bool, elite: bool) -> void:
+	if boss and dungeons.tournament: return
 	if encounters.active == null or map_index in [0, Story.JOGO]: return
 	loot.drop(constrain(at), economy.roll_loot(progress.gear,loot.reserved,boss,lethal,elite,encounters.active.mob_level))
 

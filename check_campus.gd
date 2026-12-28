@@ -4722,6 +4722,7 @@ func run():
 	await check_slow_frames()
 	await check_dungeon_panel()
 	await check_player_domain_ui()
+	check_tournament_loot()
 	check_splash_fx()
 	await check_growth()
 	check_combat_numbers()
@@ -6994,6 +6995,43 @@ func check_player_domain_ui() -> void:
 		stage.free()
 	root.size = original
 	print("OK: domain exchange, tournament, F2, button, pulse and exit at 720p and 1080p")
+
+func check_tournament_loot() -> void:
+	var stage := create_megumi_stage("tournament_loot.cfg")
+	var progress := stage.progress
+	progress.level = 45
+	progress.earned_points = (progress.level - 1) * progress.GROWTH.points_per_level
+	progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+	progress.story.chapter = progress.story.index_of("s10")
+	progress.story.step = progress.story.Step.OFFER
+	stage.hero.position = stage.npcs[stage.Npc.COORDINATOR].feet + Vector2(-120, 60)
+	var dungeons := stage.dungeons
+	assert(dungeons.enter_tournament(stage))
+	var balance := progress.yen
+	var roll_state := stage.economy.rng.state
+	for i in dungeons.waves:
+		var boss: ForestCurse = stage.targets[i]
+		assert(boss.boss and boss.hp > 0)
+		boss.hp = (boss.max_hp >> 1) + 1
+		boss.take_hit(1)
+		assert(boss.hp > 0 and boss.hp * 2 <= boss.max_hp)
+		boss.take_hit(boss.max_hp * 2)
+		assert(boss.hp == 0 and stage.loot.piles.is_empty() and stage.economy.rng.state == roll_state)
+		dungeons.tick(stage, 1.0 / 60)
+	assert(dungeons.won and progress.yen == balance + dungeons.current().yen)
+	assert(progress.domain.shards == dungeons.tournament_reward())
+	dungeons.leave(stage)
+	assert(dungeons.enter(stage, dungeons.band_for_level(stage.level)))
+	stage.encounters.call_wave(dungeons.waves - 1)
+	for actor: ForestCurse in stage.targets:
+		if actor.boss: actor.take_hit(actor.max_hp)
+	assert(stage.loot.piles.size() == 1)
+	dungeons.leave(stage)
+	stage.transfer(stage.FOREST_BOSS)
+	stage.targets[0].take_hit(stage.targets[0].max_hp)
+	assert(stage.loot.piles.size() == 1)
+	stage.free()
+	print("OK: tournament pays on victory only, dungeon and forest bosses still drop loot")
 
 func check_splash_fx() -> void:
 	var stage := create_test_stage(test_dir + "/splash.cfg")

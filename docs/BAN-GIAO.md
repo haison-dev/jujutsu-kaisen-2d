@@ -4,6 +4,7 @@
 
 ### Ám Ế Đình Viên và giải đấu sức mạnh
 
+- [Boss giải PvE](../world/campus.gd) không rơi đồ ở nửa máu hoặc khi bị hạ. Đã chạy ngầm [check_tournament_loot()](../check_campus.gd) với Godot 4.5.1, kiểm tra cả ba trận cấp 45, Yên và mảnh Lãnh địa cuối giải, đồ rơi từ boss phó bản thường và Rừng trúc.
 - Đạt cấp 40 và nhận thưởng S09. Bấm Ijichi hoặc bàn điều phối, thắng phó bản đúng cấp hoặc giải PvE để nhận 8 mảnh mỗi lượt, tích tối đa 40 theo nhân vật. Giải đấu có ba trận trong tám phút, trừ một lượt duy nhất trong ngày khi vào. Bốn lớp được tích mảnh. Riêng Megumi đổi 40 mảnh ở thẻ **Lãnh địa** để học vĩnh viễn.
 - Bấm nút cạnh Auto hoặc **F2** trong khu chiến đấu. Tốn 50 chú lực, kết ấn 1,2 giây, mở 12 giây với sáu nhịp sát thương, hồi 180 giây. Auto dùng khi có boss hoặc ít nhất năm địch trong tầm. [Tiến độ](../world/progression/player_domain.gd) · [Điều phối](../world/ui/dungeon_panel.gd) · [Chiến đấu](../characters/megumi/forest_farm.gd) · [Hiệu ứng](../characters/megumi/domain_fx.gd).
 - Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=rules`, `check_campus.gd`, hai nhóm luật và boss trong `check_boss_domain.gd`, cùng luật phó bản. Đã kiểm tra 720p và 1080p, save cũ, lỗi lưu, thoát trận, đổi khu và hồi chiêu. Chưa mở cửa sổ game. Đã tách kiểm thử khỏi phần cửa hàng điểm và quái hồi sinh đang làm song song.
