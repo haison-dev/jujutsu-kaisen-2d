@@ -1,0 +1,62 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/dungeons/dungeon.gd" id="dungeon"]
+[ext_resource type="Script" path="res://world/encounters/encounter_definition.gd" id="encounter"]
+[ext_resource type="Script" path="res://world/encounters/encounter_spawn.gd" id="spawn"]
+
+[sub_resource type="Resource" id="cup70_0"]
+script = ExtResource("spawn")
+id = &"cup70_0"
+kind = 2
+position = Vector2(2100, 1313)
+title = "Todo Aoi"
+skin = &"todo"
+skin_title = "Todo Aoi"
+wave = 0
+armor = 0.3
+
+[sub_resource type="Resource" id="cup70_1"]
+script = ExtResource("spawn")
+id = &"cup70_1"
+kind = 4
+position = Vector2(2300, 1160)
+title = "Hanami"
+skin = &"hanami"
+skin_title = "Hanami"
+wave = 1
+armor = 0.3
+
+[sub_resource type="Resource" id="cup70_2"]
+script = ExtResource("spawn")
+id = &"cup70_2"
+kind = 4
+position = Vector2(2300, 1460)
+title = "Fushiguro Toji"
+skin = &"toji"
+skin_title = "Fushiguro Toji"
+wave = 2
+armor = 0.3
+
+[sub_resource type="Resource" id="fight"]
+script = ExtResource("encounter")
+id = &"cup70"
+mob_level = 75
+boss_level = 75
+power = 9.34
+spawns = Array[ExtResource("spawn")]([SubResource("cup70_0"), SubResource("cup70_1"), SubResource("cup70_2")])
+single_wave = true
+respawn_seconds = 5.0
+
+[resource]
+script = ExtResource("dungeon")
+title = "Giải đấu sức mạnh"
+boss = "Todo · Hanami · Toji"
+levels = Vector2i(70, 80)
+area = 13
+haven = 12
+seconds = 480.0
+exp = 43300000
+yen = 1200
+stones = 10
+shards = 16
+fight = SubResource("fight")

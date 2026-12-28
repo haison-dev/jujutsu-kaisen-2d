@@ -1950,6 +1950,10 @@ func check_station() -> void:
 	assert(not stage.auto_enabled)
 	var q := stage.progress.quests
 	var board := stage.npcs[n.NITTA]
+	var desk := stage.npcs[n.COORDINATOR]
+	assert(desk.sprite.texture.atlas != board.sprite.texture.atlas and not desk.turns)
+	assert(stage.npc_at(desk.feet - Vector2(0, 80)) == n.COORDINATOR)
+	assert(hud.service_label(board) == "Nitta Akari")
 	assert(stage.npc_at(board.feet - Vector2(0, 80)) == n.NITTA)
 	hud.atlas.open_map(false)
 	assert(hud.atlas.select_campus_point(board.feet, 100) and stage.approaching)
@@ -1957,6 +1961,7 @@ func check_station() -> void:
 	assert(stage.dialogue and stage.speaker == n.NITTA)
 	click_at(stage, hud.choice().get_center())
 	assert(q.accepted(q.HUNT) and not stage.dialogue)
+	assert(hud.service_label(board).contains(q.tally(q.HUNT)))
 	stage.approach(n.MEI_MEI)
 	for i in 160: stage.advance(1.0 / 60)
 	assert(stage.dialogue and stage.near_vendor() and not stage.near_npc(true))
@@ -4716,6 +4721,7 @@ func run():
 	await check_enemy_motion()
 	await check_slow_frames()
 	await check_dungeon_panel()
+	await check_player_domain_ui()
 	check_splash_fx()
 	await check_growth()
 	check_combat_numbers()
@@ -6931,6 +6937,63 @@ func check_dungeon_panel() -> void:
 	assert(not panel.visible)
 	stage.free()
 	print("OK: dungeon selection and close without freezing gameplay, spending or transfer")
+
+func check_player_domain_ui() -> void:
+	var original := root.size
+	for size in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = size
+		var stage := create_megumi_stage("domain_ui_%d.cfg" % size.x)
+		var p := stage.progress
+		var hud := stage.hud
+		var panel := hud.dungeons
+		p.level = 40
+		p.earned_points = 39 * p.GROWTH.points_per_level
+		p.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+		p.story.chapter = p.story.index_of("s09")
+		p.story.step = p.story.Step.REPORT
+		stage.hero.position = stage.npcs[stage.Npc.COORDINATOR].feet + Vector2(-120, 60)
+		stage.megumi.enter()
+		stage.layout()
+		panel.open(stage.level)
+		var origin := (hud.size_ui() - panel.SIZE) * .5
+		var action := origin + panel.ACTION.get_center()
+		click_at(stage, origin + panel.tab_rect(panel.Tab.DOMAIN).get_center())
+		assert(panel.tab == panel.Tab.DOMAIN and not hud.has_domain())
+		p.domain.shards = 40
+		click_at(stage, action)
+		assert(not p.domain.unlocked and p.domain.shards == 40)
+		p.story.chapter = p.story.index_of("s10")
+		p.story.step = p.story.Step.OFFER
+		p.domain.shards = 39
+		click_at(stage, action)
+		assert(not p.domain.unlocked and p.domain.shards == 39)
+		p.domain.shards = 40
+		click_at(stage, action)
+		assert(hud.has_domain() and p.domain.shards == 0)
+		assert(not hud.over_auto(hud.domain_center()))
+		await process_frame
+		click_at(stage, origin + panel.tab_rect(panel.Tab.TOURNAMENT).get_center())
+		assert(panel.tab == panel.Tab.TOURNAMENT)
+		await process_frame
+		click_at(stage, action)
+		assert(not panel.visible and stage.dungeons.tournament and stage.dungeons.waves == 3)
+		stage.energy = p.max_energy
+		var farm := stage.megumi
+		if size.y == 720: press_in_scene(stage, KEY_F2)
+		else: click_at(stage, hud.domain_center())
+		assert(farm.action == farm.DOMAIN and not stage.domain_fx.visible)
+		assert(stage.energy == p.max_energy - farm.DOMAIN_COST)
+		for frame in 135: stage.advance(1.0 / 60.0)
+		assert(farm.domain_left > 0 and stage.domain_fx.visible)
+		assert(stage.domain_fx.position == farm.domain_center and stage.domain_fx._surge < .1)
+		await process_frame
+		var remaining := farm.domain_cooldown
+		stage.dungeons.leave(stage)
+		assert(not stage.domain_fx.visible and stage.megumi.domain_cooldown == remaining)
+		assert(not p.domain.tournament_open())
+		stage.free()
+	root.size = original
+	print("OK: domain exchange, tournament, F2, button, pulse and exit at 720p and 1080p")
 
 func check_splash_fx() -> void:
 	var stage := create_test_stage(test_dir + "/splash.cfg")

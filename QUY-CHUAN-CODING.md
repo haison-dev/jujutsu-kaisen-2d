@@ -49,6 +49,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Chuyển động boss theo lớp, khớp và bước chân | `characters/enemies/story/layers/` (cắt tranh trong `source/`), `characters/figure/pieces.gd`, `tools/check_regions.gd` |
 | Boss cốt truyện, đấu tập và lịch hồi Sukuna | `characters/enemies/story/duel_boss.gd`, `world/story/story_director.gd`, `world/story/sukuna_hunt.gd` |
 | Lãnh địa và pha đặc biệt của boss | `characters/enemies/story/boss_domain.gd`, `characters/enemies/story/boss_fx.gd`, `tools/check_boss_domain.gd` |
+| Lãnh địa người chơi và giải đấu sức mạnh | `world/progression/player_domain.gd`, `world/dungeons/tournament_*.tres`, `world/ui/dungeon_panel.gd`, `characters/megumi/forest_farm.gd`, `characters/megumi/domain_fx.gd`, `tools/check_player_domain.gd` |
 | Vệt sáng và lóe va chạm dùng chung cho Panda và boss | `characters/figure/energy_stroke.gd`, `characters/panda/impact.gd`, `characters/enemies/story/boss_fx.gd` |
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/encounters/campus_encounters.gd`, `world/encounters/enemy_field.gd` |
 | Dịch vụ từng vùng và chỉ đường | `characters/npcs/zone_npc.gd`, `characters/npcs/haven_staff.gd`, `world/story/region_guide.gd`, `world/ui/station_panel.gd`, `world/campus.gd` |
@@ -159,7 +160,7 @@ Tránh tên mơ hồ như `data`, `tmp`, `g` trong mã mới. Giữ các viết 
 $godot = '..\Tools\Godot-4.5.1\Godot_v4.5.1-stable_win64_console.exe'
 if (-not (Test-Path -LiteralPath $godot)) { $godot = (Get-Command godot -ErrorAction Stop).Source }
 function Invoke-CampusCheck([string[]] $Options) {
-    $log = & $godot --headless @Options 2>&1 | ForEach-Object { "$_" }
+    $log = & $godot --headless --audio-driver Dummy @Options 2>&1 | ForEach-Object { "$_" }
     $exitCode = $LASTEXITCODE
     $log
     if ($exitCode -ne 0 -or $log -match 'ERROR:|Assertion failed') { throw 'Godot check failed' }
@@ -177,6 +178,7 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/check_s05.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_regions.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '--', '--only=rules')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '--', '--only=bosses')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_player_domain.gd', '--', '--only=rules')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeons.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')

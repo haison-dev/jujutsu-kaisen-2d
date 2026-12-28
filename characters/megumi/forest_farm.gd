@@ -6,6 +6,23 @@ const AREA_SLOTS := [2, 3, RITUAL]
 const Curse := preload("res://characters/enemies/forest_curse.gd")
 const RANGE := 650.0
 const MELEE := 180.0
+# The domain keeps its own numbers. It is not a skill of the bar, so it has no rank and no mastery.
+# Its cooldown is one more entry after the skills in the array that every zone shares.
+const DOMAIN := RITUAL + 1
+const DOMAIN_RADIUS := 420.0
+const DOMAIN_DURATION := 12.0
+const DOMAIN_COOLDOWN := 180.0
+const DOMAIN_COST := 50
+const DOMAIN_SEAL := 1.2
+const DOMAIN_BEATS := [1.0, 3.0, 5.0, 7.0, 9.0, 11.0]
+const DOMAIN_DAMAGE := 130
+# The most one beat takes from the full health of a boss and of anyone else.
+const DOMAIN_BOSS_SHARE := 0.02
+const DOMAIN_MOB_SHARE := 0.5
+const DOMAIN_CROWD := 5
+# The seal reuses the ritual pose, held between these two parts of it.
+const SEAL_DRAW := 0.18
+const SEAL_RELEASE := 0.22
 var stage: CampusGame
 var recovering := false
 # The skill behind the blow being dealt, or -1.
@@ -14,6 +31,18 @@ var ritual_unlocked: bool:
 	get: return stage.progress.forest_complete
 var _punches := 0
 var _practised := false
+var domain_center := Vector2.ZERO
+# Zero until the seal is done.
+var domain_left := 0.0
+var domain_cooldown: float:
+	get: return cooldowns[DOMAIN]
+	set(value): cooldowns[DOMAIN] = value
+# For the effects: 0..1 while the hands form the seal, and seconds since the last beat.
+var domain_seal: float:
+	get: return clampf(_seal_age / DOMAIN_SEAL, 0.0, 1.0) if action == DOMAIN else 0.0
+var domain_pulse_age := INF
+var _seal_age := 0.0
+var _beat := 0
 
 func _ready() -> void:
 	set_process(false)
@@ -31,7 +60,7 @@ func _ready() -> void:
 	posts.assign(stage.targets)
 	focus = stage.auto_combat.focus
 	cooldowns = stage.spirit_delays
-	cooldowns.resize(NAMES.size())
+	cooldowns.resize(DOMAIN + 1)
 	setup_combat_visuals()
 	for i in 2:
 		spirits[i].rest = stage.hound_rest[i]
@@ -46,6 +75,7 @@ func enter() -> void:
 
 # Spirits return to the shadow. Those that were already resting keep their wait.
 func fall() -> void:
+	end_domain()
 	for spirit in spirits:
 		var rest := spirit.rest
 		spirit.reset()
@@ -182,6 +212,9 @@ func struck_by_lightning() -> Array[Post]:
 	return single
 
 func cast(slot: int) -> void:
+	if slot == DOMAIN:
+		_begin_seal()
+		return
 	if not can_use(slot): return
 	if slot in [2,3]: delays[slot] = stage.combat.cooldown_duration(slot, stage.progress)
 	var before := cooldowns[slot]
@@ -190,6 +223,95 @@ func cast(slot: int) -> void:
 	_practised = false
 	if slot in [2,3]: cooldowns[slot] = stage.combat.begin_cooldown(slot, stage.progress)
 	elif slot == 4 and (stage.auto_enabled or stage.combat.engaged > 0.0): stage.skill_landed(4)
+
+# Empty when the domain can open.
+func domain_blocked() -> String:
+	var domain := stage.progress.domain
+	if not domain.unlocked: return "Chưa học " + domain.title(stage.progress)
+	if stage.map_index in [0, stage.Story.JOGO]: return "Không mở được ở đây"
+	if stage.encounters.active == null: return "Khu an toàn  ·  Không có mục tiêu"
+	if stage.revival.waiting: return "Đang gục"
+	if stage.dungeons.active and stage.dungeons.over: return "Trận đã kết thúc"
+	if action == DOMAIN: return "Đang kết ấn"
+	if domain_left > 0.0: return "Lãnh địa đang mở"
+	if domain_cooldown > 0.0: return "Hồi chiêu  ·  %d giây" % ceili(domain_cooldown)
+	if stage.energy < DOMAIN_COST: return "Chưa đủ chú lực"
+	return ""
+
+# A punch gives way. Any other skill finishes first.
+func cast_domain() -> bool:
+	sync_player()
+	if not domain_blocked().is_empty(): return false
+	if action <= 0: _begin_seal()
+	elif DOMAIN not in queued_slots: queued_slots.push_front(DOMAIN)
+	return true
+
+func end_domain() -> void:
+	domain_left = 0.0
+	domain_pulse_age = INF
+	queued_slots.erase(DOMAIN)
+	if action == DOMAIN: action = -1
+
+func _begin_seal() -> void:
+	# The energy may be gone if this waited for another skill.
+	stage.energy = energy
+	if not domain_blocked().is_empty(): return
+	energy -= DOMAIN_COST
+	stage.energy = energy
+	domain_cooldown = DOMAIN_COOLDOWN
+	domain_center = player
+	action = DOMAIN
+	cast_age = 0.0
+	_seal_age = 0.0
+	approaching = false
+	stage.destination = Vector2.INF
+	pose.begin_cast(RITUAL, elapsed)
+
+func advance_attacks(dt: float, casting_toad: bool) -> void:
+	if action == DOMAIN:
+		_seal_age += dt
+		cast_age = maxf(minf(_seal_age, SEAL_DRAW), _seal_age - DOMAIN_SEAL + SEAL_DRAW + SEAL_RELEASE)
+		if _seal_age < DOMAIN_SEAL:
+			update_spirits(dt)
+			return
+		action = -1
+		domain_left = DOMAIN_DURATION
+		_beat = 0
+		_advance_domain(_seal_age - DOMAIN_SEAL)
+	else:
+		_advance_domain(dt)
+	super(dt, casting_toad)
+
+func _advance_domain(dt: float) -> void:
+	if domain_left <= 0.0: return
+	domain_left -= dt
+	domain_pulse_age += dt
+	var age := DOMAIN_DURATION - domain_left
+	while _beat < DOMAIN_BEATS.size() and age >= DOMAIN_BEATS[_beat]:
+		domain_pulse_age = age - DOMAIN_BEATS[_beat]
+		_beat += 1
+		_strike_domain()
+	if domain_left <= 0.0: end_domain()
+
+func _in_domain(mob: Post, center: Vector2) -> bool:
+	return mob.hp > 0 and mob.level > 0 and not _is_spared(mob) and ((mob.position - center) / stage.PROJECT).length() <= DOMAIN_RADIUS
+
+func _strike_domain() -> void:
+	var progress := stage.progress
+	# Pick everyone first, because a kill can bring new enemies onto the field.
+	for mob in posts.filter(_in_domain.bind(domain_center)):
+		stage.combat.engaged = progress.class_stat("chain_window", 2.0)
+		var limit := maxi(1, floori(mob.max_hp * (DOMAIN_BOSS_SHARE if mob.boss else DOMAIN_MOB_SHARE)))
+		var amount := stage.combat.outgoing(DOMAIN_DAMAGE, _curse_weight(DOMAIN), 1.0, mob, progress)
+		# Like reflected damage, a beat is not a blow and must not heal.
+		stage.reflecting = true
+		mob.take_hit(mini(amount, limit))
+		stage.reflecting = false
+
+func _wants_domain() -> bool:
+	if not domain_blocked().is_empty(): return false
+	var inside := posts.filter(_in_domain.bind(player))
+	return inside.size() >= DOMAIN_CROWD or inside.any(func(mob: Post) -> bool: return mob.boss)
 
 # Auto leaves the optional world boss alone until the player picks it.
 func _is_spared(mob: Post) -> bool:
@@ -320,6 +442,9 @@ func automate() -> void:
 	if dodge_slam():
 		return
 	if avoid_boss():
+		return
+	if _wants_domain():
+		cast(DOMAIN)
 		return
 	var mob := posts[focus.index] if focus.index >= 0 else null
 	var pickup := stage.auto_pickup()

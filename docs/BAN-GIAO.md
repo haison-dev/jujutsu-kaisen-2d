@@ -2,6 +2,12 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Ám Ế Đình Viên và giải đấu sức mạnh
+
+- Đạt cấp 40 và nhận thưởng S09. Bấm Ijichi hoặc bàn điều phối, thắng phó bản đúng cấp hoặc giải PvE để nhận 8 mảnh mỗi lượt, tích tối đa 40 theo nhân vật. Giải đấu có ba trận trong tám phút, trừ một lượt duy nhất trong ngày khi vào. Bốn lớp được tích mảnh. Riêng Megumi đổi 40 mảnh ở thẻ **Lãnh địa** để học vĩnh viễn.
+- Bấm nút cạnh Auto hoặc **F2** trong khu chiến đấu. Tốn 50 chú lực, kết ấn 1,2 giây, mở 12 giây với sáu nhịp sát thương, hồi 180 giây. Auto dùng khi có boss hoặc ít nhất năm địch trong tầm. [Tiến độ](../world/progression/player_domain.gd) · [Điều phối](../world/ui/dungeon_panel.gd) · [Chiến đấu](../characters/megumi/forest_farm.gd) · [Hiệu ứng](../characters/megumi/domain_fx.gd).
+- Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=rules`, `check_campus.gd`, hai nhóm luật và boss trong `check_boss_domain.gd`, cùng luật phó bản. Đã kiểm tra 720p và 1080p, save cũ, lỗi lưu, thoát trận, đổi khu và hồi chiêu. Chưa mở cửa sổ game. Đã tách kiểm thử khỏi phần cửa hàng điểm và quái hồi sinh đang làm song song.
+
 ### Sát thương lan của bốn lớp
 
 - [Hắc Thiểm và Kích Chấn Chưởng](../world/combat/campus_combat.gd) lan 35% tới ba địch, Cộng Hưởng 25% tới hai địch, mỗi cú cắn Ngọc Khuyển 20% tới một địch. Xem tỉ lệ trong bảng Kỹ năng. [Hiệu ứng](../characters/figure/splash_fx.gd) chỉ hiện khi trúng địch phụ.
@@ -242,7 +248,7 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 
 ## Việc còn lại
 
-- **Nitta và Mei Mei ở Phố ga Kawasaki** · Đang dùng bảng việc săn và máy tiếp tế thay cho hai người. Codex chờ người dùng gửi ảnh nguồn trực tiếp vào khung chat. Ảnh có sẵn ở `.codex-attachments/mau-kawasaki/`. Vẽ sau khi chỉnh xong Nanami và Ijichi để cùng phong cách.
+- **Nitta và Mei Mei ở Phố ga Kawasaki** · Bảng việc săn hiện tiến độ và báo nhận thưởng. Bàn điều phối dùng khung 3 trong `envoys.tres` để phân biệt với bảng bên cạnh. Máy tiếp tế giữ dịch vụ mua bán. Cần ảnh nhân vật do người dùng cung cấp để thay bảng và máy. Thư mục `.codex-attachments/mau-kawasaki/` chỉ chứa ảnh tham khảo từ web.
 - **Hình đối thủ** · Một số chương dùng lại quái trong game. Đối chiếu mẫu trước khi thêm atlas riêng theo `world/encounters/encounter_spawn.gd`.
 - **Cân bằng Megumi** · Ở Dãy giam cũ, Megumi hạ quái chậm hơn Yuji khoảng 15% dù dự kiến treo máy nhanh nhất. Đo lại bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
 - **Hiệu ứng Yuji** · Chưa đo riêng lần tải hiệu ứng đầu tiên.

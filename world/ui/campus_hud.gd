@@ -322,6 +322,18 @@ func npc_name_position(resident: CampusGame.ZoneNpc) -> Vector2:
 		return Vector2(above.x, resident.feet.y + 92)
 	return above
 
+func service_label(resident: CampusGame.ZoneNpc) -> String:
+	if resident.id == g.Npc.COORDINATOR:
+		var domain := g.progress.domain
+		if domain.shards == domain.PRICE and domain.exchange_blocked(g.progress).is_empty():
+			return "Đổi Lãnh địa"
+		if g.level >= domain.MIN_LEVEL: return "Phó bản · Giải đấu"
+	if resident.area == g.KAWASAKI and resident.id == g.Npc.NITTA:
+		var q := g.progress.quests
+		if q.ready(q.HUNT): return "Nitta · Nhận thưởng"
+		if q.accepted(q.HUNT) and not q.paid(q.HUNT): return "Nitta · " + q.tally(q.HUNT)
+	return resident.role
+
 func draw_names(layer: Node2D) -> void:
 	var player: Vector2 = g.hero.position-Vector2(0,209)
 	var entities := []
@@ -337,7 +349,7 @@ func draw_names(layer: Node2D) -> void:
 		entities.append([name_at, resident.title])
 		if not resident.role.is_empty():
 			var tag := name_at - Vector2(145, 37)
-			world_text(layer, tag, resident.role, 24, Color("ffd75e"))
+			world_text(layer, tag, service_label(resident), 24, Color("ffd75e"))
 	if not g.hero.vanished() and not g.revival.waiting:
 		entities.append([player,g.player_name])
 		var collection := g.progress.collection
@@ -433,7 +445,7 @@ func draw_minimap() -> void:
 	var badge := area_badge()
 	Look.tab(self, badge, badge.has_point(mouse))
 	var badge_title := "Boss" if g.zone.is_side_area else "Khu %d" % (g.map_index + 1)
-	if g.dungeons.active: badge_title = "PB"
+	if g.dungeons.active: badge_title = "Giải" if g.dungeons.tournament else "PB"
 	text(badge_title, badge.get_center() + Vector2(0, 6), 17, Look.INK, 0)
 	var place := place_tab()
 	Look.tab(self, place, place.has_point(mouse))
@@ -473,6 +485,49 @@ func draw_target_button() -> void:
 
 func auto_center() -> Vector2:
 	return skill_center(1) - Vector2(72, 84)
+
+func has_domain() -> bool:
+	return g.megumi != null and g.progress.domain.unlocked
+
+func domain_center() -> Vector2:
+	return auto_center() - Vector2(74, 0)
+
+# The existing skill sheet has a close-up of the hands at the center of the last frame.
+func draw_seal(at: Vector2, radius: float) -> void:
+	var sheet := g.megumi.ICONS
+	var points := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for i in 40:
+		var v := Vector2.from_angle(TAU * i / 40)
+		points.append(at + v * radius)
+		uv.append((Vector2(1264, 766) + v * 74) / sheet.get_size())
+	draw_polygon(points, PackedColorArray([Color.WHITE]), uv, sheet)
+	draw_arc(at, radius, 0, TAU, 40, Color("7bfadd"), 2, true)
+
+func draw_domain(mouse: Vector2) -> void:
+	var at := domain_center()
+	var hover := mouse.distance_to(at) <= BUTTON_RADIUS + 2
+	var farm := g.megumi
+	var active := farm.domain_left > 0.0
+	var left := farm.domain_left if active else farm.domain_cooldown
+	var jade := Color("7bfadd")
+	var ink := Color("07463f") if active or hover else Color("10242b")
+	Look.ring(self, at, BUTTON_RADIUS, ink)
+	if farm.action == farm.DOMAIN:
+		draw_arc(at, BUTTON_RADIUS + 3, -PI/2, TAU * farm.domain_seal - PI/2, 48, jade, 3, true)
+		text("Kết ấn", at + Vector2(0, 6), 16, jade, 3)
+	elif left > 0.0:
+		var share := left / (farm.DOMAIN_DURATION if active else farm.DOMAIN_COOLDOWN)
+		draw_arc(at, BUTTON_RADIUS + 3, -PI/2, TAU * share - PI/2, 48, jade if active else GOLD, 3, true)
+		text("%d s" % ceili(left), at + Vector2(0, 6), 17, jade if active else IVORY, 3)
+	else:
+		draw_seal(at, BUTTON_RADIUS - 3)
+		text("Lãnh địa", at + Vector2(0, 32), 15, jade, 4)
+	Look.key(self, self, at + Vector2(20, -22), "F2")
+	if hover:
+		var reason := farm.domain_blocked()
+		var hint := "%d CE" % farm.DOMAIN_COST if reason.is_empty() else reason
+		text(g.progress.domain.title(g.progress) + "  ·  " + hint, at - Vector2(54, 44), 18, jade)
 
 func over_auto(p: Vector2) -> bool:
 	return p.distance_to(auto_center()) <= BUTTON_RADIUS + 2
@@ -535,6 +590,9 @@ func click(p: Vector2) -> bool:
 		g.refresh_overlay()
 		return true
 	if buff_rect().has_point(p) and g.progress.tools.remaining() > 0: return true
+	if has_domain() and p.distance_to(domain_center()) <= BUTTON_RADIUS + 2:
+		g.cast_domain()
+		return true
 	if over_target(p):
 		g.cycle_target()
 		return true
@@ -609,7 +667,7 @@ func draw_nearby_npc(mid: float) -> void:
 			Look.coin(self, self, at + Vector2(9, 64), 14, "100")
 			return
 		Look.strip(self, Rect2(mid - 210, 22, 420, 36), Color("1c0d0ac8"), 90, 90, Color("e6b25c"))
-		text(resident.title + "   ·   " + resident.role, Vector2(mid, 47), 20, Color("ffd75e"), 5)
+		text(resident.title + "   ·   " + service_label(resident), Vector2(mid, 47), 20, Color("ffd75e"), 5)
 		return
 
 func draw_skill_art() -> void:
@@ -706,6 +764,7 @@ func _draw() -> void:
 	draw_auto()
 	var mouse := get_local_mouse_position()
 	draw_buff(mouse)
+	if has_domain() and not g.dialogue and not has_story_scene: draw_domain(mouse)
 	var hover := -1
 	var hub := skill_center(0)
 	for slot in 5:
@@ -731,7 +790,7 @@ func _draw() -> void:
 			var remaining: float = 1.0-g.hero.elapsed/g.hero.TIMES[i+2]
 			draw_arc(p,r+9,-PI/2,TAU*remaining-PI/2,48,IVORY,4,true)
 	if hover>=0 and not g.dialogue:
-		var tip := hub-Vector2(135,ARC_RADIUS+72)
+		var tip := auto_center() - Vector2(84, 44)
 		tip.x = minf(tip.x,sz.x-96)
 		var skill_name: String = "Thể thuật" if g.megumi else "Đấm"
 		if g.class_id == g.Classes.NOBARA: skill_name = "Phóng đinh"

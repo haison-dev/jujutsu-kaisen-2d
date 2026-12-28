@@ -239,6 +239,8 @@ func check_owners() -> void:
 		_collect(stage.encounters._event_group(fight), fight, "dungeon%d" % band, found)
 	var expected := {"farm": [&"sukuna"], "s07": [&"todo"], "s08": [&"hanami"], "s11": [&"toji"], "s18": [&"mahito"],
 		"dungeon0": [&"mahito"], "dungeon1": [&"hanami"], "dungeon3": [&"toji"]}
+	var dungeons := stage.dungeons
+	for i in dungeons.BRACKETS.size(): expected["dungeon%d" % (dungeons.BANDS.size() + i)] = [&"todo", &"hanami", &"toji"]
 	check(found == expected, "Sai boss có pha đặc biệt: %s" % [found])
 	stage.free()
 

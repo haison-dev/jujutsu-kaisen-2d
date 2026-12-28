@@ -25,6 +25,7 @@ var hud: CampusHUD
 var stage: CampusGame
 var font: Font = CampusHUD.FONT
 var message := ""
+var _notice_break := -1
 var remaining := 0.0
 var exchanging := false
 var quest_open := false
@@ -36,6 +37,13 @@ func _init(owner_hud: CampusHUD) -> void:
 
 func notify_player(note: String) -> void:
 	message = note
+	_notice_break = -1
+	if width(note, 20) > 570:
+		# Keep each amount beside its unit when a reward spans two lines.
+		for i in note.length():
+			if note[i] != "·": continue
+			if _notice_break < 0 or absi(i * 2 - note.length()) < absi(_notice_break * 2 - note.length()):
+				_notice_break = i
 	remaining = 2.4
 
 func tick(dt: float) -> void:
@@ -143,13 +151,21 @@ func button(rect: Rect2, caption: String, primary := false, available := true) -
 
 func notice() -> Rect2:
 	var size := hud.size_ui()
-	return Rect2(size.x * 0.5 - 300, size.y - 162, 600, 36)
+	var height := 60 if _notice_break >= 0 else 36
+	return Rect2(size.x * 0.5 - 300, size.y - 126 - height, 600, height)
 
 func draw_notification() -> void:
 	if remaining <= 0: return
 	var box := notice()
 	hud.Look.strip(hud, box, Color("1c0d0ac8"), 150, 150, Color("e6b25c"))
-	hud.text(message, box.get_center() + Vector2(0, 7), 20, Color("ffd75e"), 5)
+	var line := box.grow_individual(-15, 0, -15, 0)
+	if _notice_break < 0:
+		centered(message, line, 20, Color("ffd75e"))
+		return
+	line.size.y *= 0.5
+	centered(message.left(_notice_break).strip_edges(), line, 20, Color("ffd75e"))
+	line.position.y += line.size.y
+	centered(message.substr(_notice_break + 1).strip_edges(), line, 20, CREAM)
 
 func draw_quest(nearby: bool) -> void:
 	var q = stage.progress.quests

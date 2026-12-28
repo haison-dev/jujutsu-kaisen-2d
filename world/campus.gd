@@ -99,6 +99,8 @@ var _checkpoint_after_hit := false
 const ForestFarm := preload("res://characters/megumi/forest_farm.gd")
 # Always present for a Megumi character and null for the other classes.
 var megumi: ForestFarm
+const DomainFX := preload("res://characters/megumi/domain_fx.gd")
+var domain_fx: DomainFX
 const ClassArts := preload("res://world/combat/class_arts.gd")
 const ClassStrike := preload("res://world/combat/class_strike.gd")
 # The moves of Nobara or Panda, and null for Yuji and Megumi.
@@ -574,7 +576,7 @@ func _ready() -> void:
 	add_service(0, Npc.PRINCIPAL, "Yaga Masamichi", "Hồ sơ", YAGA, STAFF, 2)
 	var services := preload("res://characters/npcs/station_services.tres")
 	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", Vector2(1100, 990), services, 0)
-	add_service(KAWASAKI, Npc.COORDINATOR, "Bảng phó bản", "Phó bản", Vector2(1435, 990), services, 0)
+	add_service(KAWASAKI, Npc.COORDINATOR, "Bàn điều phối", "Phó bản · Giải đấu", Vector2(1435, 990), preload("res://characters/npcs/envoys.tres"), 3)
 	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", Vector2(1770, 990), services, 1)
 	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", Vector2(2440, 990), STAFF, 0)
 	preload("res://characters/npcs/haven_staff.gd").add_to(self, services)
@@ -669,6 +671,8 @@ func update_impact() -> void:
 	fx.show()
 
 func layout() -> void:
+	if megumi and domain_fx:
+		domain_fx.sync(megumi.domain_center, megumi.DOMAIN_RADIUS, megumi.domain_left, megumi.DOMAIN_DURATION, PROJECT, megumi.domain_pulse_age)
 	var center: Vector2 = hero.position-Vector2(0,96)
 	var screen := get_viewport_rect().size
 	var ratio := maxf(screen.y/VIEW_HEIGHT,screen.x/MAP_SIZE.x)
@@ -714,6 +718,11 @@ func draw_ground(layer: CanvasItem, rect: Rect2) -> void:
 # Megumi fights the targets of one zone, so each zone gets a new one.
 func summon_megumi() -> void:
 	if class_id != Classes.MEGUMI: return
+	if not domain_fx:
+		domain_fx = DomainFX.new()
+		add_child(domain_fx)
+		move_child(domain_fx, $Ground.get_index() + 1)
+	domain_fx.hide()
 	if megumi:
 		for i in 2:
 			hound_rest[i] = megumi.spirits[i].rest
@@ -919,6 +928,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		var bound := bindings.find_key(k)
 		if k==KEY_I: hud.bag.toggle()
 		elif k==KEY_5 and megumi: cast(5)
+		elif k == KEY_F2 and hud.has_domain(): cast_domain()
 		elif k==KEY_Q: toggle_auto()
 		elif k==KEY_TAB: cycle_target()
 		elif k==KEY_ESCAPE and (auto_enabled or selected_target >= 0): stop_auto(true)
@@ -968,6 +978,15 @@ func use_bound_item(index: int) -> void:
 		use_potion(id)
 	elif not (dialogue or shop_open or hud.atlas.visible):
 		hud.shop.notify_player(economy.activate(save, id))
+
+func cast_domain() -> void:
+	if not hud.has_domain() or revival.waiting or dialogue or hud.has_browsing_panel() or hud.atlas.visible: return
+	if director.scene != director.Scene.NONE or transition.visible: return
+	var reason := megumi.domain_blocked()
+	if not reason.is_empty():
+		hud.shop.notify_player(reason)
+		return
+	if megumi.cast_domain(): hud.queue_redraw()
 
 func cast(slot: int, automatic:=false) -> void:
 	if megumi and not revival.waiting:
@@ -1469,6 +1488,7 @@ func gate_label_obscured(title: String, baseline: Vector2) -> bool:
 	if hud.quest_panel.social_open and box.intersects(social): return true
 	for center in [hud.auto_center(), hud.target_center()]:
 		if box.intersects(Rect2(center - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
+	if hud.has_domain() and box.intersects(Rect2(hud.domain_center() - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
 	for slot in 5:
 		var center := hud.skill_center(slot)
 		if center.distance_to(center.clamp(box.position, box.end)) < hud.skill_radius(slot) + 7: return true

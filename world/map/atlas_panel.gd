@@ -155,7 +155,7 @@ static func _preview(view) -> void:
 			if area == view.g.Story.JOGO: kind = "Mô phỏng"
 			if zone.encounter and zone.encounter.individual_respawn and not zone.is_side_area:
 				kind = "Bãi săn cấp %d    ·    %s" % [zone.encounter.mob_level, kind]
-			if view.g.dungeons.active: kind = "Phó bản"
+			if view.g.dungeons.active: kind = "Giải đấu" if view.g.dungeons.tournament else "Phó bản"
 			if regions.live_boss(view.g, area): kind = "Đang xuất hiện"
 			status = kind + "    ·    " + regions.bosses[area]
 			var hunt = view.g.progress.sukuna

@@ -46,6 +46,7 @@ var quests := preload("res://world/story/shrine_quests.gd").new()
 var s05 := preload("res://world/story/s05/progress.gd").new()
 var sukuna := preload("res://world/story/sukuna_hunt.gd").new()
 var dungeon_log := preload("res://world/dungeons/dungeon_log.gd").new()
+var domain := preload("res://world/progression/player_domain.gd").new()
 
 func _init(class_id := Classes.YUJI) -> void:
 	profile = Classes.profile(class_id)
@@ -322,11 +323,15 @@ func start_dungeon(band: int, persist: Callable) -> Error:
 	if result != OK: dungeon_log.restore(previous)
 	return result
 
-func finish_dungeon(amount: int, money: int, items: Dictionary[String, int], persist: Callable) -> Error:
+func finish_dungeon(amount: int, money: int, items: Dictionary[String, int], persist: Callable, domain_shards := 0) -> Error:
 	var stock := inventory.duplicate()
+	var gained := domain.payout(self, domain_shards)
+	domain.shards += gained
 	for id in items: inventory[id] = inventory.get(id, 0) + items[id]
 	var result := _reward(amount, money, persist)
-	if result != OK: inventory = stock
+	if result != OK:
+		inventory = stock
+		domain.shards -= gained
 	return result
 
 func _reward(amount: int, money: int, persist: Callable) -> Error:
