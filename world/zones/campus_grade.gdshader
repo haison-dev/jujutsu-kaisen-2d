@@ -1,6 +1,7 @@
 shader_type canvas_item;
 
 uniform vec2 map_size;
+uniform vec4 floor_light = vec4(0.0);
 uniform bool school;
 uniform bool bamboo;
 uniform sampler2D canopy : filter_linear, repeat_disable;
@@ -31,6 +32,10 @@ void fragment() {
 		// Preserve the colored windows, lamps and wet reflections in darker areas.
 		base += (1.0 - value) * vec3(0.025, 0.036, 0.059);
 		base += smoothstep(0.58, 0.96, value) * vec3(0.07, 0.055, 0.032);
+		// A neon sign can have a low luminance but one very bright channel.
+		float shadow = 1.0 - smoothstep(0.16, 0.76, max(art.r, max(art.g, art.b)));
+		vec3 fill = floor_light.rgb * mix(0.31, 1.0, floor_band);
+		base += shadow * (fill + (vec3(value) - art) * floor_light.w);
 	}
 	COLOR.rgb = base * (1.0 - border * 0.15);
 }

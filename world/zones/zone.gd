@@ -16,6 +16,8 @@ const REGION_LEVELS := [Vector2i(1, 19), Vector2i(20, 29), Vector2i(30, 39), Vec
 @export var title: String
 @export var background: Texture2D
 @export var background_tint := Color.WHITE
+# RGB lifts the shadows. W reduces saturation away from light sources.
+@export var floor_light := Vector4.ZERO
 @export var map_size := BASE_SIZE
 # The walkable area grows with the painting and covers the same part of every background.
 var growth: float:

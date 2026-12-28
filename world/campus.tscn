@@ -21,6 +21,7 @@ height = 384
 noise = SubResource("Foliage")
 
 [sub_resource type="ShaderMaterial" id="Grade"]
+resource_local_to_scene = true
 shader = ExtResource("6")
 shader_parameter/canopy = SubResource("Canopy")
 

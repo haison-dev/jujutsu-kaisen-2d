@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Ánh sáng sáu khu
+
+- [Bộ chỉnh màu nền](../world/zones/campus_grade.gdshader) nhận `floor_light` từ từng khu. Bù sáng vùng tối và giảm độ rực dọc lối đi, giữ nguyên tranh nguồn. Khi Jogo mở Lãnh địa, lớp chỉnh màu tạm tắt.
+- Godot 4.5.1 với `--headless --audio-driver Dummy` đã qua `check_zones()`, `check_station()`, `check_jogo()` trong [check_campus.gd](../check_campus.gd) và `tools/verify_region_ui.gd`. Đã thử hồi sinh, đấu lại và về trường. Chưa xem hình trong cửa sổ game theo yêu cầu.
+
 ### Đã xong · Nhịp chuyển động bốn lớp
 
 - [Dáng nghỉ](../characters/yuji/moves.gd) từ 4,8 còn 3 giây mỗi vòng. [Nhịp bước](../characters/yuji/run_pose.gd) nhanh hơn 11% theo cùng quãng đường. [Hào quang chiêu 4](../characters/figure/energy_aura.gd) tăng từ 12 lên 18 khung lửa mỗi giây, đồng bộ hai lớp lửa và viền sáng. Giữ tốc độ di chuyển, nhịp đánh, thời lượng và hồi chiêu.
@@ -190,9 +195,9 @@ Claude đo trên bản sao ngày 27/12/2026. Mỗi ô là nghìn EXP/phút, trun
 
 Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% ở ba cấp đã đo. Ở cấp 5 và 10, Yuji kiếm EXP nhanh hơn trong rừng so với sân boss. Chưa đo tổ đội hoặc người mới chưa học đủ chiêu.
 
-### Nền khu còn lại
+### Sáu nền đã chỉnh ánh sáng
 
-- Sáu nền còn lại chưa sửa. Đối chiếu [storyboard](storyboard/JJK-Storyboard.json) và [cấu hình khu](../world/zones/) khi người dùng yêu cầu tiếp.
+- Bảng dưới đo ảnh nguồn trước khi áp dụng ánh sáng trong game. Tư liệu tham khảo gồm [ga Kawasaki](https://commons.wikimedia.org/wiki/File:JRE_Kawasaki-STA_East_Exit_Plaza.jpg), [Roppongi](https://www.gotokyo.org/en/destinations/southern-tokyo/roppongi/index.html) và [đường lên đền](https://www.mlit.go.jp/tagengo-db/en/R1-01216.html).
 
 | Khu | Ảnh nền trong `world/` | Độ rực trung bình | Độ sáng trung vị |
 |---|---|---:|---:|

@@ -45,7 +45,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Hiệu ứng bốn kỹ năng Nobara | `characters/nobara/fx.gd`, `characters/nobara/brush.gd`, `tools/preview_nobara_fx.gd` |
 | Màn chuyển cảnh khi qua cổng | `world/zones/zone_transition.gd` |
 | Âm thanh, màn hình, tùy chọn Auto và bảng điều chỉnh | `world/settings/game_settings.gd`, `world/ui/settings_panel.gd`, `world/combat/campus_auto_combat.gd`, `world/equipment/ground_loot.gd` |
-| Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*/zone.tres`, `world/zones/{zone,gate,catalog}.gd` |
+| Nền, ánh sáng, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*/zone.tres`, `world/zones/{zone,gate,catalog}.gd`, `world/zones/campus_grade.gdshader` |
 | Chuyển động boss theo lớp, khớp và bước chân | `characters/enemies/story/layers/` (cắt tranh trong `source/`), `characters/figure/pieces.gd`, `tools/check_regions.gd` |
 | Boss cốt truyện, đấu tập và lịch hồi Sukuna | `characters/enemies/story/duel_boss.gd`, `world/story/story_director.gd`, `world/story/sukuna_hunt.gd` |
 | Lãnh địa và pha đặc biệt của boss | `characters/enemies/story/boss_domain.gd`, `characters/enemies/story/boss_fx.gd`, `tools/check_boss_domain.gd` |

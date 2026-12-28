@@ -739,8 +739,9 @@ func load_ground(replay_requested := false) -> void:
 	hit_fx.clear_hits()
 	loot.clear()
 	$Ground.queue_redraw()
-	$Ground.material = null if map_index == Story.JOGO else ground_grade
+	$Ground.material = ground_grade
 	ground_grade.set_shader_parameter("map_size", map_size)
+	ground_grade.set_shader_parameter("floor_light", zone.floor_light)
 	ground_grade.set_shader_parameter("school", map_index == 0)
 	ground_grade.set_shader_parameter("bamboo", in_forest_hunt)
 	director.event = null if dungeons.active else progress.story.fight_at(map_index, replay_requested)
@@ -1173,7 +1174,10 @@ func update_targets(dt: float) -> void:
 	if map_index == Story.JOGO and not director.passing:
 		var previous := trial.domain
 		var damage := trial.advance(dt,self)
-		if trial.domain != previous: $Ground.queue_redraw()
+		if trial.domain != previous:
+			# The painted domain has its own lighting, separate from the mountain road.
+			$Ground.material = null if trial.domain > 0 else ground_grade
+			$Ground.queue_redraw()
 		for layer in trial_layers: layer.queue_redraw()
 		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS, zone.encounter.boss_level, 1.0, _trial_attacker()): return
 	director.tick(self)

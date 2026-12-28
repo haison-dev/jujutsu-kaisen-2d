@@ -29,6 +29,7 @@ script = ExtResource("1")
 area = 3
 title = "Roppongi"
 background = ExtResource("2")
+floor_light = Vector4(0.018, 0.043, 0.049, 0.055)
 encounter = ExtResource("3")
 gates = Array[ExtResource("gate")]([SubResource("Gate2"), SubResource("Gate4")])
 landmark = Vector2(0.34436275, 0.29253112)

@@ -57,6 +57,7 @@ func check_zones() -> void:
 	assert(Catalog.validation_error(zones).is_empty())
 	assert(zones.is_read_only() and zones[0].destination == 1)
 	for i in range(1, zones.size()):
+		assert((zones[i].floor_light != Vector4.ZERO) == (i in range(CampusGame.SHRINE, CampusGame.KAWASAKI + 1)))
 		# From Kawasaki on the road runs straight from zone to zone.
 		assert(zones[i].destination == ([1, 0, 1, 2, 3, 6, 4, 5, 1, 7][i] if i < 10 else i - 1))
 		assert(zones[i].is_side_area == (i == CampusGame.FOREST_BOSS))
@@ -3560,6 +3561,7 @@ func check_jogo() -> void:
 		stage.advance(1.0/60)
 		if i%15==0: await process_frame
 	assert(stage.trial.domain==1.0 and stage.trial.phase==phases.BOSS)
+	assert(stage.get_node("Ground").material == null)
 	for i in 111:
 		stage.advance(1.0/60)
 		await process_frame
@@ -3572,6 +3574,8 @@ func check_jogo() -> void:
 	await process_frame
 	stage.revival.choose(stage,true)
 	assert(not stage.revival.waiting and stage.trial.domain==0 and stage.trial.casts.is_empty())
+	assert(stage.get_node("Ground").material == stage.ground_grade)
+	assert(stage.ground_grade.get_shader_parameter("floor_light") == stage.zone.floor_light)
 	assert(stage.trial.phase==phases.ROAD and stage.live_targets().keys()==[0,1])
 	assert(stage.progress.inventory==stock and stage.life==stage.max_life and stage.loot.piles.is_empty())
 	assert(stage.progress.exp == xp and stage.progress.yen == yen)
@@ -3590,6 +3594,7 @@ func check_jogo() -> void:
 	assert(HuntSave.new(stage.save_path).progress.story.step==s.Step.REPORT)
 	stage.transfer(0)
 	assert(stage.map_index==0 and stage.trial.domain==0 and not stage.trial_layers[0].visible)
+	assert(stage.ground_grade.get_shader_parameter("floor_light") == Vector4.ZERO)
 	assert(stage.progress.interact_story(fail)==ERR_CANT_CREATE and s.step==s.Step.REPORT and stage.progress.yen==yen)
 	stage.hero.position=stage.GOJO+Vector2(150,0)
 	stage.talk()

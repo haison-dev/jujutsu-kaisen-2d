@@ -30,6 +30,7 @@ area = 7
 is_haven = true
 title = "Phố ga Kawasaki"
 background = ExtResource("2")
+floor_light = Vector4(0.064, 0.056, 0.036, 0.05)
 gates = Array[ExtResource("gate")]([SubResource("Gate5"), SubResource("Gate9")])
 landmark = Vector2(0.77757353, 0.46991701)
 landmark_size = Vector2(0.065, 0.061)

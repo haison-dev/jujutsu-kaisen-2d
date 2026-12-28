@@ -29,6 +29,7 @@ script = ExtResource("1")
 area = 5
 title = "Đường núi"
 background = ExtResource("2")
+floor_light = Vector4(0.196, 0.21, 0.206, 0.24)
 encounter = ExtResource("3")
 gates = Array[ExtResource("gate")]([SubResource("Gate6"), SubResource("Gate7")])
 landmark = Vector2(0.62254902, 0.49170124)
