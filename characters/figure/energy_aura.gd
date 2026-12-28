@@ -1,6 +1,7 @@
 extends Sprite2D
 
 const Classes := preload("res://characters/character_classes.gd")
+const FLOW_RATE := 1.5
 # Outer glow, luminous centre. The same pair lights the character's silhouette.
 const PALETTES := {
 	Classes.YUJI: [Color("1454ef"), Color("4ae6ff")],
@@ -53,9 +54,11 @@ func sync(age: float, left: float, rim: ShaderMaterial) -> void:
 	scale = Vector2(.65 + .12 * burst, .69 + .035 * burst)
 	self_modulate.a = smoothstep(0.0, .36, left)
 	front.self_modulate.a = self_modulate.a
-	flow.set_shader_parameter("seconds", age)
-	wrap.set_shader_parameter("seconds", age)
+	# Speed up only the moving light. The burst and fade follow the skill timer.
+	var seconds := age * FLOW_RATE
+	flow.set_shader_parameter("seconds", seconds)
+	wrap.set_shader_parameter("seconds", seconds)
 	rim.set_shader_parameter("rim_base", Color(edge, self_modulate.a))
 	rim.set_shader_parameter("rim_light", light.lerp(Color.WHITE, .32))
-	rim.set_shader_parameter("seconds", age)
+	rim.set_shader_parameter("seconds", seconds)
 	rim.set_shader_parameter("burst", burst)

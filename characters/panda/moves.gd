@@ -41,7 +41,7 @@ func _init() -> void:
 	rows.lift = POWER.duplicate()
 	rows.lift.merge({"front": Rect2(0, 0, 450, 9999), "art": {"torso": "power_torso", "arm": ["power_far_arm", "power_arm"], "leg": ["power_far_leg", "power_leg"],
 		"shoe": ["power_far_shoe", "power_shoe"], "hood": "power_hood", "head": "power_head"}}, true)
-	calm = {"cycle": 4.8, "breath": 9.0, "guard": 0.8, "press": 9.0}
+	calm = {"breath": 9.0, "guard": 0.8, "press": 9.0}
 	actions = [{"name": "đấm thẳng", "time": 0.40, "impact": 0.16}, {"name": "móc tay trước", "time": 0.44, "impact": 0.18}, {"name": "đấm nặng", "time": 0.56, "impact": 0.24},
 		{"name": "lao húc", "time": 0.70, "impact": 0.30}, {"name": "đập đất", "time": 0.74, "impact": 0.34, "air": true, "fists": true}, {"name": "xuyên giáp", "time": 0.88, "impact": 0.42},
 		{"name": "vận lực", "time": 0.80, "impact": 0.32}]

@@ -42,11 +42,16 @@ static func then(from: Body, offset: Vector2, bend := 0.0) -> Body:
 	pose.shift(offset, bend)
 	return pose
 
-const IDLE_CYCLE := 4.8
+const IDLE_CYCLE := 3.0
+
+# All four guards use the same 4.8 seconds of authored poses.
+static func idle_time(seconds: float) -> float:
+	return fposmod(seconds, IDLE_CYCLE) * (4.8 / IDLE_CYCLE)
+
 # Breathes twice, raises the guard once and settles the weight forward once per cycle.
 static func idle(seconds: float) -> Body:
-	var t := fposmod(seconds, IDLE_CYCLE)
-	var beat := t * TAU * 2.0 / IDLE_CYCLE
+	var t := idle_time(seconds)
+	var beat := t * TAU / 2.4
 	var breath := 0.5 - 0.5 * cos(beat)
 	var late := 0.5 - 0.5 * cos(beat - 0.55)
 	var block := smoothstep(0.42, 1.18, t) - smoothstep(1.53, 2.29, t)

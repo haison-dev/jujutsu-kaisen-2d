@@ -18,8 +18,8 @@ const LEG: float = RUN.leg[1]
 const TRUNK: float = RUN.spine
 const SHOE: float = RUN.shoe_size[1]
 # Share of the cycle each foot stays on the ground, side-on and at full depth.
-const STANCE := 0.27
-const DEPTH_STANCE := 0.13
+const STANCE := 0.30
+const DEPTH_STANCE := 0.145
 const DIAGONAL := 1.0 / sqrt(2.0)
 const LAND_X := 185.0
 const LEAVE_X := -255.0

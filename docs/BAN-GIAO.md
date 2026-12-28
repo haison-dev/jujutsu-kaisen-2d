@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Đã xong · Nhịp chuyển động bốn lớp
+
+- [Dáng nghỉ](../characters/yuji/moves.gd) từ 4,8 còn 3 giây mỗi vòng. [Nhịp bước](../characters/yuji/run_pose.gd) nhanh hơn 11% theo cùng quãng đường. [Hào quang chiêu 4](../characters/figure/energy_aura.gd) tăng từ 12 lên 18 khung lửa mỗi giây, đồng bộ hai lớp lửa và viền sáng. Giữ tốc độ di chuyển, nhịp đánh, thời lượng và hồi chiêu.
+- Chạy `./play.ps1`, đứng yên, chạy ngang hoặc chéo, thả phím rồi dùng chiêu 4. Godot 4.5.1 `--headless --import` và [18 lượt mục 09](../QUY-CHUAN-CODING.md#tests) đạt. Đã kiểm tra tám hướng ở 30/60/120 Hz, [hào quang bốn lớp](../.codex-attachments/motion-pace/aura2.png) và [lúc tắt](../.codex-attachments/motion-pace/aura5.png). So sánh Yuji với `d2b6030` ở [tốc độ thật](../.codex-attachments/motion-pace/truoc-va-sau.mp4) và [nửa tốc độ](../.codex-attachments/motion-pace/cham.mp4).
+
 ### Đã xong · Máu boss và sát thương cấp 1–80
 
 - [Bảng cân bằng](../world/progression/build_rules.tres) và [công thức](../world/combat/campus_combat.gd) áp dụng cho mục tiêu có cấp. [22 trận](../.codex-attachments/combat-balance/mau-boss-1-80.csv) từ 100.000 HP ở Sân phong ấn tới 25 triệu HP của Sukuna. Save giữ HP còn lại và mốc thưởng 10.000 sát thương. Cọc tập và vật thể nhiệm vụ giữ nguyên.

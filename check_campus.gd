@@ -852,6 +852,7 @@ func hand(rig: Hero.Figure, index: int) -> Vector2:
 	return rig.to_local(rig.mark(index))
 
 func check_guard(rig: Hero.Figure) -> void:
+	assert(is_equal_approx(rig.CYCLE, 3.0))
 	var initial := rig.transform
 	var drift := 0.0
 	for facing in [-1.0, 1.0]:
@@ -894,6 +895,7 @@ func check_guard_transition() -> void:
 	print("OK: starting attacks at 48 breathing phases in both directions, joint drift ", drift)
 
 func check_run_cycle(rig: Hero.Figure) -> void:
+	assert(is_equal_approx(rig.STRIDE, 440.0 / 0.30 * rig.UNIT))
 	rig.idle(0.0)
 	rig.run(rig.STRIDE, Vector2.RIGHT)
 	var start := hand(rig, 1)
@@ -2902,6 +2904,10 @@ func check_skill_cooldowns() -> void:
 	stage.free()
 	print("OK: repeated skills blocked during cast and recovery")
 
+func check_aura_clock(flames, rim: ShaderMaterial, age: float) -> void:
+	for layer: ShaderMaterial in [flames.flow, flames.wrap, rim]:
+		assert(is_equal_approx(layer.get_shader_parameter("seconds"), 1.5 * age))
+
 func check_aura_palette() -> void:
 	const Classes := HuntSave.Progress.Classes
 	for id: StringName in [Classes.PANDA, Classes.NOBARA]:
@@ -2910,7 +2916,8 @@ func check_aura_palette() -> void:
 		hero.buff = hero.buff_seconds - 2.0
 		stage.layout()
 		var flames := hero.flames
-		assert(flames.visible and flames.flow.get_shader_parameter("seconds") == 2.0)
+		assert(flames.visible)
+		check_aura_clock(flames, stage.energy_cloak, 2.0)
 		var tint: Color = flames.light
 		assert(tint.r > 0.9 and (tint.g > 0.8 and tint.b < 0.4 if id == Classes.PANDA else tint.b > tint.g))
 		assert(stage.energy_cloak.get_shader_parameter("rim_base") == Color(flames.edge, 1.0))
@@ -2943,6 +2950,8 @@ func check_energy_cloak() -> void:
 	hero.pose(0.49, 0, false)
 	stage.layout()
 	assert(sprite.material == cloak)
+	check_aura_clock(hero.flames, cloak, hero.buff_seconds - hero.buff)
+	assert(cloak.get_shader_parameter("burst") > 0.0)
 	hero.scale.x = -absf(hero.scale.x)
 	for i in 80:
 		hero.pose(1.0/60, 6, true)
@@ -3717,10 +3726,11 @@ func check_megumi_motion() -> void:
 		assert(yard.actor.flip_h == (side < 0) and rig.look == "guard")
 		var feet := rig.skin().feet.duplicate()
 		var collar := rig.pose.collar
-		for tick in 32:
-			skin.sample(1.0 / 60, tick / 24.0, Vector2.ZERO, side, -1, 0)
+		for tick in range(1, 181):
+			skin.sample(1.0 / 60, tick / 60.0, Vector2.ZERO, side, -1, 0)
 			for leg in 2: assert(rig.skin().feet[leg].distance_to(feet[leg]) < 0.1)
-		assert(rig.pose.collar.distance_to(collar) > 2.0)
+			if tick == 45: assert(rig.pose.collar.distance_to(collar) > 2.0)
+		assert(rig.pose.collar.distance_to(collar) < 0.1)
 		# Measure the stride after the transition from standing to running.
 		skin.reset()
 		var travel := skin.STRIDE * skin.SCALE / 32.0
@@ -4078,7 +4088,7 @@ func check_megumi_practice() -> void:
 				yard.destination = yard.player + Vector2.LEFT * 140
 			yard._process(1.0 / fps)
 			assert(yard.flames.visible and yard.flames.position == yard.player)
-			assert(is_equal_approx(yard.flow.get_shader_parameter("seconds"), (tick + 1.0) / fps))
+			check_aura_clock(yard.flames, yard.aura, (tick + 1.0) / fps)
 		yard.cooldowns[4] = 0.2
 		yard._process(0.05)
 		assert(yard.flames.self_modulate.a > 0.0 and yard.flames.self_modulate.a < 1.0)

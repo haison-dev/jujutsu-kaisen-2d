@@ -16,8 +16,8 @@ var who := ""
 var actions: Array[Dictionary] = []
 # Joints of the picture sets by name. "run" comes from the approved run.
 var rows := {}
-# Seconds of one idle cycle, depth of a breath, how far the guard rises and how far the weight goes forward.
-var calm := {"cycle": 4.8, "breath": 7.0, "guard": 1.0, "press": 9.0}
+# Depth of a breath, how far the guard rises and how far the weight goes forward.
+var calm := {"breath": 7.0, "guard": 1.0, "press": 9.0}
 var _sets := {}
 var _stride := Stride.new()
 
@@ -160,8 +160,7 @@ func planted(phase: float, side: int) -> bool:
 	return _stride.planted(phase, side)
 
 func idle(seconds: float) -> Body:
-	var length: float = calm.cycle
-	var t := fposmod(seconds, length) / length * 4.8
+	var t := RunMoves.idle_time(seconds)
 	var beat := t * TAU / 2.4
 	var breath := 0.5 - 0.5 * cos(beat)
 	var late := 0.5 * (cos(0.55) - cos(beat - 0.55))
