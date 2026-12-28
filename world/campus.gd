@@ -1227,7 +1227,7 @@ func reflect(received: int, attacker: Encounters.Target) -> void:
 	var share := progress.class_stat("reflect", 0.0)
 	if share <= 0.0 or not is_instance_valid(attacker) or attacker.hp <= 0: return
 	reflecting = true
-	attacker.take_hit(maxi(1, roundi(received * share)))
+	attacker.take_hit(maxi(1, roundi(received * share * (progress.damage_scale if attacker.level > 0 else 1.0))))
 	reflecting = false
 
 func move_bonus() -> int:

@@ -13,6 +13,7 @@ const Classes := Progress.Classes
 const Rules := Progress.BUILDS
 const Gear := Progress.Gear
 const Target := preload("res://world/combat/combat_target.gd")
+const Loadout := preload("res://tools/combat_loadout.gd")
 const GearPreview := preload("res://characters/figure/fighter.gd")
 const TICK := 1.0 / 60.0
 const NEW: Array[StringName] = [Classes.NOBARA, Classes.PANDA]
@@ -424,7 +425,7 @@ func check_reflect() -> void:
 		stage.receive_damage(400, curse.position, false, stage.level, 0.0, curse)
 		var received := stage.combat.incoming(400, stage.level, 0.0, stage.progress)
 		var returned := HUGE - curse.hp
-		check(returned == (maxi(1, roundi(received * 0.20)) if class_id == Classes.PANDA else 0), "%s phản %d từ %d" % [class_id, returned, received])
+		check(returned == (maxi(1, roundi(received * 0.20 * stage.progress.damage_scale)) if class_id == Classes.PANDA else 0), "%s phản %d từ %d" % [class_id, returned, received])
 		check(stage.targets[0].hp == HUGE and stage.life == life - received and stage.combat.chain == 0, "%s: phản đòn không kéo theo gì khác" % class_id)
 		stage.hurt = 0.0
 		stage.progress.gear.affixes["wraps"] = {"dodge": 5.0}
@@ -587,9 +588,9 @@ func check_chapter(class_id: StringName, chapter: String) -> void:
 	var mission := story.current
 	progress.level = mission.min_level
 	progress.earned_points = (progress.level - 1) * progress.GROWTH.points_per_level
-	progress.allocated.assign(Rules.suggested_points(String(class_id), "farm", progress.earned_points, {}))
 	for id: String in progress.lessons.book: progress.lessons.levels[id] = clampi(1 + progress.level / 12, 1, 10)
 	stage.sync_equipment_stats()
+	Loadout.dress(stage)
 	stage.map_index = mission.fight_area()
 	stage.load_ground()
 	stage.movement.arrive(stage.hero, stage.zone.gates[0])

@@ -82,6 +82,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Cốt truyện, tiến độ, giao dịch, lưu game | `world/story/main_story.gd`, `world/story/story_director.gd`, `world/progression/hunt_progress.gd`, `world/equipment/hunt_economy.gd`, `world/accounts/hunt_save.gd` |
 | Thang EXP, phân bổ EXP và hiển thị số rút gọn | `world/progression/growth.tres`, `world/progression/growth_rules.gd`, `world/progression/hunt_progress.gd`, `world/progression/exp_format.gd` |
 | Chỉ số class, phát triển tiềm năng và hệ số kháng của quái | `world/progression/build_rules.tres`, `world/progression/build_rules.gd`, `world/progression/hunt_progress.gd`, `world/combat/campus_combat.gd` |
+| Trang bị và tiềm năng khi kiểm thử Auto | `tools/combat_loadout.gd`, `tools/check_classes.gd`, `tools/check_regions.gd`, `tools/check_dungeons.gd` |
 
 - Tạo `world/zones/<khu>/zone.tres` cùng `background.png` và `encounter.tres` nếu khu có quái. Đặt màu nền tại `background_tint`. Thêm khu vào cuối `load_zones()`. Giữ mã khu cũ. Dùng cấu hình của khu làm nguồn chung cho gameplay và HUD. Áp dụng [quy tắc di chuyển](#travel) khi nối khu, làm bản đồ hoặc thêm chức năng NPC.
 - Mỗi nhân vật có một thư mục `characters/<tên>/`. Đặt tranh gốc và lệnh cắt tại `source/` có `.gdignore`. Đặt tài nguyên game bên ngoài `source/`. Dùng `characters/figure/` cho mã dựng hình chung và `tools/figure/` cho công cụ chung.
@@ -189,6 +190,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 5. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
 
 Dùng `check_boss_domain.gd -- --only=auto-bosses` để đo cân bằng Auto ở cấp theo chương khi không trang bị. So sánh cả hai lượt bật và tắt pha, kể cả khi vượt giới hạn thời gian ở lượt đối chứng.
+
+Các trận Auto theo chương và phó bản dùng [bộ đồ cửa hàng](tools/combat_loadout.gd) đúng cấp. Thêm `--bare` sau dấu `--` để đối chiếu khi không mặc đồ, ví dụ `godot --headless --script res://tools/check_dungeons.gd -- --only=brawler --bare`. Giữ nguyên giới hạn thời gian khi so sánh. Ca qua Rừng trúc vẫn dùng nhân vật mới.
 
 Dùng `--headless --script res://tools/preview_nobara_fx.gd -- --checks-only` để kiểm tra vệt đinh, sát thương lan, đổi khu và số đinh khi bật hoặc tắt hiệu ứng. Khi thay hiệu ứng Nobara, chạy thêm bằng Godot có hình. Lệnh sau ghi 768 khung JPEG ở 60 bước mỗi giây, kiểm tra số mục tiêu trúng từng chiêu ở cả hai hướng. Phát 384 khung đầu ở tốc độ thật và 384 khung sau ở nửa tốc độ.
 

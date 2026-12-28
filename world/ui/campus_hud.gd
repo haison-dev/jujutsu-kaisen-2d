@@ -139,6 +139,9 @@ static func grouped(value: int) -> String:
 	for i in range(digits.length() - 3, 0, -3): digits = digits.insert(i, ".")
 	return digits
 
+static func health_label(current: int, maximum: int) -> String:
+	return "%s / %s" % [grouped(current), grouped(maximum)]
+
 # Text placed in the world is drawn at the zoom of the camera.
 func world_text(layer: CanvasItem, at: Vector2, s: String, sz: int, color: Color) -> void:
 	var zoom := get_viewport().canvas_transform.get_scale().x
@@ -209,7 +212,7 @@ func _draw_vitals() -> void:
 	Look.bar(_vitals, LIFE_BAR, float(g.life)/g.max_life, Look.HP)
 	Look.bar(_vitals, ENERGY_BAR, g.energy/g.progress.max_energy, Look.CE)
 	Look.bar(_vitals, NAME_BAR, 1.0, Look.GREEN)
-	text("%d/%d" % [g.life,g.max_life], Vector2(227, 32), 18, Color.WHITE, 5, _vitals)
+	text(health_label(g.life, g.max_life), Vector2(227, 32), 18, Color.WHITE, 5, _vitals)
 	text("%d/%d" % [g.energy,g.progress.max_energy], Vector2(227, 58), 18, Color.WHITE, 5, _vitals)
 	var room := 214.0 / font.get_string_size(_identity, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 	text(_identity, Vector2(229, 83), mini(17, floori(17 * room)), Color.WHITE, 5, _vitals)
@@ -571,7 +574,7 @@ func draw_enemy(enemy: Target) -> void:
 	if g.map_index == g.Story.JOGO and enemy.boss:
 		var mark := bar.position + Vector2(bar.size.x * g.trial.DOMAIN_AT, 0)
 		draw_line(mark, mark + Vector2(0, bar.size.y), Look.LIGHT, 2)
-	text("%d/%d" % [enemy.hp, enemy.max_hp], bar.get_center() + Vector2(8, 7), 18, Color.WHITE, 5)
+	text(health_label(enemy.hp, enemy.max_hp), bar.get_center() + Vector2(8, 7), 18, Color.WHITE, 5)
 	text(enemy.title, at + Vector2(178, 58), 19, Color("ffd75e") if enemy.boss else Color.WHITE, 5)
 	var center := at + Vector2(36, 38)
 	Look.ring(self, center, 34, Color("5d1826") if enemy.boss else Color("5b4330"))

@@ -213,17 +213,17 @@ func check_cleanup() -> void:
 	stage.free()
 
 func check_reload() -> void:
-	for health in [80000, 40000]:
+	for health in [20000000, 10000000]:
 		var stage := duel("reload_%d.cfg" % health)
 		var boss := stage.encounters.sukuna
 		boss.take_hit(boss.max_hp - health)
-		if health == 40000: check(wait_for(stage, Phase.ACTIVE), "Không mở trước khi lưu")
+		if health == 10000000: check(wait_for(stage, Phase.ACTIVE), "Không mở trước khi lưu")
 		stage.checkpoint()
 		stage.free()
 		stage = duel("reload_%d.cfg" % health)
 		boss = stage.encounters.sukuna
 		check(boss.hp == health and not boss.boss_domain.running and stage.progress.sukuna.returns_at == 0, "Tải lại sai máu hoặc còn lãnh địa ở %d" % health)
-		check(wait_for(stage, Phase.WINDUP, 6.0) == (health == 40000), "Sai lãnh địa sau khi tải lại ở %d máu" % health)
+		check(wait_for(stage, Phase.WINDUP, 6.0) == (health == 10000000), "Sai lãnh địa sau khi tải lại ở %d máu" % health)
 		stage.free()
 
 # Exactly the five named bosses, wherever they appear.

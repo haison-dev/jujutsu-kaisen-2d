@@ -131,7 +131,7 @@ func stats(stage: CampusGame) -> Dictionary[String, String]:
 		var percent := String.num(100.0 * prog.current_exp / prog.exp_required, 1).replace(".", ",")
 		experience = "%s / %s (%s%%)" % [xp, goal, percent]
 	var values: Dictionary[String, String] = {
-		"Sinh lực": "%d / %d" % [stage.life, stage.max_life],
+		"Sinh lực": CampusHUD.health_label(stage.life, stage.max_life),
 		"Chú lực": "%d / %d" % [stage.energy, prog.max_energy],
 		"Kinh nghiệm": experience,
 		"Công thể thuật": _number(prog.stat("physical_attack")),
@@ -163,7 +163,10 @@ func stats(stage: CampusGame) -> Dictionary[String, String]:
 	return values
 
 static func _number(value: float) -> String:
-	return String.num(value, 2).replace(".", ",")
+	if value < 1000: return String.num(value, 2).replace(".", ",")
+	var parts := String.num(value, 2).trim_suffix(".0").split(".")
+	parts[0] = CampusHUD.grouped(parts[0].to_int())
+	return ",".join(parts)
 
 static func _percent(value: float) -> String:
 	return _number(value * 100.0) + "%"

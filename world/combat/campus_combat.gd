@@ -47,10 +47,12 @@ func tick(dt: float, progress: Progress, buffed := false) -> int:
 	_regen_fraction = amount - whole
 	return whole
 
+# Only called for enemies with a level.
 func leech(damage: int, progress: Progress, area: bool) -> int:
 	var rate := progress.stat("leech")
 	if area: rate *= BUILDS.base["aoe_leech"]
-	var amount := damage * rate + _leech_fraction
+	# Player health does not grow with the damage scale, so healing must not either.
+	var amount := damage / progress.damage_scale * rate + _leech_fraction
 	var whole := floori(amount)
 	_leech_fraction = amount - whole
 	return whole
@@ -243,4 +245,5 @@ func outgoing(amount: float, curse_weight: float, multiplier: float, target: Tar
 	var physical := progress.stat("physical_attack") / base * (1.0 - BUILDS.guard_fraction(target.guards.x, progress.level, penetration))
 	var curse := progress.stat("curse_attack") / base * (1.0 - BUILDS.guard_fraction(target.guards.y, progress.level, penetration))
 	var type_bonus := progress.stat("boss_damage" if target.boss else "mob_damage") if target.level > 0 else 0.0
-	return maxi(1, roundi(amount * lerpf(physical, curse, curse_weight) * multiplier * (1.0 + type_bonus) * progress.class_stat("pve")))
+	var scale := progress.damage_scale if target.level > 0 else 1.0
+	return maxi(1, roundi(amount * lerpf(physical, curse, curse_weight) * multiplier * (1.0 + type_bonus) * progress.class_stat("pve") * scale))

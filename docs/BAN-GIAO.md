@@ -2,6 +2,13 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Đã xong · Máu boss và sát thương cấp 1–80
+
+- [Bảng cân bằng](../world/progression/build_rules.tres) và [công thức](../world/combat/campus_combat.gd) áp dụng cho mục tiêu có cấp. [22 trận](../.codex-attachments/combat-balance/mau-boss-1-80.csv) từ 100.000 HP ở Sân phong ấn tới 25 triệu HP của Sukuna. Save giữ HP còn lại và mốc thưởng 10.000 sát thương. Cọc tập và vật thể nhiệm vụ giữ nguyên.
+- [Sát thương trung bình mỗi đòn thường](../.codex-attachments/combat-balance/don-thuong.csv) trong ba nhịp đầu lên boss đồng cấp, chưa buff, loại chí mạng và đòn phụ. Cấp 1 không đồ đạt 642–647. Cấp 80, tiềm năng đánh boss, sáu món Thần thoại +15 và ngọc cấp 10 đạt 36.431–39.677. Sát thương thực phụ thuộc nhịp đánh, dòng phụ và thủ mục tiêu. Chí mạng và kỹ năng có thể vượt 40.000. [Hút máu](../world/combat/campus_combat.gd) quy đổi riêng.
+- Chạy `./play.ps1`, thử Auto ở Rừng trúc rồi qua Sân phong ấn. Sau S17, chọn Sukuna ở Giao lộ để xem [số HP và sát thương](../.codex-attachments/combat-balance/live-1920.jpg). Đã xem ở 720p và 1080p, kiểm tra 80 cấp × 4 lớp và [320 ca EXP](../.codex-attachments/combat-balance/hp.gd).
+- Godot 4.5.1 `--headless --import` và [18 lượt mục 09](../QUY-CHUAN-CODING.md#tests) đạt, 0 ERROR. Với [đồ cửa hàng](../tools/combat_loadout.gd), Panda cấp 73 qua phó bản cuối trong [249–292 giây](../.codex-attachments/combat-balance/recheck.log), sát giới hạn 300 giây. Bài đo tốc độ bù đầy HP. Nhân vật không mặc đồ và chưa cộng điểm có thể hết giờ ở các ải cuối.
+
 ### Đã xong · Độ mờ HUD ở sân trường
 
 - [Bảng nhiệm vụ và tổ đội](../world/ui/campus_quest_panel.gd) hiện 18% khi che người chơi, 50% khi chỉ che NPC và 100% khi rê chuột hoặc không che ai. Bấm vào hàng có NPC phía sau vẫn chọn NPC.
@@ -39,9 +46,9 @@
 
 - Chạy `./play.ps1`. Ở S07, thua Todo thì đấu lại tại chỗ, không tốn bùa. `StoryDirector.enter()` trả HP cũ nếu bỏ trận tập. Claude đã xác nhận Yuji và Megumi rời trận sau khi thua, quay lại vào thẳng Todo ở `43204cd`. Todo không rơi đồ. S08 phá hai gốc rễ rồi cầm chân Hanami. S11 đấu Toji trong hồi ức. Các chương đã xong có thể đấu lại. Hai phó bản tương ứng cũng dùng Hanami và Toji. Đã tăng kích thước Mahito. Xem [bốn boss](../.codex-attachments/npc-hd/four-boss.png) và [hiệu ứng](../characters/enemies/story/duel_boss.gd).
 - [Sukuna ở góc trên bên phải](../.codex-attachments/npc-hd/corner.png), tách khỏi đường săn. Auto và thức thần Megumi bỏ qua khi tìm mục tiêu, kể cả khi hết quái thường. Bấm chọn Sukuna trước rồi bật Auto để chủ động đấu. Đòn đánh lan vẫn có thể trúng boss. Khi đồng hồ máy bị chỉnh lùi, bộ đếm đang chạy không tăng, khi nạp lại tối đa 20 phút.
-- Sau khi trả S17, bấm dòng Sukuna ở Trạm chỉ huy rồi tại Giao lộ Shibuya. Boss 15 ngón cấp 75 có 100.000 HP khi xuất hiện mới. Trận lưu dở giữ nguyên số HP còn lại tới lần hồi tiếp theo. Mốc thử 10.000 sát thương tự thưởng 10.000 Yên một lần. Hạ boss mới bắt đầu đếm 20 phút thực. [Tiến độ](../world/story/sukuna_hunt.gd) riêng từng nhân vật, giữ máu và hạn hồi qua đổi khu hoặc thoát game. Save cũ không cần khóa `sukuna`.
+- Sau khi trả S17, bấm dòng Sukuna ở Trạm chỉ huy rồi tại Giao lộ Shibuya. Boss 15 ngón cấp 75 lấy HP từ [bảng cân bằng](../world/progression/build_rules.tres) khi xuất hiện mới. Trận lưu dở giữ nguyên số HP còn lại tới lần hồi tiếp theo. Mốc thử 10.000 sát thương tự thưởng 10.000 Yên một lần. Hạ boss mới bắt đầu đếm 20 phút thực. [Tiến độ](../world/story/sukuna_hunt.gd) riêng từng nhân vật, giữ máu và hạn hồi qua đổi khu hoặc thoát game. Save cũ không cần khóa `sukuna`.
 - Claude xác nhận `d1fecf3` đạt bảy ca save thật và `check_regions.gd -- --only=saves`, 0 ERROR. Save thiếu mục Sukuna hoặc HP = -1 vào trận đầy máu. Save ghi 40.000 HP và 0 sát thương vẫn giữ 40.000 tới lần hồi kế tiếp. Hạn hồi và thưởng một lần đều đúng.
-- Với Auto khóa Sukuna, Yuji, Megumi, Nobara và Panda lần lượt thắng sau 29, 90, 34, 38 giây ở cấp 76 (đồ bậc 3, ngọc 3) và 20, 54, 23, 25 giây ở cấp 80 (đồ bậc 5, ngọc 5).
+- Ở cấp 80 với bộ đồ tối đa đã thử, Yuji, Megumi, Nobara và Panda bật Auto [đấu riêng Sukuna 25 triệu HP](../.codex-attachments/combat-balance/solo.log) lần lượt mất 45,6 / 54 / 33,4 / 92,6 giây. Cả bốn [qua phó bản 70–80](../.codex-attachments/combat-balance/survive.log) trong 52–85 giây. Hai phép đo này chỉ dùng hồi máu trong game.
 
 ## Chạy thẳng bằng W hoặc S
 

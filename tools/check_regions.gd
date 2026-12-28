@@ -4,6 +4,7 @@ extends SceneTree
 # Add -- --only=saves, --only=brawler, --only=summoner, --only=auto-brawler or --only=auto-summoner to run one part.
 const CAMPUS := preload("res://world/campus.tscn")
 const BossRig := preload("res://characters/enemies/story/layers/motion.gd")
+const Loadout := preload("res://tools/combat_loadout.gd")
 const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const TICK := 1.0 / 60.0
 const FIRST_AREA := 9
@@ -268,6 +269,57 @@ func check_boss_motion() -> void:
 			check(rig.active == rig.release and absf(hook - rig.pose.upper[1]) > 0.1, "%s trùng dáng hai đòn" % id)
 		rig.free()
 
+# Boss health follows the boss level and the difficulty of its fight, never the player.
+func check_boss_health() -> void:
+	var stage := create_stage("boss_health.cfg")
+	var rules := stage.progress.BUILDS
+	check(rules.validation_error().is_empty(), "Bảng máu boss sai: " + rules.validation_error())
+	for row in [[5, 100000], [15, 200000], [30, 700000], [40, 1500000], [50, 3000000], [60, 5000000], [70, 9000000], [80, 15000000]]:
+		check(rules.boss_health(row[0]) == row[1], "Máu boss cấp %d là %d" % [row[0], rules.boss_health(row[0])])
+	for level in range(1, 80):
+		var step: int = rules.boss_health(level + 1) - rules.boss_health(level)
+		check(step >= 0 and step <= 700000, "Máu boss nhảy %d từ cấp %d" % [step, level])
+	var fights := {}
+	for zone in stage.zones:
+		if zone.encounter: fights[zone.encounter] = zone.title
+	for mission in stage.progress.story.chapters:
+		if mission.fight: fights[mission.fight] = mission.id
+	for run in stage.dungeons.list: fights[run.fight] = "phó bản " + str(run.levels)
+	var health := {}
+	for fight in fights:
+		var group: Array
+		for i in stage.zones.size():
+			if stage.zones[i].encounter == fight: group = stage.encounters._groups[i]
+		if group.is_empty(): group = stage.encounters._event_group(fight)
+		for i in group.size():
+			if not group[i].boss: continue
+			var id: StringName = fight.spawns[i].id
+			health[id] = group[i].max_hp
+			var plain: int = rules.boss_health(fight.boss_level)
+			print("Boss %s (%s) cấp %d: %d máu, x%.2f" % [id, fights[fight], fight.boss_level, group[i].max_hp, float(group[i].max_hp) / plain])
+			check(group[i].level == fight.boss_level and group[i].max_hp >= 100000 and group[i].max_hp <= 25000000, "%s sai cấp hoặc sai thang máu" % id)
+			check(group[i].max_hp >= plain and (id == &"sukuna" or group[i].max_hp <= plain * 2 + 1000), "%s lệch thang máu theo cấp" % id)
+			group[i].reset()
+			check(group[i].hp == group[i].max_hp, "%s hồi sinh không đầy máu" % id)
+	for id in [&"sukuna", &"s07_1_0", &"s11_1_0", &"s17_1_0", &"run70_2_0"]: check(health.has(id), "Không tìm thấy boss %s" % id)
+	check(health.values().max() == health.get(&"sukuna") and health.values().count(25000000) == 1, "Sukuna phải nhiều máu nhất")
+	# Many small blows and one large blow pay the same EXP.
+	var boss = stage.encounters._groups[stage.FOREST_BOSS][0]
+	for blows in [1, 997]:
+		set_level(stage, boss.level)
+		boss.reset()
+		var gained := [0.0]
+		var add := func(amount: float, _levels: int) -> void: gained[0] += amount
+		stage.progress.experience_gained.connect(add)
+		while boss.hp > 0:
+			var blow := mini(boss.hp, ceili(float(boss.max_hp) / blows))
+			boss.hp -= blow
+			stage.progress.record_damage(boss, blow)
+		stage.progress.experience_gained.disconnect(add)
+		var expected: int = stage.progress.GROWTH.enemy_exp(boss.level, true)
+		check(absf(gained[0] - expected) < 0.02, "%d đòn cho %.2f EXP, cần %d" % [blows, gained[0], expected])
+	stage.free()
+
 func check_sukuna() -> void:
 	var stage := create_stage("sukuna.cfg")
 	finish_tokyo(stage)
@@ -286,7 +338,7 @@ func check_sukuna() -> void:
 	stage.load_ground()
 	var before := story.snapshot()
 	var yen := stage.progress.yen
-	check(boss.hp == 100000 and boss.skin.validation_error(6).is_empty(), "Sai máu hoặc hình Sukuna sau S17")
+	check(boss.hp == 25000000 and boss.skin.validation_error(6).is_empty(), "Sai máu hoặc hình Sukuna sau S17")
 	# Existing fights keep their absolute HP until the next respawn.
 	var old := stage.encounters.Hunt.new()
 	check(old.restore({"damage": 8000, "hp": 32000, "returns_at": 0}) and old.health(boss.max_hp) == 32000, "Nâng HP làm mất tiến độ đánh Sukuna cũ")
@@ -517,8 +569,8 @@ func play_waves(stage: CampusGame, mission: CampusGame.Story.Mission) -> void:
 		if mission.id == "s14" and wave == mission.fight.last_wave:
 			# This one cannot be beaten, only held off.
 			var bearer = stage.targets.back()
-			bearer.take_hit(99999)
-			check(bearer.hp > 0, note + "đặc cấp gục trước khi có tín hiệu")
+			bearer.take_hit(bearer.max_hp * 3)
+			check(bearer.hp == 1, note + "đặc cấp gục trước khi có tín hiệu")
 			bearer.special.held = bearer.special.HOLD
 			bearer.take_hit(1)
 			stage.hero.position = bearer.position - Vector2(120, 0)
@@ -554,7 +606,8 @@ func check_pressure(stage: CampusGame) -> void:
 	for by_spirit in [false, true]:
 		bearer.reset()
 		stage.hero.position = bearer.position - Vector2(900, 0)
-		bearer.take_hit(99999)
+		bearer.take_hit(bearer.max_hp * 3)
+		check(bearer.hp == 1, "Đặc cấp S14 không giữ lại 1 HP")
 		if by_spirit: stage.megumi.strike_post(bearer, 1, 2)
 		bearer.pursue(0.1)
 		check((bearer.special.held > 0.0) == by_spirit, "Cầm chân từ xa %s" % ("không nhận đòn của thức thần" if by_spirit else "chạy khi không ai gây áp lực"))
@@ -602,6 +655,7 @@ func check_auto(class_id: StringName) -> void:
 		story.step = stage.Story.Step.SEARCH
 		set_level(stage, story.current.min_level)
 		for book in stage.progress.lessons.book: stage.progress.lessons.levels[book] = 5
+		Loadout.dress(stage)
 		stage.transfer(story.current.fight_area())
 		var seconds := 0.0
 		var idle := 0.0
@@ -615,6 +669,7 @@ func check_auto(class_id: StringName) -> void:
 			seconds += TICK
 			var resting: bool = stage.hero.position == before and stage.hero.action < 0 and class_id == &"brawler"
 			idle = idle + TICK if resting else 0.0
+		print("%s của %s: %.0f giây" % [id, class_id, seconds])
 		check(story.step == stage.Story.Step.REPORT, "%s: Auto của %s dừng ở đợt %d sau %.0f giây (đứng yên %.1f)" % [id, class_id, stage.director.wave, seconds, idle])
 		stage.free()
 	# Wedged between two bodies, right beside the target.
@@ -751,6 +806,7 @@ func run() -> void:
 			check_zones()
 			check_boss_motion()
 			check_notebook()
+			check_boss_health()
 			check_sukuna()
 			check_absences()
 			check_potions()

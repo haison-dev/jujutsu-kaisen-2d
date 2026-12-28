@@ -1,9 +1,10 @@
 extends SceneTree
 
 # godot --headless --script res://tools/check_dungeons.gd
-# Add -- --only=rules, --only=brawler or --only=summoner to run one part.
+# Add -- --only=rules, or --only=<class> to run one part.
 const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const TICK := 1.0 / 60.0
+const Loadout := preload("res://tools/combat_loadout.gd")
 
 var test_dir := "user://dungeons_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var failures := 0
@@ -230,6 +231,7 @@ func check_auto(class_id: StringName) -> void:
 		var stage := create_stage("auto_%s_%d.cfg" % [class_id, band], 20 + band * 10 + 3, haven, class_id)
 		var lessons := stage.progress.lessons
 		for id in lessons.book: lessons.levels[id] = 5
+		Loadout.dress(stage)
 		check(stage.dungeons.enter(stage, band), "Dải %d không vào được: %s" % [band, stage.dungeons.blocked(stage, band)])
 		var seconds := 0.0
 		while not stage.dungeons.over and seconds < 310.0:
@@ -237,6 +239,7 @@ func check_auto(class_id: StringName) -> void:
 			stage.life = stage.max_life
 			stage.advance(TICK)
 			seconds += TICK
+		print("Dải %d của %s: %.0f giây" % [band, class_id, seconds])
 		check(stage.dungeons.won, "Auto của %s không qua được dải %d (đợt %d, %.0f giây)" % [class_id, band, stage.dungeons.wave, seconds])
 		stage.free()
 
@@ -249,7 +252,7 @@ func run() -> void:
 			if argument.begins_with("--only="): only = argument.get_slice("=", 1)
 		if only in ["", "rules"]:
 			for case in [check_bands, check_entry, check_run, check_losses, check_unsaved_reward, check_saves]: case.call()
-		for class_id: StringName in [&"brawler", &"summoner"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
 			if only in ["", String(class_id)]: check_auto(class_id)
 	finish()
 

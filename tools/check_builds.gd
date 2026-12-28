@@ -450,13 +450,14 @@ func check_slash() -> void:
 	stage.set_physics_process(false)
 	stage.transfer(1)
 	stage.progress.lessons.levels["flash_cut"] = 1
-	var one := roundi(stage.combat.profile.action_damage[3] * 1.1)
+	var full: float = stage.combat.profile.action_damage[3] * 1.1 * stage.progress.damage_scale
+	var one := roundi(full)
 	var plain := slash(stage, "")
 	check(plain == [one, one, one, one, one, one, 0, 0], "Đấm áp sát phải trúng mỗi quái trong vùng một lần: %s" % [plain])
 	var wide := slash(stage, "a")
 	check(wide == [one, one, one, one, one, one, one, 0], "Nhánh Xung kích: %s" % [wide])
 	var focused := slash(stage, "b")
-	check(focused == [roundi(stage.combat.profile.action_damage[3] * 1.1 * 1.6), one, one, one, one, one, 0, 0], "Nhánh Tập trung: %s" % [focused])
+	check(focused == [roundi(full * 1.6), one, one, one, one, one, 0, 0], "Nhánh Tập trung: %s" % [focused])
 	stage.free()
 	rules.base["crit"] = crit
 	var profile := Progress.new().profile

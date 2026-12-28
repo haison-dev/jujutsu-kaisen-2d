@@ -147,17 +147,22 @@ func _spawn_group(definition: Definition, parent: CampusGame, field: Curse.Field
 				curse.configure_mission(story.chapters[curse.chapter])
 			if spawn.skin != &"todo": curse.loot_roll.connect(_on_roll.bind(group.size()))
 			actor = curse
+		var health := spawn.hp
 		if spawn.kind not in UNRANKED:
 			actor.level = definition.boss_level if actor.boss else definition.mob_level
 			var archetype: String = FIGHTERS[spawn.kind] if spawn.kind < FIGHTERS.size() else ("story_boss" if actor.boss else "story_mob")
 			var rules: Dictionary = BUILDS.enemy_stats[archetype]
 			actor.guards = Vector2(rules.physical_guard, rules.curse_guard) * BUILDS.rating(actor.level)
-			actor.max_hp = rules.get("hp", roundi(actor.max_hp * float(rules.get("hp_scale", 1.0))))
-			actor.hp = actor.max_hp
+			if health == 0: health = definition.boss_hp if actor.boss else definition.mob_hp
+			if actor.boss:
+				health = BUILDS.boss_health(actor.level, health, spawn.id)
+			else:
+				if health == 0: health = rules.get("hp", actor.max_hp)
+				health = roundi(health * BUILDS.mob_health_scale(actor.level))
+			actor.max_hp = health
+			actor.hp = health
 		if actor is Curse:
-			var health := spawn.hp
-			if health == 0 and actor.level > 0: health = definition.boss_hp if actor.boss else definition.mob_hp
-			actor.customize(spawn, health, definition.power)
+			actor.customize(spawn, health, definition.power * (BUILDS.boss_power(actor.level) if actor.boss else 1.0))
 		actor.damaged.connect(parent.reward_damage.bind(actor))
 		actor.echo_landed.connect(parent.settings.play_echo)
 		group.append(actor)

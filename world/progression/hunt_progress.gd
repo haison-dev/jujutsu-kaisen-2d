@@ -86,6 +86,10 @@ var max_life: int:
 var max_energy: int:
 	get: return roundi(GROWTH.starting_ce + gear.main_bonus("ce") + modifier("ce"))
 
+# From rating to points of damage at this level.
+var damage_scale: float:
+	get: return BUILDS.damage_scale(String(gear.class_id), level)
+
 func class_stat(id: String, fallback := 1.0) -> float:
 	return BUILDS.classes[String(gear.class_id)].get(id, fallback)
 

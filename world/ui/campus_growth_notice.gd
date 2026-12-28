@@ -6,8 +6,15 @@ class Hit:
 	var at: Vector2
 	var label: String
 	var critical: bool
+	var boss: bool
+	var font_size: int
+	var half_width: float
 	var time := 0.85
 
+# Hits move in world coordinates. At 16:9 the HUD covers 810 units vertically.
+const WORLD_PER_UI := CampusGame.VIEW_HEIGHT / 810.0
+const LINE_STEP := 38.0 * WORLD_PER_UI
+const BOSS_GAP := 92.0
 const DURATION := 2.4
 var exp_time := 0.0
 var exp_gain := 0.0
@@ -17,15 +24,20 @@ var hits: Array[Hit] = []
 
 func on_hit(feet: Vector2, boss: bool, damage: int, critical: bool) -> void:
 	var hit := Hit.new()
-	hit.at = feet - Vector2(0, 185 if boss else 95)
-	hit.label = str(damage)
+	hit.at = feet - Vector2(0, 130 if boss else 95)
+	hit.label = CampusHUD.grouped(damage)
 	hit.critical = critical
-	var next_y := hit.at.y - 36
+	hit.boss = boss
+	hit.font_size = 32 if critical else 25
+	var width := CampusHUD.FONT.get_string_size(hit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, hit.font_size).x
+	hit.half_width = (width * 0.5 + 6.0) * WORLD_PER_UI
+	var next_y := hit.at.y - LINE_STEP
 	for i in range(hits.size() - 1, -1, -1):
 		var older := hits[i]
-		if absf(older.at.x - hit.at.x) < 64 and older.at.y > next_y and older.at.y <= hit.at.y + 36:
+		if absf(older.at.x - hit.at.x) >= older.half_width + hit.half_width: continue
+		if older.at.y > next_y and older.at.y < hit.at.y + LINE_STEP:
 			older.at.y = next_y
-			next_y -= 36
+			next_y -= LINE_STEP
 	hits.append(hit)
 	if hits.size() > 16: hits.pop_front()
 
@@ -61,7 +73,16 @@ func draw(hud: CampusHUD, layer: CanvasItem) -> void:
 	var center: Vector2 = view * stage.hero.position
 	for hit in hits:
 		var tint := Color("ffdf38") if hit.critical else Color("ff5145")
-		hud.text(hit.label, view * hit.at, 32 if hit.critical else 25, Color(tint, smoothstep(0, 0.25, hit.time)), 6, layer)
+		var at: Vector2 = view * hit.at
+		if hit.boss:
+			# Keep the boss pose and its overhead HP readable during a combo.
+			var side := 1.0 if at.x >= center.x else -1.0
+			var half := hit.half_width / WORLD_PER_UI
+			var margin := BOSS_GAP + 2.0 * half
+			if at.x < margin: side = 1.0
+			elif at.x > hud.size_ui().x - margin: side = -1.0
+			at.x += side * (BOSS_GAP + half)
+		hud.text(hit.label, at, hit.font_size, Color(tint, smoothstep(0, 0.25, hit.time)), 6, layer)
 	if exp_time > 0:
 		var above: Vector2 = view * (stage.hero.position - Vector2(0, 255))
 		above.y = maxf(28, above.y - (1.4 - exp_time) * 24)

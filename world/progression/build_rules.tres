@@ -7,20 +7,21 @@ script = ExtResource("1")
 base = Dictionary[String, float]({
 "attack_speed": 1.0, "crit": 0.05, "crit_damage": 2.0, "dodge": 0.05,
 "first_rating": 10.0, "last_rating": 100.0, "rating_levels": 79.0, "even_guard": 0.3,
+"mob_health_first": 60.0, "mob_health_last": 65.0,
 "energy_regen": 5.0, "regen_interval": 5.0, "aoe_leech": 0.3333333333333333, "pvp_leech": 0.5,
 "boss_slow_scale": 0.5, "pvp_control_window": 10.0, "pvp_second_control": 0.5, "pvp_control_immunity": 5.0
 })
 classes = Dictionary[String, Dictionary]({
-"brawler": {"hp": 1.1, "attack": 1.1, "guard": 1.1, "attack_speed": 1.2, "dodge": 1.2,
+"brawler": {"hp": 1.1, "attack": 1.1, "damage_first": 60.0, "damage_last": 65.0, "guard": 1.1, "attack_speed": 1.2, "dodge": 1.2,
 "skill_curse": 0.65, "pve": 1.0, "pvp": 1.0, "chain_bonus": 0.02, "chain_cap": 0.20, "chain_window": 2.0,
 "advantages": ["summoner", "caster"], "disadvantages": ["guardian"]},
-"summoner": {"hp": 0.9, "attack": 0.9, "guard": 0.85, "attack_speed": 0.95, "dodge": 1.0,
-"skill_curse": 0.8, "pve": 1.0, "pvp": 1.0, "summon_mob_bonus": 0.30, "summon_pvp_bonus": -0.30,
+"summoner": {"hp": 0.9, "attack": 0.9, "damage_first": 100.0, "damage_last": 118.0, "guard": 0.85, "attack_speed": 0.95, "dodge": 1.0,
+"basic_curse": 0.8, "skill_curse": 0.8, "pve": 1.0, "pvp": 1.0, "summon_mob_bonus": 0.30, "summon_pvp_bonus": -0.30,
 "advantages": ["guardian", "caster"], "disadvantages": ["brawler"]},
-"caster": {"hp": 0.75, "attack": 1.45, "guard": 0.75, "attack_speed": 1.0, "dodge": 1.05,
+"caster": {"hp": 0.75, "attack": 1.45, "damage_first": 50.0, "damage_last": 95.0, "guard": 0.75, "attack_speed": 1.0, "dodge": 1.05,
 "basic_curse": 0.5, "skill_curse": 0.8, "pve": 1.0, "pvp": 1.0, "crit": 0.15, "crit_damage": 0.30,
 "advantages": ["guardian"], "disadvantages": ["brawler", "summoner"]},
-"guardian": {"hp": 1.5, "attack": 0.7, "guard": 1.5, "attack_speed": 0.8, "dodge": 0.7,
+"guardian": {"hp": 1.5, "attack": 0.7, "damage_first": 55.0, "damage_last": 44.0, "guard": 1.5, "attack_speed": 0.8, "dodge": 0.7,
 "skill_curse": 0.4, "pve": 1.0, "pvp": 1.0, "vitality_attack": 0.006, "reflect": 0.20,
 "advantages": ["brawler"], "disadvantages": ["summoner", "caster"]}
 })
@@ -51,10 +52,19 @@ suggestions = Dictionary[String, Dictionary]({
 enemy_stats = Dictionary[String, Dictionary]({
 "hopping": {"hp": 44, "physical_guard": 0.45, "curse_guard": 0.75},
 "crawling": {"hp": 54, "physical_guard": 0.90, "curse_guard": 0.40},
-"forest_boss": {"hp": 304, "physical_guard": 0.65, "curse_guard": 0.95},
-"shrine_boss": {"hp": 470, "physical_guard": 0.95, "curse_guard": 0.75},
-"story_mob": {"hp_scale": 1.0, "physical_guard": 0.65, "curse_guard": 0.45},
-"story_boss": {"hp_scale": 1.0, "physical_guard": 0.75, "curse_guard": 1.0}
+"forest_boss": {"physical_guard": 0.65, "curse_guard": 0.95},
+"shrine_boss": {"physical_guard": 0.95, "curse_guard": 0.75},
+"story_mob": {"physical_guard": 0.65, "curse_guard": 0.45},
+"story_boss": {"physical_guard": 0.75, "curse_guard": 1.0}
+})
+boss_health_levels = PackedInt32Array(5, 15, 30, 40, 50, 60, 70, 80)
+boss_health_values = PackedInt32Array(100000, 200000, 700000, 1500000, 3000000, 5000000, 9000000, 15000000)
+boss_health_unit = 200.0
+boss_difficulty_weight = 0.15
+boss_powers = Vector2(0.2, 0.6)
+boss_power_levels = Vector2i(10, 20)
+special_boss_health = Dictionary[StringName, int]({
+&"sukuna": 25000000
 })
 curse_weights = PackedFloat32Array(0, 0, 0, 0.65, 0, 0.65, 1)
 soft_caps = Vector2i(80, 160)

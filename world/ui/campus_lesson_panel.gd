@@ -196,6 +196,7 @@ func _draw_detail() -> void:
 	var upgraded := rank_values(next) if next > shown else PackedStringArray()
 	var table := Rect2(at + Vector2(20, 192), Vector2(544, 152))
 	hud.draw_rect(Rect2(table.position, Vector2(table.size.x, 38)), Color("6b4319"))
+	shop.label("Thông số gốc", table.position + Vector2(14, 26), 19, shop.CREAM)
 	shop.centered("Cấp %d" % shown, Rect2(table.position + Vector2(224, 0), Vector2(150, 38)), 19, shop.CREAM)
 	shop.centered("Cấp %d" % next if next > shown else "Tối đa", Rect2(table.position + Vector2(394, 0), Vector2(150, 38)), 19, shop.GOLD)
 	for i in rows.size():

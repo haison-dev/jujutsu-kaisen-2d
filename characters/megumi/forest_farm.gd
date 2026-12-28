@@ -99,7 +99,7 @@ func pursue_target(curse: Curse, dt: float) -> int:
 	if slamming and curse.recovery > 0:
 		for spirit in spirits:
 			if spirit.hp > 0 and ((spirit.position-curse.mark)/stage.PROJECT).length() <= curse.SLAM_RADIUS:
-				spirit.take_hit(curse.SLAM_DAMAGE)
+				spirit.take_hit(roundi(curse.SLAM_DAMAGE * curse.power))
 	return inflicted
 
 func sync_player() -> void:
@@ -129,14 +129,14 @@ func can_use(slot: int) -> bool:
 	return slot == 0 or stage.progress.lessons.is_learned(profile.skill_slots[slot])
 
 func damage(base: int) -> int:
-	return maxi(1, roundi(base * _multiplier(0) * stage.progress.stat("physical_attack") / stage.progress.BUILDS.base["first_rating"]))
+	return maxi(1, roundi(base * _multiplier(0) * stage.progress.stat("physical_attack") / stage.progress.BUILDS.base["first_rating"] * stage.progress.damage_scale))
 
 # Everything except critical hits, for choosing the next skill.
 func expected(mob: Post, base: int, slot: int) -> int:
 	return stage.combat.outgoing(base, _curse_weight(slot), _multiplier(slot, mob), mob, stage.progress)
 
 func _curse_weight(slot: int) -> float:
-	return stage.progress.class_stat("skill_curse") if slot > 0 else 0.0
+	return stage.progress.class_stat("skill_curse" if slot > 0 else "basic_curse", 0.0)
 
 func _multiplier(slot: int, mob: Post = null) -> float:
 	var progress := stage.progress

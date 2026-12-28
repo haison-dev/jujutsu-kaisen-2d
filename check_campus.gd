@@ -170,12 +170,16 @@ func check_forest_layout() -> void:
 	stage.free()
 	print("OK: larger forest, packs away from gates and original size after leaving")
 
+# Drive the real damage and reward paths, including bosses that must survive at 1 HP.
+func hit_for_max_hp(target: HuntSave.Progress.Target) -> void:
+	target.take_hit(target.max_hp)
+
 func check_forest_goal() -> void:
 	var stage := create_test_stage(test_dir + "/forest_goal.cfg")
 	var tally: RefCounted = stage.encounters
 	# Kills made before the training ends are forgotten on leaving.
 	stage.transfer(stage.FOREST)
-	stage.targets[0].take_hit(9999)
+	hit_for_max_hp(stage.targets[0])
 	stage.transfer(stage.FOREST_BOSS)
 	assert(tally.mobs_owed() == 12)
 	stage.transfer(0)
@@ -185,12 +189,12 @@ func check_forest_goal() -> void:
 	assert(definition.clear_goal == 12 and stage.remaining_spawns() == 13)
 	assert(definition.respawn_seconds == 4.0 and stage.zones[stage.FOREST_BOSS].encounter.boss_respawn_seconds == 8.0)
 	assert(tally.mobs_owed() == 12 and tally.boss_owed() == 1)
-	for i in 11: stage.targets[i].take_hit(9999)
+	for i in 11: hit_for_max_hp(stage.targets[i])
 	assert(tally.mobs_owed() == 1 and tally.boss_owed() == 1 and not stage.auto_skip().has(20))
 	# A second kill of the same spawn does not count.
 	stage.targets[0].reset()
 	assert(stage.auto_skip().has(0))
-	stage.targets[0].take_hit(9999)
+	hit_for_max_hp(stage.targets[0])
 	assert(stage.remaining_spawns() == 2)
 	# Neither the other zone nor the village forgets the kills.
 	for area in [stage.FOREST_BOSS, 0]:
@@ -203,7 +207,7 @@ func check_forest_goal() -> void:
 	assert(stage.map_index == 0)
 	stage.transfer(stage.FOREST)
 	assert(stage.remaining_spawns() == 2)
-	stage.targets[11].take_hit(9999)
+	hit_for_max_hp(stage.targets[11])
 	assert(tally.mobs_owed() == 0 and tally.boss_owed() == 1)
 	assert(not stage.progress.try_clear_forest(stage.remaining_spawns()))
 	# The rest of the quest is behind the gate. Auto keeps farming here and never leaves.
@@ -217,7 +221,7 @@ func check_forest_goal() -> void:
 	stage.stop_auto(true)
 	stage.transfer(stage.FOREST_BOSS)
 	assert(tally.mobs_owed() == 0 and stage.targets[0].hp > 0)
-	stage.targets[0].take_hit(9999)
+	hit_for_max_hp(stage.targets[0])
 	assert(stage.remaining_spawns() == 0)
 	stage.advance(1.0 / 60)
 	assert(stage.progress.forest_complete and stage.auto_skip().is_empty())
@@ -229,7 +233,7 @@ func check_forest_goal() -> void:
 	stage.progress.forest_complete = false
 	stage.load_ground()
 	assert(stage.remaining_spawns() == 13)
-	stage.targets[0].take_hit(9999)
+	hit_for_max_hp(stage.targets[0])
 	assert(tally.mobs_owed() == 12 and tally.boss_owed() == 0)
 	stage.toggle_auto()
 	for i in 540: stage.advance(1.0 / 60)
@@ -237,7 +241,7 @@ func check_forest_goal() -> void:
 	stage.stop_auto(true)
 	stage.transfer(stage.FOREST)
 	assert(tally.mobs_owed() == 12 and tally.boss_owed() == 0)
-	for i in 12: stage.targets[i].take_hit(9999)
+	for i in 12: hit_for_max_hp(stage.targets[i])
 	assert(stage.remaining_spawns() == 0)
 	stage.advance(1.0 / 60)
 	assert(stage.progress.forest_complete)
@@ -658,7 +662,7 @@ func check_boss_approach() -> void:
 	var stage := create_test_stage(test_dir + "/boss_approach.cfg")
 	stage.progress.tutorial.progress = stage.progress.Tutorial.Progress.COMPLETE
 	stage.transfer()
-	for i in 12: stage.targets[i].take_hit(9999)
+	for i in 12: hit_for_max_hp(stage.targets[i])
 	assert(stage.encounters.mobs_owed() == 0 and stage.encounters.boss_owed() == 1)
 	# The first quest row leads through the gate, then to the boss.
 	stage.hud.expanded = true
@@ -691,7 +695,7 @@ func check_boss_approach() -> void:
 		stage.load_ground()
 		assert(stage.encounters.mobs_owed() == 12)
 		stage.economy.rng.seed = 7
-		for i in fallen: stage.targets[i].take_hit(9999)
+		for i in fallen: hit_for_max_hp(stage.targets[i])
 		if not keep_drops: stage.loot.clear()
 		assert(stage.loot.piles.is_empty() != keep_drops)
 		stage.safe_time = 0.0
@@ -1563,8 +1567,11 @@ func check_area_levels(stage) -> void:
 			assert(actor.level == (0 if is_vent else levels[area][int(actor.boss)]))
 		var mob = stage.targets[0]
 		if mob.boss: continue
-		var half: int = {1: 1500, 5: 2700, 10: 4200, 15: 5700, 20: 7200}[mob.level]
-		assert(gain_from_hit(stage, mob, mob.level, mob.max_hp / 2) == half)
+		var reward: int = {1: 3000, 5: 5400, 10: 8400, 15: 11400, 20: 14400}[mob.level]
+		# Scaled enemies can have odd HP. Pay exactly for the HP removed, down to cents.
+		var dealt: int = mob.max_hp / 2
+		gain_from_hit(stage, mob, mob.level, dealt)
+		assert(stage.progress.exp * 100 + stage.progress.exp_cents == reward * 100 * dealt / mob.max_hp)
 	print("OK: enemy levels and half HP EXP in all seven combat areas")
 
 func check_level_gap(stage) -> void:
@@ -1607,21 +1614,21 @@ func check_damage_exp(stage) -> void:
 	print("OK: single damage hits add up to the exact mob and boss EXP")
 
 	var mob = stage.targets[0]
-	assert(gain_from_hit(stage, mob, 1, 9999) == 3000)
-	mob.take_hit(9999)
+	assert(gain_from_hit(stage, mob, 1, mob.max_hp * 2) == 3000)
+	hit_for_max_hp(mob)
 	assert(progress.exp == 3000)
 	assert(gain_from_hit(stage, mob, 1, mob.max_hp - 1) < 3000)
-	mob.take_hit(9999)
+	hit_for_max_hp(mob)
 	assert(mob.hp == 0 and progress.exp == 3000)
 	assert(gain_from_hit(stage, mob, 1, mob.max_hp / 2) == 1500)
 	mob.echo_timer = 0.01
-	mob.echo_damage = 9999
+	mob.echo_damage = mob.max_hp * 2
 	for i in 2: mob.tick(0.02, stage.hero.position.y)
 	assert(mob.hp == 0 and progress.exp == 3000)
 	# A new life starts from zero, including after a partial fight.
 	assert(gain_from_hit(stage, mob, 1, mob.max_hp / 2) == 1500)
 	mob.reset()
-	mob.take_hit(9999)
+	hit_for_max_hp(mob)
 	assert(progress.exp == 4500)
 	print("OK: overkill, dead target, echo and reset count only HP actually lost")
 
@@ -2519,7 +2526,7 @@ func check_megumi_builds() -> void:
 	var bolt: int = blow.call(1000, 3)
 	# Spirits hit common curses 30% harder.
 	assert(is_equal_approx(bolt, roundi(stage.combat.outgoing(1000, 0.8, 1.3, mob, progress))))
-	assert(fist == stage.combat.outgoing(1000, 0.0, 1.0, mob, progress))
+	assert(fist == stage.combat.outgoing(1000, progress.class_stat("basic_curse", 0.0), 1.0, mob, progress))
 	for rank in [2, 10]:
 		lessons.levels["nue"] = rank
 		assert(absi(blow.call(1000, 3) - roundi(bolt * (1.2 if rank == 2 else 2.0))) <= 1)
@@ -2603,6 +2610,48 @@ func remove_folder(path: String) -> void:
 	for folder in DirAccess.get_directories_at(path): remove_folder(path + "/" + folder)
 	for file in DirAccess.get_files_at(path): DirAccess.remove_absolute(path + "/" + file)
 	DirAccess.remove_absolute(path)
+
+func check_combat_numbers() -> void:
+	const Panel := preload("res://world/ui/inventory/campus_character_panel.gd")
+	assert(Panel._number(38_000.0) == "38.000" and Panel._number(39_990.25) == "39.990,25")
+	var label := CampusHUD.health_label(39_960_000, 40_000_000)
+	assert(label == "39.960.000 / 40.000.000")
+	assert(CampusHUD.health_label(1, 100_000) == "1 / 100.000")
+	var widest := CampusHUD.health_label(88_888_888, 88_888_888)
+	assert(CampusHUD.FONT.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 10 <= 238)
+	var notice := preload("res://world/ui/campus_growth_notice.gd").new()
+	notice.on_hit(Vector2.ZERO, true, 38_000, false)
+	notice.on_hit(Vector2(100, 0), true, 114_000, true)
+	assert(notice.hits[0].label == "38.000" and notice.hits[1].label == "114.000")
+	assert(notice.hits[1].at.y - notice.hits[0].at.y >= notice.LINE_STEP - 0.001)
+	notice.on_hit(Vector2(480, 0), true, 999, false)
+	assert(notice.hits[2].label == "999" and notice.hits[2].at.y == notice.hits[1].at.y)
+	print("OK: full boss HP fits the bar and adjacent large damage numbers stay readable")
+
+# Compare the same opening combo at every level, without random procs or temporary buffs.
+func check_basic_progression() -> void:
+	const Combat := preload("res://world/combat/campus_combat.gd")
+	var boss := HuntSave.Progress.Target.new()
+	boss.boss = true
+	var rules := HuntSave.Progress.BUILDS
+	var guard: Dictionary = rules.enemy_stats.story_boss
+	for profession: StringName in HuntSave.Progress.Classes.PROFILES:
+		var progress := HuntSave.Progress.new(profession)
+		var combat := Combat.new(HuntSave.Progress.Classes.profile(profession))
+		var previous := 0
+		for level in range(1, progress.GROWTH.MAX_LEVEL + 1):
+			progress.level = level
+			boss.level = level
+			boss.guards = Vector2(guard.physical_guard, guard.curse_guard) * rules.rating(level)
+			var total := 0
+			for action in Hero.COMBO_LENGTH:
+				var weight := progress.class_stat("basic_curse", 0.0)
+				total += combat.outgoing(combat.profile.action_damage[action], weight, 1.0, boss, progress)
+			assert(total > previous, "%s level %d" % [profession, level])
+			if level == 1: assert(total >= 200 * Hero.COMBO_LENGTH and total < 1000 * Hero.COMBO_LENGTH)
+			previous = total
+	boss.free()
+	print("OK: basic damage against an equal-level boss rises at all 80 levels for all four classes")
 
 func check_exp_format() -> void:
 	var format := preload("res://world/progression/exp_format.gd")
@@ -2713,12 +2762,12 @@ func check_growth() -> void:
 	mob.take_hit(999)
 	assert(progress.exp == 3000 and HuntSave.new(stage.save_path).progress.exp == 3000)
 	assert(stage.encounters.tick_respawn(5.1,false))
-	mob.take_hit(999)
+	hit_for_max_hp(mob)
 	assert(stage.remaining_spawns() == 12)
 	# Before the training ends, kills in one zone are not kept for the other.
 	stage.transfer(stage.FOREST_BOSS)
 	assert(stage.remaining_spawns() == 13)
-	stage.targets[0].take_hit(999)
+	hit_for_max_hp(stage.targets[0])
 	assert(progress.exp == 38400 and stage.remaining_spawns() == 12)
 	stage.transfer(stage.FOREST)
 	progress.tutorial.progress = progress.Tutorial.Progress.COMPLETE
@@ -2738,7 +2787,7 @@ func check_growth() -> void:
 	bag.toggle(bag.Filter.ALL,bag.View.CHARACTER)
 	var panel = bag.character
 	var stats: Dictionary = panel.stats(stage)
-	assert(stats["Sinh lực"] == "%d / %d" % [stage.life, stage.max_life])
+	assert(stats["Sinh lực"] == CampusHUD.health_label(stage.life, stage.max_life))
 	assert(stats["Công thể thuật"] == "13,51" and stats["Sức mạnh"] == "0")
 	var list_center: Vector2 = p + panel.LIST.get_center()
 	click_at(stage, p + Vector2(200, 300), MOUSE_BUTTON_WHEEL_DOWN)
@@ -3077,7 +3126,7 @@ func _check_shrine_at_1080p() -> void:
 	stage.transfer()
 	for area in [stage.FOREST, stage.FOREST_BOSS]:
 		stage.transfer(area)
-		stage.targets[0].take_hit(9999)
+		hit_for_max_hp(stage.targets[0])
 		assert(q.counts[q.SIDE.id] == 0 and q.counts[q.MAIN.id] == 0)
 	stage.transfer(0)
 	stage.hero.position = stage.GOJO + Vector2(155,0)
@@ -3090,18 +3139,18 @@ func _check_shrine_at_1080p() -> void:
 	assert(boss.boss and boss.boss_name == q.MAIN.title)
 	click_at(stage, panel.LIST.position + Vector2(120, panel.ROW_HEIGHT / 2))
 	assert(stage.destination == boss.position - Vector2(130,0))
-	stage.targets[0].take_hit(9999)
+	hit_for_max_hp(stage.targets[0])
 	var saved := HuntSave.new(stage.save_path)
 	assert(saved.load_error == OK and saved.progress.quests.counts[q.SIDE.id] == 1)
 	print("OK: old save, Gojo, Maki, world route, forest exclusion and partial shrine save")
 	for i in range(1,q.SIDE.goal):
-		stage.targets[i].take_hit(9999)
+		hit_for_max_hp(stage.targets[i])
 	assert(q.ready(q.SIDE) and not q.ready(q.MAIN))
-	boss.take_hit(9999)
+	hit_for_max_hp(boss)
 	assert(q.ready(q.MAIN))
 	stage.encounters.tick_respawn(12.1,false)
 	assert(boss.hp == boss.max_hp)
-	boss.take_hit(9999)
+	hit_for_max_hp(boss)
 	assert(q.counts[q.MAIN.id] == q.MAIN.goal)
 	stage.transfer()
 	assert(stage.map_index == 1 and stage.hero.position == stage.zone.gate_to(stage.SHRINE).arrival)
@@ -3168,7 +3217,7 @@ func check_story() -> void:
 	assert(s.step == s.Step.SEARCH and not stage.targets.back().hp and stage.live_targets().size() == 3)
 	assert(not stage.get_node("Gojo").visible and not stage.get_node("Maki").visible)
 	hud.shop.toggle()
-	stage.targets[0].take_hit(100)
+	hit_for_max_hp(stage.targets[0])
 	assert(s.step == s.Step.BOSS and stage.targets.back().hp > 0)
 	assert(stage.director.scene == stage.director.Scene.ENCOUNTER)
 	click_at(stage,stage.director.button(hud).get_center())
@@ -3179,7 +3228,7 @@ func check_story() -> void:
 	stage.transfer(0)
 	stage.transfer(s.ROPPONGI)
 	assert(stage.live_targets().size() == 1 and stage.targets.back().boss)
-	stage.targets.back().take_hit(900)
+	hit_for_max_hp(stage.targets.back())
 	assert(s.step == s.Step.REPORT and stage.director.scene == stage.director.Scene.RESCUE)
 	for i in 2: click_at(stage,stage.director.button(hud).get_center())
 	assert(stage.director.scene == stage.director.Scene.NONE)
@@ -3197,14 +3246,14 @@ func check_story() -> void:
 	stage.choose_training()
 	assert(stage.map_index == 0 and stage.destination == stage.zone.gate and stage.route_target == s.EISHU)
 	wait_for_area(stage, s.EISHU, 2700)
-	stage.targets[0].take_hit(100)
+	hit_for_max_hp(stage.targets[0])
 	stage.director.proceed()
 	var boss = stage.targets.back()
 	assert(boss.special != null and boss.boss_name == "Finger Bearer")
 	check_special_skills(boss)
 	check_target_bolt(boss)
 	boss.reset()
-	boss.take_hit(99999)
+	hit_for_max_hp(boss)
 	assert(boss.hp == 1 and s.step == s.Step.BOSS)
 	boss.pursue(0.1)
 	assert(boss.special.held == 0)
@@ -3241,7 +3290,7 @@ func check_story() -> void:
 	assert(stage.director.passing and not stage.director.replay and stage.targets.is_empty())
 	assert(hud.quest_panel.click(hud, hud.quest_panel.LIST.end - Vector2(70, 18)))
 	assert(stage.director.replay and not stage.director.passing and not stage.targets.is_empty())
-	stage.targets[0].take_hit(9999)
+	hit_for_max_hp(stage.targets[0])
 	assert(stage.targets.back().hp > 0 and s.step == s.Step.OFFER)
 	stage.transfer(0)
 	hud.atlas.open_map(true)
@@ -3250,9 +3299,9 @@ func check_story() -> void:
 	assert(stage.director.passing and stage.targets.is_empty() and not hud.atlas.visible)
 	assert(hud.quest_panel.click(hud, hud.quest_panel.LIST.end - Vector2(70, 18)))
 	assert(stage.director.replay)
-	stage.targets[0].take_hit(999)
+	hit_for_max_hp(stage.targets[0])
 	assert(stage.targets.back().hp > 0)
-	stage.targets.back().take_hit(999)
+	hit_for_max_hp(stage.targets.back())
 	assert(s.step == s.Step.OFFER and s.current.area == s.JOGO and stage.director.scene == stage.director.Scene.NONE)
 	stage.transfer(0)
 	assert(stage.progress.yen == restored.progress.yen)
@@ -3403,6 +3452,21 @@ func check_jogo_pattern(stage) -> void:
 		assert(used == ({"rock": 3, "bug": 1} if domain else {"jet": 1, "flock": 3, "bug": 1}))
 	print("OK: Jogo alternates targeted and area casts in both phases")
 
+# One level below the S05 gate, with the unenhanced set available from the shop.
+func equip_for_jogo(stage: CampusGame) -> void:
+	var p := stage.progress
+	p.level = 19
+	p.earned_points = (p.level - 1) * p.GROWTH.points_per_level
+	p.allocated.assign(p.BUILDS.suggested_points(String(stage.class_id), "farm", p.earned_points, {}))
+	for id in Economy.ShopSets.stock(stage.class_id, 10):
+		var item: Dictionary = Economy.ShopSets.pieces[id]
+		var piece := p.gear.grant(id, item.band, item.lines)
+		assert(not piece.is_empty() and p.gear.required_level(piece) <= p.level)
+		p.gear.equipped[item.slot] = piece
+	assert(p.gear.equipped.size() == 6)
+	stage.max_life = p.max_life
+	stage.life = stage.max_life
+
 func check_jogo() -> void:
 	var stage = create_test_stage(test_dir + "/jogo.cfg")
 	var s = stage.progress.story
@@ -3432,7 +3496,7 @@ func check_jogo() -> void:
 	assert(stage.hero.position==Vector2(590,1050))
 	assert(stage.get_node("Interface/HUD")==hud and stage.live_targets().keys()==[0,1])
 	assert(stage.trial.phase==phases.ROAD and stage.director.scene==stage.director.Scene.NONE)
-	stage.targets[0].take_hit(9999)
+	hit_for_max_hp(stage.targets[0])
 	stage.walk_to_zone(stage.DETENTION_WING)
 	wait_for_area(stage, stage.DETENTION_WING, 180)
 	assert(s.step == s.Step.SEARCH and not stage.trial_layers[0].visible)
@@ -3460,13 +3524,13 @@ func check_jogo() -> void:
 	stage.advance(0.1)
 	assert(stage.trial.casts[0].age > age)
 	hud.atlas.hide()
-	stage.targets[0].take_hit(900)
+	hit_for_max_hp(stage.targets[0])
 	assert(stage.trial.casts.is_empty() and stage.live_targets().keys()==[1])
-	stage.targets[1].take_hit(900)
+	hit_for_max_hp(stage.targets[1])
 	assert(stage.trial.phase==phases.SEALS and stage.live_targets().keys()==[2,3])
-	stage.targets[2].take_hit(900)
+	hit_for_max_hp(stage.targets[2])
 	assert(stage.targets.back().hp==0)
-	stage.targets[3].take_hit(900)
+	hit_for_max_hp(stage.targets[3])
 	assert(stage.trial.phase==phases.BOSS and stage.live_targets().keys()==[4])
 	check_jogo_pattern(stage)
 	var boss = stage.targets.back()
@@ -3481,7 +3545,7 @@ func check_jogo() -> void:
 		if not stage.trial.casts.is_empty(): assert(stage.trial.casts[0].b==aim)
 		if i%15==0: await process_frame
 	assert(stage.life==stage.max_life)
-	boss.take_hit(9999)
+	hit_for_max_hp(boss)
 	assert(boss.hp==1)
 	for i in 156:
 		stage.advance(1.0/60)
@@ -3501,7 +3565,9 @@ func check_jogo() -> void:
 	assert(not stage.revival.waiting and stage.trial.domain==0 and stage.trial.casts.is_empty())
 	assert(stage.trial.phase==phases.ROAD and stage.live_targets().keys()==[0,1])
 	assert(stage.progress.inventory==stock and stage.life==stage.max_life and stage.loot.piles.is_empty())
+	assert(stage.progress.exp == xp and stage.progress.yen == yen)
 	print("OK: Jogo migration, gates, live telegraphs with map open, domain and free retry")
+	equip_for_jogo(stage)
 	stage.toggle_auto()
 	for i in 3600:
 		stage.advance(1.0/60)
@@ -3509,7 +3575,9 @@ func check_jogo() -> void:
 		if stage.revival.waiting or s.step==s.Step.REPORT: break
 	print("Jogo Auto: ",stage.trial.phase," HP ",stage.life," targets ",stage.live_targets())
 	assert(s.step==s.Step.REPORT and stage.trial.phase==phases.FINISHED and not stage.auto_enabled)
-	assert(stage.progress.yen==yen and stage.progress.exp==xp and stage.progress.inventory==stock)
+	# Two level 20 mobs (+5%) and a level 25 boss (+30%). The two vents award nothing.
+	assert(stage.progress.current_exp == xp + 2 * 15_120 + 113_100)
+	assert(stage.progress.yen == yen and stage.progress.inventory == stock)
 	assert(HuntSave.new(stage.save_path).progress.story.step==s.Step.REPORT)
 	stage.transfer(0)
 	assert(stage.map_index==0 and stage.trial.domain==0 and not stage.trial_layers[0].visible)
@@ -3529,7 +3597,7 @@ func check_jogo() -> void:
 	stage.revival.begin(stage)
 	stage.revival.choose(stage, true)
 	assert(stage.director.replay and stage.live_targets().keys() == [0, 1])
-	for i in 4: stage.targets[i].take_hit(9999)
+	for i in 4: hit_for_max_hp(stage.targets[i])
 	stage.trial.domain=1.0
 	stage.trial.attack_pattern(stage)
 	assert(stage.trial.casts.size()==3)
@@ -3542,7 +3610,7 @@ func check_jogo() -> void:
 	assert(stage.director.passing and stage.targets.is_empty() and stage.trial.time == 0)
 	assert(hud.quest_panel.click(hud, hud.quest_panel.LIST.end - Vector2(70, 18)))
 	assert(stage.director.replay)
-	for target in stage.targets: target.take_hit(9999)
+	for target in stage.targets: hit_for_max_hp(target)
 	stage.trial.domain=1.0
 	boss.take_hit(1)
 	assert(s.current.id=="s05" and s.step==s.Step.OFFER and stage.progress.yen==yen+pay)
@@ -4224,7 +4292,7 @@ func check_spirit_aggro() -> void:
 	assert(farm.pursue_target(boss,0.02) == 0)
 	assert(dark.hp == hp and is_equal_approx(boss.charging,boss.TIMING.slam_retarget_charge-0.02))
 	assert(farm.pursue_target(boss,boss.charging) == 0)
-	assert(dark.hp == hp-22 and light.hp == light.maximum)
+	assert(dark.hp == hp - roundi(boss.SLAM_DAMAGE * boss.power) and light.hp == light.maximum)
 	farm.advance(0.45,Vector2.ZERO)
 	dark.take_hit(dark.hp)
 	# A new visit does not call the fallen hounds back early.
@@ -4277,7 +4345,7 @@ func check_target_lock() -> void:
 		stage.transfer(area)
 		var curse: ForestCurse = stage.targets[0]
 		for fps in [30, 60, 120]:
-			var amount := 14 if curse.boss else 4 + curse.kind
+			var amount := roundi((14 if curse.boss else 4 + curse.kind) * curse.power)
 			var reach := (190.0 if curse.boss else 145.0) + 36.0
 			# Offset from the curse after the move, and whether the strike lands.
 			for case in [[-110.0, true], [110.0, true], [-reach + 4, true], [-reach - 4, false], [-500.0, false]]:
@@ -4317,7 +4385,7 @@ func check_slam_area(stage: CampusGame, boss: ForestCurse, fps: int) -> void:
 		assert(boss.mark == mark)
 		var spot := mark + Vector2(0, case[0]) * stage.PROJECT
 		var hits := play_attack(boss, fps, func(): stage.hero.position = spot)
-		assert(hits == ([boss.SLAM_DAMAGE] if case[1] else []))
+		assert(hits == ([roundi(boss.SLAM_DAMAGE * boss.power)] if case[1] else []))
 		assert(boss.mark == mark)
 
 func check_spirit_lock(stage: CampusGame, mob: ForestCurse, fps: int) -> void:
@@ -4348,7 +4416,7 @@ func check_boss_retarget(stage: CampusGame, boss: ForestCurse, fps: int) -> void
 	var near := boss.home - Vector2(110, 0) * stage.PROJECT
 	var other := boss.home + Vector2(150, 0) * stage.PROJECT
 	for slam in [false, true]:
-		var amount := boss.SLAM_DAMAGE if slam else 14
+		var amount := roundi((boss.SLAM_DAMAGE if slam else 14) * boss.power)
 		for hero_first in [false, true]:
 			for event in ["closer", "far", "gone", "nobody"]:
 				ready_attack(stage, boss, slam)
@@ -4398,7 +4466,7 @@ func check_late_retarget(stage: CampusGame, boss: ForestCurse, fps: int) -> void
 	var dt := 1.0 / fps
 	for slam in [false, true]:
 		var least: float = boss.TIMING.slam_retarget_charge if slam else boss.TIMING.boss_retarget_windup
-		var amount := boss.SLAM_DAMAGE if slam else 14
+		var amount := roundi((boss.SLAM_DAMAGE if slam else 14) * boss.power)
 		for left in [0.01, 0.1, least - 0.05, least + 0.1]:
 			for runs in [false, true]:
 				ready_attack(stage, boss, slam)
@@ -4492,6 +4560,8 @@ func check_megumi_facing(stage: CampusGame) -> void:
 func check_forest_farm() -> void:
 	var path := test_dir + "/megumi-forest.cfg"
 	var stage := create_megumi_stage("megumi-forest.cfg")
+	stage.economy.rng.seed = 1234
+	stage.loot._gear_rng.seed = 1234
 	stage.transfer(1)
 	var farm := stage.megumi
 	assert(farm and not stage.get_node("Sprite").visible)
@@ -4589,11 +4659,15 @@ func check_forest_farm() -> void:
 	var rules := HuntSave.Progress.BUILDS
 	var crit: float = rules.base["crit"]
 	rules.base["crit"] = 0.0
+	var bites: Array[int] = []
+	boss.damaged.connect(func(damage: int, _critical: bool): bites.append(damage))
 	late.cast(1)
 	assert(late.megumi.black.totality and late.megumi.white_motion.dog_frame == -1)
 	for i in 360:
 		late.megumi.advance(1.0/60,Vector2.ZERO)
-	assert(boss.max_hp-boss.hp == late.combat.outgoing(24, 0.8, 1.0, boss, late.progress))
+	# Each bite rounds separately before the boss loses HP.
+	var bite := late.combat.outgoing(6, 0.8, 1.0, boss, late.progress)
+	assert(bites == [bite, bite, bite, bite] and boss.max_hp - boss.hp == 4 * bite)
 	rules.base["crit"] = crit
 	late.free()
 	print("Megumi forest Auto OK: 6 skills, boss, EXP, reload, cooldown, Eishu and return")
@@ -4628,6 +4702,8 @@ func run():
 	await check_slow_frames()
 	await check_dungeon_panel()
 	await check_growth()
+	check_combat_numbers()
+	check_basic_progression()
 	check_exp_format()
 	check_exp_cap()
 	check_exp_migration()
@@ -6118,7 +6194,7 @@ func check_economy(stage) -> void:
 	assert(stage.progress.yen == before + 10 and stage.loot.piles.is_empty())
 	stage.transfer(stage.FOREST_BOSS)
 	var boss = stage.targets[0]
-	boss.take_hit(999)
+	hit_for_max_hp(boss)
 	assert(stage.progress.yen == before + 10)
 	stage.hero.position = boss.position
 	for i in 20: stage.advance(1.0/60)
@@ -7173,7 +7249,7 @@ func check_elite_loot() -> void:
 	stage.transfer(stage.SHRINE)
 	assert(stage.zone.encounter.mob_level == 5)
 	stage.economy.rng.seed = 3
-	stage.targets[0].take_hit(999)
+	hit_for_max_hp(stage.targets[0])
 	assert(stage.loot.piles[0].items[Economy.YEN] == 18)
 	var economy = stage.economy
 	var gear = stage.progress.gear
@@ -7262,11 +7338,11 @@ func check_field_loot() -> void:
 
 	stage.load_ground()
 	stage.economy.rng.seed = 1
-	mob.take_hit(999)
+	hit_for_max_hp(mob)
 	assert(stage.loot.piles.is_empty())
 	for i in [1, 2]:
 		stage.economy.rng.seed = 13
-		stage.targets[i].take_hit(999)
+		hit_for_max_hp(stage.targets[i])
 	var held := stage.loot.reserved
 	assert(held.size() == 2 and held[0] != held[1] and stage.progress.gear.owned == ["wraps"])
 	for id in held: assert(stage.progress.gear.valid_id(id))
@@ -7647,23 +7723,23 @@ func check_respawn_rules(stage) -> void:
 	var first = stage.targets[0]
 	var second = stage.targets[1]
 	first.position += Vector2(60, 0)
-	first.take_hit(999)
+	hit_for_max_hp(first)
 	stage.targets[2].take_hit(1)
 	var wounded: int = stage.targets[2].hp
 	assert(not stage.encounters.tick_respawn(2, true))
-	second.take_hit(999)
+	hit_for_max_hp(second)
 	assert(not stage.encounters.tick_respawn(1.75, true))
 	assert(stage.encounters.tick_respawn(0.25, true))
 	assert(first.hp == first.max_hp and first.position == first.home and second.hp == 0)
 	assert(stage.targets[2].hp == wounded and stage.remaining_spawns() == 11)
 	assert(stage.encounters.tick_respawn(2.0, false) and second.hp == second.max_hp)
-	first.take_hit(999)
+	hit_for_max_hp(first)
 	assert(stage.remaining_spawns() == 11)
 	stage.load_ground()
 	assert(stage.remaining_spawns() == 13 and stage.loot.piles.is_empty())
 	stage.transfer(stage.FOREST_BOSS)
 	var boss = stage.targets[0]
-	boss.take_hit(999)
+	hit_for_max_hp(boss)
 	assert(not stage.encounters.tick_respawn(7.75, true) and boss.hp == 0)
 	assert(stage.encounters.tick_respawn(0.25, true) and boss.hp == boss.max_hp and boss.position == boss.home)
 	print("OK: training timer, staggered forest spawns, home position and unique quest credit")
