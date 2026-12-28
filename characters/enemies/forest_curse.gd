@@ -44,6 +44,8 @@ const SLAM_RADIUS := 155.0
 const SLAM_DAMAGE := 22
 const BOSS_REACH := 190.0
 const SLAM_REACH := 285.0
+# How far the player may be when a boss opens its special phase. Nobara fights from 520 and drifts up to 550.
+const DOMAIN_SIGHT := 560.0
 const Field := preload("res://world/encounters/enemy_field.gd")
 var field: Field
 var stride := 0.0
@@ -313,7 +315,7 @@ func pursue(dt: float) -> int:
 func _can_open_domain() -> bool:
 	if not boss_domain or not boss_domain.ready(hp, max_hp) or attack_time > 0.0 or field.hero.vanished(): return false
 	var at: Vector2 = field.hero.position
-	return ((at - position) / field.projection).length() < 495.0 and (at - home).length() < 615.0
+	return ((at - position) / field.projection).length() < DOMAIN_SIGHT and (at - home).length() < 615.0
 
 # The boss stands still for the whole phase. A stun does not close it.
 func _hold_domain(dt: float) -> int:
