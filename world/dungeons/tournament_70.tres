@@ -13,35 +13,32 @@ title = "Todo Aoi"
 skin = &"todo"
 skin_title = "Todo Aoi"
 wave = 0
-armor = 0.3
 
 [sub_resource type="Resource" id="cup70_1"]
 script = ExtResource("spawn")
 id = &"cup70_1"
-kind = 4
+kind = 2
 position = Vector2(2300, 1160)
 title = "Hanami"
 skin = &"hanami"
 skin_title = "Hanami"
 wave = 1
-armor = 0.3
 
 [sub_resource type="Resource" id="cup70_2"]
 script = ExtResource("spawn")
 id = &"cup70_2"
-kind = 4
+kind = 2
 position = Vector2(2300, 1460)
 title = "Fushiguro Toji"
 skin = &"toji"
 skin_title = "Fushiguro Toji"
 wave = 2
-armor = 0.3
 
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
 id = &"cup70"
-mob_level = 75
-boss_level = 75
+mob_level = 70
+boss_level = 70
 power = 9.34
 spawns = Array[ExtResource("spawn")]([SubResource("cup70_0"), SubResource("cup70_1"), SubResource("cup70_2")])
 single_wave = true
