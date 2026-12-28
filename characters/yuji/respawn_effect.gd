@@ -15,7 +15,7 @@ var head: Sprite2D
 var robe: Sprite2D
 var flames: Array[Sprite2D] = []
 var _uses_yuji := true
-var _guard_neck := Vector2.ZERO
+var _stand_neck := Vector2.ZERO
 
 func _init(fighter: Fighter = null) -> void:
 	name = "RespawnEffect"
@@ -27,19 +27,21 @@ func _init(fighter: Fighter = null) -> void:
 	robe.offset.y = robe.texture.get_height() * 0.5 - 2.0
 	# The translucent spirit is an effect, independent of the figure.
 	head = Sprite2D.new()
-	var data: Dictionary = fighter.moves.of("guard") if fighter else Rig.Skins.of("guard")
-	var atlas: Rig.Atlas = fighter.parts if fighter else Rig.parts
+	var who := fighter.moves.who if fighter else "yuji"
+	var data := Rig.Stand.of(who)
+	var atlas := Rig.Stand.parts
+	var unit := Rig.UNIT * (Rig.Stand.PANDA_SCALE if who == "panda" else 1.0)
 	var part := StringName(data.art.head)
 	if fighter:
 		_uses_yuji = false
-		_guard_neck = Rig.Pieces.head_at(data, fighter.moves.idle(0.0)) * Fighter.UNIT
+		_stand_neck = Rig.Pieces.head_at(data, Rig.Stand.pose(who, 0.0)) * unit
 	head.texture = atlas.texture
 	head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	head.region_enabled = true
 	head.region_rect = atlas.region(part)
 	head.centered = false
 	head.offset = (Vector2(atlas.boxes[part].position) - data.chin) * atlas.zoom
-	head.scale = Vector2.ONE * Rig.UNIT * data.head_size / atlas.zoom
+	head.scale = Vector2.ONE * unit * data.head_size / atlas.zoom
 	head.name = "Head"
 	head.self_modulate = Color(0.88, 1.0, 1.0, 0.94)
 	spirit.add_child(head)
@@ -84,7 +86,7 @@ func advance(rig: Rig, dt: float) -> void:
 	var return_to_body := smoothstep(0.68, 0.84, t)
 	var disperse := smoothstep(0.84, 1.0, t)
 	var wave := float_time * TAU * 1.6 / DURATION
-	var neck := rig.to_local(rig.neck()) if _uses_yuji else _guard_neck
+	var neck := rig.to_local(rig.neck()) if _uses_yuji else _stand_neck
 	var drift := Vector2(9.0 * sin(wave), -61.0 - 94.0 * lift + 5.0 * sin(wave * 1.5))
 	spirit.position = drift.lerp(neck, return_to_body)
 	spirit.scale = Vector2.ONE * lerpf(0.56, 1.0, lift)

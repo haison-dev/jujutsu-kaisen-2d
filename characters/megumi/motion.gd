@@ -2,6 +2,7 @@ extends Node2D
 
 const Fighter := preload("res://characters/figure/fighter.gd")
 const Moves := preload("res://characters/megumi/moves.gd")
+const Stand := preload("res://characters/figure/stand.gd")
 const SHEET := preload("res://characters/megumi/parts.tres")
 const HEAD := preload("res://characters/megumi/head.png")
 const FOOT := Vector2(192, 290)
@@ -97,9 +98,9 @@ func sample(dt: float, clock: float, delta: Vector2, facing: float, slot: int, a
 
 func recoil(weight: float, from_front: bool) -> void:
 	var side := -1.0 if from_front else 1.0
-	var pose := fighter.moves.idle(0.0)
+	var pose := Stand.pose("megumi", 0.0)
 	pose.shift(Vector2(side * 44, 32) * weight, side * 0.17 * weight)
 	pose.head += side * 0.14 * weight
 	pose.upper[0] -= 0.42 * weight
 	pose.lower[1] += 0.75 * weight
-	fighter.display(fighter.moves.settle(pose, "guard"), "guard")
+	fighter.display(pose, "stand")

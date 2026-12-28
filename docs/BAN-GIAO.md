@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Dáng đứng nghỉ của bốn lớp
+
+- [Dáng đứng ba phần tư](../characters/figure/stand.gd) nhún nhẹ mỗi 0,75 giây, hai bàn chân đứng yên. Bốn tranh gốc ở [source](../characters/figure/source/) dùng chung một atlas 33 mảnh. Panda cao khoảng 103% Yuji. Màn chọn lớp, bảng nhân vật và hồn hồi sinh dùng cùng tạo hình.
+- Thử chạy rồi thả phím, đánh khi đứng hoặc đang chạy và chờ nhân vật thu về. Godot 4.5.1 chạy ngầm đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd` ở hai hướng, 30/60/120 Hz, cùng `check_campus.gd` và ba bài `check_classes`, `check_entrance`, `check_structure` trong `tools/`. Chưa mở cửa sổ game. Các đòn mới và hào quang vẫn đang làm riêng.
+
 ### Trang bị khi thử Auto với boss
 
 - [Bài thử Auto](../tools/check_boss_domain.gd) mặc đồ cửa hàng theo cấp. Chạy `godot --headless --audio-driver Dummy --script res://tools/check_boss_domain.gd -- --only=auto-bosses`, thêm `--bare` để đối chứng khi không mặc đồ và không cộng điểm. Claude chạy đạt cả `--only=auto` và `--only=auto-bosses` với bốn lớp mặc đồ trên bản chép từ `e8aad44`.

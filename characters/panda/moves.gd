@@ -1,4 +1,5 @@
 extends "res://characters/figure/fight_moves.gd"
+const Stand := preload("res://characters/figure/stand.gd")
 const GUARD := {"origin": Vector2(545, 830), "neck": Vector2(600, 340), "lean": 0.14, "hood": 0.19,
 	"shoulder": [Vector2(800, 520), Vector2(430, 400)], "elbow": [Vector2(865, 665), Vector2(195, 460)], "wrist": [Vector2(960, 595), Vector2(222, 632)], "arm_soft": [55.0, 80.0],
 	"hand": [Vector2(0.45, -0.89), Vector2(0.55, 0.83)], "palm": [Vector3(960, 595, 999), Vector3(222, 632, 999)],
@@ -41,7 +42,7 @@ func _init() -> void:
 	rows.lift = POWER.duplicate()
 	rows.lift.merge({"front": Rect2(0, 0, 450, 9999), "art": {"torso": "power_torso", "arm": ["power_far_arm", "power_arm"], "leg": ["power_far_leg", "power_leg"],
 		"shoe": ["power_far_shoe", "power_shoe"], "hood": "power_hood", "head": "power_head"}}, true)
-	calm = {"breath": 9.0, "guard": 0.8, "press": 9.0}
+	bob = 17.0
 	actions = [{"name": "đấm thẳng", "time": 0.40, "impact": 0.16}, {"name": "móc tay trước", "time": 0.44, "impact": 0.18}, {"name": "đấm nặng", "time": 0.56, "impact": 0.24},
 		{"name": "lao húc", "time": 0.70, "impact": 0.30}, {"name": "đập đất", "time": 0.74, "impact": 0.34, "air": true, "fists": true}, {"name": "xuyên giáp", "time": 0.88, "impact": 0.42},
 		{"name": "vận lực", "time": 0.80, "impact": 0.32}]
@@ -55,7 +56,36 @@ func _overhead(offset: Vector2, hop: float) -> Body:
 	for i in 2: pose.ankle[i].y -= hop
 	return pose
 
+func _full(id: String) -> Dictionary:
+	var row := super(id)
+	row.display_scale = Stand.PANDA_SCALE
+	return row
+
 func keys(action: int, rest: Body) -> Array:
+	var course := _painted_keys(action, rest)
+	for index in range(1, course.size() - 1):
+		var key: Array = course[index]
+		key[1] = _fit(key[1], key[2])
+	return course
+
+# Counter the larger display scale at the two fists and soles. Move the trunk
+# with the average shoulder displacement to retain the original contacts.
+func _fit(start: Body, id: String) -> Body:
+	var adjusted := then(start, Vector2.ZERO)
+	var d := of(id)
+	var ratio := 1.0 / Stand.PANDA_SCALE - 1.0
+	var shift := Vector2.ZERO
+	for i in 2:
+		var reach := Pieces.fist_at(d, start, i) * ratio
+		adjusted.shoulder[i] += reach
+		adjusted.ankle[i] += ball(start, id, i) * ratio
+		shift += reach * 0.5
+	adjusted.hips += shift
+	adjusted.collar += shift
+	for i in 2: adjusted.hip[i] += shift
+	return adjusted
+
+func _painted_keys(action: int, rest: Body) -> Array:
 	var row := actions[action]
 	var back := wind(Vector2(-22, 24), -0.10, Vector2(0.55, 2.10), Vector2(-1.60, -0.12)) # The near fist drawn back.
 	match action:

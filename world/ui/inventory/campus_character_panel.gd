@@ -18,7 +18,8 @@ var rig: Node2D
 var potential := preload("res://world/ui/inventory/campus_potential.gd").new()
 
 func attach(hud: CampusHUD) -> void:
-	rig = CharacterPreview.create(hud.g.class_id, 1.25)
+	# Leave room below the class name for the tallest pose at the top of its cycle.
+	rig = CharacterPreview.create(hud.g.class_id, 1.14)
 	rig.hide()
 	hud.add_child(rig)
 

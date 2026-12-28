@@ -2,6 +2,7 @@ extends Node2D
 # One trial fighter on screen: idle, run, blow and the ways between them, as in characters/yuji/figure.gd.
 const Body := preload("res://characters/figure/body.gd")
 const Runner := preload("res://characters/figure/runner_pieces.gd")
+const Stand := preload("res://characters/figure/stand.gd")
 const Moves := preload("res://characters/figure/fight_moves.gd")
 const SETTLE := 0.13
 const SETTLE_DISTANCE := 50.0
@@ -30,7 +31,7 @@ func display(next: Body, id: String) -> void:
 	if id != look:
 		if look: _sets[look].hide()
 		if not _sets.has(id):
-			_sets[id] = Runner.new(moves.of(id), parts)
+			_sets[id] = Stand.skin(moves.who) if id == "stand" else Runner.new(moves.of(id), parts)
 			add_child(_sets[id])
 		_sets[id].show()
 		look = id
@@ -51,9 +52,9 @@ func run(distance: float, direction := Vector2.RIGHT) -> void:
 	_travel()
 
 func _travel() -> void:
-	var next := moves.idle(_clock - _rest_from)
+	var next := Stand.pose(moves.who, _clock - _rest_from)
 	if run_weight > 0.0: next.mix(moves.run(phase, axis), smoothstep(0.0, 1.0, run_weight))
-	display(next, "run" if run_weight > 0.5 else "guard")
+	display(next, "run" if run_weight > 0.5 else "stand")
 
 func attack(id: int) -> void:
 	var rest := Body.new()
@@ -61,6 +62,7 @@ func attack(id: int) -> void:
 	action = id
 	run_weight = 0.0
 	_keys = moves.keys(id, rest)
+	Stand.connect_keys(_keys, look, moves.who)
 
 func strike(elapsed: float) -> void:
 	var shot := Moves.sample(_keys, elapsed)

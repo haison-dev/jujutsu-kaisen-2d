@@ -42,33 +42,17 @@ static func then(from: Body, offset: Vector2, bend := 0.0) -> Body:
 	pose.shift(offset, bend)
 	return pose
 
-const IDLE_CYCLE := 3.0
+const IDLE_CYCLE := 1.5
+const BOB := 14.0
 
-# All four guards use the same 4.8 seconds of authored poses.
-static func idle_time(seconds: float) -> float:
-	return fposmod(seconds, IDLE_CYCLE) * (4.8 / IDLE_CYCLE)
+# How far a guard has sunk after this many seconds, from 0 to 1. It bobs twice per cycle.
+static func sink(seconds: float) -> float:
+	return 0.5 + 0.5 * cos(seconds * TAU * 2.0 / IDLE_CYCLE)
 
-# Breathes twice, raises the guard once and settles the weight forward once per cycle.
+# The intermediate guard used between a strike and the full standing pose.
 static func idle(seconds: float) -> Body:
-	var t := idle_time(seconds)
-	var beat := t * TAU / 2.4
-	var breath := 0.5 - 0.5 * cos(beat)
-	var late := 0.5 - 0.5 * cos(beat - 0.55)
-	var block := smoothstep(0.42, 1.18, t) - smoothstep(1.53, 2.29, t)
-	var press := smoothstep(2.50, 3.18, t) - smoothstep(3.68, 4.54, t)
 	var pose := painted("guard")
-	pose.shift(Vector2(9.0 * press, 7.0 * (1.0 - breath) + 5.0 * press), 0.045 * press - 0.025 * block)
-	pose.spine = 1.0 + 0.022 * breath
-	pose.collar.y -= 7.0 * breath
-	pose.head = 0.035 * press - 0.03 * block + 0.018 * (late - 0.5)
-	pose.bounce = 0.7 * sin(beat - 0.8)
-	for i in 2: pose.shoulder[i].y -= 6.0 * late
-	pose.upper[0] += 0.05 * late + 0.13 * block - 0.05 * press
-	pose.lower[0] += 0.05 * late + 0.20 * block - 0.10 * press
-	pose.wrist[0] = 0.05 * (late - breath)
-	pose.upper[1] += -0.05 * late + 0.10 * block + 0.08 * press
-	pose.lower[1] += 0.07 * late + 0.16 * block + 0.05 * press
-	pose.wrist[1] = -0.06 * (late - breath)
+	pose.shift(Vector2(0.0, BOB * sink(seconds)))
 	return pose
 
 static func run(phase: float, stride: RefCounted, axis := Vector2.RIGHT) -> Body:
@@ -90,6 +74,12 @@ static func run(phase: float, stride: RefCounted, axis := Vector2.RIGHT) -> Body
 		pose.toe[i] = stride.toe[i]
 	return pose
 
+# The idle painting includes the hood in its jacket. The combat head rotates
+# around the chin, offset from the separate hood. Transfer that offset gradually.
+static func align_collar(pose: Body, other: String, weight: float, standing: bool) -> void:
+	var offset := Pieces.head_at(Skins.of(other), pose) - pose.collar
+	pose.collar += offset * (weight if standing else weight - 1.0)
+
 # A key is [time, pose, picture set, easing, swap]. The new set shows once the eased step passes swap.
 static func sample(keys: Array, t: float) -> Array:
 	var i := 1
@@ -103,7 +93,12 @@ static func sample(keys: Array, t: float) -> Array:
 	var pose := Body.new()
 	pose.copy(a[1])
 	pose.mix(b[1], u)
-	return [pose, b[2] if b.size() < 5 or u >= b[4] else a[2]]
+	var look: String = b[2] if b.size() < 5 or u >= b[4] else a[2]
+	if a[2] == "stand" and b[2] != "stand":
+		align_collar(pose, b[2], u, look == "stand")
+	elif b[2] == "stand" and a[2] != "stand":
+		align_collar(pose, a[2], 1.0 - u, look == "stand")
+	return [pose, look]
 
 static func _arm(pose: Body, side: int, upper: float, lower: float, reach := Vector2.ZERO, wrist := 0.0) -> void:
 	pose.upper[side] = upper
@@ -174,18 +169,16 @@ static func power(rest: Body, d: float) -> Array:
 	return keys
 
 # How a hit throws the body back, then how it braces. side is 1 when the blow comes from the front.
-static func recoil(force: float, side: float) -> Body:
-	var pose := painted("guard")
-	pose.shift(Vector2(-26 * side, 14) * force, -0.20 * side * force)
+static func recoil(from: Body, force: float, side: float) -> Body:
+	var pose := then(from, Vector2(-26 * side, 14) * force, -0.20 * side * force)
 	pose.head = -0.16 * side * force
 	pose.bounce = 1.8
 	_arm(pose, 0, 0.62, 2.45, Vector2(-12, 0))
 	_arm(pose, 1, -0.95, 0.35)
 	return pose
 
-static func brace(force: float) -> Body:
-	var pose := painted("guard")
-	pose.shift(Vector2(-10, 40) * force, 0.10 * force)
+static func brace(from: Body, force: float) -> Body:
+	var pose := then(from, Vector2(-10, 40) * force, 0.10 * force)
 	pose.head = 0.08 * force
 	pose.bounce = -1.2
 	_arm(pose, 0, 0.45, 2.30)

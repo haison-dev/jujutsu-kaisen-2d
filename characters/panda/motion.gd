@@ -3,6 +3,7 @@ extends Node2D
 const Fighter := preload("res://characters/figure/fighter.gd")
 const Moves := preload("res://characters/panda/moves.gd")
 const SHEET := preload("res://characters/panda/parts.tres")
+const UNIT := Fighter.UNIT * Fighter.Stand.PANDA_SCALE
 
 var game: CampusGame
 var fighter := Fighter.new(Moves.new(), SHEET)
@@ -38,7 +39,7 @@ func update_pose() -> void:
 	var delta := hero.position - previous
 	previous = hero.position
 	if not visible: return
-	scale = Vector2.ONE * Fighter.UNIT
+	scale = Vector2.ONE * UNIT
 	if game.arts.action >= 0:
 		fighter.strike(game.arts.elapsed)
 		return
@@ -50,8 +51,8 @@ func update_pose() -> void:
 	else:
 		var distance := (delta / game.PROJECT).length()
 		var axis := Vector2(delta.x * signf(hero.scale.x), delta.y) / distance
-		fighter.run(distance / absf(hero.scale.x), axis)
+		fighter.run(distance / (absf(hero.scale.x) * Fighter.Stand.PANDA_SCALE), axis)
 
 func fist(side: int) -> Vector2:
 	var hand := fighter.skin().fist(fighter.pose, side)
-	return game.hero.position + hand * Fighter.UNIT * game.hero.scale
+	return game.hero.position + hand * UNIT * game.hero.scale

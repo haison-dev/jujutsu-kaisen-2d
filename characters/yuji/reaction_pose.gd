@@ -34,8 +34,10 @@ func apply(rig: Figure, dt: float, facing: float) -> void:
 	var pose := rig.pose
 	# Keep the stride at speed. Only the trunk gives way while the feet keep running.
 	var standing := 1.0 - smoothstep(0.0, 1.0, rig.run_weight)
-	pose.mix(Figure.Moves.brace(force), braced * standing)
-	pose.mix(Figure.Moves.recoil(force, side), thrown * standing)
+	var brace := Figure.Moves.brace(pose, force)
+	var recoil := Figure.Moves.recoil(pose, force, side)
+	pose.mix(brace, braced * standing)
+	pose.mix(recoil, thrown * standing)
 	if standing < 1.0:
 		var bend := (0.10 * braced - 0.20 * side * thrown) * force * (1.0 - standing)
 		pose.shift(Vector2.ZERO, bend)

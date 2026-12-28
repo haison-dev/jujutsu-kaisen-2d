@@ -18,6 +18,7 @@ static func create(class_id: StringName, zoom: float) -> Node2D:
 		Classes.PANDA: rig = Fighter.new(PandaMoves.new(), PANDA_PARTS)
 		_: rig = Yuji.new()
 	rig.scale = Vector2.ONE * zoom * (Fighter.UNIT if rig is Fighter else 1.0)
+	if class_id == Classes.PANDA: rig.scale *= Fighter.Stand.PANDA_SCALE
 	return rig
 
 static func idle(rig: Node2D, seconds: float) -> void:

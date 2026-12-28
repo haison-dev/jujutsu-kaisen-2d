@@ -512,7 +512,9 @@ func check_interruptions(class_id: StringName) -> void:
 	var preview := stage.hud.bag.character.rig
 	var head := stage.hero.respawn.head
 	check(preview is GearPreview and preview.parts == sheet and preview != stage.hero.class_fighter, "Sai hình nhân vật trong túi đồ")
-	check(head.texture == sheet.texture and head.region_rect == sheet.region(&"guard_head"), "Sai đầu hồn hồi sinh")
+	var stand := GearPreview.Stand.parts
+	var part := &"nobara_head" if class_id == Classes.NOBARA else &"panda_head"
+	check(head.texture == stand.texture and head.region_rect == stand.region(part), "Sai đầu hồn hồi sinh")
 	var hp: int = stage.targets[0].hp
 	stage.cast(1)
 	run_for(stage, 1.0)

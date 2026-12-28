@@ -863,7 +863,7 @@ func hand(rig: Hero.Figure, index: int) -> Vector2:
 	return rig.to_local(rig.mark(index))
 
 func check_guard(rig: Hero.Figure) -> void:
-	assert(is_equal_approx(rig.CYCLE, 3.0))
+	assert(is_equal_approx(rig.CYCLE, 1.5))
 	var initial := rig.transform
 	var drift := 0.0
 	for facing in [-1.0, 1.0]:
@@ -871,12 +871,17 @@ func check_guard(rig: Hero.Figure) -> void:
 		rig.idle(0.0)
 		var feet := [rig.foot(0), rig.foot(1)]
 		var fist := rig.mark(0)
+		var min_x := fist.x
+		var max_x := fist.x
 		var neck := rig.neck()
 		for tick in range(1, 289):
 			rig.idle(tick * rig.CYCLE / 288.0)
-			assert(rig.look == "guard" and rig.planted(0) and rig.planted(1))
+			assert(rig.look == "stand" and rig.planted(0) and rig.planted(1))
 			for side in 2: drift = maxf(drift, rig.foot(side).distance_to(feet[side]))
-			if tick == 72 or tick == 216: assert(rig.mark(0).distance_to(fist) > 2.0 and rig.neck().distance_to(neck) > 0.1)
+			min_x = minf(min_x, rig.mark(0).x)
+			max_x = maxf(max_x, rig.mark(0).x)
+			if tick == 72 or tick == 216: assert(rig.neck().distance_to(neck) > 0.1)
+		assert(max_x - min_x > 6.0 and max_x - min_x < 6.2)
 		assert(rig.mark(0).distance_to(fist) < 0.01)
 	rig.transform = initial
 	assert(drift < 0.01)
@@ -900,7 +905,7 @@ func check_guard_transition() -> void:
 			after.append_array([rig.mark(0), rig.mark(1)] if rig.Moves.SIDES[actor.action] == 0 else [rig.mark(1), rig.mark(0)])
 			for i in before.size(): drift = maxf(drift, before[i].distance_to(after[i]))
 			actor.pose(actor.TIMES[actor.action], 0.0, false)
-			assert(actor.action == -1 and rig.look == "guard")
+			assert(actor.action == -1 and rig.look == "stand")
 	assert(drift < 0.01)
 	actor.free()
 	print("OK: starting attacks at 48 breathing phases in both directions, joint drift ", drift)
@@ -945,11 +950,11 @@ func check_stride_stop(rig: Hero.Figure) -> void:
 			rig.idle(0.0, 1.0 / 60.0)
 			assert(rig.neck().distance_to(last) < 12.0)
 			last = rig.neck()
-		assert(rig.run_weight == 0.0 and rig.look == "guard")
+		assert(rig.run_weight == 0.0 and rig.look == "stand")
 		for side in 2: assert(rig.foot(side).distance_to(feet[side]) < 0.01)
 	print("OK: settling into the guard from 32 stride phases")
 
-# One picture set at a time, all from one texture.
+# One visible picture set. Resting poses share a separate atlas across classes.
 func check_picture_sets(actor: Hero) -> void:
 	var rig := actor.rig
 	var seen := {}
@@ -967,8 +972,9 @@ func check_picture_sets(actor: Hero) -> void:
 					if set_node.visible: shown += 1
 				assert(shown == 1 and rig._sets[rig.look].is_visible_in_tree())
 				if tick > 4 and running: assert(rig.look == "run")
-				for part: MeshInstance2D in rig._sets[rig.look].get_children(): assert(part.texture == rig.parts.texture)
-			assert(actor.action == -1 and rig.position == Vector2.ZERO and rig.look == "guard")
+				var sheet := rig.Stand.parts if rig.look == "stand" else rig.parts
+				for part: MeshInstance2D in rig._sets[rig.look].get_children(): assert(part.texture == sheet.texture)
+			assert(actor.action == -1 and rig.position == Vector2.ZERO and rig.look == "stand")
 	for combo in 3:
 		actor.combo = combo
 		actor.elapsed = 0.0
@@ -977,7 +983,8 @@ func check_picture_sets(actor: Hero) -> void:
 		seen[rig.look] = true
 		actor.pose(1.0, 0, false)
 	for id in rig.Skins.SETS: assert(seen.has(String(id)))
-	print("OK: one visible picture set at a time, all six in use")
+	assert(seen.has("stand"))
+	print("OK: one visible picture set at a time, including the standing set")
 
 func check_vertical_stride(projection: Vector2) -> void:
 	var straight := Hero.Figure.Stride.new()
@@ -1047,7 +1054,7 @@ func check_locomotion(stage) -> void:
 				actor.pose(1.0/fps, 0, false)
 				assert(rig.run_weight > 0 and rig.run_weight < 1)
 				actor.pose(0.15, 0, false)
-				assert(rig.run_weight == 0 and actor.position == stopped_at and rig.look == "guard")
+				assert(rig.run_weight == 0 and actor.position == stopped_at and rig.look == "stand")
 	assert(samples > 300 and drift < 0.05)
 	actor.cast(1)
 	assert(rig.is_visible_in_tree())
@@ -1105,7 +1112,7 @@ func check_skeletal_combo(stage) -> void:
 					assert(hit == action and sample == 40)
 					hits += 1
 			assert(hits == 1 and hp - target.hp == [10, 12, 15][action])
-			assert(actor.action == -1 and actor.frame == 0 and rig.look == "guard")
+			assert(actor.action == -1 and actor.frame == 0 and rig.look == "stand")
 			for side in 2: assert(rig.foot(side).distance_to(feet[side]) < 0.01)
 		actor.pose(0.1, 50, true)
 		var moving := rig.neck()
@@ -1162,7 +1169,7 @@ func check_reactions() -> void:
 				hero.pose(1.0 / 120, 0, false)
 				assert(hero.global_transform == origin and hero.action == -1)
 				for side in 2: assert(rig.foot(side).distance_to(feet[side]) < 0.6)
-				if frame == 7: assert(rig.is_visible_in_tree() and rig.look == "guard" and rig.pose.lean < -0.1)
+				if frame == 7: assert(rig.is_visible_in_tree() and rig.look == "stand" and rig.pose.lean < -0.1)
 			assert(hero.reaction.kind == Kind.NONE)
 		hero.reaction.hit(-100 * facing, false)
 		hero.pose(0.06, 0, false)
@@ -1192,8 +1199,8 @@ func check_respawn_effect() -> void:
 	hero.begin_respawn()
 	var effect := hero.respawn
 	assert(effect.visible and not hero.rig.visible and effect.stone.texture != null)
-	assert(effect.head.texture == Hero.Figure.parts.texture)
-	assert(effect.head.region_rect == Hero.Figure.parts.region(&"head"))
+	assert(effect.head.texture == Hero.Figure.Stand.parts.texture)
+	assert(effect.head.region_rect == Hero.Figure.Stand.parts.region(&"yuji_head"))
 	var start := effect.head.global_position
 	hero.pose(0.80, 0, false)
 	assert(effect.head.is_visible_in_tree() and effect.robe.is_visible_in_tree())
@@ -3743,14 +3750,27 @@ func check_megumi_motion() -> void:
 		yard.select_post(0)
 		yard.facing = side
 		yard.update_actor()
-		assert(yard.actor.flip_h == (side < 0) and rig.look == "guard")
+		assert(yard.actor.flip_h == (side < 0) and rig.look == "stand")
 		var feet := rig.skin().feet.duplicate()
-		var collar := rig.pose.collar
-		for tick in range(1, 181):
-			skin.sample(1.0 / 60, tick / 60.0, Vector2.ZERO, side, -1, 0)
-			for leg in 2: assert(rig.skin().feet[leg].distance_to(feet[leg]) < 0.1)
-			if tick == 45: assert(rig.pose.collar.distance_to(collar) > 2.0)
-		assert(rig.pose.collar.distance_to(collar) < 0.1)
+		var hips := rig.pose.hips
+		var amplitude: float = rig.Stand.BENDS.megumi.x
+		# At 60 Hz each crest falls between two frames. Tick 45 is back at rest.
+		var cycle: float = rig.moves.RunMoves.IDLE_CYCLE
+		assert(is_equal_approx(cycle, 1.5))
+		var beat_ticks := roundi(cycle * 60 / 2)
+		for beat in 4:
+			var peak := 0.0
+			var previous := 0.0
+			var rises := 0
+			for tick in range(1, beat_ticks + 1):
+				skin.sample(1.0 / 60, (beat * beat_ticks + tick) / 60.0, Vector2.ZERO, side, -1, 0)
+				for leg in 2: assert(rig.skin().feet[leg].distance_to(feet[leg]) < 0.1)
+				var lift := hips.y - rig.pose.hips.y
+				if previous < amplitude * 0.5 and lift >= amplitude * 0.5: rises += 1
+				peak = maxf(peak, lift)
+				previous = lift
+			assert(rises == 1 and peak > 5.0 and absf(peak - amplitude) < 0.1)
+			assert(rig.pose.hips.distance_to(hips) < 0.1)
 		# Measure the stride after the transition from standing to running.
 		skin.reset()
 		var travel := skin.STRIDE * skin.SCALE / 32.0
@@ -3764,7 +3784,7 @@ func check_megumi_motion() -> void:
 					var target := rig.moves.ball(rig.pose, "run", leg)
 					assert(rig.skin().feet[leg].distance_to(target) < 0.1)
 		skin.sample(0.2, 0, Vector2.ZERO, side, -1, 0)
-		assert(rig.look == "guard" and rig.run_weight == 0.0)
+		assert(rig.look == "stand" and rig.run_weight == 0.0)
 		for action in 3:
 			yard.cast(0)
 			var hp := yard.posts[0].hp
@@ -3796,7 +3816,7 @@ func check_megumi_motion() -> void:
 		assert(rig.look == ("power" if slot == 4 else "seal"))
 		assert(is_equal_approx(rig.moves.actions[slot + 2].impact, yard.cast_age))
 		yard._process(0.3)
-		assert(rig.action == -1 and rig.look == "guard")
+		assert(rig.action == -1 and rig.look == "stand")
 	for side in [-1.0,1.0]:
 		yard.facing = side
 		for front in [true,false]:
@@ -3805,7 +3825,7 @@ func check_megumi_motion() -> void:
 			assert(skin.reaction.active() and skin.reaction.from_front == front)
 			assert(rig.pose.hips.x < -20 if front else rig.pose.hips.x > 20)
 			yard._process(0.5)
-			assert(rig.look == "guard" and not skin.reaction.active())
+			assert(rig.look == "stand" and not skin.reaction.active())
 	yard.free()
 	print("Megumi motion OK: continuous stride, return to stance, three strikes, five seals and recoil")
 
@@ -4099,7 +4119,7 @@ func check_megumi_practice() -> void:
 		var stopped: Vector2 = yard.player
 		assert(yard.pose.fighter.run_weight > 0)
 		yard._process(1.0 / fps)
-		assert(yard.player == stopped and yard.pose.fighter.look == "guard")
+		assert(yard.player == stopped and yard.pose.fighter.look == "stand")
 		yard.reset_yard()
 		yard.cast(4)
 		assert(yard.flames.hframes * yard.flames.vframes == 8)

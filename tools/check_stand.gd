@@ -1,0 +1,148 @@
+extends SceneTree
+# Exercise the live standing rigs without opening a scene, a save or the combat controller.
+# Load the hero first, as in the game, so class atlases are typed before preview construction.
+const Hero := preload("res://characters/yuji/yuji.gd")
+const Preview := preload("res://world/ui/character_preview.gd")
+const Pieces := preload("res://characters/figure/pieces.gd")
+const Stand := preload("res://characters/figure/stand.gd")
+const Runner := preload("res://characters/figure/runner_pieces.gd")
+const HEROES := ["yuji", "megumi", "nobara", "panda"]
+const CLASSES := [Preview.Classes.YUJI, Preview.Classes.MEGUMI, Preview.Classes.NOBARA, Preview.Classes.PANDA]
+const HIP_TRAVEL := [5.4, 5.1, 4.5, 5.2]
+var failures := 0
+
+func _initialize() -> void:
+	# Wait for the rig hierarchy to propagate both facing transforms to its children.
+	_run.call_deferred()
+
+func _run() -> void:
+	var atlas := Stand.parts
+	var error := atlas.validation_error(atlas.boxes.keys())
+	_check(error.is_empty() and atlas.boxes.size() == 33, "stand atlas: " + error)
+	for i in HEROES.size():
+		var actor := Preview.create(CLASSES[i], 1.0)
+		root.add_child(actor)
+		var fighter: Node2D = actor.fighter if actor is Preview.Megumi else actor
+		if not fighter.parts is Stand.Atlas:
+			_check(false, HEROES[i] + " missing class atlas")
+			actor.free()
+			continue
+		Preview.idle(actor, 0.0)
+		_check(fighter.look == "stand", HEROES[i] + " starts in the wrong set")
+		var skin: Runner = fighter._sets.stand
+		var count := 9 if CLASSES[i] == Preview.Classes.NOBARA else 8
+		_check(skin.parts.size() == count and skin.atlas == atlas, HEROES[i] + " wrong layers")
+		var initial := actor.transform
+		for face: int in [-1, 1]:
+			actor.transform = Transform2D(initial.x * face, initial.y, initial.origin)
+			for hz: int in [30, 60, 120]:
+				fighter.rest(0.0)
+				_cycle(actor, fighter, skin, i, hz)
+				_transitions(fighter, i, hz, face)
+		actor.free()
+	if failures == 0: print("OK: stand, foot lock, knee paths, run, attacks and return at 30/60/120 Hz in both directions")
+	quit(int(failures != 0))
+
+func _check(valid: bool, reason: String) -> void:
+	if valid: return
+	failures += 1
+	push_error(reason)
+
+func _cycle(actor: Node2D, fighter: Node2D, skin: Runner, i: int, hz: int) -> void:
+	Preview.idle(actor, 0.0)
+	var start: Vector2 = fighter.pose.hips
+	var feet := skin.feet.duplicate()
+	var hands := [skin.fist(fighter.pose, 0), skin.fist(fighter.pose, 1)]
+	var min_x := Vector2(INF, INF)
+	var max_x := Vector2(-INF, -INF)
+	var peak := 0.0
+	var last := 0.0
+	var rises := 0
+	var drift := 0.0
+	var unit := Preview.Fighter.UNIT * (Stand.PANDA_SCALE if CLASSES[i] == Preview.Classes.PANDA else 1.0)
+	var direction := signf(actor.transform.x.x)
+	var gap := skin.to_global(skin.feet[0]) - skin.to_global(skin.feet[1])
+	_check(signf(gap.x) == direction, HEROES[i] + " facing did not flip")
+	for tick in range(1, roundi(hz * 1.5) + 1):
+		Preview.idle(actor, float(tick) / hz)
+		var lift: float = start.y - fighter.pose.hips.y
+		peak = maxf(lift, peak)
+		var mid: float = HIP_TRAVEL[i] * 0.5
+		if last < mid and lift >= mid: rises += 1
+		last = lift
+		for leg in 2:
+			drift = maxf(drift, feet[leg].distance_to(skin.feet[leg]))
+			var joint: Vector2 = skin.parts["leg" + str(leg)].material.get_shader_parameter("at")
+			var x: float = (joint.x - fighter.pose.ankle[leg].x) * direction * unit
+			min_x[leg] = minf(min_x[leg], x)
+			max_x[leg] = maxf(max_x[leg], x)
+	var label := "%s %d Hz facing %d" % [HEROES[i], hz, int(direction)]
+	_check(rises == 2 and absf(peak - HIP_TRAVEL[i]) < 0.04, label + " wrong bob amplitude or beat")
+	_check(fighter.pose.hips.distance_to(start) < 0.001, label + " hip loop")
+	_check(drift < 0.001 and skin.short < 0.001, label + " feet moved")
+	var reach := max_x - min_x
+	_check(reach.x > 0.8 and reach.x < 1.11 and reach.y < 0.14, label + " knee swing " + str(reach))
+	for arm in 2:
+		_check(hands[arm].distance_to(skin.fist(fighter.pose, arm)) < 0.001, label + " hand loop")
+
+func _points(fighter: Node2D) -> PackedVector2Array:
+	var skin: Pieces = fighter._sets[fighter.look]
+	var points := PackedVector2Array([skin.to_global(Pieces.head_at(skin.set_data, fighter.pose)), skin.to_global(fighter.pose.hips)])
+	for side in 2:
+		points.append(skin.to_global(skin.fist(fighter.pose, side)))
+		points.append(skin.to_global(skin.feet[side]))
+	return points
+
+func _same(fighter: Node2D, start: PackedVector2Array, label: String) -> void:
+	var end := _points(fighter)
+	for j in start.size():
+		_check(start[j].distance_to(end[j]) < 0.001, label + " joint " + str(j))
+
+func _frame(fighter: Node2D, label: String) -> void:
+	for id: String in fighter._sets:
+		_check(fighter._sets[id].visible == (fighter.look == id), label + " wrong set " + id)
+	for point in _points(fighter): _check(point.is_finite(), label + " invalid pose")
+
+func _transitions(fighter: Node2D, i: int, hz: int, face: int) -> void:
+	var label := "%s %d Hz facing %d" % [HEROES[i], hz, face]
+	var dt := 1.0 / hz
+	fighter.idle(0.1875)
+	for tick in ceili(0.4 * hz):
+		fighter.run(500.0 * dt, Vector2.RIGHT)
+		_frame(fighter, label)
+	_check(fighter.look == "run" and fighter.run_weight == 1.0, label + " run")
+	for tick in ceili(0.16 * hz):
+		fighter.idle(0.1875 + (tick + 1) * dt, dt)
+		_frame(fighter, label)
+	_check(fighter.look == "stand" and fighter.run_weight == 0.0, label + " settle")
+	var count: int = Hero.TIMES.size() if fighter is Preview.Yuji else fighter.moves.actions.size()
+	for action in count:
+		# Test the same entry key when the attack starts at rest or mid-stride.
+		for running in [false, true]:
+			fighter.rest(0.0)
+			fighter.idle(0.093 * (action + 1))
+			if running: fighter.run(83.0, Vector2.RIGHT)
+			_attack(fighter, action, hz, label + " action %d from %s" % [action, fighter.look])
+
+func _attack(fighter: Node2D, action: int, hz: int, label: String) -> void:
+	var start := _points(fighter)
+	var look: String = fighter.look
+	var duration: float
+	if fighter is Preview.Yuji:
+		duration = Hero.TIMES[action]
+		fighter.attack(action, duration, Hero.CUT_IMPACT if action == 3 else duration * 0.4)
+	else:
+		duration = fighter.moves.actions[action].time
+		fighter.attack(action)
+	fighter.strike(0.0)
+	_check(fighter.look == look and is_equal_approx(fighter._keys.back()[0], duration), label + " entry or duration")
+	_same(fighter, start, label + " entry")
+	var changed := false
+	for tick in range(1, ceili(duration * hz) + 1):
+		fighter.strike(minf(duration, float(tick) / hz))
+		_frame(fighter, label)
+		if fighter.look not in ["stand", "run", "guard"]: changed = true
+	_check(changed and fighter.look == "stand", label + " action or return")
+	var finish := _points(fighter)
+	fighter.rest(duration)
+	_same(fighter, finish, label + " return")

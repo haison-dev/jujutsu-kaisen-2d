@@ -38,7 +38,6 @@ func _setup() -> void:
 	_update()
 
 func _begin(index: int) -> void:
-	fighter.idle(game.clock)
 	fighter.attack(index)
 	face = game.arts.facing
 
@@ -79,13 +78,16 @@ func _update() -> void:
 	_pose(action)
 
 func _pose(action: int) -> void:
-	var upper := course.idle(game.clock)
-	var look := "guard"
+	var upper: Body
+	var look := "stand"
 	if action >= 0 and not fighter._keys.is_empty():
 		var shot := course.sample(fighter._keys, game.arts.elapsed)
 		upper = shot[0]
 		look = shot[1]
 		if game.arts.feet_free(): _aim(upper, game.arts.elapsed)
+	else:
+		if fighter.action >= 0: fighter.rest(game.clock)
+		upper = Fighter.Stand.pose(course.who, game.clock - fighter._rest_from)
 	var weight := smoothstep(0.0, 1.0, moving)
 	var split := weight > 0.0 and (action >= 0 or game.arts.look() != 0.0)
 	if weight > 0.0:

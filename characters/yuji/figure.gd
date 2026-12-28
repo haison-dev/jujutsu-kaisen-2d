@@ -5,6 +5,7 @@ const Pieces := preload("res://characters/figure/pieces.gd")
 const Atlas := preload("res://characters/figure/part_atlas.gd")
 const Skins := preload("res://characters/yuji/skins.gd")
 const Moves := preload("res://characters/yuji/moves.gd")
+const Stand := preload("res://characters/figure/stand.gd")
 const Stride := preload("res://characters/yuji/run_pose.gd")
 # Loaded at run time: a preload would build the resource before its script is compiled.
 static var parts: Atlas = load("res://characters/yuji/parts.tres")
@@ -45,7 +46,7 @@ func display(next: Body, id: String) -> void:
 	if id != look:
 		if look: _sets[look].hide()
 		if not _sets.has(id):
-			_sets[id] = Pieces.new(Skins.of(id), parts)
+			_sets[id] = Stand.skin("yuji") if id == "stand" else Pieces.new(Skins.of(id), parts)
 			_canvas.add_child(_sets[id])
 		_sets[id].show()
 		look = id
@@ -68,9 +69,12 @@ func run(distance: float, direction: Vector2) -> void:
 	_travel()
 
 func _travel() -> void:
-	var next := Moves.idle(_clock - _rest_from)
-	if run_weight > 0.0: next.mix(Moves.run(phase, _stride, axis), smoothstep(0.0, 1.0, run_weight))
-	display(next, "run" if run_weight > 0.5 else "guard")
+	var next := Stand.pose("yuji", _clock - _rest_from)
+	if run_weight > 0.0:
+		var blend := smoothstep(0.0, 1.0, run_weight)
+		next.mix(Moves.run(phase, _stride, axis), blend)
+		if blend < 1.0: Moves.align_collar(next, "run", blend, run_weight <= 0.5)
+	display(next, "run" if run_weight > 0.5 else "stand")
 
 # Starts from the pose on screen, so an attack never snaps.
 func attack(id: int, duration: float, impact: float) -> void:
@@ -79,6 +83,7 @@ func attack(id: int, duration: float, impact: float) -> void:
 	action = id
 	run_weight = 0.0
 	_keys = Moves.keys_for(id, rest, duration, impact)
+	Stand.connect_keys(_keys, look, "yuji")
 	clear_trails()
 
 func strike(elapsed: float) -> void:

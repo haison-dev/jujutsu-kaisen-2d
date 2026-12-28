@@ -16,8 +16,8 @@ var who := ""
 var actions: Array[Dictionary] = []
 # Joints of the picture sets by name. "run" comes from the approved run.
 var rows := {}
-# Depth of a breath, how far the guard rises and how far the weight goes forward.
-var calm := {"breath": 7.0, "guard": 1.0, "press": 9.0}
+# How deep the guard bobs.
+var bob := RunMoves.BOB
 var _sets := {}
 var _stride := Stride.new()
 
@@ -160,23 +160,8 @@ func planted(phase: float, side: int) -> bool:
 	return _stride.planted(phase, side)
 
 func idle(seconds: float) -> Body:
-	var t := RunMoves.idle_time(seconds)
-	var beat := t * TAU / 2.4
-	var breath := 0.5 - 0.5 * cos(beat)
-	var late := 0.5 * (cos(0.55) - cos(beat - 0.55))
-	var block: float = (smoothstep(0.42, 1.18, t) - smoothstep(1.53, 2.29, t)) * calm.guard
-	var press := smoothstep(2.50, 3.18, t) - smoothstep(3.68, 4.54, t)
 	var pose := painted("guard")
-	pose.shift(Vector2(calm.press * press, calm.breath * (1.0 - breath) + 5.0 * press), 0.045 * press - 0.025 * block)
-	pose.spine = 1.0 + 0.022 * breath
-	pose.collar.y -= calm.breath * breath
-	pose.head = 0.035 * press - 0.03 * block + 0.018 * late
-	pose.bounce = 0.7 * sin(beat - 0.8)
-	for i in 2: pose.shoulder[i].y -= 6.0 * late
-	pose.upper[0] += 0.05 * late + 0.10 * block - 0.05 * press
-	pose.lower[0] += 0.05 * late + 0.14 * block - 0.10 * press
-	pose.upper[1] += -0.05 * late + 0.08 * block + 0.08 * press
-	pose.lower[1] += 0.07 * late + 0.12 * block + 0.05 * press
+	pose.shift(Vector2(0.0, bob * RunMoves.sink(seconds)))
 	return pose
 
 # A key is [time, pose, picture set, easing, swap], as in Yuji's moves. Feet that change place step over the ground.

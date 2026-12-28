@@ -109,13 +109,17 @@ func set_arm_length(side: int, length: float) -> void:
 	_give("arm" + str(side), {"stretch": Vector2.ONE * length})
 
 func elbow(pose: Body, side: int) -> Vector2:
-	var d := set_data
+	return elbow_at(set_data, pose, side)
+
+static func elbow_at(d: Dictionary, pose: Body, side: int) -> Vector2:
 	return pose.shoulder[side] + _down(pose.upper[side]) * d.shoulder[side].distance_to(d.elbow[side]) * d.arm[side] * d.scale
 
 func fist(pose: Body, side: int) -> Vector2:
-	var d := set_data
+	return fist_at(set_data, pose, side)
+
+static func fist_at(d: Dictionary, pose: Body, side: int) -> Vector2:
 	var s: float = d.arm[side] * d.scale
-	return elbow(pose, side) + _down(pose.lower[side]) * (d.elbow[side].distance_to(d.wrist[side]) * s + 75.0 * d.fist[side] * d.scale)
+	return elbow_at(d, pose, side) + _down(pose.lower[side]) * (d.elbow[side].distance_to(d.wrist[side]) * s + 75.0 * d.fist[side] * d.scale)
 
 static func _down(angle: float) -> Vector2:
 	return Vector2(sin(angle), cos(angle))
@@ -147,13 +151,23 @@ func _leg(side: int, pose: Body) -> void:
 	# Halfway between two foot angles the ball would sink into the ground.
 	if d.has("ground"):
 		var ball: float = goal.y + ((d.ball[side] - d.ankle[side]) * d.shoe_size[side] * d.scale).rotated(tilt).y
-		goal.y -= maxf(0.0, ball - (d.ball[side].y - d.ground) * d.scale)
+		var limit: float = (d.ball[side].y - d.ground) * d.scale / d.get("display_scale", 1.0)
+		# In the three-quarter view the two painted soles are at different depths.
+		if d.id == "stand": limit = 0.0
+		goal.y -= maxf(0.0, ball - limit)
 	var gap: Vector2 = goal - pose.hip[side]
 	var span := clampf(gap.length(), absf(a - b) + 1.0, a + b - KNEE_RESERVE)
 	short = maxf(short, gap.length() - span)
 	var bend := acos(clampf((a * a + span * span - b * b) / (2.0 * a * span), -1.0, 1.0))
 	var knee: Vector2 = pose.hip[side] + gap.normalized().rotated(-bend) * a
 	var foot: Vector2 = pose.hip[side] + gap.normalized() * span
+	if d.has("heading"):
+		# Rotate the plane of flexion around the hip-ankle axis toward the toes.
+		# Only the projection of each bone changes. Width and sole stay fixed.
+		var center := pose.hip[side] + (knee - pose.hip[side]).project(gap)
+		knee = center + (knee - center) * d.heading[side]
+		var projected := Vector2(knee.distance_to(pose.hip[side]) / a, foot.distance_to(knee) / b)
+		_give("leg" + str(side), {"stretch": projected * d.leg[side]})
 	var thigh := wrapf((knee - pose.hip[side]).angle() - (joint - root).angle(), -PI, PI)
 	var shin := wrapf((foot - knee).angle() - (end - joint).angle(), -PI, PI)
 	_give("leg" + str(side), {"at": knee, "root_at": pose.hip[side], "turn": Vector2(thigh, wrapf(shin - thigh, -PI, PI))})

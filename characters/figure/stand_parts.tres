@@ -1,0 +1,78 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://characters/figure/part_atlas.gd" id="1_4hqs1"]
+[ext_resource type="Texture2D" path="res://characters/figure/stand_parts.png" id="sheet"]
+
+[resource]
+script = ExtResource("1_4hqs1")
+texture = ExtResource("sheet")
+boxes = Dictionary[StringName, Rect2i]({
+&"megumi_arm0": Rect2i(560, 478, 178, 552),
+&"megumi_arm1": Rect2i(220, 498, 184, 536),
+&"megumi_head": Rect2i(264, 12, 472, 430),
+&"megumi_leg0": Rect2i(452, 808, 208, 570),
+&"megumi_leg1": Rect2i(264, 816, 274, 570),
+&"megumi_shoe0": Rect2i(486, 1338, 262, 200),
+&"megumi_shoe1": Rect2i(264, 1340, 150, 212),
+&"megumi_torso": Rect2i(288, 378, 370, 490),
+&"nobara_arm0": Rect2i(592, 350, 232, 550),
+&"nobara_arm1": Rect2i(210, 364, 260, 644),
+&"nobara_head": Rect2i(352, 12, 352, 322),
+&"nobara_leg0": Rect2i(560, 672, 152, 630),
+&"nobara_leg1": Rect2i(362, 670, 162, 628),
+&"nobara_shoe0": Rect2i(570, 1244, 226, 140),
+&"nobara_shoe1": Rect2i(336, 1246, 136, 154),
+&"nobara_skirt": Rect2i(340, 642, 416, 320),
+&"nobara_torso": Rect2i(382, 298, 320, 436),
+&"panda_arm0": Rect2i(580, 386, 332, 750),
+&"panda_arm1": Rect2i(36, 372, 370, 764),
+&"panda_head": Rect2i(220, 18, 490, 464),
+&"panda_leg0": Rect2i(460, 852, 286, 602),
+&"panda_leg1": Rect2i(202, 856, 320, 588),
+&"panda_shoe0": Rect2i(498, 1356, 338, 198),
+&"panda_shoe1": Rect2i(194, 1358, 242, 208),
+&"panda_torso": Rect2i(234, 352, 498, 752),
+&"yuji_arm0": Rect2i(632, 456, 162, 490),
+&"yuji_arm1": Rect2i(276, 446, 180, 500),
+&"yuji_head": Rect2i(344, 4, 414, 398),
+&"yuji_leg0": Rect2i(514, 740, 214, 498),
+&"yuji_leg1": Rect2i(328, 748, 274, 496),
+&"yuji_shoe0": Rect2i(552, 1192, 258, 194),
+&"yuji_shoe1": Rect2i(328, 1200, 154, 202),
+&"yuji_torso": Rect2i(324, 302, 382, 494)
+})
+spots = Dictionary[StringName, Vector2i]({
+&"megumi_arm0": Vector2i(1519, 8),
+&"megumi_arm1": Vector2i(1740, 8),
+&"megumi_head": Vector2i(1170, 398),
+&"megumi_leg0": Vector2i(1262, 8),
+&"megumi_leg1": Vector2i(1374, 8),
+&"megumi_shoe0": Vector2i(305, 655),
+&"megumi_shoe1": Vector2i(8, 655),
+&"megumi_torso": Vector2i(556, 398),
+&"nobara_arm0": Vector2i(1616, 8),
+&"nobara_arm1": Vector2i(632, 8),
+&"nobara_head": Vector2i(1629, 398),
+&"nobara_leg0": Vector2i(770, 8),
+&"nobara_leg1": Vector2i(854, 8),
+&"nobara_shoe0": Vector2i(834, 655),
+&"nobara_shoe1": Vector2i(758, 655),
+&"nobara_skirt": Vector2i(1813, 398),
+&"nobara_torso": Vector2i(1002, 398),
+&"panda_arm0": Vector2i(458, 8),
+&"panda_arm1": Vector2i(8, 8),
+&"panda_head": Vector2i(749, 398),
+&"panda_leg0": Vector2i(943, 8),
+&"panda_leg1": Vector2i(1094, 8),
+&"panda_shoe0": Vector2i(444, 655),
+&"panda_shoe1": Vector2i(91, 655),
+&"panda_torso": Vector2i(201, 8),
+&"yuji_arm0": Vector2i(467, 398),
+&"yuji_arm1": Vector2i(1840, 8),
+&"yuji_head": Vector2i(1414, 398),
+&"yuji_leg0": Vector2i(8, 398),
+&"yuji_leg1": Vector2i(123, 398),
+&"yuji_shoe0": Vector2i(621, 655),
+&"yuji_shoe1": Vector2i(220, 655),
+&"yuji_torso": Vector2i(268, 398)
+})
