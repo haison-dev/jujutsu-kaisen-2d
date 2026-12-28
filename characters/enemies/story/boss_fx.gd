@@ -1,18 +1,16 @@
-extends RefCounted
+extends "res://characters/figure/energy_stroke.gd"
 
 const Domain := preload("res://characters/enemies/story/boss_domain.gd")
+const Rig := preload("res://characters/enemies/story/layers/motion.gd")
 const ROOTS := preload("res://characters/enemies/skins/roots.tres")
-const INK := Color("290818")
-const RED := Color("ed3753")
-const EDGE := Color("ff776b")
-const WHITE := Color("fff2df")
-const LINES := [Vector2(-0.58, -0.44), Vector2(-0.64, 0.06), Vector2(-0.60, 0.60),
-	Vector2(0.73, -0.32), Vector2(0.77, 0.38)]
-const PALETTES := {
-	&"todo": [Color("31200e"), Color("ffb65a"), Color("fff0a9")],
-	&"toji": [Color("131d29"), Color("87b9ce"), Color("eaf9ef")],
-	&"hanami": [Color("252716"), Color("b2c471"), Color("eed798")],
-	&"mahito": [Color("291834"), Color("ce8de2"), Color("e6d7ff")],
+const PULSE_SECONDS := 0.46
+const CHEST := Vector2(0, -87)
+const COLORS := {
+	&"sukuna": [Color("ff4554"), Color("b70024"), Color("300617")],
+	&"todo": [Color("ffd462"), Color("f27014"), Color("452016")],
+	&"toji": [Color("ceefff"), Color("6296be"), Color("12233c")],
+	&"hanami": [Color("dcf981"), Color("639b2a"), Color("372515")],
+	&"mahito": [Color("e3a2ff"), Color("8636cb"), Color("280f3f")],
 }
 const DOMAIN_TITLES := {
 	&"sukuna": "Phục Ma Ngự Trù Tử",
@@ -27,222 +25,231 @@ const HAND_OUTLINE: Array[Vector2] = [Vector2(-0.95, 0.28), Vector2(-0.86, 0.02)
 	Vector2(0.88, 0.02), Vector2(0.35, 0.10), Vector2(0.72, 0.18), Vector2(0.66, 0.27),
 	Vector2(0.26, 0.25), Vector2(0.50, 0.39), Vector2(0.32, 0.43), Vector2(-0.07, 0.31), Vector2(-0.50, 0.38)]
 
-static func skill(layer: Node2D, opponent: StringName, center: Vector2, projection: Vector2,
-		radius: float, side: float, phase: float) -> void:
-	if opponent == &"sukuna":
-		sukuna_cut(layer, center, projection, radius, side, phase)
-		return
-	var palette: Array = PALETTES[opponent]
-	layer.draw_set_transform(center, 0.0, projection)
-	if phase < 1.0:
-		_warning(layer, radius, phase, 1.0, palette[0], palette[1], palette[2])
-		_tell(layer, opponent, radius, side, phase, palette[1])
-	else:
-		var age := phase - 1.0
-		var fade := 1.0 - smoothstep(0.14, 0.96, age)
-		layer.draw_circle(Vector2.ZERO, radius, Color(palette[0], fade * 0.48), true, -1.0, true)
-		_burst(layer, opponent, radius, side, age, fade, palette)
-		if opponent == &"hanami": _root_sprites(layer, center, radius, age, fade)
-	layer.draw_set_transform(Vector2.ZERO)
+var _is_front: bool
+var _palm := PackedVector2Array(HAND_OUTLINE)
 
-static func domain(layer: Node2D, opponent: StringName, center: Vector2, projection: Vector2,
-		side: float, effect: Domain) -> void:
-	if opponent == &"sukuna":
-		sukuna_domain(layer, center, projection, effect.radius, effect.phase, effect.phase_progress, effect.pulse_age)
-		return
-	var palette: Array = PALETTES[opponent]
-	var radius := effect.radius
+func _init(front: bool) -> void:
+	_is_front = front
+	z_as_relative = false
+	z_index = 2 if front else -2
+	_palm.append(_palm[0])
+
+func _ready() -> void:
+	super()
+	for palette: Array in COLORS.values(): prepare_stroke(palette[0], palette[1])
+
+# Aimed attacks travel to the locked point, even when the victim has moved.
+func skill(rig: Rig, center: Vector2, projection: Vector2, radius: float, phase: float) -> void:
+	var palette: Array = COLORS[rig.who]
+	var side := signf(rig.scale.x)
+	if _is_front:
+		if phase < 1.18:
+			_launch(rig, center, phase, palette[0])
+		if phase >= 1.0:
+			_impact(rig.who, center, CHEST, radius, side, phase - 1.0, palette)
+	elif phase >= 1.0:
+		_spread(rig.who, center, projection, radius, side, phase - 1.0, palette)
+
+func domain(rig: Rig, effect: Domain, center: Vector2, projection: Vector2) -> void:
+	var palette: Array = COLORS[rig.who]
 	var progress := effect.phase_progress
-	var opacity := 1.0 - progress if effect.phase == Domain.Phase.RECOVERY else 1.0
-	layer.draw_set_transform(center, 0.0, projection)
-	_warning(layer, radius, progress if effect.phase == Domain.Phase.WINDUP else 1.0,
-		opacity, palette[0], palette[1], palette[2])
-	_tell(layer, opponent, radius * 0.95, side, progress, Color(palette[1], opacity))
-	if effect.phase == Domain.Phase.ACTIVE and effect.pulse_age < 0.49:
-		var age := effect.pulse_age / 0.49
-		var fade := 1.0 - smoothstep(0.14, 1.0, age)
-		_burst(layer, opponent, radius, side, age, fade, palette)
-		if opponent == &"hanami": _root_sprites(layer, center, radius, age, fade)
-	layer.draw_set_transform(Vector2.ZERO)
+	var side := signf(rig.scale.x)
+	var winding := effect.phase == Domain.Phase.WINDUP
+	var recovery := effect.phase == Domain.Phase.RECOVERY
+	var pulse := effect.pulse_age / PULSE_SECONDS
+	# Keep a single direction throughout each cut, then reverse on the next beat.
+	var beat := 0
+	if pulse < 1.0:
+		var elapsed: float = (1.0 if recovery else progress) * effect.rules.seconds[1]
+		beat = effect.rules.beats.bsearch(elapsed, false)
+	if beat > 0 and beat % 2 == 0: side = -side
+	if _is_front:
+		if winding or is_inf(pulse):
+			_charge(rig, _fist(rig), progress if winding else 1.0, palette[0])
+		elif pulse < 1.0:
+			var offset := Vector2(0, -52) if center.is_zero_approx() else CHEST
+			_impact(rig.who, center, offset, effect.radius, side, pulse, palette)
+		return
+	var strength := smoothstep(0.0, 0.65, progress) if winding else 1.0
+	if recovery: strength = 1.0 - smoothstep(0.0, 0.85, progress)
+	_residue(rig, center, projection, effect.radius, strength, palette)
+	if pulse < 1.0:
+		_spread(rig.who, center, projection, effect.radius, side, pulse, palette, beat * 0.21)
 
-static func _tell(layer: Node2D, opponent: StringName, radius: float, side: float, phase: float, accent: Color) -> void:
-	var color := Color(accent, accent.a * (0.46 + phase * 0.38))
-	match opponent:
-		&"todo":
-			for i in 2:
-				var at := Vector2((i * 2 - 1) * radius * 0.48, 0)
-				layer.draw_arc(at, radius * (0.24 + phase * 0.06), 0.0, TAU, 32, color, 3.0, true)
-		&"toji":
-			for i in 2:
-				var angle := -0.62 + i * 1.24
-				var swath := Vector2.from_angle(angle) * Vector2(side, 1.0) * radius * 0.89
-				layer.draw_dashed_line(-swath, swath, color, 2.5, 14.0)
-		&"hanami":
-			for i in 5:
-				var direction := Vector2.from_angle(i * TAU / 5.0 + 0.3)
-				_vine(layer, direction, radius * (0.37 + phase * 0.48), color, 3.0)
-		&"mahito":
+func _fist(rig: Rig) -> Vector2:
+	return rig.transform * rig.active.fist(rig.pose, 0)
+
+func _charge(rig: Rig, source: Vector2, phase: float, tint: Color) -> void:
+	var power := smoothstep(0.0, 0.75, phase)
+	var size := (19.0 + 25.0 * power) * (1.0 + 0.12 * sin(rig.time * 24.0))
+	if rig.who == &"toji":
+		# Light catches the edge of the tool.
+		var shine := pow(absf(sin(phase * PI * 1.5)), 6.0) * power
+		var edge := Vector2(signf(rig.scale.x), -0.18) * size
+		streak(source - edge, source + edge * 1.8, 0, 5, tint, shine)
+		streak(source + Vector2.UP * size, source + Vector2.DOWN * size, 0, 7, tint, shine)
+		return
+	glow(source, Vector2.ONE * size * 1.9, tint, power * 0.7)
+	for i in 3:
+		var angle := rig.time * 6.0 + i * TAU / 3.0
+		var ray := Vector2.from_angle(angle) * size
+		streak(source - ray * 1.25, source + ray, size * (0.27 + 0.16 * i), size * 0.31, tint, power)
+	glow(source, Vector2.ONE * size * 0.6, HOT, power)
+
+static func shot_position(source: Vector2, mark: Vector2, phase: float) -> Vector2:
+	return source.lerp(mark + CHEST, smoothstep(0.74, 1.0, phase))
+
+func _launch(rig: Rig, mark: Vector2, phase: float, tint: Color) -> void:
+	var source := _fist(rig)
+	if phase < 1.0: _charge(rig, source, phase, tint)
+	if phase < 0.74: return
+	var tip := shot_position(source, mark, phase)
+	var start := source.lerp(tip, smoothstep(0.89, 1.18, phase))
+	if tip.distance_squared_to(start) < 1.0: return
+	var normal := source.direction_to(tip).orthogonal()
+	var fade := 1.0 - smoothstep(1.0, 1.18, phase)
+	if rig.who == &"toji":
+		streak(start, tip, 13, 10, tint, fade)
+		streak(start + normal * 9, tip, 18, 4, tint, fade)
+		return
+	glow(tip, Vector2(49, 40), tint, fade * 0.68)
+	streak(start, tip, 0, 23, tint, fade)
+	for i in [-1.0, 1.0]:
+		streak(start + normal * i * 12.0, tip, i * 12.0, 8.0, tint, fade)
+		streak(start + normal * i * 20.0, tip + normal * i * 6.0, i * 5.0, 3.0, tint, fade)
+
+# Only the short contact and flying fragments pass in front of the actors.
+func _impact(who: StringName, at: Vector2, offset: Vector2, radius: float, side: float, age: float, palette: Array) -> void:
+	var tint: Color = palette[0]
+	var fade := 1.0 - smoothstep(0.06, 0.72, age)
+	var reach := radius * (1.0 - 0.46 * pow(1.0 - age, 6.0))
+	var contact := at + offset
+	if who != &"hanami": flare(contact, -0.37 * side, 47.0, tint, age)
+	match who:
+		&"sukuna":
 			for i in 3:
-				var toward := Vector2.from_angle(i * TAU / 3.0 + 0.27)
-				var at := toward * radius * 0.76
-				var span := toward.orthogonal() * radius * (0.22 + phase * 0.09)
-				layer.draw_dashed_line(at - span, at + span, color, 3.0, 10.0)
-
-static func _burst(layer: Node2D, opponent: StringName, radius: float, side: float, age: float, fade: float, palette: Array) -> void:
-	match opponent:
-		&"todo":
-			var reach := radius * lerpf(0.20, 0.99, smoothstep(0.0, 0.55, age + 0.18))
-			for i in 2:
-				var s := float(i * 2 - 1)
-				layer.draw_arc(Vector2.ZERO, reach * (1.0 - i * 0.22), -1.08 + s * PI / 2.0,
-					1.08 + s * PI / 2.0, 32, Color(palette[1], fade), 8.0 - i * 3.0, true)
-			for i in 9:
-				var axis := Vector2.from_angle(i * TAU / 9.0 + 0.12) * Vector2(side, 1.0)
-				var tip := axis * reach * (0.87 - float(i % 3) * 0.16)
-				var base := tip * 0.53
-				var half := axis.orthogonal() * (5.0 + 6.0 * fade)
-				layer.draw_colored_polygon(PackedVector2Array([base - half, tip, base + half]), Color(palette[2], fade))
+				var direction := Vector2.from_angle(-0.59 if i < 2 else 0.74) * Vector2(side, 1.0)
+				var middle := contact + Vector2.UP * (i - 1) * 37.0
+				var span := direction * Vector2(reach, minf(116.0, reach))
+				var end := middle + span * smoothstep(0.0, 0.23, age + 0.15 - i * 0.06)
+				_slash(middle - span, end, 8.0, 20.0 - i * 3, fade, palette)
 		&"toji":
 			for i in 2:
-				var axis := Vector2.from_angle(-0.64 + i * 0.9) * Vector2(side, 1.0) * radius * (0.93 - i * 0.18)
-				var travel := smoothstep(0.0, 0.28, age + 0.11 - i * 0.06)
-				_ribbon(layer, -axis, axis, travel, 1.36 - i * 0.80, 15.0 - i * 5.0,
-					fade * (1.0 - i * 0.30), palette[0], palette[1], palette[2])
+				var axis := Vector2(side, -0.40 if i == 0 else 0.34) * reach
+				var end := contact + axis * smoothstep(0.0, 0.28, age + 0.15 - i * 0.09)
+				_slash(contact - axis, end, side * (56.0 - i * 88.0), 25.0 - i * 11, fade, palette)
+		&"todo":
+			for i in 10:
+				var ray := Vector2.from_angle(i * 2.4) * Vector2(side, 0.70)
+				var end := contact + ray * reach * (1.0 - 0.11 * (i % 4))
+				streak(contact.lerp(end, age), end, 4, (21 - i) * fade, tint, fade)
+			streak(contact - Vector2(side * reach, -37), contact + Vector2(side * reach, 0), -side * 39, 35 * fade, tint, fade)
 		&"hanami":
-			var growth := smoothstep(0.0, 0.48, age + 0.16)
-			for i in 7:
-				var direction := Vector2.from_angle(i * TAU / 7.0 + 0.12)
-				var step := radius * (0.38 + 0.51 * growth)
-				_vine(layer, direction, step, Color(palette[0], fade), 16.0)
-				_vine(layer, direction, step, Color(palette[1], fade), 5.0)
+			_leaves(at, radius, age, palette)
 		&"mahito":
-			var reach := radius * lerpf(0.59, 0.26, smoothstep(0.0, 0.57, age + 0.13))
+			for i in 2:
+				var axis := Vector2.from_angle(0.4 + i * PI - age * 0.55)
+				_hand(contact + axis * reach * 0.69, axis.angle(), 76.0, fade, palette)
+
+func _slash(start: Vector2, end: Vector2, bend: float, width: float, fade: float, palette: Array) -> void:
+	var offset := start.direction_to(end).orthogonal() * 6.0
+	streak(start - offset, end, bend - 4.0, width * 1.8, palette[0], 0.36 * fade)
+	streak(start, end, bend, width * fade, palette[0], fade)
+	streak(start + offset * 2.4, end + offset * 0.6, bend * 1.2, 5.0, palette[0], fade * 0.8)
+
+# Drifting embers, splinters or wisps between pulses. No fixed outline on the ground.
+func _residue(rig: Rig, at: Vector2, projection: Vector2, radius: float, strength: float, palette: Array) -> void:
+	if strength <= 0.0: return
+	var tint: Color = palette[0]
+	var time := rig.time
+	glow(at, projection * radius * 1.18, palette[2], strength * 0.79)
+	for i in 18:
+		var u := fposmod(time * (0.68 + (i % 3) * 0.17) + i * 0.618, 1.0)
+		var axis := Vector2.from_angle(i * 2.4) * projection
+		var spot := at + axis * radius * (0.27 + 0.58 * fposmod(i * 0.385, 1.0))
+		var drift := Vector2(sin(time * 3.0 + i) * 12.0, -65.0 * u)
+		var alpha := sin(u * PI) * strength
+		var length := 13.0 + i % 3 * 9.0
+		if rig.who == &"sukuna":
+			drift.x += u * 42
+			streak(spot, spot + Vector2(1, -0.52) * length * 2.0, 0, 4.0, tint, alpha)
+		elif rig.who == &"toji":
+			drift = axis * u * 39.0
+		var tip := spot + drift
+		glow(tip, Vector2.ONE * length * 1.5, tint, alpha * 0.4)
+		streak(tip, tip + drift.normalized() * length, sin(time * 4.0 + i) * 3.0, 5.0, tint, alpha)
+
+func _spread(who: StringName, at: Vector2, projection: Vector2, radius: float, side: float,
+		age: float, palette: Array, turn := 0.0) -> void:
+	var tint: Color = palette[0]
+	var fade := 1.0 - smoothstep(0.15, 1.0, age)
+	var reach := radius * (1.0 - 0.55 * pow(1.0 - age, 7.0))
+	glow(at, projection * radius * 1.16, palette[1], 0.68 * fade)
+	match who:
+		&"sukuna":
+			for i in 7:
+				var angle := (-0.58 if i < 4 else 0.80) + 0.21 * sin(turn * 5) + sin(i * 4.7) * 0.06
+				var axis := Vector2.from_angle(angle) * Vector2(side, 1.0)
+				var offset := (i - 1.5) * 0.43 if i < 4 else (5 - i) * 0.52
+				var origin := at + axis.orthogonal() * projection * radius * offset
+				var span := axis * projection * reach * sqrt(1.0 - offset * offset)
+				var travel := smoothstep(0.0, 0.22, age + 0.13 - i % 4 * 0.04)
+				var tip := origin + span * travel
+				_slash(origin - span, tip, (i - 3) * 2.0, 22.0 - (i % 4) * 3.4, fade, palette)
+				var chip := axis.rotated(0.48 - i % 2) * (12.0 + age * 48.0)
+				streak(tip + chip * 0.16, tip + chip, 1.5, 5.0, tint, fade)
+		&"todo", &"toji":
+			for i in 9:
+				var axis := Vector2.from_angle(i * 2.4) * Vector2(side, 1.0) * projection
+				var point := at + axis * reach * (0.74 + 0.12 * (i % 3))
+				var start := at.lerp(point, 0.21 + age * 0.66)
+				streak(start, point, side * (15 - i), 16.0 * fade, tint, fade)
+				streak(start + Vector2.UP * 8, point, 15.0, 5.0 * fade, tint, fade)
+		&"hanami":
+			_thorns(at, projection, reach, age, fade, palette, turn)
+		&"mahito":
 			for i in 5:
-				var aim := Vector2.from_angle(i * TAU / 5.0 + 0.27)
-				_hand_shadow(layer, aim * reach, aim.angle(), radius * 0.41, fade, palette)
+				var axis := Vector2.from_angle(i * TAU / 5.0 + 0.47 - age * 0.23 + turn)
+				var point := at + axis * projection * radius * lerpf(0.69, 0.34, smoothstep(0.0, 0.66, age))
+				glow(point, Vector2.ONE * radius * 0.47, tint, 0.62 * fade)
+				_hand(point, axis.angle(), radius * 0.40, fade, palette)
 
-static func _vine(layer: Node2D, direction: Vector2, length: float, color: Color, width: float) -> void:
-	var points := PackedVector2Array()
-	for i in 9:
-		var t := float(i) / 8.0
-		points.append((direction * t + direction.orthogonal() * sin(t * TAU) * 0.12) * length)
-	layer.draw_polyline(points, color, width, true)
+func _hand(at: Vector2, angle: float, size: float, fade: float, palette: Array) -> void:
+	var palm := Transform2D(angle + PI, Vector2.ONE * size, 0.0, at)
+	for i in HAND_OUTLINE.size(): _palm[i] = palm * HAND_OUTLINE[i]
+	_palm[-1] = _palm[0]
+	draw_colored_polygon(_palm, Color(palette[2], fade * 0.88))
+	draw_polyline(_palm, Color(palette[1], fade), 7.0, true)
+	draw_polyline(_palm, Color(palette[0], fade), 2.2, true)
+	streak(_palm[1], _palm[6], -size * 0.07, 7.0, palette[0], fade)
 
-static func _root_sprites(layer: Node2D, center: Vector2, radius: float, age: float, fade: float) -> void:
-	layer.draw_set_transform(center)
+func _thorns(at: Vector2, projection: Vector2, reach: float, age: float, fade: float, palette: Array, turn: float) -> void:
+	for i in 7:
+		var axis := Vector2.from_angle(i * TAU / 7.0 + 0.22 + turn) * projection
+		var end := at + axis * reach * (1.0 - (i % 3) * 0.08)
+		var width := axis.orthogonal() * (9 + i % 3 * 3)
+		var joint := at.lerp(end, 0.48) + axis.orthogonal() * reach * 0.10
+		draw_colored_polygon([at - width, joint - width * 0.64, end, joint + width * 0.63, at + width], Color(palette[2], fade))
+		var thorn := end + Vector2(axis.x * 24, -42 - i % 3 * 19) * (1.0 - age)
+		draw_colored_polygon([end - Vector2(12, 0), thorn, end + Vector2(12, 0)], Color(palette[2], fade))
+		streak(end, thorn, axis.x * 4, 9.0, palette[0], fade)
+		streak(at, joint, 3, 10.0, palette[0], fade)
+		streak(joint, end, -2, 7.0, palette[0], fade)
+		streak(joint, joint + axis.rotated(0.52) * reach * 0.39, -9, 7.0, palette[0], fade)
 	for i in 3:
-		var at := Vector2((i - 1) * radius * 0.54, -radius * 0.08 if i == 1 else radius * 0.13)
-		var dest := ROOTS.frame_destination(0, at, 1.0 if i == 1 else 0.66)
+		var base := at + Vector2((i - 1) * reach * 0.61, -reach * 0.12 if i == 1 else reach * 0.13)
+		var dest := ROOTS.frame_destination(0, base, 1.0 if i == 1 else 0.72)
 		var source := Rect2(ROOTS.frame_rects[0])
-		var visible := smoothstep(-0.08, 0.27, age - absf(i - 1.0) * 0.08)
-		source.size.y *= visible
-		dest.position.y = at.y - dest.size.y * visible
-		dest.size.y *= visible
-		if visible > 0.0: layer.draw_texture_rect_region(ROOTS.texture, dest, source, Color(Color.WHITE, fade))
+		var growth := smoothstep(-0.10, 0.25, age - absf(i - 1.0) * 0.08)
+		source.size.y *= growth
+		dest.position.y = base.y - dest.size.y * growth
+		dest.size.y *= growth
+		draw_texture_rect_region(ROOTS.texture, dest, source, Color(Color.WHITE, fade))
 
-static func _hand_shadow(layer: Node2D, at: Vector2, angle: float, size: float, fade: float, palette: Array) -> void:
-	var palm := PackedVector2Array()
-	var hand := Transform2D(angle + PI, Vector2.ONE * size, 0.0, at)
-	for point in HAND_OUTLINE: palm.append(hand * point)
-	layer.draw_colored_polygon(palm, Color(palette[0], 0.86 * fade))
-	palm.append(palm[0])
-	layer.draw_polyline(palm, Color(palette[1], fade), 3.0, true)
-
-static func sukuna_cut(layer: Node2D, center: Vector2, projection: Vector2, radius: float, side: float, phase: float) -> void:
-	layer.draw_set_transform(center, 0.0, projection)
-	if phase < 1.0:
-		_warning(layer, radius, phase, 1.0)
-		for line: Vector2 in LINES:
-			_chord(layer, radius * 0.96, line, side, 0.10, 0.10 + phase * 0.24)
-	else:
-		var age := phase - 1.0
-		var fade := 1.0 - smoothstep(0.12, 1.0, age)
-		layer.draw_circle(Vector2.ZERO, radius, Color(INK, 0.54 * fade), true, -1.0, true)
-		for i in LINES.size():
-			var travel := smoothstep(0.0, 0.24, age + 0.12 - i * 0.024)
-			_chord(layer, radius, LINES[i], side, travel, fade)
-		_embers(layer, radius, age, fade, 13)
-	layer.draw_set_transform(Vector2.ZERO)
-
-static func sukuna_hand(layer: Node2D, at: Vector2, side: float, phase: float) -> void:
-	var charge := smoothstep(0.06, 0.85, phase)
-	var fade := charge * (1.0 - smoothstep(1.02, 1.34, phase))
-	if fade <= 0.0: return
-	for i in 3:
-		var turn := -0.75 + i * 0.72 + phase * 1.8
-		var axis := Vector2.from_angle(turn) * Vector2(side, 1.0)
-		var width := (9.0 + 20.0 * charge) * (1.0 + i * 0.46)
-		_ribbon(layer, at - axis * width * 0.38, at + axis * width, 0.64, phase * 1.3 + i * 0.19, 7.0, fade * 0.78)
-	layer.draw_circle(at, 3.0 + 4.0 * charge, Color(WHITE, fade * 0.8), true, -1.0, true)
-
-static func sukuna_domain(layer: Node2D, center: Vector2, projection: Vector2, radius: float,
-		phase: Domain.Phase, progress: float, pulse_age: float) -> void:
-	if phase == Domain.Phase.IDLE: return
-	layer.draw_set_transform(center, 0.0, projection)
-	if phase == Domain.Phase.WINDUP:
-		_warning(layer, radius, progress, 1.0)
-		var inner := radius * lerpf(0.24, 0.94, smoothstep(0.0, 1.0, progress))
-		layer.draw_arc(Vector2.ZERO, inner, 0.0, TAU, 72, Color(RED, 0.48), 2.5, true)
-		for i in 8:
-			var angle := TAU * i / 8.0
-			layer.draw_arc(Vector2.ZERO, radius * 0.93, angle - 0.04, angle + 0.04, 5, Color(EDGE, 0.74), 4.0, true)
-	else:
-		var opacity := 1.0 if phase == Domain.Phase.ACTIVE else 1.0 - smoothstep(0.0, 1.0, progress)
-		var hit := 1.0 - smoothstep(0.04, 0.34, pulse_age)
-		layer.draw_circle(Vector2.ZERO, radius, Color(INK, (0.48 + hit * 0.14) * opacity), true, -1.0, true)
-		layer.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 88, Color(EDGE, opacity), 4.0, true)
-		layer.draw_arc(Vector2.ZERO, radius * 0.97, 0.0, TAU, 88, Color(RED, 0.35 * opacity), 2.0, true)
-		var turn := progress * 0.40 if phase == Domain.Phase.ACTIVE else 0.0
-		for i in 9:
-			var line := Vector2((-0.63 if i < 5 else 0.75) + turn, (i % 5 - 2.0) * 0.38)
-			var travel := smoothstep(0.0, 0.12, pulse_age + 0.055 - (i % 3) * 0.018)
-			_chord(layer, radius, line, 1.0, travel, hit * opacity)
-		var drift := 0.5 - 0.5 * cos(progress * TAU * 2.0)
-		_embers(layer, radius, drift, opacity * (0.30 + 0.7 * hit), 24)
-	layer.draw_set_transform(Vector2.ZERO)
-
-static func _warning(layer: Node2D, radius: float, progress: float, opacity: float,
-		shade := INK, rim := EDGE, fill := WHITE) -> void:
-	layer.draw_circle(Vector2.ZERO, radius, Color(shade, (0.30 + 0.18 * progress) * opacity), true, -1.0, true)
-	layer.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 80, Color(shade, opacity), 8.0, true)
-	layer.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 80, Color(rim, 0.94 * opacity), 4.0, true)
-	if progress > 0.0:
-		layer.draw_arc(Vector2.ZERO, radius, -PI / 2.0, -PI / 2.0 + TAU * progress, 64, Color(fill, opacity), 3.0, true)
-
-static func _chord(layer: Node2D, radius: float, line: Vector2, side: float, travel: float, opacity: float) -> void:
-	if travel <= 0.0 or opacity <= 0.0: return
-	var y := radius * line.y
-	var half := sqrt(radius * radius - y * y)
-	var mirror := Vector2(side, 1.0)
-	var start := Vector2(-half, y).rotated(line.x) * mirror
-	var end := Vector2(half, y).rotated(line.x) * mirror
-	_ribbon(layer, start, end, travel, line.y + 0.47, 12.0, opacity)
-
-static func _ribbon(layer: Node2D, start: Vector2, end: Vector2, travel: float, bend: float, width: float,
-		opacity: float, shade := INK, outer := RED, inner := WHITE) -> void:
-	var along := end - start
-	var normal := along.orthogonal().normalized()
-	var upper := PackedVector2Array()
-	var lower := PackedVector2Array()
-	var core := PackedVector2Array()
+func _leaves(at: Vector2, radius: float, age: float, palette: Array) -> void:
 	for i in 13:
-		var ratio := float(i) / 12.0
-		var u := ratio * travel
-		var point := start + along * u + normal * sin(u * PI) * bend * width
-		var taper := pow(maxf(0.0, sin(ratio * PI)), 0.62) * width
-		upper.append(point + normal * taper * 0.55)
-		lower.append(point - normal * taper * 0.45)
-		core.append(point)
-	lower.reverse()
-	upper.append_array(lower)
-	layer.draw_colored_polygon(upper, Color(shade, opacity))
-	layer.draw_polyline(core, Color(outer, 0.90 * opacity), width * 0.53, true)
-	layer.draw_polyline(core, Color(inner, opacity), maxf(1.0, width * 0.20), true)
-
-static func _embers(layer: Node2D, radius: float, age: float, opacity: float, count: int) -> void:
-	for i in count:
-		var heading := Vector2.from_angle(i * 2.399963)
-		var spread := 0.27 + 0.65 * fposmod(i * 0.618, 1.0)
-		var spot := heading * radius * spread * (0.75 + 0.25 * age)
-		var length := lerpf(18.0, 3.0, age) * (1.0 + i % 3 * 0.27)
-		layer.draw_line(spot, spot + heading * length, Color(EDGE, opacity * 0.56), 1.8, true)
+		var axis := Vector2.from_angle(i * 2.4 + age * 0.53)
+		var height := sin(PI * (0.14 + age * 0.86)) * (67 + i % 5 * 31)
+		var tip := at + axis * Vector2(1, 0.48) * radius * (0.23 + age * 0.67) + Vector2.UP * height
+		var blade := Vector2.from_angle(i + age * 7.0) * (9.0 + i % 4 * 3.0)
+		streak(tip - blade, tip + blade, 5.0, 11.0, palette[0], 1.0 - age)

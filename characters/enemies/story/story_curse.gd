@@ -1,7 +1,6 @@
 extends "res://characters/enemies/forest_curse.gd"
 
 const Skills := preload("res://world/zones/eishu/finger_bearer/finger_bearer_skills.gd")
-const BossFX := preload("res://characters/enemies/story/boss_fx.gd")
 const ATLASES := [preload("res://world/zones/roppongi/roppongi_atlas.tres"), preload("res://world/zones/eishu/eishu_atlas.tres")]
 const STORY_STEPS := preload("res://characters/enemies/story/story_steps_atlas.tres")
 const STORY_STRIDE := preload("res://characters/enemies/story/story_stride_atlas.tres")
@@ -70,7 +69,7 @@ func pursue(dt: float) -> int:
 	slam_cd = 10.0
 	var gap: Vector2 = (field.hero.position - position) / field.projection
 	var damage := roundi(special.advance(dt, gap, self, not field.hero.vanished()) * power)
-	ground_fx.queue_redraw()
+	_redraw_cast()
 	if endures and special.held >= special.HOLD:
 		_finish_hold()
 		return 0
@@ -88,13 +87,6 @@ func _finish_hold() -> void:
 	queue_redraw()
 
 func draw_slam() -> void:
-	if layers:
-		if hp <= 0: return
-		if boss_domain and boss_domain.running:
-			BossFX.domain(ground_fx, layers.who, boss_domain.center - position, field.projection, -facing, boss_domain)
-		elif charging > 0 or recovery > 0:
-			BossFX.skill(ground_fx, layers.who, mark - position, field.projection, SLAM_RADIUS, -facing, attack_phase())
-		return
 	if not special:
 		super()
 	elif hp > 0:
@@ -169,7 +161,7 @@ func draw_frame(id: int, tint: Color) -> void:
 func _draw() -> void:
 	if layers: layers.visible = hp > 0
 	if hp <= 0:
-		if layers: ground_fx.queue_redraw()
+		if layers: _redraw_cast()
 		return
 	var r := 117.0 if boss else 62.0
 	draw_contact(r, layers.position if layers else Vector2.ZERO)

@@ -5,6 +5,7 @@ signal loot_roll(at: Vector2, is_boss: bool, lethal: bool)
 const Ground := preload("res://world/movement/ground_collision.gd")
 const Layers := preload("res://characters/enemies/story/layers/motion.gd")
 const Motion := preload("res://characters/enemies/enemy_motion.gd")
+const BossFX := preload("res://characters/enemies/story/boss_fx.gd")
 const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Effects := preload("res://characters/enemies/enemy_fx.gd")
 const Atlas := preload("res://characters/sprite_atlas.gd")
@@ -50,7 +51,8 @@ var slam_cd := 0.0
 var charging := 0.0
 var recovery := 0.0
 var mark := Vector2.ZERO
-var ground_fx: Node2D
+var ground_fx: BossFX
+var strike_fx: BossFX
 const Spawn := preload("res://world/encounters/encounter_spawn.gd")
 var kind := 0
 var shrine_boss := false
@@ -107,9 +109,7 @@ func setup(point: Vector2, species: int) -> void:
 	title = boss_name if boss else ("Chú linh nhảy" if kind == Spawn.Kind.HOPPING_CURSE else "Chú linh bò")
 	set_portrait(POSE_ATLAS.texture, POSE_ATLAS.frame_rects[kind * 3])
 	if boss:
-		ground_fx = Node2D.new()
-		ground_fx.z_as_relative = false
-		ground_fx.z_index = -2
+		ground_fx = BossFX.new(false)
 		ground_fx.draw.connect(draw_slam)
 		add_child(ground_fx)
 	max_hp = 460 if shrine_boss else [48,62,325][kind]
@@ -133,6 +133,9 @@ func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 		if boss and Layers.Skins.SHAPES.has(spawn.skin):
 			layers = Layers.new(spawn.skin, skin.scale)
 			add_child(layers)
+			strike_fx = BossFX.new(true)
+			strike_fx.draw.connect(_paint_cast.bind(strike_fx))
+			add_child(strike_fx)
 	reset()
 
 func _rename(label: String) -> void:
@@ -161,7 +164,7 @@ func reset() -> void:
 	slam_cd = 0
 	charging = 0
 	recovery = 0
-	if boss: ground_fx.queue_redraw()
+	if boss: _redraw_cast()
 	clock = home.x*0.013
 	cooldown = TIMING.spawn_cooldown
 	attack_time = 0
@@ -179,7 +182,7 @@ func _on_visibility_changed() -> void:
 func _cancel_domain() -> void:
 	if not boss_domain or not boss_domain.running: return
 	boss_domain.cancel()
-	ground_fx.queue_redraw()
+	_redraw_cast()
 
 func take_hit(damage: int, critical := false) -> void:
 	if hp <= 0: return
@@ -191,7 +194,7 @@ func take_hit(damage: int, critical := false) -> void:
 		loot_roll.emit(position, boss, hp == 0)
 	if boss and hp<=0:
 		_cancel_domain()
-		ground_fx.queue_redraw()
+		_redraw_cast()
 
 func get_target_position() -> Vector2:
 	if _targets_summon:
@@ -244,7 +247,7 @@ func pursue(dt: float) -> int:
 		slam_cd = maxf(0,slam_cd-dt)
 		if charging>0:
 			charging = maxf(0,charging-dt)
-			ground_fx.queue_redraw()
+			_redraw_cast()
 			if charging==0:
 				recovery = TIMING.slam_recovery_duration
 				cooldown = TIMING.post_slam_attack_cooldown
@@ -256,7 +259,7 @@ func pursue(dt: float) -> int:
 			return 0
 		if recovery>0:
 			recovery = maxf(0,recovery-dt)
-			ground_fx.queue_redraw()
+			_redraw_cast()
 			return 0
 		if _can_open_domain():
 			boss_domain.open(position, field.hero.position)
@@ -290,7 +293,7 @@ func pursue(dt: float) -> int:
 		mark = victim
 		facing = 1 if gap.x<0 else -1
 		charging = TIMING.slam_charge_duration
-		ground_fx.queue_redraw()
+		_redraw_cast()
 		return 0
 	if engaged and distance<reach and absf(gap.y)<60:
 		if absf(gap.x)>1: facing = 1 if gap.x<0 else -1
@@ -321,7 +324,7 @@ func _hold_domain(dt: float) -> int:
 	if before == Domain.Phase.WINDUP and boss_domain.phase != before and boss_domain.rules.get("blink", false): _swap_sides()
 	# The guard is down after the last cut, like after a slam.
 	if before == Domain.Phase.ACTIVE and boss_domain.phase != before: exposed_left = 1.2 if sparring else EXPOSED_SECONDS
-	ground_fx.queue_redraw()
+	_redraw_cast()
 	if not boss_domain.running:
 		cooldown = TIMING.post_slam_attack_cooldown
 		slam_cd = TIMING.slam_cooldown
@@ -375,24 +378,28 @@ func _walk_to(dt: float, goal: Vector2, speed: float) -> void:
 	if absf(step.x) > 2: facing = 1 if step.x < 0 else -1
 	position = next
 
-func draw_warning() -> void:
-	var progress := 1.0 - charging / TIMING.slam_charge_duration
-	ground_fx.draw_set_transform(mark - position, 0, field.projection)
-	ground_fx.draw_circle(Vector2.ZERO, SLAM_RADIUS, Color(0.63, 0.025, 0.06, 0.16 + progress * 0.18))
-	ground_fx.draw_arc(Vector2.ZERO, SLAM_RADIUS, 0, TAU, 64, Color("ff6655"), 4, true)
-	ground_fx.draw_arc(Vector2.ZERO, SLAM_RADIUS, -PI / 2, TAU * progress - PI / 2, 64, Color("ffecac"), 5, true)
-	ground_fx.draw_set_transform(Vector2.ZERO)
+func _redraw_cast() -> void:
+	ground_fx.queue_redraw()
+	if strike_fx: strike_fx.queue_redraw()
+
+func _paint_cast(canvas: BossFX) -> void:
+	if hp <= 0: return
+	if boss_domain and boss_domain.running:
+		canvas.domain(layers, boss_domain, boss_domain.center - position, field.projection)
+	elif charging > 0 or recovery > 0:
+		canvas.skill(layers, mark - position, field.projection, SLAM_RADIUS, attack_phase())
 
 func draw_slam() -> void:
-	if hp<=0 or recovery<=0: return
-	var fx := ground_fx
-	var center := mark-position
-	fx.draw_set_transform(center,0,field.projection)
-	var t := 1.0-recovery/TIMING.slam_recovery_duration
-	fx.draw_circle(Vector2.ZERO, SLAM_RADIUS, Color(0.22, 0.01, 0.09, 0.58 * (1.0 - t)))
-	Effects.wave(fx, SLAM_RADIUS * sqrt(t), t)
-	fx.draw_set_transform(center)
-	Effects.impact(fx, Vector2(0, -36), t, SLAM_RADIUS * 0.68)
+	if layers:
+		_paint_cast(ground_fx)
+		return
+	if hp <= 0 or recovery <= 0: return
+	var center := mark - position
+	var t := 1.0 - recovery / TIMING.slam_recovery_duration
+	ground_fx.draw_set_transform(center, 0.0, field.projection)
+	Effects.wave(ground_fx, SLAM_RADIUS * sqrt(t), t)
+	ground_fx.draw_set_transform(center)
+	Effects.impact(ground_fx, Vector2(0, -36), t, SLAM_RADIUS * 0.68)
 
 func animate(dt: float, on_screen := true) -> void:
 	if hp <= 0:

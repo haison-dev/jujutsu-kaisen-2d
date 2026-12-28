@@ -4622,6 +4622,7 @@ func run():
 	await check_jogo()
 	check_stride_frames()
 	check_enemy_effects()
+	check_boss_shots()
 	await check_enemy_motion()
 	await check_slow_frames()
 	await check_dungeon_panel()
@@ -6868,6 +6869,24 @@ func check_enemy_effects() -> void:
 				previous = point
 			assert(previous.is_equal_approx(direction * skills.FAN_RANGE - Vector2(0, 88)))
 	print("OK: 64 FX frames, contact, loop, fade and bolt travel at 30/60/120 Hz")
+
+func check_boss_shots() -> void:
+	const FX := ForestCurse.BossFX
+	for side: int in [-1, 1]:
+		var source := Vector2(82 * side, -138)
+		for mark: Vector2 in [Vector2(240 * side, 50), Vector2(0, -119), source + Vector2(0, 87)]:
+			var chest := mark - Vector2(0, 87)
+			assert(FX.shot_position(source, mark, 0.0) == source)
+			assert(FX.shot_position(source, mark, 1.0).is_equal_approx(chest))
+			assert(FX.shot_position(source, mark, 1.14).is_equal_approx(chest))
+			for fps in [30, 60, 120]:
+				var remaining := source.distance_to(chest)
+				for frame in fps + 1:
+					var tip := FX.shot_position(source, mark, float(frame) / fps)
+					assert(tip.is_finite() and tip.distance_to(chest) <= remaining + 0.001)
+					assert(absf((tip - source).cross(source.direction_to(chest))) < 0.001)
+					remaining = tip.distance_to(chest)
+	print("OK: aimed shots reach the locked mark on contact, including a zero-length shot at 30/60/120 Hz")
 
 func check_stride_frames() -> void:
 	const Motion := preload("res://characters/enemies/enemy_motion.gd")

@@ -16,7 +16,6 @@ var profile: Dictionary
 var who: StringName
 var size: float
 var time := 0.0
-var cast_phase := -1.0
 
 func _init(id: StringName, factor: float) -> void:
 	who = id
@@ -56,7 +55,6 @@ func _domain_pose(domain: Domain) -> float:
 
 # The old combat clock is authoritative. Both kinds of hit connect at phase 1.
 func sample(side: float, phase: float, special: bool, distance: float) -> void:
-	cast_phase = phase if special else -1.0
 	scale = Vector2(side, 1.0) * size
 	var next := release if special and phase >= 0.88 and phase < 1.53 else guard
 	if next != active:
