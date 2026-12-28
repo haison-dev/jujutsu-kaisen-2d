@@ -3,6 +3,7 @@ extends "res://tools/check_regions.gd"
 # godot --headless --script res://tools/check_boss_domain.gd
 # The special phase of Sukuna, Todo, Toji, Hanami and Mahito, in the open, in chapters and in dungeons.
 # Add -- --only=rules, --only=bosses, --only=auto or --only=auto-bosses to run one part.
+# The Auto fights wear shop gear. Add --bare to fight without gear or points and compare.
 const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Enemy := preload("res://characters/enemies/forest_curse.gd")
 const Phase := Domain.Phase
@@ -407,7 +408,7 @@ func check_practice(stage: CampusGame, boss: Enemy) -> void:
 	check(not boss.boss_domain.running and not boss.boss_domain.spent and stage.progress.inventory.get(stage.Economy.REVIVE, 0) == charms, "S07: đấu lại không đặt lại pha")
 
 # The boss from 55% to 10% health against Auto, with and without the phase, each in a fresh fight.
-# Life is refilled to add up what Auto loses. No gear, so the numbers only compare the two columns.
+# Life is refilled to add up what Auto loses.
 func check_auto_bosses() -> void:
 	var picked := ""
 	for argument in OS.get_cmdline_user_args():
@@ -418,6 +419,7 @@ func check_auto_bosses() -> void:
 			var row := []
 			for opens in [false, true]:
 				var stage := meet(place, class_id)
+				Loadout.dress(stage)
 				var boss := boss_of(stage)
 				boss.reset()
 				boss.boss_domain.spent = true
@@ -444,13 +446,14 @@ func check_auto_bosses() -> void:
 				stage.free()
 			print("Auto %s %s: không pha %s · có pha %s" % [class_id, place, row[0], row[1]])
 
-# Level 80 with ordinary skills and no gear, Sukuna locked by hand like a player does.
+# Level 80 with ordinary skills, Sukuna locked by hand like a player does.
 func check_auto_fight(class_id: StringName) -> void:
 	var results := []
 	for opens in [false, true]:
 		var stage := arena("auto_%s_%s.cfg" % [class_id, opens], class_id)
 		stage.combat.rng.seed = 7
 		for book in stage.progress.lessons.book: stage.progress.lessons.levels[book] = 5
+		Loadout.dress(stage)
 		var boss := stage.encounters.sukuna
 		stage.hero.position = boss.position - Vector2(200, 0)
 		boss.take_hit(boss.max_hp * 45 / 100)

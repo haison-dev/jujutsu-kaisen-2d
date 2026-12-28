@@ -194,7 +194,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 4. Kiểm tra thư mục bằng `tools/check_structure.gd`. Ví dụ, `world/zones/forest/background.png` thuộc Rừng trúc. Tệp `world/background.png` đặt sai chỗ sẽ làm bài kiểm tra báo đường dẫn và thoát với mã 1.
 5. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
 
-Dùng `check_boss_domain.gd -- --only=auto-bosses` để đo cân bằng Auto ở cấp theo chương khi không trang bị. So sánh cả hai lượt bật và tắt pha, kể cả khi vượt giới hạn thời gian ở lượt đối chứng.
+Dùng `check_boss_domain.gd -- --only=auto-bosses` để đo cân bằng Auto ở cấp theo chương. Mặc định Auto mặc đồ cửa hàng. Thêm `--bare` để đối chứng khi không mặc đồ và không cộng điểm. So sánh cả hai lượt bật và tắt pha, kể cả khi vượt giới hạn thời gian ở lượt đối chứng.
 
 Các trận Auto theo chương và phó bản dùng [bộ đồ cửa hàng](tools/combat_loadout.gd) đúng cấp. Thêm `--bare` sau dấu `--` để đối chiếu khi không mặc đồ, ví dụ `godot --headless --script res://tools/check_dungeons.gd -- --only=brawler --bare`. Giữ nguyên giới hạn thời gian khi so sánh. Ca qua Rừng trúc vẫn dùng nhân vật mới.
 

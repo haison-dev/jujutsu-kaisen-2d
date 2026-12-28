@@ -2,6 +2,10 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Trang bị khi thử Auto với boss
+
+- [Bài thử Auto](../tools/check_boss_domain.gd) mặc đồ cửa hàng theo cấp. Chạy `godot --headless --audio-driver Dummy --script res://tools/check_boss_domain.gd -- --only=auto-bosses`, thêm `--bare` để đối chứng khi không mặc đồ và không cộng điểm. Claude chạy đạt cả `--only=auto` và `--only=auto-bosses` với bốn lớp mặc đồ trên bản chép từ `e8aad44`.
+
 ### Luật phó bản và điểm hạ boss
 
 - Sáu [phó bản](../world/dungeons/dungeons.gd) dùng chung 30 phút cho hai ải quái và một ải boss. Khi boss còn sống, sau 5 giây kể từ lúc sạch quái ải 1, cả nhóm hồi sinh với 110% máu. Mỗi lần sau tăng thêm 10% máu gốc, tối đa 500%. Hạ boss nhận 10, 15, 20, 25, 30 hoặc 40 điểm theo dải cấp. [Đổi thưởng](../world/dungeons/point_shop.gd) hoàn lại cả điểm và vật phẩm khi lưu lỗi.
