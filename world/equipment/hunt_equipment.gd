@@ -98,8 +98,8 @@ static func valid_id(id: String) -> bool:
 	if not ShopSets.pieces.has(tokens[0]) and tokens[0] != with_tier(template(id), item(id).tier): return false
 	return tokens.size() == 1 or (tokens.size() == 2 and tokens[1].is_valid_int() and int(tokens[1]) > 0 and str(int(tokens[1])) == tokens[1])
 
-# The art that suits a rarity: the best one that usually drops at or below it.
-static func piece_for(slot: String, tier: int, profession: StringName, rng: RandomNumberGenerator) -> String:
+# Every piece of one slot that can drop in a rarity: the best art that usually drops at or below it.
+static func possible_pieces(slot: String, tier: int, profession: StringName) -> Array[String]:
 	var best: Array[String] = []
 	for id: String in ITEMS:
 		if ITEMS[id].slot != slot or not supports(id, profession): continue
@@ -107,7 +107,12 @@ static func piece_for(slot: String, tier: int, profession: StringName, rng: Rand
 		var current := _fit(best[0], tier) if not best.is_empty() else -INF
 		if rank > current: best.clear()
 		if rank >= current: best.append(id)
-	return with_tier(best[rng.randi_range(0, best.size() - 1)], tier) if not best.is_empty() else ""
+	for index in best.size(): best[index] = with_tier(best[index], tier)
+	return best
+
+static func piece_for(slot: String, tier: int, profession: StringName, rng: RandomNumberGenerator) -> String:
+	var found := possible_pieces(slot, tier, profession)
+	return found[rng.randi_range(0, found.size() - 1)] if not found.is_empty() else ""
 
 static func _fit(id: String, tier: int) -> float:
 	var usual: int = ITEMS[id].tier
