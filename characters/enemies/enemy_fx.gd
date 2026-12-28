@@ -81,6 +81,28 @@ static func _draw_frames(node: Node2D, sheet: Texture2D, at: Vector2, radius: fl
 static func orb(node: Node2D, at: Vector2, seconds: float, radius: float, opacity := 1.0) -> void:
 	_draw_frames(node, ORB, at, radius * 1.22, cursor(seconds / LOOP_SECONDS, true), opacity)
 
+# A narrow stream travels along the aim, with no footprint for the damage radius.
+static func draw_aim(layer: Node2D, start: Vector2, target: Vector2, charge: float, tint := Color("ff8839")) -> void:
+	var gap := target - start
+	var length := gap.length()
+	if length < 1.0 or charge < 0.0 or charge >= 1.0: return
+	var axis := gap / length
+	var power := 0.45 + 0.55 * smoothstep(0.0, 0.88, charge)
+	var trail := minf(96.0, length * 0.58)
+	layer.draw_line(start, target, Color(tint, 0.22 * power), 9.0, true)
+	layer.draw_line(start, target, Color(tint, 0.84 * power), 3.0, true)
+	for i in 2:
+		var u := fposmod(charge * 1.5 + 0.5 * i, 1.0)
+		var tip := start + gap * u
+		var tail := tip - axis * minf(length * u, trail)
+		var alpha := power * sin(PI * u)
+		layer.draw_line(tail, tip, Color(tint, alpha * 0.54), 7.0, true)
+		layer.draw_line(tail.lerp(tip, 0.34), tip, Color(CORE, alpha), 2.6, true)
+	var back := target - axis * minf(length * 0.32, 26.0)
+	var wing := (target - back).orthogonal() * 0.36
+	layer.draw_colored_polygon([back + wing, target, back - wing, back.lerp(target, 0.36)], Color(tint, power))
+	layer.draw_line(back, target, Color(CORE, power), 2.5, true)
+
 static func wave(node: Node2D, radius: float, progress: float) -> void:
 	var fade := 1.0 - smoothstep(0.82, 1.0, progress)
 	_draw_frames(node, WAVE, Vector2.ZERO, radius * 1.36, cursor(progress, false), fade)

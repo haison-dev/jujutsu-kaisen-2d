@@ -161,7 +161,7 @@ func draw_frame(id: int, tint: Color) -> void:
 func _draw() -> void:
 	if layers: layers.visible = hp > 0
 	if hp <= 0:
-		if layers: _redraw_cast()
+		if boss: _redraw_cast()
 		return
 	var r := 117.0 if boss else 62.0
 	draw_contact(r, layers.position if layers else Vector2.ZERO)

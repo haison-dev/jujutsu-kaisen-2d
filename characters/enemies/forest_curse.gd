@@ -390,11 +390,16 @@ func _paint_cast(canvas: BossFX) -> void:
 		canvas.skill(layers, mark - position, field.projection, SLAM_RADIUS, attack_phase())
 
 func draw_slam() -> void:
+	if hp <= 0: return
+	var center := mark - position
+	if charging > 0:
+		var tint: Color = BossFX.COLORS[layers.who][0] if layers else Color("ff8839")
+		Effects.draw_aim(ground_fx, Vector2.ZERO, center, attack_phase(), tint)
+		return
 	if layers:
 		_paint_cast(ground_fx)
 		return
-	if hp <= 0 or recovery <= 0: return
-	var center := mark - position
+	if recovery <= 0: return
 	var t := 1.0 - recovery / TIMING.slam_recovery_duration
 	ground_fx.draw_set_transform(center, 0.0, field.projection)
 	Effects.wave(ground_fx, SLAM_RADIUS * sqrt(t), t)
@@ -511,7 +516,10 @@ func draw_body(tint: Color) -> void:
 
 func _draw() -> void:
 	if layers: layers.visible = hp > 0
-	if hp<=0: return
+	if hp <= 0:
+		# Dungeon dismissal can pause combat before another animation tick.
+		if boss: _redraw_cast()
+		return
 	var radius := 138.0 if boss else 68.0
 	draw_contact(radius, layers.position if layers else Vector2.ZERO)
 	var tint := Color(1.7,0.6,0.6) if flash>0 else Color.WHITE

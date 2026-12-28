@@ -14,9 +14,5 @@ func contains_point(point: Vector2) -> bool:
 
 func _draw() -> void:
 	super()
-	if hp <= 0:
-		# A defeat in a dungeon pauses combat immediately after dismissing enemies.
-		_redraw_cast()
-		return
-	if boss_domain and boss_domain.running:
+	if hp > 0 and boss_domain and boss_domain.running:
 		draw_name(field.font, boss_meter_y - 58.0, BossFX.DOMAIN_TITLES[opponent])

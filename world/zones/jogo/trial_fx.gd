@@ -73,6 +73,9 @@ func _draw() -> void:
 		ashes(sim.domain>0.5)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*K)
 	if z_index<0:
+		for cast in sim.casts:
+			if cast.actor.boss and cast.age < cast.wind and cast.name in ["jet", "bug"]:
+				EnemyFX.draw_aim(self, cast.a / K, cast.b / K, cast.age / cast.wind, Color(HOT))
 		for ev in sim.events:
 			pic(632,776,616,354,ev.p.x/K,ev.p.y/K+46*ev.size,215*ev.size,87*ev.size,false,"ffffff",minf(0.95,(1-ev.age/ev.life)*2))
 		for e in targets:

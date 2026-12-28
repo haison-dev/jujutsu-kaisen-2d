@@ -93,8 +93,18 @@ func shard_points(i: int, t: float) -> PackedVector2Array:
 	var height := 4.0 + sin(t * PI) * (6.0 + 9.0 * absf(sin(i * 4.4)))
 	return PackedVector2Array([shard-width,shard+v*height,shard+width])
 
+func aim_end(lane: int, projection: Vector2) -> Vector2:
+	return (bolt_target if skill == Skill.BOLT else ray(lane) * FAN_RANGE) * projection
+
 func ground(fx: Node2D, projection: Vector2) -> void:
-	if not active or skill != Skill.NOVA or elapsed < charge(): return
+	if not active: return
+	if skill != Skill.NOVA:
+		if elapsed >= charge(): return
+		var spread := lanes() if skill == Skill.FAN else 0
+		for lane in range(-spread, spread + 1):
+			Effects.draw_aim(fx, Vector2.ZERO, aim_end(lane, projection), elapsed / charge())
+		return
+	if elapsed < charge(): return
 	fx.draw_set_transform(Vector2.ZERO, 0, projection)
 	var r := NOVA_RADIUS
 	var t := (elapsed - charge()) / duration()

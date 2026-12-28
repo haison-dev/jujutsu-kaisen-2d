@@ -6872,6 +6872,21 @@ func check_enemy_effects() -> void:
 
 func check_boss_shots() -> void:
 	const FX := ForestCurse.BossFX
+	var skills := StoryCurse.Skills.new()
+	var projection := CampusGame.PROJECT
+	for spread in [1, 2]:
+		skills.empowered = spread == 2
+		skills.aim = Vector2(-4, 3).normalized()
+		assert(skills.lanes() == spread)
+		for lane in range(-spread, spread + 1):
+			var tip := skills.aim_end(lane, projection)
+			var ray := skills.aim.rotated(0.39 * lane) * skills.FAN_RANGE
+			assert(tip.is_equal_approx(ray * projection))
+	skills.skill = skills.Skill.BOLT
+	for target: Vector2 in [Vector2(-184, 30), Vector2.ZERO, Vector2(214, -62)]:
+		skills.bolt_target = target
+		assert(skills.aim_end(0, projection).is_equal_approx(target * projection))
+	print("OK: projected three/five-ray aim and changing bolt target including coincident feet")
 	for side: int in [-1, 1]:
 		var source := Vector2(82 * side, -138)
 		for mark: Vector2 in [Vector2(240 * side, 50), Vector2(0, -119), source + Vector2(0, 87)]:
