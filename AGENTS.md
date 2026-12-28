@@ -2,7 +2,7 @@
 
 Trước khi sửa mã, đọc [QUY-CHUAN-CODING.md](QUY-CHUAN-CODING.md). Dùng [mục lục](QUY-CHUAN-CODING.md#toc) để tra kiến trúc, quy tắc viết mã, lint và kiểm thử.
 
-Mọi thiết kế mới hoặc vẽ lại đều phải tuân thủ [mục 12 · Bám sát Jujutsu Kaisen](QUY-CHUAN-CODING.md#jjk-design), kể cả icon nhỏ và bản phác thảo. Thiếu mẫu để xác định đúng tạo hình thì hỏi người dùng trước khi vẽ.
+Mọi thiết kế mới hoặc vẽ lại đều phải tuân thủ [mục 12 · Bám sát Jujutsu Kaisen](QUY-CHUAN-CODING.md#jjk-design), kể cả icon nhỏ và bản phác thảo. Thiếu ảnh mẫu thì tự tìm trên Google rồi làm tiếp, theo [cách tìm ảnh mẫu](QUY-CHUAN-CODING.md#reference-search).
 
 Khi vẽ mới hoặc vẽ lại nhân vật điều khiển được, làm theo [mục 15 · Quy trình vẽ nhân vật có chuyển động](QUY-CHUAN-CODING.md#figure-art).
 
@@ -31,7 +31,7 @@ Khi vẽ mới hoặc vẽ lại bản đồ, làm theo [mục 16 · Vẽ bản 
 
 # Ảnh mẫu quái và boss
 
-Khi làm bản đồ mới, báo trước cho người dùng từng loại quái thường và tên boss để người dùng gửi ảnh mẫu trước khi vẽ tạo hình.
+Khi làm bản đồ mới, báo cho người dùng từng loại quái thường và tên boss. Dùng ảnh người dùng gửi nếu có. Chưa có thì tự tìm theo [cách tìm ảnh mẫu](QUY-CHUAN-CODING.md#reference-search) và làm tiếp, không dừng lại chờ.
 
 # Bám sát storyboard
 

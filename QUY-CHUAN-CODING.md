@@ -19,6 +19,7 @@
 | 10 | [Cập nhật tài liệu và trả lời](#finish) |
 | 11 | [Pixel art và căn vị trí NPC](#pixel-art) |
 | 12 | [Mọi thiết kế phải bám sát Jujutsu Kaisen](#jjk-design) |
+| 12a | [Tìm ảnh mẫu khi chưa có](#reference-search) |
 | 13 | [Chất lượng nhân vật, hoạt ảnh và hiệu ứng theo mẫu Yuji](#yuji-art) |
 | 14 | [Đi bộ qua cổng và giới hạn dịch chuyển](#travel) |
 | 15 | [Quy trình vẽ nhân vật có chuyển động](#figure-art) |
@@ -234,10 +235,19 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 ## 12 · Mọi thiết kế phải bám sát Jujutsu Kaisen
 
 - **Bắt buộc từ bản phác thảo đến bản đưa vào game**, kể cả khi vẽ lại. Áp dụng cho nhân vật, NPC, quái, boss, bản đồ, vật phẩm, trang bị, kỹ năng, hoạt ảnh, hiệu ứng, màn chuyển cảnh, giao diện, icon và họa tiết.
-- Trước khi vẽ, xác định đối tượng và giai đoạn cốt truyện. Đối chiếu ảnh người dùng cung cấp, [storyboard](docs/storyboard/JJK-Storyboard.json), [mẫu hình ảnh](docs/storyboard/JJK-Storyboard.html) và tài nguyên đã duyệt của dự án. Nếu thiếu căn cứ hoặc các mẫu mâu thuẫn, [hỏi và chờ người dùng chọn](#ask).
+- Trước khi vẽ, xác định đối tượng và giai đoạn cốt truyện. Đối chiếu ảnh người dùng cung cấp, [storyboard](docs/storyboard/JJK-Storyboard.json), [mẫu hình ảnh](docs/storyboard/JJK-Storyboard.html) và tài nguyên đã duyệt của dự án. Thiếu ảnh thì [tự tìm trên Google](#reference-search). Chỉ [hỏi người dùng](#ask) khi đã tìm mà vẫn không xác định được tạo hình, hoặc các mẫu mâu thuẫn nhau.
 - Giữ đúng tạo hình, trang phục, màu sắc, ký hiệu, chú cụ và đặc trưng thuật thức. Chỉ giản lược chi tiết để hình rõ ở kích thước chơi. Không tự đổi nhân vật, thêm phụ kiện sai bối cảnh, dùng nhân vật vô danh hoặc mang hình ảnh từ game khác vào thay thế.
 - Với nút chức năng và khung giao diện, dùng bảng màu, nét vẽ và họa tiết đã duyệt. Ảnh game khác chỉ dùng để tham khảo bố cục và thao tác. Ví dụ, icon Tổ đội dùng mẫu Yuji và Gojo đã duyệt.
 - Trước khi bàn giao, so trực tiếp với mẫu ở kích thước hiển thị thực tế, kể cả trạng thái thu gọn. Sửa mọi chi tiết sai trước khi tích hợp. Với sprite, kiểm tra thêm [quy chuẩn pixel art](#pixel-art). Nhân vật, hoạt ảnh và hiệu ứng phải đạt [chuẩn chất lượng Yuji](#yuji-art).
+
+<a id="reference-search"></a>
+### 12a · Tìm ảnh mẫu khi chưa có
+
+- Ảnh người dùng gửi luôn được ưu tiên. Chưa có ảnh thì tự tìm trên Google, không dừng việc để chờ.
+- Tìm bằng tên nhân vật hoặc địa danh kèm "Jujutsu Kaisen", thử cả tiếng Anh và tiếng Nhật. Không đưa tên, email người dùng hoặc thông tin dự án vào câu tìm kiếm.
+- Chọn ảnh từ anime, manga hoặc trang chính thức, đúng giai đoạn cốt truyện. Đối chiếu ít nhất hai ảnh để chắc về tóc, trang phục, màu sắc và vũ khí. Không lấy fan art, cosplay hoặc ảnh AI làm mẫu. Với địa danh có thật, dùng thêm ảnh chụp thực tế.
+- Lưu ảnh vào `.codex-attachments/mau-<tên>/` kèm `GHI-CHU.md` ghi đường dẫn nguồn. Thư mục này không đưa vào git.
+- Ảnh tìm được chỉ để đối chiếu. Tự vẽ lại theo nét của dự án, không cắt ghép ảnh đó vào game. Khi bàn giao, cho người dùng xem hình đã vẽ cạnh ảnh mẫu để góp ý.
 
 <a id="yuji-art"></a>
 ## 13 · Chất lượng nhân vật, hoạt ảnh và hiệu ứng theo mẫu Yuji
