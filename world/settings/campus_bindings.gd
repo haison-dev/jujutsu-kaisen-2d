@@ -1,20 +1,23 @@
 extends RefCounted
 
-# Skill slots 1–4, two item slots and their keys. Each character has its own set,
+# Eight skill slots, two item slots and their keys. Each character has its own set,
 # stored next to the game options.
 const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Settings := preload("res://world/settings/game_settings.gd")
-const SKILL_SLOTS := 4
+const SKILL_SLOTS := 8
+const OLD_SLOTS := 4
+const RITUAL_SKILL := 7
+const DOMAIN_SKILL := 8
 const ITEM_SLOTS := 2
-const DEFAULT_SKILLS: Array[int] = [1, 2, 3, 4]
+const DEFAULT_SKILLS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
 const DEFAULT_ITEMS: Array[String] = [Economy.HP, Economy.CE]
-const DEFAULT_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_H, KEY_G]
+const DEFAULT_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_H, KEY_G]
 const PANEL_KEYS := [KEY_B, KEY_C, KEY_K]
 # Letters and digits that already do something else.
 const RESERVED := {
 	KEY_W: "Di chuyển", KEY_A: "Di chuyển", KEY_S: "Di chuyển", KEY_D: "Di chuyển",
 	KEY_B: "Túi đồ", KEY_C: "Nhân vật", KEY_K: "Kỹ năng",
-	KEY_I: "Túi đồ", KEY_M: "Bản đồ", KEY_Q: "Tự đánh", KEY_5: "Ma Hư La",
+	KEY_I: "Túi đồ", KEY_M: "Bản đồ", KEY_Q: "Tự đánh",
 }
 
 var _skills := DEFAULT_SKILLS.duplicate()
@@ -22,24 +25,37 @@ var _items := DEFAULT_ITEMS.duplicate()
 # Skill slots come first, then item slots.
 var _keys := DEFAULT_KEYS.duplicate()
 var _settings: Settings
+var _available: Array[int] = []
 
 # Damaged or outdated entries fall back to their defaults one list at a time.
-func setup(settings: Settings) -> void:
+func setup(settings: Settings, slots: Array[StringName] = [], book: Dictionary = {}) -> void:
 	_settings = settings
+	_available.clear()
+	for id in range(1, mini(slots.size(), SKILL_SLOTS + 1)):
+		if book.has(String(slots[id])): _available.append(id)
 	var saved := settings.read_section("bindings")
-	_skills.assign(_restore(saved.get("skills"), DEFAULT_SKILLS, _is_skill))
+	var skills: Variant = saved.get("skills")
+	if skills is Array and skills.size() == OLD_SLOTS:
+		skills = skills + DEFAULT_SKILLS.slice(OLD_SLOTS)
+	_skills.assign(_restore(skills, DEFAULT_SKILLS, _is_skill))
 	_items.assign(_restore(saved.get("items"), DEFAULT_ITEMS, is_item))
 	_keys.assign(_restore_keys(saved.get("keys")))
 
+func is_skill_available(id: int) -> bool:
+	return id in _available
+
 # Older characters may have put skills or items on the new panel keys.
 func _restore_keys(saved: Variant) -> Array:
-	if not saved is Array or saved.size() != DEFAULT_KEYS.size(): return DEFAULT_KEYS
+	if not saved is Array or saved.size() not in [OLD_SLOTS + ITEM_SLOTS, DEFAULT_KEYS.size()]: return DEFAULT_KEYS
 	var keys: Array = saved.duplicate()
 	for i in keys.size():
 		if (not is_bindable_key(keys[i]) and not PANEL_KEYS.has(keys[i])) or keys.find(keys[i]) != i:
 			return DEFAULT_KEYS
+	if keys.size() == OLD_SLOTS + ITEM_SLOTS:
+		for i in range(OLD_SLOTS, SKILL_SLOTS):
+			keys.insert(i, DEFAULT_KEYS[i] if DEFAULT_KEYS[i] not in keys else KEY_NONE)
 	for i in keys.size():
-		if not PANEL_KEYS.has(keys[i]): continue
+		if keys[i] != KEY_NONE and not PANEL_KEYS.has(keys[i]): continue
 		var preferred := KEY_G if i >= SKILL_SLOTS and item(i - SKILL_SLOTS) == Economy.CE else DEFAULT_KEYS[i]
 		if preferred not in keys:
 			keys[i] = preferred

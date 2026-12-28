@@ -21,7 +21,9 @@ static func add_to(g: CampusGame, services: Sheet) -> void:
 		var entry: Array = ENVOYS[zone.area]
 		var at := Vector2(1040, zone.walk_y.x + 70.0)
 		var step := Vector2(SPACING, 0)
+		g.add_service(zone.area, g.Npc.MEDIC, "Trạm y tế", "Hồi phục", at - step, services, 1)
 		g.add_service(zone.area, g.Npc.ENVOY, entry[0], entry[1], at, envoys, entry[2])
 		g.add_service(zone.area, g.Npc.NITTA, "Bảng việc săn", "Việc săn", at + step, services, 0)
 		g.add_service(zone.area, g.Npc.MEI_MEI, "Máy tiếp tế", "Mua bán", at + step * 2.0, services, 1)
 		g.add_service(zone.area, g.Npc.COORDINATOR, "Bảng phó bản", "Phó bản", at + step * 3.0, services, 0)
+		g.add_service(zone.area, g.Npc.TUTOR, "Bàn hướng dẫn", "Kỹ năng", at + step * 4.0, envoys, 3)

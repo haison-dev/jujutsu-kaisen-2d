@@ -2,8 +2,14 @@ extends RefCounted
 
 const Art := preload("res://world/ui/hud_art.gd")
 const Economy := preload("res://world/equipment/hunt_economy.gd")
-enum Menu { SKILLS, SHOP, BAG, CHARACTER, ENHANCE, GAMEPLAY, SETTINGS }
-const NAMES := ["Kỹ năng", "Cửa hàng", "Túi đồ", "Nhân vật", "Cường hóa", "Thiết lập", "Cài đặt"]
+enum Menu { SKILLS, SHOP, BAG, CHARACTER, ENHANCE, GAMEPLAY, SETTINGS, ACTIVITIES, HANDBOOK }
+const NAMES := ["Kỹ năng", "Cửa hàng", "Túi đồ", "Nhân vật", "Cường hóa", "Thiết lập", "Cài đặt", "Hoạt động", "Cẩm nang"]
+const KEYS := {Menu.SKILLS: "K", Menu.BAG: "B", Menu.CHARACTER: "C"}
+const HINTS := {
+	Menu.ACTIVITIES: "Xem các cuộc thi ở khu giáo viên",
+	Menu.HANDBOOK: "Tra cứu hướng dẫn, vật phẩm và boss",
+	Menu.BAG: "Túi đồ   ·   B hoặc I",
+}
 const Bindings := preload("res://world/settings/campus_bindings.gd")
 const RADIUS := 32.0
 const PITCH := 76.0
@@ -17,6 +23,8 @@ func menu(hud: CampusHUD, index: int) -> Rect2:
 	if index < BAND:
 		return Rect2(left + 26 + BAND_PITCH * index + 2, 4, BAND_PITCH - 4, 44)
 	var center := Vector2(left - 20 - (Menu.SETTINGS - index) * ROUND_PITCH, 32)
+	if index >= Menu.ACTIVITIES:
+		center.x = hud.NAME_BAR.end.x + 52 + (index - Menu.ACTIVITIES) * 82
 	return Rect2(center - Vector2.ONE * ROUND_RADIUS, Vector2.ONE * ROUND_RADIUS * 2)
 
 func band(hud: CampusHUD) -> Rect2:
@@ -25,7 +33,13 @@ func band(hud: CampusHUD) -> Rect2:
 
 # The whole strip of buttons along the top edge.
 func bounds(hud: CampusHUD) -> Rect2:
-	return menu_hitbox(menu(hud, Menu.ENHANCE)).merge(menu_hitbox(menu(hud, Menu.CHARACTER)))
+	return menu_hitbox(menu(hud, Menu.ACTIVITIES)).merge(menu_hitbox(menu(hud, Menu.CHARACTER)))
+
+func covers(hud: CampusHUD, box: Rect2) -> bool:
+	if not bounds(hud).intersects(box): return false
+	for i in Menu.size():
+		if menu_hitbox(menu(hud, i)).intersects(box): return true
+	return false
 
 # The label below belongs to the button. It may be wider than a round one.
 func menu_hitbox(box: Rect2) -> Rect2:
@@ -38,7 +52,7 @@ func label_point(hud: CampusHUD, index: int) -> Vector2:
 	return Vector2(box.get_center().x, box.end.y + (12 if index < BAND else 16))
 
 func potion(hud: CampusHUD, index: int) -> Rect2:
-	var center: Vector2 = hud.skill_center(4) - Vector2(94 + (1 - index) * PITCH, 0)
+	var center := hud.skill_center(Bindings.SKILL_SLOTS) - Vector2(94 + (1 - index) * PITCH, 0)
 	return Rect2(center - Vector2.ONE * RADIUS, Vector2.ONE * RADIUS * 2)
 
 func _over_potion(box: Rect2, point: Vector2) -> bool:
@@ -54,6 +68,8 @@ func click(hud: CampusHUD, point: Vector2) -> bool:
 				Menu.BAG: hud.bag.toggle()
 				Menu.CHARACTER: hud.bag.toggle(hud.bag.Filter.ALL, hud.bag.View.CHARACTER)
 				Menu.SHOP: hud.shop.toggle()
+				Menu.ACTIVITIES: hud.activities.toggle()
+				Menu.HANDBOOK: hud.handbook.toggle()
 			return true
 	for i in Bindings.ITEM_SLOTS:
 		if _over_potion(potion(hud, i), point):
@@ -76,9 +92,12 @@ func draw_icons(hud: CampusHUD, selected: int) -> void:
 		var at := box.get_center()
 		var hover := selected == i
 		if i >= BAND: hud.Look.disc(layer, at, ROUND_RADIUS + 2, hover)
-		# Menu and Glyph list the same entries in the same order.
 		var side := 38.0 if i >= BAND else 42.0
-		hud.Look.glyph(layer, i, at, side + (4 if hover else 0))
+		var glyph := i
+		if i == Menu.ACTIVITIES: glyph = hud.Look.Glyph.ACTIVITIES
+		if i == Menu.HANDBOOK: glyph = hud.Look.Glyph.HANDBOOK
+		hud.Look.glyph(layer, glyph, at, side + (4 if hover else 0))
+		if KEYS.has(i): hud.Look.key(hud, layer, at + Vector2(18, -13), KEYS[i])
 		hud.text(NAMES[i], label_point(hud, i), 16, Color("ffd75e") if hover else Color.WHITE, 6, layer)
 	for i in Bindings.ITEM_SLOTS:
 		var id: String = hud.g.bindings.item(i)
@@ -92,7 +111,12 @@ static func item_name(id: String) -> String:
 	return Economy.CATALOG[id].name if id in Economy.POTIONS else Economy.Tools.CATALOG[id].name
 
 func draw_counts(hud: CampusHUD, selected: int) -> void:
-	if hud.lessons.has_news(): hud.Look.dot(hud, menu(hud, Menu.SKILLS).position + Vector2(46, 8))
+	if hud.lessons.has_news(): hud.Look.dot(hud, menu(hud, Menu.SKILLS).position + Vector2(12, 8))
+	if HINTS.has(selected):
+		var box := Rect2(178, 99, 282, 34)
+		if selected == Menu.BAG: box = Rect2(hud.minimap_frame().position.x - 186, 99, 174, 34)
+		hud.paper(box, Color("24140ff0"), 7, hud.Look.TAN)
+		hud.shop.centered(HINTS[selected], box, 17, hud.IVORY)
 	for i in Bindings.ITEM_SLOTS:
 		var id: String = hud.g.bindings.item(i)
 		var box := potion(hud, i)

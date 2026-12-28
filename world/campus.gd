@@ -14,7 +14,10 @@ const STAFF := preload("res://characters/npcs/staff.tres")
 const SHOKO := Vector2(630, 540)
 const YAGA := Vector2(1080, NPC_ROW_Y)
 const ZoneNpc := preload("res://characters/npcs/zone_npc.gd")
-enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI, ENVOY, DOCTOR, PRINCIPAL }
+enum Npc { TEACHER, VENDOR, COORDINATOR, NITTA, MEI_MEI, NANAMI, ENVOY, DOCTOR, PRINCIPAL,
+	HUNT_INSTRUCTOR, GUILD_INSTRUCTOR, DUEL_INSTRUCTOR, MEDIC, TUTOR }
+const INSTRUCTORS: Array[Npc] = [Npc.HUNT_INSTRUCTOR, Npc.GUILD_INSTRUCTOR, Npc.DUEL_INSTRUCTOR]
+const EVENTS := ["Thi diệt quái", "Chiến bang hội", "Chiến cá nhân"]
 var residents: Array[ZoneNpc] = []
 var npcs: Dictionary[int, ZoneNpc] = {}
 const SPAWN := Vector2(1080,720)
@@ -33,6 +36,7 @@ const KAWASAKI := 7
 const FOREST_BOSS := 8
 var portals: Array[Node2D] = []
 var route_target := -1
+var _route_instructor := -1
 var route_replay := false
 const Zones := preload("res://world/zones/catalog.gd")
 const Story := preload("res://world/story/main_story.gd")
@@ -198,6 +202,7 @@ func _use_profile(profile: Combat.Profile) -> void:
 func cancel_route() -> void:
 	if route_target < 0: return
 	route_target = -1
+	_route_instructor = -1
 	route_replay = false
 	destination = Vector2.INF
 
@@ -276,6 +281,14 @@ func open_npc(npc: Npc) -> void:
 
 func approach_npc(vendor: bool) -> void:
 	approach(Npc.VENDOR if vendor else Npc.TEACHER)
+
+func approach_instructor(index: int) -> void:
+	if index < 0 or index >= INSTRUCTORS.size() or dungeons.active: return
+	if map_index == 0:
+		approach(INSTRUCTORS[index])
+	else:
+		walk_to_zone(0)
+		if route_target == 0: _route_instructor = index
 
 func approach(npc: Npc) -> void:
 	if not npcs.has(npc): return
@@ -537,7 +550,7 @@ func _ready() -> void:
 	add_child(hit_fx)
 	add_child(splash_fx)
 	settings.setup(save_path, MAP_SIZE / PROJECT)
-	bindings.setup(settings)
+	bindings.setup(settings, combat.profile.skill_slots, progress.lessons.book)
 	auto_combat.options = settings.values
 	auto_combat.rotation = combat.profile.rotation_slots()
 	get_viewport().size_changed.connect(layout)
@@ -576,6 +589,8 @@ func _ready() -> void:
 	add_service(0, Npc.DOCTOR, "Ieiri Shoko", "Phòng y tế", SHOKO, STAFF, 1)
 	add_service(0, Npc.PRINCIPAL, "Yaga Masamichi", "Hồ sơ", YAGA, STAFF, 2)
 	var services := preload("res://characters/npcs/station_services.tres")
+	for index in INSTRUCTORS.size():
+		add_service(0, INSTRUCTORS[index], "Khu giáo viên", EVENTS[index], Vector2(540 + index * 420, 1030), services, 0)
 	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", Vector2(1100, 990), services, 0)
 	add_service(KAWASAKI, Npc.COORDINATOR, "Bàn điều phối", "Phó bản · Giải đấu", Vector2(1435, 990), preload("res://characters/npcs/envoys.tres"), 3)
 	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", Vector2(1770, 990), services, 1)
@@ -866,6 +881,12 @@ func input_axis() -> Vector2:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if hud.binding_panel.handle(e): return
+	if hud.handbook.open:
+		hud.handbook.handle(e)
+		return
+	if hud.activities.open:
+		hud.activities.handle(e)
+		return
 	if route_target >= 0 and e is InputEventKey and e.pressed and e.keycode in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT, KEY_ESCAPE]:
 		cancel_route()
 		if e.keycode == KEY_ESCAPE: return
@@ -931,8 +952,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		var bound := bindings.find_key(k)
 		if k in [KEY_B, KEY_I, KEY_C]: _toggle_bag_view(k)
 		elif k == KEY_K: hud.lessons.toggle()
-		elif k==KEY_5 and megumi: cast(5)
-		elif k == KEY_F2 and hud.has_domain(): cast_domain()
 		elif k==KEY_Q: toggle_auto()
 		elif k==KEY_TAB: cycle_target()
 		elif k==KEY_ESCAPE and (auto_enabled or selected_target >= 0): stop_auto(true)
@@ -980,7 +999,11 @@ func _toggle_bag_view(key: Key) -> void:
 
 # Keys and clicks on the skill bar both come here.
 func use_bound_skill(slot: int) -> void:
-	cast(bindings.skill(slot))
+	if slot < 0 or slot > bindings.SKILL_SLOTS: return
+	var id := bindings.skill(slot)
+	if hud.is_domain_skill(id): cast_domain()
+	elif hud.is_ritual_skill(id): cast(megumi.RITUAL)
+	elif id == 0 or bindings.is_skill_available(id): cast(id)
 
 func use_bound_item(index: int) -> void:
 	var id := bindings.item(index)
@@ -990,8 +1013,11 @@ func use_bound_item(index: int) -> void:
 		hud.shop.notify_player(economy.activate(save, id))
 
 func cast_domain() -> void:
-	if not hud.has_domain() or revival.waiting or dialogue or hud.has_browsing_panel() or hud.atlas.visible: return
+	if not megumi or revival.waiting or dialogue or hud.has_browsing_panel() or hud.atlas.visible: return
 	if director.scene != director.Scene.NONE or transition.visible: return
+	if not hud.has_domain():
+		hud.show_domain_info()
+		return
 	var reason := megumi.domain_blocked()
 	if not reason.is_empty():
 		hud.shop.notify_player(reason)
@@ -1291,8 +1317,10 @@ func advance(dt: float) -> void:
 		if transition.advance(dt):
 			var goal := route_target
 			var replay := route_replay
+			var instructor := _route_instructor
 			transfer(transition.target.area)
-			if goal >= 0 and goal != map_index: walk_to_zone(goal, replay)
+			if instructor >= 0: approach_instructor(instructor)
+			elif goal >= 0 and goal != map_index: walk_to_zone(goal, replay)
 			layout()
 			hud.queue_redraw()
 		return
@@ -1498,8 +1526,7 @@ func gate_label_obscured(title: String, baseline: Vector2) -> bool:
 	if hud.quest_panel.social_open and box.intersects(social): return true
 	for center in [hud.auto_center(), hud.target_center()]:
 		if box.intersects(Rect2(center - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
-	if hud.has_domain() and box.intersects(Rect2(hud.domain_center() - hud.AUTO_SIZE * 0.5, hud.AUTO_SIZE)): return true
-	for slot in 5:
+	for slot in bindings.SKILL_SLOTS + 1:
 		var center := hud.skill_center(slot)
 		if center.distance_to(center.clamp(box.position, box.end)) < hud.skill_radius(slot) + 7: return true
 		if box.intersects(hud.key_rect(slot)): return true

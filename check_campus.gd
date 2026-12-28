@@ -445,8 +445,8 @@ func check_bindings() -> void:
 	var stage := create_test_stage(path)
 	stage.training = stage.progress.Tutorial.Progress.COMPLETE
 	var bindings: Bindings = stage.bindings
-	var labels := func() -> Array: return range(6).map(bindings.label)
-	assert(labels.call() == ["1", "2", "3", "4", "H", "G"])
+	var labels := func() -> Array: return range(10).map(bindings.label)
+	assert(labels.call() == ["1", "2", "3", "4", "5", "6", "7", "8", "H", "G"])
 	assert(range(5).map(bindings.skill) == [0, 1, 2, 3, 4])
 	assert([bindings.item(0), bindings.item(1)] == [Economy.HP, Economy.CE])
 	for slot in range(1, 5): assert(skill_from_key(stage, KEY_0 + slot) == slot)
@@ -475,21 +475,21 @@ func check_bindings() -> void:
 	stage.progress.lessons.levels.erase("black_flash")
 	assert(skill_from_key(stage, KEY_1) == 0 and stage.hud.shop.message.begins_with("Chưa học"))
 	stage.progress.lessons.levels["black_flash"] = 1
-	for bad in [[0, 1], [5, 1], [1, 0], [1, 5]]: assert(bindings.assign_skill(bad[0], bad[1]) == ERR_INVALID_PARAMETER)
+	for bad in [[0, 1], [9, 1], [1, 0], [1, 9]]: assert(bindings.assign_skill(bad[0], bad[1]) == ERR_INVALID_PARAMETER)
 
 	# A key belongs to its slot. The old key is free again after a change.
 	assert(bindings.assign_key(0, KEY_Z) == OK and bindings.label(0) == "Z")
 	assert(skill_from_key(stage, KEY_Z) == 3 and skill_from_key(stage, KEY_1) == 0)
-	assert(bindings.assign_key(4, KEY_1) == OK and bindings.assign_key(4, KEY_1) == OK)
+	assert(bindings.assign_key(8, KEY_1) == OK and bindings.assign_key(8, KEY_1) == OK)
 	assert(bindings.assign_key(1, KEY_Z) == OK)
-	assert(labels.call() == ["2", "Z", "3", "4", "1", "G"])
+	assert(labels.call() == ["2", "Z", "3", "4", "5", "6", "7", "8", "1", "G"])
 	assert(skill_from_key(stage, KEY_2) == 3 and skill_from_key(stage, KEY_Z) == 2)
 	var keys: Array = labels.call()
-	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_I, KEY_M, KEY_Q, KEY_5, KEY_B, KEY_C, KEY_K]:
+	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_I, KEY_M, KEY_Q, KEY_B, KEY_C, KEY_K]:
 		assert(bindings.assign_key(0, key) == ERR_ALREADY_IN_USE and Bindings.RESERVED[key] is String)
 	for key in [KEY_NONE, KEY_SPACE, KEY_ESCAPE, KEY_TAB, KEY_ENTER, KEY_UP, KEY_F6, KEY_F11, KEY_SHIFT, KEY_MINUS, KEY_KP_1]:
 		assert(bindings.assign_key(0, key) == ERR_INVALID_PARAMETER)
-	for index in [-1, 6]: assert(bindings.assign_key(index, KEY_Z) == ERR_INVALID_PARAMETER)
+	for index in [-1, 10]: assert(bindings.assign_key(index, KEY_Z) == ERR_INVALID_PARAMETER)
 	assert(labels.call() == keys)
 
 	# Items: the first slot now answers to 1 and the second to G.
@@ -518,12 +518,12 @@ func check_bindings() -> void:
 	stage.use_bound_item(1)
 	assert(stage.progress.inventory[Economy.HP] == 1 and stage.life > 1)
 
-	# Megumi arranges the same slots and keys. The ritual keeps its own key.
+	# Megumi arranges the same slots and keys. The ritual uses its assigned slot.
 	var summoner := create_megumi_stage("bindings_megumi.cfg")
 	summoner.progress.forest_complete = true
 	assert(summoner.bindings.assign_skill(1, 3) == OK and summoner.bindings.assign_key(1, KEY_Z) == OK)
 	summoner.transfer(1)
-	for case in [[KEY_1, 3], [KEY_Z, 2], [KEY_3, 1], [KEY_4, 4], [KEY_5, 5]]:
+	for case in [[KEY_1, 3], [KEY_Z, 2], [KEY_3, 1], [KEY_4, 4], [KEY_7, summoner.megumi.RITUAL]]:
 		summoner.megumi.action = -1
 		summoner.megumi.cooldowns.fill(0.0)
 		summoner.energy = summoner.progress.max_energy
@@ -540,23 +540,23 @@ func check_bindings() -> void:
 	stage.free()
 	stage = create_test_stage(path)
 	bindings = stage.bindings
-	assert([range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(6).map(bindings.label)] == chosen)
-	assert(bindings.assign_key(5, KEY_X) == OK and stage.settings.values.music == 40)
+	assert([range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(10).map(bindings.label)] == chosen)
+	assert(bindings.assign_key(9, KEY_X) == OK and stage.settings.values.music == 40)
 	var other := create_test_stage(test_dir + "/bindings_other.cfg")
-	assert(range(6).map(other.bindings.label) == ["1", "2", "3", "4", "H", "G"])
+	assert(range(10).map(other.bindings.label) == ["1", "2", "3", "4", "5", "6", "7", "8", "H", "G"])
 	assert(range(5).map(other.bindings.skill) == [0, 1, 2, 3, 4])
 	other.free()
 
 	# A failed write changes nothing.
 	var settings_path: String = stage.settings.path
-	chosen = [range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(6).map(bindings.label)]
+	chosen = [range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(10).map(bindings.label)]
 	stage.settings.path = test_dir + "/missing/settings.cfg"
 	assert(bindings.assign_skill(1, 4) != OK and bindings.assign_item(0, Economy.HP) != OK)
 	assert(bindings.assign_key(0, KEY_X) != OK and bindings.assign_key(0, KEY_V) != OK)
-	assert([range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(6).map(bindings.label)] == chosen)
+	assert([range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(10).map(bindings.label)] == chosen)
 	stage.free()
 	stage = create_test_stage(path)
-	assert(stage.settings.values.music == 40 and stage.bindings.label(5) == "X")
+	assert(stage.settings.values.music == 40 and stage.bindings.label(9) == "X")
 
 	# Only the damaged list returns to its defaults.
 	for case in [["skills", [1, 1, 2, 3]], ["skills", [1, 2, 3]], ["items", ["hp_potion", "hp_potion"]], ["items", 5],
@@ -572,15 +572,16 @@ func check_bindings() -> void:
 		assert(range(5).map(loaded.skill) == ([0, 1, 2, 3, 4] if case[0] == "skills" else [0, 4, 3, 2, 1]))
 		assert(loaded.item(0) == (Economy.HP if case[0] == "items" else Economy.CE))
 		assert(loaded.label(0) == ("1" if case[0] == "keys" else "4"))
-	for old_keys in [[KEY_1, KEY_2, KEY_3, KEY_4, KEY_H, KEY_C], [KEY_G, KEY_B, KEY_K, KEY_Z, KEY_X, KEY_C]]:
+	for old_keys in [[KEY_6, KEY_8, KEY_Y, KEY_1, KEY_7, KEY_5], [KEY_1, KEY_2, KEY_3, KEY_4, KEY_H, KEY_C], [KEY_G, KEY_B, KEY_K, KEY_Z, KEY_X, KEY_C]]:
 		assert(stage.settings.write_section("bindings", {"keys": old_keys}) == OK)
 		var migrated := Bindings.new()
 		migrated.setup(stage.settings)
 		for i in old_keys.size():
-			if old_keys[i] not in Bindings.PANEL_KEYS: assert(migrated.find_key(old_keys[i]) == i)
+			if old_keys[i] not in Bindings.PANEL_KEYS: assert(migrated.find_key(old_keys[i]) == (i if i < 4 else i + 4))
+		for i in 10:
 			assert(migrated.find_key(OS.find_keycode_from_string(migrated.label(i))) == i)
 		for key in Bindings.PANEL_KEYS: assert(migrated.find_key(key) == -1)
-		if KEY_G not in old_keys: assert(migrated.label(5) == "G")
+		if old_keys[5] == KEY_C and KEY_G not in old_keys: assert(migrated.label(9) == "G")
 	stage.free()
 	for name in ["/bindings.cfg", "/bindings_settings.cfg", "/bindings_other.cfg"]:
 		if FileAccess.file_exists(test_dir + name): DirAccess.remove_absolute(test_dir + name)
@@ -651,7 +652,7 @@ func check_binding_panel() -> void:
 	assert(keys.item(1) == imprint and stage.progress.inventory[imprint] == 2)
 	click_at(stage, panel.key_button(1).get_center())
 	press_in_scene(stage, KEY_Z)
-	assert(keys.label(5) == "Z" and keys.label(0) == "G")
+	assert(keys.label(9) == "Z" and keys.label(0) == "G")
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(bag.open and not panel.open)
 	click_at(stage, bag.tab(bag.Filter.SUPPLIES).get_center())
@@ -4779,6 +4780,8 @@ func run():
 	var stage = create_test_stage(test_dir + "/hunt.cfg")
 	check_npc_art(stage)
 	check_school_services()
+	check_instructors()
+	check_haven_services()
 	check_panel_opacity()
 	check_locomotion(stage)
 	check_skeletal_combo(stage)
@@ -4790,13 +4793,15 @@ func run():
 	assert(stage.has_node("Interface/HUD") and not stage.has_node("Field"))
 	await snap("campus")
 	var hud = stage.hud
-	for slot in range(1,5):
+	for slot in range(1, stage.bindings.SKILL_SLOTS + 1):
 		var pos: Vector2 = hud.skill_center(slot)
-		assert(is_equal_approx(pos.distance_to(hud.skill_center(0)),hud.ARC_RADIUS))
+		var radius: float = hud.ARC_RADIUS if slot <= hud.INNER_SLOTS else hud.OUTER_RADIUS
+		var step: float = hud.ARC_STEP if slot <= hud.INNER_SLOTS else hud.OUTER_STEP
+		assert(is_equal_approx(pos.distance_to(hud.skill_center(0)), radius))
 		assert(hud.over_skill(slot,hud.key_rect(slot).get_center()))
 		assert(Rect2(Vector2.ZERO,hud.size_ui()).encloses(hud.key_rect(slot)))
-		if slot>1:
-			assert(is_equal_approx(pos.distance_to(hud.skill_center(slot-1)),2*hud.ARC_RADIUS*sin(deg_to_rad(hud.ARC_STEP/2))))
+		if slot not in [1, hud.INNER_SLOTS + 1]:
+			assert(is_equal_approx(pos.distance_to(hud.skill_center(slot-1)), 2 * radius * sin(deg_to_rad(step / 2))))
 	print("OK: radial alignment and key hit areas")
 	await check_shortcuts(stage)
 	for old_key in [KEY_J,KEY_ENTER]:
@@ -5879,7 +5884,7 @@ func check_targeting() -> void:
 		for step in 24:
 			var rim: Vector2 = center + Vector2.from_angle(step * TAU / 24) * (hud.BUTTON_RADIUS + 1)
 			assert(hud.over_auto(rim) != hud.over_target(rim))
-			for i in 5: assert(not hud.over_skill(i, rim))
+			for i in stage.bindings.SKILL_SLOTS + 1: assert(not hud.over_skill(i, rim))
 	var origin := Vector2(1500, 1000)
 	stage.hero.position = origin
 	stage.layout()
@@ -6178,14 +6183,14 @@ func check_shortcuts(stage) -> void:
 	var hud = stage.hud
 	var bar = hud.shortcuts
 	var view := Rect2(Vector2.ZERO, hud.size_ui())
-	assert(bar.Menu.keys() == ["SKILLS", "SHOP", "BAG", "CHARACTER", "ENHANCE", "GAMEPLAY", "SETTINGS"])
-	assert(bar.NAMES == ["Kỹ năng", "Cửa hàng", "Túi đồ", "Nhân vật", "Cường hóa", "Thiết lập", "Cài đặt"])
+	assert(bar.Menu.keys() == ["SKILLS", "SHOP", "BAG", "CHARACTER", "ENHANCE", "GAMEPLAY", "SETTINGS", "ACTIVITIES", "HANDBOOK"])
+	assert(bar.NAMES == ["Kỹ năng", "Cửa hàng", "Túi đồ", "Nhân vật", "Cường hóa", "Thiết lập", "Cài đặt", "Hoạt động", "Cẩm nang"])
 	var menus: Array[Rect2] = []
 	for index in bar.Menu.size():
 		var box: Rect2 = bar.menu(hud, index)
 		var hitbox: Rect2 = bar.menu_hitbox(box)
 		assert(not hud.target_frame().intersects(hitbox))
-		# Four icons share the strip above the minimap. The other three stand to its left.
+		# Four icons share the strip above the minimap.
 		assert(is_equal_approx(box.get_center().y, bar.menu(hud, 0 if index < bar.BAND else bar.BAND).get_center().y))
 		assert(bar.band(hud).encloses(box) == (index < bar.BAND) and bar.bounds(hud).encloses(hitbox))
 		assert(view.encloses(hitbox) and not hitbox.intersects(hud.minimap_frame()))
@@ -6195,11 +6200,11 @@ func check_shortcuts(stage) -> void:
 		menus.append(box)
 	var hp: Rect2 = hud.shop.quick_button(0)
 	var ce: Rect2 = hud.shop.quick_button(1)
-	assert(hp.end.x < ce.position.x and ce.end.x < hud.skill_center(4).x - hud.skill_radius(4) - 9)
-	assert(is_equal_approx(hp.get_center().y, hud.skill_center(4).y))
+	assert(hp.end.x < ce.position.x and ce.end.x < hud.skill_center(8).x - hud.skill_radius(8) - 9)
+	assert(is_equal_approx(hp.get_center().y, hud.skill_center(8).y))
 	for box in [hp, ce]:
 		assert(view.encloses(box.grow(10)))
-		for i in 5: assert(not hud.over_skill(i, box.get_center()))
+		for i in stage.bindings.SKILL_SLOTS + 1: assert(not hud.over_skill(i, box.get_center()))
 		click_at(stage, box.get_center())
 	assert(not stage.destination.is_finite() and stage.hero.action == -1)
 	click_at(stage, bar.label_point(hud, bar.Menu.BAG) - Vector2(0, 6))
@@ -6931,6 +6936,77 @@ func check_distant_npc_click(stage: CampusGame, id: CampusGame.Npc) -> void:
 		if not stage.approaching: break
 	assert(not stage.approaching and stage.in_npc_range(id) and stage.speaker == id)
 
+func check_instructors() -> void:
+	var stage := create_test_stage(test_dir + "/instructors.cfg")
+	var hud := stage.hud
+	var menu := hud.activities
+	for i in stage.INSTRUCTORS.size():
+		var id := stage.INSTRUCTORS[i]
+		var resident := stage.npcs[id]
+		assert(resident.role == stage.EVENTS[i])
+		for other in stage.npcs.values():
+			if other != resident: assert(not resident.hitbox.intersects(other.hitbox))
+		for post in stage.targets: assert(resident.feet.distance_to(post.position) > 300.0)
+		check_distant_npc_click(stage, id)
+		assert(stage.dialogue and not menu.open)
+		click_at(stage, hud.choice().get_center())
+		assert(not stage.dialogue and menu.open and menu.selected == i)
+		press_in_scene(stage, KEY_B)
+		assert(menu.open and not hud.bag.open)
+		click_at(stage, menu.close_button().get_center())
+		assert(not menu.open)
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.transfer(stage.FOREST)
+	assert(stage.map_index == stage.FOREST)
+	stage.approach_instructor(1)
+	assert(stage.route_target == 0)
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(stage.route_target < 0 and not stage.approaching)
+	menu.show_event(2)
+	click_at(stage, menu.origin() + menu.ACTION.get_center())
+	assert(stage.route_target == 0 and not menu.open)
+	wait_for_area(stage, 0, 600)
+	for tick in 360:
+		stage.advance(1.0 / 60)
+		if stage.dialogue: break
+	assert(stage.dialogue and stage.speaker == stage.INSTRUCTORS[2])
+	stage.free()
+	print("OK: three instructors, click, activity selection, route cancellation and arrival through the gate")
+
+func check_haven_services() -> void:
+	var stage := create_test_stage(test_dir + "/haven_services.cfg")
+	var hud := stage.hud
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.progress.story.chapter = stage.progress.story.chapters.size() - 1
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	for area in [12, 15, 19, 23, 27]:
+		stage.transfer(area)
+		assert(stage.map_index == area and stage.npcs.size() == 6)
+		for id in [stage.Npc.MEDIC, stage.Npc.TUTOR]:
+			var resident := stage.npcs[id]
+			for gate in stage.zone.gates:
+				assert(resident.feet.distance_to(gate.at) > 320 and resident.feet.distance_to(gate.arrival) > 300)
+			for other in stage.npcs.values():
+				if other != resident: assert(not resident.hitbox.intersects(other.hitbox))
+			check_distant_npc_click(stage, id)
+			if id == stage.Npc.MEDIC:
+				stage.life = 1
+				stage.energy = 0
+				click_at(stage, hud.choice().get_center())
+				assert(stage.life == stage.max_life and stage.energy == stage.progress.max_energy)
+				click_at(stage, hud.service_button(1).get_center())
+			else:
+				click_at(stage, hud.choice().get_center())
+				assert(hud.lessons.open and not stage.dialogue)
+				press_in_scene(stage, KEY_ESCAPE)
+				stage.open_npc(id)
+				click_at(stage, hud.service_button(1).get_center())
+				assert(hud.handbook.open and not stage.dialogue)
+				press_in_scene(stage, KEY_ESCAPE)
+				assert(not hud.handbook.open)
+	stage.free()
+	print("OK: healing, skills, handbook and clear gates in five havens")
+
 func check_dungeon_panel() -> void:
 	var stage := create_test_stage(test_dir + "/dungeons.cfg")
 	var hud := stage.hud
@@ -6997,6 +7073,9 @@ func check_player_domain_ui() -> void:
 		stage.hero.position = stage.npcs[stage.Npc.COORDINATOR].feet + Vector2(-120, 60)
 		stage.megumi.enter()
 		stage.layout()
+		click_at(stage, hud.skill_center(8))
+		assert(hud.lessons.open and hud.lessons.selected == 8 and not p.domain.unlocked)
+		press_in_scene(stage, KEY_ESCAPE)
 		panel.open(stage.level)
 		var origin := (hud.size_ui() - panel.SIZE) * .5
 		var action := origin + panel.ACTION.get_center()
@@ -7013,7 +7092,7 @@ func check_player_domain_ui() -> void:
 		p.domain.shards = 40
 		click_at(stage, action)
 		assert(hud.has_domain() and p.domain.shards == 0)
-		assert(not hud.over_auto(hud.domain_center()))
+		assert(not hud.over_auto(hud.skill_center(8)))
 		await process_frame
 		click_at(stage, origin + panel.tab_rect(panel.Tab.TOURNAMENT).get_center())
 		assert(panel.tab == panel.Tab.TOURNAMENT)
@@ -7022,8 +7101,10 @@ func check_player_domain_ui() -> void:
 		assert(not panel.visible and stage.dungeons.tournament and stage.dungeons.waves == 3)
 		stage.energy = p.max_energy
 		var farm := stage.megumi
-		if size.y == 720: press_in_scene(stage, KEY_F2)
-		else: click_at(stage, hud.domain_center())
+		if size.y == 720:
+			assert(stage.bindings.assign_skill(1, 8) == OK and stage.bindings.assign_key(0, KEY_Z) == OK)
+			press_in_scene(stage, KEY_Z)
+		else: click_at(stage, hud.skill_center(8))
 		assert(farm.action == farm.DOMAIN and not stage.domain_fx.visible)
 		assert(stage.energy == p.max_energy - farm.DOMAIN_COST)
 		for frame in 135: stage.advance(1.0 / 60.0)
@@ -7036,7 +7117,7 @@ func check_player_domain_ui() -> void:
 		assert(not p.domain.tournament_open())
 		stage.free()
 	root.size = original
-	print("OK: domain exchange, tournament, F2, button, pulse and exit at 720p and 1080p")
+	print("OK: domain exchange, tournament, remapped key, slot 8, pulse and exit at 720p and 1080p")
 
 func check_tournament_loot() -> void:
 	var stage := create_megumi_stage("tournament_loot.cfg")

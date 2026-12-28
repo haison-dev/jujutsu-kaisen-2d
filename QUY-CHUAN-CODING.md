@@ -54,7 +54,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Vệt sáng và lóe va chạm dùng chung cho Panda và boss | `characters/figure/energy_stroke.gd`, `characters/panda/impact.gd`, `characters/enemies/story/boss_fx.gd` |
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/encounters/campus_encounters.gd`, `world/encounters/enemy_field.gd` |
 | Dịch vụ từng vùng và chỉ đường | `characters/npcs/zone_npc.gd`, `characters/npcs/haven_staff.gd`, `world/story/region_guide.gd`, `world/ui/station_panel.gd`, `world/campus.gd` |
-| Phó bản đơn, lượt mỗi ngày và điều phối viên | `world/dungeons/dungeon.gd`, `world/dungeons/dungeons.gd`, `world/zones/*/dungeon.tres`, `world/dungeons/dungeon_log.gd`, `world/ui/dungeon_panel.gd`, `tools/check_dungeons.gd` |
+| Phó bản cá nhân, quái hồi sinh, lượt mỗi ngày và đổi điểm tại Ijichi | `world/dungeons/dungeon.gd`, `world/dungeons/dungeons.gd`, `world/zones/*/dungeon.tres`, `world/dungeons/dungeon_log.gd`, `world/dungeons/point_shop.gd`, `world/ui/dungeon_panel.gd`, `tools/check_dungeons.gd`, `tools/check_dungeon_panel.gd` |
 | Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `characters/enemies/enemy_motion.gd`, `characters/enemies/enemy_fx.gd` |
 | Va chạm mặt đất, trượt và vòng qua vật cản | `world/movement/ground_collision.gd`, `world/movement/campus_movement.gd`, `world/zones/zone.gd` |
 | Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/movement/campus_movement.gd`, `world/combat/campus_combat.gd`, `world/combat/campus_auto_combat.gd` |
@@ -63,6 +63,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art), [thử dáng chạy](tools/figure/preview_run.gd) |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
 | HUD, bản đồ, bảng nhiệm vụ | `world/ui/campus_hud.gd`, `world/map/campus_map.gd`, `world/map/trail.gd`, `world/ui/campus_quest_panel.gd`, `world/ui/campus_shortcuts.gd`, `world/ui/hud_look.gd` |
+| Tám ô chiêu, Hoạt động và Cẩm nang | `world/settings/campus_bindings.gd`, `world/ui/campus_binding_panel.gd`, `world/ui/class_icons.gd`, `world/ui/activity_panel.gd`, `world/ui/handbook_panel.gd`, `world/ui/handbook_catalog.gd`, `tools/check_skill_bar.gd` |
 | Nút nhanh, học kỹ năng và cường hóa | `world/ui/campus_shortcuts.gd`, `world/ui/campus_lesson_panel.gd`, `world/progression/campus_lessons.gd`, `world/ui/inventory/campus_forge.gd`, `world/ui/inventory/forge_preview.gd`, `world/equipment/enhancement_rules.gd` |
 | Bộ trang bị bán theo lớp và khoảng cấp | `world/equipment/shop_sets.gd`, `world/equipment/hunt_equipment.gd`, `tools/check_shop_trade.gd` |
 | Cửa hàng, mua theo số lượng và trang bị ngay | `world/ui/inventory/campus_shop.gd`, `world/ui/inventory/shop_catalog.gd`, `world/equipment/hunt_economy.gd`, `world/ui/inventory/campus_bag.gd`, `tools/check_shop_trade.gd` |
@@ -181,6 +182,8 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '-
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '--', '--only=bosses')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_player_domain.gd', '--', '--only=rules')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeons.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeon_panel.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_skill_bar.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_classes.gd')

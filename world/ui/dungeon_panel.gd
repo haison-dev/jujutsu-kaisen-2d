@@ -1,16 +1,25 @@
 extends RefCounted
 
 const Zone := preload("res://world/zones/zone.gd")
+const Dungeons := preload("res://world/dungeons/dungeons.gd")
+const PointShop := Dungeons.PointShop
+const ItemInfo := Dungeons.ItemInfo
 const SIZE := Vector2(954, 578)
 const CLOSE := Vector2(950, 2)
 const ACTION := Rect2(503, 466, 260, 54)
-const BANDS := preload("res://world/dungeons/dungeons.gd").BANDS
-enum Tab { DUNGEON, TOURNAMENT, DOMAIN }
-const TABS := ["Phó bản đơn", "Giải đấu sức mạnh", "Lãnh địa"]
-const HOW_TO_CAST := "Khi chiến đấu, bấm nút Lãnh địa hoặc nhấn F2."
+const MINUS := Rect2(503, 336, 54, 44)
+const PLUS := Rect2(709, 336, 54, 44)
+const BANDS := Dungeons.BANDS
+enum Tab { DUNGEON, PARTY, POINTS, TOURNAMENT, DOMAIN }
+const TABS := ["Cá nhân", "Tổ đội", "Đổi điểm", "Giải đấu PvE", "Lãnh địa"]
+const HOW_TO_CAST := "Khi chiến đấu, chạm ô Lãnh địa để kết ấn."
 var tab := Tab.DUNGEON
 var visible := false
 var selected := 0
+var item_index := 0
+var quantity := 1
+var feedback := ""
+var _items := PackedStringArray(PointShop.PRICES.keys())
 var confirm_until := 0
 var _has_save_error := false
 
@@ -30,15 +39,22 @@ func band_for_level(level: int) -> int:
 func open(level: int) -> void:
 	selected = band_for_level(clampi(level, BANDS.front().x, BANDS.back().y))
 	tab = Tab.DUNGEON
+	item_index = 0
+	quantity = 1
+	feedback = ""
 	_has_save_error = false
 	confirm_until = 0
 	visible = true
 
 func tab_rect(index: int) -> Rect2:
-	return Rect2(30 + 301 * index, 52, 292, 39)
+	return Rect2(30 + 180 * index, 52, 174, 39)
 
 func row(index: int) -> Rect2:
 	return Rect2(30, 102 + 74 * index, 292, 66)
+
+func item_rect(index: int) -> Rect2:
+	var step := 440.0 / _items.size()
+	return Rect2(30, 102 + step * index, 292, step - 4)
 
 func click(hud: CampusHUD, point: Vector2) -> void:
 	if not visible: return
@@ -50,8 +66,13 @@ func click(hud: CampusHUD, point: Vector2) -> void:
 	for i in TABS.size():
 		if tab_rect(i).has_point(local):
 			tab = i as Tab
+			feedback = ""
 			_has_save_error = false
 			return
+	if tab == Tab.PARTY: return
+	if tab == Tab.POINTS:
+		_click_points(hud, local)
+		return
 	if tab == Tab.DUNGEON:
 		for i in BANDS.size():
 			if row(i).has_point(local):
@@ -69,6 +90,23 @@ func click(hud: CampusHUD, point: Vector2) -> void:
 		Tab.DOMAIN:
 			_has_save_error = stage.progress.domain.exchange(stage.progress, stage.save.checkpoint) != OK
 
+func _click_points(hud: CampusHUD, local: Vector2) -> void:
+	for i in _items.size():
+		if item_rect(i).has_point(local):
+			item_index = i
+			quantity = 1
+			feedback = ""
+			return
+	if MINUS.has_point(local) or PLUS.has_point(local):
+		quantity = clampi(quantity + (1 if PLUS.has_point(local) else -1), 1, PointShop.Economy.MAX_QUANTITY)
+		feedback = ""
+	elif ACTION.has_point(local):
+		var id := _items[item_index]
+		feedback = hud.g.dungeons.redeem_blocked(hud.g, id, quantity)
+		if feedback.is_empty():
+			hud.g.dungeons.redeem(hud.g, id, quantity)
+			feedback = hud.shop.message
+
 func _blocked(stage: CampusGame) -> String:
 	if not stage.in_npc_range(stage.Npc.COORDINATOR): return "Hãy đến gần bảng điều phối"
 	if tab == Tab.DUNGEON: return stage.dungeons.blocked(stage, selected)
@@ -79,11 +117,20 @@ func draw(hud: CampusHUD) -> void:
 	var origin := (hud.size_ui() - SIZE) * 0.5
 	hud.Look.window(hud, Rect2(origin, SIZE), "ĐIỀU PHỐI", origin + CLOSE)
 	_draw_tabs(hud, origin)
+	if tab == Tab.PARTY:
+		hud.Look.panel(hud, Rect2(origin + Vector2(30, 102), Vector2(894, 436)))
+		hud.Look.lock(hud, origin + Vector2(477, 260), 52)
+		hud.text("Phó bản tổ đội", origin + Vector2(477, 332), 29, hud.IVORY)
+		hud.text("Chưa mở", origin + Vector2(477, 373), 22, hud.GOLD)
+		return
+	hud.Look.panel(hud, Rect2(origin + Vector2(344, 102), Vector2(580, 436)))
+	if tab == Tab.POINTS:
+		_draw_points(hud, origin)
+		return
 	if tab == Tab.DUNGEON:
 		_draw_bands(hud, origin)
 	else:
 		_draw_progress(hud, origin)
-	hud.Look.panel(hud, Rect2(origin + Vector2(344, 102), Vector2(580, 436)))
 	if tab == Tab.DOMAIN:
 		_draw_exchange(hud, origin)
 	else:
@@ -105,13 +152,45 @@ func _draw_tabs(hud: CampusHUD, origin: Vector2) -> void:
 	if coordinator: hud.text(coordinator.title, origin + Vector2(477, 29), 21, hud.IVORY)
 	var balance := "Mảnh Lãnh địa   %d / %d" % [domain.shards, domain.PRICE]
 	if domain.unlocked: balance = "Đã học   ·   " + domain.title(hud.g.progress)
+	if tab != Tab.TOURNAMENT and tab != Tab.DOMAIN:
+		balance = "Điểm phó bản   " + hud.grouped(hud.g.progress.dungeon_log.points)
 	hud.shop.centered(balance, Rect2(origin + Vector2(621, 3), Vector2(290, 39)), 20, hud.GOLD)
 	for i in TABS.size():
 		var box := tab_rect(i)
 		box.position += origin
 		hud.Look.filter(hud, box, TABS[i], i == tab)
+		if i == Tab.PARTY: hud.Look.lock(hud, box.end - Vector2(22, 20), 18)
 		if i == Tab.DOMAIN and tab != i and domain.exchange_blocked(hud.g.progress).is_empty():
 			hud.Look.dot(hud, box.end - Vector2(19, 20))
+
+func _draw_points(hud: CampusHUD, origin: Vector2) -> void:
+	for i in _items.size():
+		var box := item_rect(i)
+		box.position += origin
+		var item := _items[i]
+		hud.Look.card(hud, box, i == item_index)
+		hud.shop.Art.item(hud, item, box.get_center() - Vector2(127, 0), 25)
+		hud.shop.centered(ItemInfo.supply_name(item), box.grow_individual(-37, 0, -66, 0), 17, hud.IVORY)
+		hud.text("%d điểm" % PointShop.PRICES[item], box.get_center() + Vector2(111, 6), 16, hud.GOLD)
+	var progress := hud.g.progress
+	var id := _items[item_index]
+	var price := PointShop.PRICES[id]
+	var center := origin + Vector2(633, 358)
+	hud.shop.Art.tile(hud, id, center - Vector2(0, 195), hud.GOLD, 82)
+	hud.text(ItemInfo.supply_name(id), center - Vector2(0, 117), 26, hud.GOLD)
+	hud.text(ItemInfo.effect(id, progress), center - Vector2(0, 85), 21, hud.IVORY)
+	var stock := "%d điểm mỗi món   ·   Trong túi   %d" % [price, progress.inventory.get(id, 0)]
+	hud.text(stock, center - Vector2(0, 50), 19)
+	hud.shop.button(Rect2(origin + MINUS.position, MINUS.size), "−", false, quantity > 1)
+	hud.text(str(quantity), center + Vector2(0, 8), 24)
+	hud.shop.button(Rect2(origin + PLUS.position, PLUS.size), "+", false, quantity < PointShop.Economy.MAX_QUANTITY)
+	var blocked := hud.g.dungeons.redeem_blocked(hud.g, id, quantity)
+	var hint := "Còn lại %s điểm sau khi đổi" % hud.grouped(progress.dungeon_log.points - price * quantity)
+	hud.text(hint if blocked.is_empty() else blocked, center + Vector2(0, 67), 20, hud.GOLD if blocked.is_empty() else hud.shop.RED)
+	var caption := "Đổi bằng %d điểm" % (price * quantity)
+	hud.shop.button(Rect2(origin + ACTION.position, ACTION.size), caption, true, blocked.is_empty())
+	var note := "Hạ boss ở ải cuối của phó bản cá nhân để nhận điểm." if feedback.is_empty() else feedback
+	hud.shop.centered(note, Rect2(origin + Vector2(30, 542), Vector2(894, 31)), 19, hud.GOLD)
 
 func _draw_progress(hud: CampusHUD, origin: Vector2) -> void:
 	var progress := hud.g.progress
@@ -188,14 +267,15 @@ func draw_detail(hud: CampusHUD, origin: Vector2) -> void:
 	var index := d.bracket_for_level(maxi(domain.MIN_LEVEL, g.level)) if is_cup else selected
 	var run := d.list[index]
 	_draw_header(hud, origin, run.area, run.title + ("   ·   PvE" if is_cup else ""))
-	hud.text(("Đối thủ  ·  " if is_cup else "Boss  ·  ") + run.boss, center, 22, hud.IVORY)
+	var opponent := "Đối thủ  ·  " + run.boss if is_cup else "Hạ %s  ·  +%d điểm" % [run.boss, run.points]
+	hud.text(opponent, center, 22, hud.IVORY)
 	var reward := run.reward()
 	if g.progress.at_level_cap:
 		reward = "%d Yên  ·  %d Đá cường hóa  ·  %d Mảnh nguyền" % [run.yen, run.stones, run.shards]
 	hud.shop.centered(reward, Rect2(origin + Vector2(355, 335), Vector2(556, 34)), 19, hud.GOLD)
 	var left := int(domain.tournament_open()) if is_cup else g.progress.dungeon_runs_left(selected)
 	var count := "Cấp %d   ·   %d %s trong %d phút   ·   Còn %d lượt hôm nay" % [
-		g.level, run.fight.last_wave + 1, "trận" if is_cup else "đợt", ceili(run.seconds / 60.0), left]
+		g.level, run.fight.last_wave + 1, "trận" if is_cup else "ải", ceili(run.seconds / 60.0), left]
 	hud.text(count, center + Vector2(0, 74), 20, hud.IVORY)
 	var hint := "Mỗi ngày 1 lượt  ·  Trừ lượt ngay khi vào giải" if is_cup else "Trừ 1 lượt khi vào  ·  Gục hoặc hết giờ sẽ kết thúc trận"
 	_draw_action(hud, origin, "Vào giải đấu" if is_cup else "Vào phó bản", hint)
@@ -214,18 +294,29 @@ func draw_detail(hud: CampusHUD, origin: Vector2) -> void:
 func exit_button(hud: CampusHUD) -> Rect2:
 	return Rect2(Vector2(hud.size_ui().x * 0.5 + 72, 103), Vector2(180, 42))
 
+func run_title(d: Dungeons) -> String:
+	var secs := maxi(0, ceili(d.seconds_left))
+	if d.over:
+		var result := "Vô địch" if d.tournament else "Thành công"
+		if not d.won: result = "Thất bại"
+		return "%s   ·   Trở về sau %d giây" % [result, secs]
+	return "%s %d/%d   ·   %02d:%02d" % ["Trận" if d.tournament else "Ải", d.wave, d.waves, floori(secs / 60.0), secs % 60]
+
+func respawn_info(d: Dungeons) -> String:
+	if not d.active or d.tournament or d.over or d.wave != d.waves: return ""
+	return "Quái ải 1 hồi sinh %d lần  ·  HP +%d%%" % [d.returns, roundi((d.health_factor - 1.0) * 100.0)]
+
 func draw_run(hud: CampusHUD) -> void:
 	var d := hud.g.dungeons
 	var exit := exit_button(hud)
 	var banner := Rect2(exit.position - Vector2(324, 0), Vector2(316, 42))
-	hud.paper(banner, Color("24140ff0"), 10, hud.Look.TAN)
-	var secs := maxi(0, ceili(d.seconds_left))
-	var title := "%s %d/%d   ·   %02d:%02d" % ["Trận" if d.tournament else "Đợt", d.wave, d.waves, floori(secs / 60.0), secs % 60]
-	if d.over:
-		var result := "Vô địch" if d.tournament else "Thành công"
-		if not d.won: result = "Thất bại"
-		title = "%s   ·   Trở về sau %d giây" % [result, secs]
-	hud.shop.centered(title, banner, 20, hud.GOLD)
+	var info := respawn_info(d)
+	var card := banner
+	if not info.is_empty(): card.size.y += 30
+	hud.paper(card, Color("24140ff0"), 10, hud.Look.TAN)
+	hud.shop.centered(run_title(d), banner, 20, hud.GOLD)
+	if not info.is_empty():
+		hud.shop.centered(info, Rect2(banner.position + Vector2(8, 35), Vector2(300, 30)), 18, hud.IVORY)
 	var action := "Rời giải đấu" if d.tournament else "Rời phó bản"
 	if Time.get_ticks_msec() < confirm_until: action = "Xác nhận rời"
 	hud.shop.button(exit, "Trở về" if d.over else action, d.over)

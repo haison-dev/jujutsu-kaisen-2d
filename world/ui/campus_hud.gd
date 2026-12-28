@@ -13,6 +13,7 @@ const GOLD := Color("edbf70")
 const IVORY := Color("fff3ce")
 const SCARLET := Color("ff263c")
 const ClassIcons := preload("res://world/ui/class_icons.gd")
+const Bindings := preload("res://world/settings/campus_bindings.gd")
 const YUJI_SKILLS := preload("res://characters/yuji/skills.png")
 # Source centers in combat slot order, starting with the basic attack.
 const SKILL_CENTERS: Array[Vector2] = [
@@ -23,18 +24,24 @@ const EXP_FRAME := preload("res://world/ui/art/exp_frame.svg")
 const EXP_FILL := preload("res://world/ui/art/exp_fill.svg")
 const EXP_TRACK := Rect2(6, 3, 300, 14)
 const ATTACK_INSET := Vector2(112,122)
-const ARC_RADIUS := 162.0
-const ARC_START := -67.5
-const ARC_STEP := 45.0
+const INNER_SLOTS := 3
+const ARC_RADIUS := 130.0
+const ARC_START := -81.0
+const ARC_STEP := 54.0
+const OUTER_RADIUS := 228.0
+const OUTER_START := -77.0
+const OUTER_STEP := 29.0
 const REFRESH_SECONDS := 1.0 / 30.0
 
 func skill_center(slot: int) -> Vector2:
-	var origin := size_ui()-ATTACK_INSET
-	if slot==0: return origin
-	return origin+Vector2.from_angle(deg_to_rad(ARC_START-(slot-1)*ARC_STEP))*ARC_RADIUS
+	var origin := size_ui() - ATTACK_INSET
+	if slot == 0: return origin
+	if slot <= INNER_SLOTS:
+		return origin + Vector2.from_angle(deg_to_rad(ARC_START - (slot - 1) * ARC_STEP)) * ARC_RADIUS
+	return origin + Vector2.from_angle(deg_to_rad(OUTER_START - (slot - INNER_SLOTS - 1) * OUTER_STEP)) * OUTER_RADIUS
 
 func skill_radius(slot: int) -> float:
-	return 60.0 if slot==0 else 36.0
+	return 56.0 if slot == 0 else 34.0
 
 func key_rect(slot: int) -> Rect2:
 	var half := 34 if slot==0 else 14
@@ -60,6 +67,8 @@ var target_visible := false
 var g: CampusGame
 var atlas := preload("res://world/map/campus_map.gd").new(self)
 var dungeons := preload("res://world/ui/dungeon_panel.gd").new()
+var handbook := preload("res://world/ui/handbook_panel.gd").new(self)
+var activities := preload("res://world/ui/activity_panel.gd").new(self)
 var revival_panel := preload("res://world/ui/campus_revival_panel.gd").new()
 var shortcuts := preload("res://world/ui/campus_shortcuts.gd").new()
 var options := preload("res://world/ui/settings_panel.gd").new()
@@ -77,6 +86,47 @@ var font: Font = FONT
 
 func bound_skill(slot: int) -> int:
 	return g.bindings.skill(slot)
+
+func has_skill(id: int) -> bool:
+	return id == 0 or is_domain_skill(id) or is_ritual_skill(id) or g.bindings.is_skill_available(id)
+
+func is_domain_skill(id: int) -> bool:
+	return g.megumi != null and id == Bindings.DOMAIN_SKILL
+
+func is_ritual_skill(id: int) -> bool:
+	return g.megumi != null and id == Bindings.RITUAL_SKILL
+
+func learned_skill(id: int) -> bool:
+	if id == 0: return true
+	if is_domain_skill(id): return has_domain()
+	if is_ritual_skill(id): return g.megumi.ritual_unlocked
+	return g.bindings.is_skill_available(id) and g.progress.lessons.is_learned(g.combat.profile.skill_slots[id])
+
+func skill_caption(id: int) -> String:
+	if id == 0:
+		if g.class_id == g.Classes.NOBARA: return "Phóng đinh"
+		if g.class_id == g.Classes.PANDA: return "Đấm gấu"
+		return "Thể thuật" if g.megumi else "Đấm"
+	if is_domain_skill(id): return g.progress.domain.title(g.progress)
+	if is_ritual_skill(id): return g.megumi.NAMES[g.megumi.RITUAL]
+	return g.skill_title(id) if has_skill(id) else "Chưa mở"
+
+func draw_locked_skill(id: int, at: Vector2, radius: float) -> void:
+	var caption := ""
+	if is_domain_skill(id):
+		var domain := g.progress.domain
+		caption = "%d/%d" % [domain.shards, domain.PRICE]
+	elif not is_ritual_skill(id) and g.bindings.is_skill_available(id):
+		var key := g.combat.profile.skill_slots[id]
+		var minimum: int = g.progress.lessons.book[key].min_character_level
+		if g.level < minimum: caption = "Cấp %d" % minimum
+		elif lessons.learnable(key): caption = "Học"
+	draw_circle(at, radius, Color("140b07b8"), true, -1, true)
+	if caption.is_empty() or radius < 27:
+		Look.lock(self, at, radius * 0.9)
+		return
+	Look.lock(self, at - Vector2(0, 10), radius * 0.65)
+	text(caption, at + Vector2(0, 17), 15, GOLD)
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -119,7 +169,7 @@ func reveal_combat_prompt() -> void:
 	if bag.open: bag.toggle()
 
 func has_browsing_panel() -> bool:
-	return options.open or dungeons.visible or bag.open or g.shop_open or lessons.open or forge.open
+	return options.open or handbook.open or activities.open or dungeons.visible or bag.open or g.shop_open or lessons.open or forge.open
 
 func size_ui() -> Vector2:
 	return get_viewport_rect().size/scale
@@ -159,6 +209,13 @@ func paper(rect: Rect2,fill: Color,radius:=8,edge:=GOLD,layer: CanvasItem = self
 	layer.draw_style_box(style,rect)
 
 func icon(id: int,center: Vector2,r: float, round_portrait := false, layer: CanvasItem = self) -> void:
+	if id >= SKILL_CENTERS.size() + 2:
+		Look.ring(layer, center, r + 6)
+		if is_domain_skill(id - 2):
+			draw_seal(center, r, layer)
+		else:
+			ClassIcons.draw_advanced(g.class_id, layer, id - 2, center, r)
+		return
 	if id!=0:
 		layer.draw_circle(center,r+7,INK)
 		layer.draw_circle(center,r+5,Color("b5c3d6") if id >= 2 else GOLD)
@@ -318,7 +375,7 @@ func npc_name_position(resident: CampusGame.ZoneNpc) -> Vector2:
 	if above.x > left and above.x < right: above.x = clampf(above.x, left + half, right - half)
 	var label := camera * Rect2(above - Vector2(145, 65), Vector2(290, 76))
 	var bounds := Rect2(label.position / scale, label.size / scale)
-	if bounds.intersects(shortcuts.bounds(self)) or bounds.intersects(minimap_frame()):
+	if shortcuts.covers(self, bounds) or bounds.intersects(minimap_frame()):
 		return Vector2(above.x, resident.feet.y + 92)
 	return above
 
@@ -484,16 +541,17 @@ func draw_target_button() -> void:
 	Look.key(self, skill_art, at + Vector2(20, -22), "Tab")
 
 func auto_center() -> Vector2:
-	return skill_center(1) - Vector2(72, 84)
+	return size_ui() - Vector2(135, 435)
 
 func has_domain() -> bool:
 	return g.megumi != null and g.progress.domain.unlocked
 
-func domain_center() -> Vector2:
-	return auto_center() - Vector2(74, 0)
+func show_domain_info() -> void:
+	if not lessons.open: lessons.toggle()
+	lessons.selected = Bindings.DOMAIN_SKILL
 
 # The existing skill sheet has a close-up of the hands at the center of the last frame.
-func draw_seal(at: Vector2, radius: float) -> void:
+func draw_seal(at: Vector2, radius: float, layer: CanvasItem = self) -> void:
 	var sheet := g.megumi.ICONS
 	var points := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -501,33 +559,23 @@ func draw_seal(at: Vector2, radius: float) -> void:
 		var v := Vector2.from_angle(TAU * i / 40)
 		points.append(at + v * radius)
 		uv.append((Vector2(1264, 766) + v * 74) / sheet.get_size())
-	draw_polygon(points, PackedColorArray([Color.WHITE]), uv, sheet)
-	draw_arc(at, radius, 0, TAU, 40, Color("7bfadd"), 2, true)
+	layer.draw_polygon(points, PackedColorArray([Color.WHITE]), uv, sheet)
+	layer.draw_arc(at, radius, 0, TAU, 40, Color("7bfadd"), 2, true)
 
-func draw_domain(mouse: Vector2) -> void:
-	var at := domain_center()
-	var hover := mouse.distance_to(at) <= BUTTON_RADIUS + 2
+func _draw_domain(at: Vector2, radius: float) -> void:
 	var farm := g.megumi
 	var active := farm.domain_left > 0.0
 	var left := farm.domain_left if active else farm.domain_cooldown
 	var jade := Color("7bfadd")
-	var ink := Color("07463f") if active or hover else Color("10242b")
-	Look.ring(self, at, BUTTON_RADIUS, ink)
+	if farm.action != farm.DOMAIN and left <= 0: return
+	draw_circle(at, radius, Color("10242bd9"))
 	if farm.action == farm.DOMAIN:
-		draw_arc(at, BUTTON_RADIUS + 3, -PI/2, TAU * farm.domain_seal - PI/2, 48, jade, 3, true)
+		draw_arc(at, radius + 8, -PI/2, TAU * farm.domain_seal - PI/2, 48, jade, 3, true)
 		text("Kết ấn", at + Vector2(0, 6), 16, jade, 3)
 	elif left > 0.0:
 		var share := left / (farm.DOMAIN_DURATION if active else farm.DOMAIN_COOLDOWN)
-		draw_arc(at, BUTTON_RADIUS + 3, -PI/2, TAU * share - PI/2, 48, jade if active else GOLD, 3, true)
+		draw_arc(at, radius + 8, -PI/2, TAU * share - PI/2, 48, jade if active else GOLD, 3, true)
 		text("%d s" % ceili(left), at + Vector2(0, 6), 17, jade if active else IVORY, 3)
-	else:
-		draw_seal(at, BUTTON_RADIUS - 3)
-		text("Lãnh địa", at + Vector2(0, 32), 15, jade, 4)
-	Look.key(self, self, at + Vector2(20, -22), "F2")
-	if hover:
-		var reason := farm.domain_blocked()
-		var hint := "%d CE" % farm.DOMAIN_COST if reason.is_empty() else reason
-		text(g.progress.domain.title(g.progress) + "  ·  " + hint, at - Vector2(54, 44), 18, jade)
 
 func over_auto(p: Vector2) -> bool:
 	return p.distance_to(auto_center()) <= BUTTON_RADIUS + 2
@@ -590,9 +638,6 @@ func click(p: Vector2) -> bool:
 		g.refresh_overlay()
 		return true
 	if buff_rect().has_point(p) and g.progress.tools.remaining() > 0: return true
-	if has_domain() and p.distance_to(domain_center()) <= BUTTON_RADIUS + 2:
-		g.cast_domain()
-		return true
 	if over_target(p):
 		g.cycle_target()
 		return true
@@ -607,7 +652,7 @@ func click(p: Vector2) -> bool:
 		else: atlas.open_map(false)
 		return true
 	if quest_panel.click(self,p): return true
-	for i in 5:
+	for i in Bindings.SKILL_SLOTS + 1:
 		if over_skill(i,p):
 			g.use_bound_skill(i)
 			return true
@@ -671,17 +716,18 @@ func draw_nearby_npc(mid: float) -> void:
 		return
 
 func draw_skill_art() -> void:
-	# Link the four equal sectors behind the medallions.
 	var hub := skill_center(0)
-	for i in range(1,4):
-		var a := deg_to_rad(ARC_START-i*ARC_STEP)
-		var b := a+deg_to_rad(ARC_STEP)
-		skill_art.draw_arc(hub,ARC_RADIUS,a,b,18,INK,5,true)
-		skill_art.draw_arc(hub,ARC_RADIUS,a,b,18,GOLD,2,true)
-		var joint := hub+Vector2.from_angle((a+b)*0.5)*ARC_RADIUS
-		skill_art.draw_circle(joint,6,INK)
-		skill_art.draw_circle(joint,3.5,GOLD)
-	for i in 5:
+	for i in range(1, Bindings.SKILL_SLOTS):
+		if i == INNER_SLOTS: continue
+		var radius := ARC_RADIUS if i < INNER_SLOTS else OUTER_RADIUS
+		var start := (skill_center(i) - hub).angle()
+		var step := deg_to_rad(ARC_STEP if i < INNER_SLOTS else OUTER_STEP)
+		skill_art.draw_arc(hub, radius, start - step, start, 18, INK, 5, true)
+		skill_art.draw_arc(hub, radius, start - step, start, 18, GOLD, 2, true)
+		var joint := hub + Vector2.from_angle(start - step * 0.5) * radius
+		skill_art.draw_circle(joint, 6, INK)
+		skill_art.draw_circle(joint, 3.5, GOLD)
+	for i in Bindings.SKILL_SLOTS + 1:
 		icon(bound_skill(i) + 2, skill_center(i), skill_radius(i), false, skill_art)
 		var rect := key_rect(i)
 		paper(rect,Color("321820"),10,GOLD,skill_art)
@@ -706,6 +752,12 @@ func _draw() -> void:
 		return
 	if options.open:
 		options.draw(self)
+		return
+	if handbook.open:
+		handbook.draw()
+		return
+	if activities.open:
+		activities.draw()
 		return
 	var show_target := not g.dialogue
 	var over := show_target and over_target(get_local_mouse_position())
@@ -738,9 +790,6 @@ func _draw() -> void:
 		return
 	var mid := sz.x/2
 	var identity := "%s  ·  %s" % [g.player_name, g.progress.gear.CLASSES[g.progress.gear.class_id]]
-	if g.megumi and g.megumi.ritual_unlocked:
-		var mode := "5  ·  Ma Hư La  " + ("%d s" % ceili(g.megumi.cooldowns[5]) if g.megumi.cooldowns[5] > 0 else "80 CE")
-		text(mode,Vector2(mid,sz.y-102),18,Color("ffd75e"),5)
 	var vitals := [g.life, g.max_life, int(g.energy * 4), g.progress.max_energy, g.level, identity, scale]
 	if vitals != _last_vitals:
 		_last_vitals = vitals
@@ -764,18 +813,19 @@ func _draw() -> void:
 	draw_auto()
 	var mouse := get_local_mouse_position()
 	draw_buff(mouse)
-	if has_domain() and not g.dialogue and not has_story_scene: draw_domain(mouse)
 	var hover := -1
-	var hub := skill_center(0)
-	for slot in 5:
+	for slot in Bindings.SKILL_SLOTS + 1:
 		var i := bound_skill(slot)
 		var p := skill_center(slot)
 		var r := skill_radius(slot)
 		if over_skill(slot,mouse): hover = i
-		if i > 0 and not g.progress.lessons.is_learned(g.combat.profile.skill_slots[i]):
-			draw_circle(p, r, Color("140b07b8"), true, -1, true)
-			Look.lock(self, p, r * 0.9)
+		if not learned_skill(i):
+			draw_locked_skill(i, p, r)
 			continue
+		if is_domain_skill(i):
+			_draw_domain(p, r)
+			continue
+		if is_ritual_skill(i): i = g.megumi.RITUAL
 		var delay: float = g.megumi.cooldowns[i] if g.megumi else g.hero.cooldown(i)
 		if delay > 0:
 			var color: Color = g.hero.SkillFX.BLUE if i == 4 else IVORY
@@ -792,14 +842,15 @@ func _draw() -> void:
 	if hover>=0 and not g.dialogue:
 		var tip := auto_center() - Vector2(84, 44)
 		tip.x = minf(tip.x,sz.x-96)
-		var skill_name: String = "Thể thuật" if g.megumi else "Đấm"
-		if g.class_id == g.Classes.NOBARA: skill_name = "Phóng đinh"
-		elif g.class_id == g.Classes.PANDA: skill_name = "Đấm gấu"
-		if hover > 0:
-			skill_name = g.skill_title(hover)
+		var caption := skill_caption(hover)
+		if is_domain_skill(hover):
+			caption = "Lãnh địa  ·  " + caption
+		elif not has_skill(hover):
+			caption = "Ô kỹ năng chưa mở"
+		elif hover > 0 and not is_ritual_skill(hover):
 			var rank := g.progress.lessons.level_for(g.combat.profile.skill_slots[hover])
-			skill_name += " · Cấp %d" % rank if rank > 0 else " · Chưa học"
-		text(skill_name,tip,18)
+			caption += " · Cấp %d" % rank if rank > 0 else " · Chưa học"
+		text(caption,tip,18)
 	if not g.dialogue:
 		if target_hover:
 			text("Đổi mục tiêu", target_center() - Vector2(12, 44), 18)

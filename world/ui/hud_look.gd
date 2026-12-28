@@ -4,7 +4,7 @@ extends RefCounted
 
 const GLYPHS := preload("res://world/ui/art/glyphs.svg")
 const GLOW := preload("res://world/ui/art/glow.tres")
-enum Glyph { SKILLS, SHOP, BAG, CHARACTER, ENHANCE, GAMEPLAY, SETTINGS, FIST, CYCLE, PIN }
+enum Glyph { SKILLS, SHOP, BAG, CHARACTER, ENHANCE, GAMEPLAY, SETTINGS, FIST, CYCLE, PIN, ACTIVITIES, HANDBOOK }
 const INK := Color("2b1510")
 const DISC := Color("1c0d0a")
 const LIGHT := Color("fff0c6")

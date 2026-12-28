@@ -9,7 +9,7 @@ var record := -1
 var page := 0
 
 func covers(g: CampusGame) -> bool:
-	return g.speaker in [g.Npc.DOCTOR, g.Npc.PRINCIPAL] or g.guide.covers(g)
+	return g.speaker in [g.Npc.DOCTOR, g.Npc.PRINCIPAL, g.Npc.MEDIC, g.Npc.TUTOR] or g.speaker in g.INSTRUCTORS or g.guide.covers(g)
 
 func open(g: CampusGame) -> void:
 	tactic_page = -1
@@ -49,7 +49,15 @@ func click(hud: CampusHUD, point: Vector2) -> void:
 	var third := hud.service_button(2).has_point(point)
 	if not primary and not secondary and not third: return
 	match g.speaker:
-		g.Npc.DOCTOR:
+		g.Npc.HUNT_INSTRUCTOR, g.Npc.GUILD_INSTRUCTOR, g.Npc.DUEL_INSTRUCTOR:
+			if third: return
+			g.dialogue = false
+			if primary: hud.activities.show_event(g.INSTRUCTORS.find(g.speaker))
+		g.Npc.TUTOR:
+			g.dialogue = false
+			if primary: hud.lessons.toggle()
+			elif secondary: hud.handbook.toggle()
+		g.Npc.DOCTOR, g.Npc.MEDIC:
 			if secondary: g.dialogue = false
 			elif primary and (g.life < g.max_life or g.energy < g.progress.max_energy):
 				g.life = g.max_life
@@ -104,11 +112,21 @@ func draw(hud: CampusHUD, start: Vector2) -> void:
 	hud.draw_texture_rect(art, Rect2(start + Vector2(86, 109) - size * 0.5, size), false)
 	var lines: Array = []
 	match g.speaker:
-		g.Npc.DOCTOR:
+		g.Npc.HUNT_INSTRUCTOR, g.Npc.GUILD_INSTRUCTOR, g.Npc.DUEL_INSTRUCTOR:
+			lines = ["Xem lịch thi đấu, thể lệ và điều kiện tham gia."]
+			hud.shop.button(hud.choice(), resident.role, true)
+			hud.shop.button(hud.service_button(1), "Đóng")
+		g.Npc.TUTOR:
+			lines = ["Chọn chiêu để học hoặc đổi vị trí trên thanh kỹ năng.", "Mở Cẩm nang để tra cứu thêm."]
+			hud.shop.button(hud.choice(), "Kỹ năng", true)
+			hud.shop.button(hud.service_button(1), "Cẩm nang")
+			hud.shop.button(hud.service_button(2), "Đóng")
+		g.Npc.DOCTOR, g.Npc.MEDIC:
 			var full := g.life >= g.max_life and g.energy >= g.progress.max_energy
+			var rest := "Nghỉ tại trường" if g.speaker == g.Npc.DOCTOR else "Nghỉ tại trạm"
 			lines = ["HP   %d / %d     ·     CE   %d / %d" % [g.life, g.max_life, int(g.energy), g.progress.max_energy],
-				"Khỏe mạnh. Cứ yên tâm lên đường." if full else "Nghỉ ở trường để hồi đầy máu và chú lực miễn phí."]
-			hud.shop.button(hud.choice(), "Khỏe mạnh" if full else "Nghỉ tại trường", true, not full)
+				"Khỏe mạnh. Cứ yên tâm lên đường." if full else rest + " để hồi đầy máu và chú lực miễn phí."]
+			hud.shop.button(hud.choice(), "Khỏe mạnh" if full else rest, true, not full)
 			hud.shop.button(hud.service_button(1), "Đóng")
 		g.Npc.PRINCIPAL:
 			lines = _archive(hud, start)

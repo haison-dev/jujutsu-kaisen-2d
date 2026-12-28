@@ -11,18 +11,35 @@
 - Sáu [phó bản](../world/dungeons/dungeons.gd) dùng chung 30 phút cho hai ải quái và một ải boss. Khi boss còn sống, sau 5 giây kể từ lúc sạch quái ải 1, cả nhóm hồi sinh với 110% máu. Mỗi lần sau tăng thêm 10% máu gốc, tối đa 500%. Hạ boss nhận 10, 15, 20, 25, 30 hoặc 40 điểm theo dải cấp. [Đổi thưởng](../world/dungeons/point_shop.gd) hoàn lại cả điểm và vật phẩm khi lưu lỗi.
 - Godot 4.5.1 chạy ngầm đạt `tools/check_dungeons.gd -- --only=rules` và `tools/check_boss_domain.gd -- --only=bosses`. Claude đo Auto trên bản chép từ `e8aad44` thắng 24/24 lượt có bù máu và 11/12 lượt không bù máu. Yuji cấp 75 thua khi tắt tự uống thuốc.
 
+### Ijichi · Phó bản cá nhân và đổi điểm
+
+- Bấm [Ijichi](../world/ui/dungeon_panel.gd) hoặc bàn điều phối. **Cá nhân** chọn sẵn dải cấp. Hai ải quái và một ải boss dùng chung 30 phút. Khi boss còn sống, HUD hiện số lần quái ải đầu hồi sinh và mức tăng HP. Hạ boss rồi chọn **Đổi điểm** để chọn món và số lượng theo [bảng giá](../world/dungeons/point_shop.gd). **Tổ đội** chưa mở.
+- Godot 4.5.1 đã qua `godot --headless --audio-driver Dummy --script res://tools/check_dungeon_panel.gd` ở 720p và 1080p. Đã bấm năm thẻ, kiểm tra chữ trên HUD, thiếu điểm, lỗi lưu, nạp lại, chuyển ải, hết giờ, trả điểm một lần và về trường. Chưa xem trong cửa sổ game.
+
 ### Ám Ế Đình Viên và giải đấu sức mạnh
 
 - [Boss giải PvE](../world/campus.gd) không rơi đồ ở nửa máu hoặc khi bị hạ. Đã chạy ngầm [check_tournament_loot()](../check_campus.gd) với Godot 4.5.1, kiểm tra cả ba trận cấp 45, Yên và mảnh Lãnh địa cuối giải, đồ rơi từ boss phó bản thường và Rừng trúc.
 - Đạt cấp 40 và nhận thưởng S09. Bấm Ijichi hoặc bàn điều phối, thắng phó bản đúng cấp hoặc giải PvE để nhận 8 mảnh mỗi lượt, tích tối đa 40 theo nhân vật. Giải đấu có ba trận trong tám phút, trừ một lượt duy nhất trong ngày khi vào. Bốn lớp được tích mảnh. Riêng Megumi đổi 40 mảnh ở thẻ **Lãnh địa** để học vĩnh viễn.
-- Bấm nút cạnh Auto hoặc **F2** trong khu chiến đấu. Tốn 50 chú lực, kết ấn 1,2 giây, mở 12 giây với sáu nhịp sát thương, hồi 180 giây. Auto dùng khi có boss hoặc ít nhất năm địch trong tầm. [Tiến độ](../world/progression/player_domain.gd) · [Điều phối](../world/ui/dungeon_panel.gd) · [Chiến đấu](../characters/megumi/forest_farm.gd) · [Hiệu ứng](../characters/megumi/domain_fx.gd).
+- Chạm **ô 8** của Megumi trong khu chiến đấu. Khi chưa học, ô này hiển thị điều kiện và số mảnh. Tốn 50 chú lực, kết ấn 1,2 giây, mở 12 giây với sáu nhịp sát thương, hồi 180 giây. Auto dùng khi có boss hoặc ít nhất năm địch trong tầm. [Tiến độ](../world/progression/player_domain.gd) · [Điều phối](../world/ui/dungeon_panel.gd) · [Chiến đấu](../characters/megumi/forest_farm.gd) · [Hiệu ứng](../characters/megumi/domain_fx.gd).
 - Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=rules`, `check_campus.gd`, hai nhóm luật và boss trong `check_boss_domain.gd`, cùng luật phó bản. Đã kiểm tra 720p và 1080p, save cũ, lỗi lưu, thoát trận, đổi khu và hồi chiêu. Chưa mở cửa sổ game. Đã tách kiểm thử khỏi phần cửa hàng điểm và quái hồi sinh đang làm song song.
-- **Claude phụ trách cân bằng Panda theo yêu cầu người dùng.** Đo Auto có bù máu ở cấp 43, 53, 63 và 73 trên `4514595`. Yuji, Megumi và Nobara đều qua bốn giải. Panda mất 255 và 368 giây ở hai giải đầu, hết 480 giây khi đánh boss thứ ba ở cả hai giải sau. Chạy lại bằng `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=guardian`. Codex giữ nguyên thông số.
+- **Cân bằng giải PvE** tại `934f2ea`. [Dải 60](../world/dungeons/tournament_60.tres) dùng cấp 61. [Dải 70](../world/dungeons/tournament_70.tres) dùng cấp 70, bỏ giáp nên không hiện “Lộ sơ hở”. Giữ ba trận, 480 giây và thưởng. Claude đo Panda Auto cấp 63 và 73 qua giải trong 385 và 381 giây, trước đó đều hết giờ. Chạy lại bằng `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=guardian`.
 
 ### Phím mở bảng
 
 - **B/I** mở Túi đồ, **C** mở Nhân vật, **K** mở Kỹ năng. Bấm lại để đóng, đổi trực tiếp giữa Túi đồ và Nhân vật. [Phím đã gán](../world/settings/campus_bindings.gd) giữ nguyên trừ B, C, K. Thuốc CE mặc định dùng **G**, HP dùng **H**.
 - Godot 4.5.1 chạy ngầm đạt [check_panel_keys(), check_bindings(), check_binding_panel() và check_npc_services()](../check_campus.gd) trên bản tách riêng trước khi ghép tám ô. Đã thử phím cũ trùng, G đang dùng, gán lại, lỗi lưu, chặn khi xem bảng khác hoặc nói chuyện.
+- [Tám ô](../world/settings/campus_bindings.gd) dùng 1–8, đánh thường riêng. Giữ vị trí bốn chiêu và phím vật phẩm cũ. Ma Hư La ở ô 7 của Megumi. Chạy lại ngầm đạt ba bài phím và [check_player_domain_ui()](../check_campus.gd) ở 720p và 1080p với chạm ô 8 và đổi sang phím Z. Các chiêu thiếu dữ liệu chiến đấu vẫn khóa.
+
+### Khu giáo viên và dịch vụ vùng
+
+- Chọn **Hoạt động** để đi qua cổng về khu giáo viên hoặc chạm một trong ba bảng tại trường. [Thi diệt quái, chiến bang hội, chiến cá nhân](../world/ui/activity_panel.gd) chưa mở đăng ký. Năm [khu an toàn](../characters/npcs/haven_staff.gd) từ Kyoto có thêm trạm y tế và bàn hướng dẫn kỹ năng, Cẩm nang. Các điểm mới dùng hình bảng và máy sẵn có trong lúc chờ hình nhân viên.
+- Godot chạy ngầm đạt [check_instructors(), check_haven_services(), check_shortcuts()](../check_campus.gd). Đã thử chạm từ xa, hủy đường, đi qua cổng, mở đúng hoạt động, hồi đầy HP và CE, mở Cẩm nang. Chưa mở cửa sổ game.
+
+### Pha boss và Cẩm nang trang bị
+
+- `443f7c3` nâng [tầm mở pha của boss](../characters/enemies/forest_curse.gd) từ 495 lên 560 để theo kịp Nobara. Giữ tầm sát thương và thời gian báo đòn. Claude đã chạy `check_boss_domain.gd -- --only=bosses` trên cây chính, `check_classes.gd` và `check_kiting.gd` trên bản chép. Chưa thử lại Auto ở sáu phó bản với tầm mới.
+- `ef3e071` tách [Gear.possible_pieces()](../world/equipment/hunt_equipment.gd) cho [Cẩm nang](../world/ui/handbook_catalog.gd) và hàm rơi đồ cùng tra theo lớp, ô và độ hiếm. Claude đối chiếu 200 lần rơi mỗi tổ hợp và chạy đạt `check_gear_progression.gd`.
+- Đã chạy `godot --headless --audio-driver Dummy --script res://tools/check_skill_bar.gd` ở 720p và 1080p trên bản tách riêng UI. Bốn lớp đều qua kiểm thử tám ô bằng phím và chạm, chuyển bản lưu cũ, mở Cẩm nang mà không đổi lượt rơi đồ, đối chiếu trang bị theo độ hiếm và trở lại đúng trang đồ rơi của boss.
 
 ### Sát thương lan của bốn lớp
 

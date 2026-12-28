@@ -60,8 +60,13 @@ func _key_index(index: int) -> int:
 	return index if _skill else Bindings.SKILL_SLOTS + index
 
 func frame() -> Rect2:
-	var size := Vector2(812 if _skill else 600, 458)
-	return Rect2(((hud.size_ui() - size) * 0.5).round(), size)
+	var size := Vector2(1140 if _skill else 600, 458)
+	var at := ((hud.size_ui() - size) * 0.5).round()
+	# Leave both arcs clear when dragging onto the live HUD.
+	if _skill:
+		at.x -= 90
+		at.y = 18
+	return Rect2(at, size)
 
 func source() -> Vector2:
 	return frame().position + Vector2(82, 121)
@@ -83,7 +88,8 @@ func _hud_slot(index: int) -> Vector2:
 func _target(point: Vector2) -> int:
 	for index in _count():
 		if card(index).has_point(point): return index
-		if _dragging and (key_button(index).has_point(point) or point.distance_to(_hud_slot(index)) < 43):
+		var over_slot := hud.over_skill(index + 1, point) if _skill else point.distance_to(_hud_slot(index)) < 43
+		if _dragging and (key_button(index).has_point(point) or over_slot):
 			return index
 	return -1
 
@@ -183,14 +189,12 @@ func _assign(index: int) -> void:
 	_notice("Đã gán %s vào phím %s." % [_name(_skill, _item), bindings.label(_key_index(index))])
 
 func _name(skill: int, item: String) -> String:
-	return hud.g.skill_title(skill) if skill else hud.shortcuts.item_name(item)
+	return hud.skill_caption(skill) if skill else hud.shortcuts.item_name(item)
 
 func _icon(skill: int, item: String, at: Vector2, radius: float) -> void:
 	if skill:
 		hud.icon(skill + 2, at, radius)
-		if not hud.g.progress.lessons.is_learned(hud.g.combat.profile.skill_slots[skill]):
-			hud.draw_circle(at, radius, Color("150e0ac0"))
-			Look.lock(hud, at, radius)
+		if not hud.learned_skill(skill): hud.draw_locked_skill(skill, at, radius)
 	else:
 		Look.disc(hud, at, radius + 3)
 		Art.item(hud, item, at, radius * 1.6)
