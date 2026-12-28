@@ -56,6 +56,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Nhịp bước, chuyển tư thế và hiệu ứng đòn đánh của quái | `characters/enemies/enemy_motion.gd`, `characters/enemies/enemy_fx.gd` |
 | Va chạm mặt đất, trượt và vòng qua vật cản | `world/movement/ground_collision.gd`, `world/movement/campus_movement.gd`, `world/zones/zone.gd` |
 | Nhân vật, di chuyển, sát thương, Auto | `characters/yuji/yuji.gd`, `world/movement/campus_movement.gd`, `world/combat/campus_combat.gd`, `world/combat/campus_auto_combat.gd` |
+| Sát thương lan, hiệu ứng và giới hạn theo chiêu | `world/combat/campus_combat.gd`, `characters/figure/splash_fx.gd`, `tools/check_area_skills.gd` |
 | Hình, tư thế và chuyển động của Yuji khi nghỉ, chạy, đánh và trúng đòn | `characters/yuji/figure.gd`, `skins.gd`, `moves.gd`, `run_pose.gd`, `reaction_pose.gd`, `parts.tres` trong cùng thư mục |
 | Phần dựng hình dùng chung cho mọi nhân vật, cắt tranh và đo tỉ lệ | `characters/figure/`, `tools/figure/` theo [mục 15](#figure-art), [thử dáng chạy](tools/figure/preview_run.gd) |
 | Hiệu ứng bốn kỹ năng Yuji | `characters/yuji/painted_skills.gd`, `characters/yuji/skill_fx.gd`, `characters/yuji/skill_bursts.png`, `characters/yuji/energy_rim.gdshader` |
@@ -180,6 +181,7 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeons.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_classes.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_area_skills.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_kiting.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_panda_fx.gd')
 git diff --check

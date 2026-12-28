@@ -41,6 +41,7 @@ const TrialFX := preload("res://world/zones/jogo/trial_fx.gd")
 var trial := Trial.new()
 var trial_layers := [TrialFX.new(-2), TrialFX.new(2)]
 var hit_fx := preload("res://characters/enemies/enemy_fx.gd").new()
+var splash_fx := preload("res://characters/figure/splash_fx.gd").new()
 @onready var ground_grade: ShaderMaterial = $Ground.material
 var director := preload("res://world/story/story_director.gd").new()
 var guide := preload("res://world/story/region_guide.gd").new()
@@ -183,6 +184,7 @@ func _init() -> void:
 
 func _use_profile(profile: Combat.Profile) -> void:
 	combat = Combat.new(profile)
+	combat.splash.connect(splash_fx.burst.bind(profile.class_id, PROJECT))
 	auto_combat = AutoCombat.new(profile, PROJECT)
 	if arts: arts.free()
 	arts = ClassArts.create(profile.class_id)
@@ -352,7 +354,7 @@ func drop_loot(at: Vector2, boss: bool, lethal: bool, elite: bool) -> void:
 func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> void:
 	hit_fx.on_damage(damage, critical, target)
 	var blow := arts.action if arts else hero.action
-	if not _batch_hit or not (arts.points.size() > 1 if arts else hero.connected):
+	if not combat.splashing and (not _batch_hit or not (arts.points.size() > 1 if arts else hero.connected)):
 		settings.play_impact(target is Encounters.TrainingPost, critical or blow in [2, 4, 5], blow == 1)
 	hud.growth.on_hit(target.position, target.boss, damage, critical)
 	if target.level > 0:
@@ -361,7 +363,7 @@ func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> vo
 			else: combat.reduce_cooldowns(hero.cooldowns, range(1, hero.cooldowns.size()), progress)
 		if life > 0 and life < max_life and not reflecting:
 			var area := megumi.striking in megumi.AREA_SLOTS if megumi else (arts.is_area() if arts else hero.action == 3)
-			life = mini(max_life, life + combat.leech(damage, progress, area))
+			life = mini(max_life, life + combat.leech(damage, progress, area or combat.splashing))
 	if target == encounters.sukuna:
 		var hunt := progress.sukuna
 		if hunt.record(damage, target.hp):
@@ -530,6 +532,7 @@ func _ready() -> void:
 	$Interface.add_child(transition)
 	add_child(settings)
 	add_child(hit_fx)
+	add_child(splash_fx)
 	settings.setup(save_path, MAP_SIZE / PROJECT)
 	bindings.setup(settings)
 	auto_combat.options = settings.values
@@ -737,6 +740,7 @@ func load_ground(replay_requested := false) -> void:
 	movement.enter(zone)
 	hud.growth.clear_hits()
 	hit_fx.clear_hits()
+	splash_fx.clear()
 	loot.clear()
 	$Ground.queue_redraw()
 	$Ground.material = ground_grade
@@ -1266,6 +1270,7 @@ func advance(dt: float) -> void:
 	hud.growth.tick(dt)
 	hud.refresh(dt)
 	hit_fx.tick(dt)
+	splash_fx.tick(dt)
 	hud.shop.tick(dt)
 	if revival.waiting:
 		if hero.respawn:

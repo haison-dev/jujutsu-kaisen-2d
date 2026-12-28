@@ -52,11 +52,17 @@ func _slam() -> void:
 	var shield := SLAM_SHIELD * float(branch.get("shield_scale", 1.0))
 	stage.combat.shield = maxi(stage.combat.shield, roundi(shield * stage.progress.max_life))
 
-# The force passes through a guard. One branch sends it through twice.
+# The force passes through a guard and into those close by. One branch sends it through twice.
 func _palm(target: Target) -> void:
 	var branch := _branch()
-	_hit(target, 1.0 + float(branch.get("primary_bonus", 0.0)), PIERCE + float(branch.get("pierce", 0.0)))
-	if not branch.has("echo") or not is_instance_valid(target) or target.hp <= 0: return
+	var power := 1.0 + float(branch.get("primary_bonus", 0.0))
+	var pierce := PIERCE + float(branch.get("pierce", 0.0))
+	var near := stage.combat.neighbors("drumming_beat", target, stage.targets)
+	_hit(target, power, pierce)
+	if branch.has("echo") and target.hp > 0: _echo(target, branch)
+	stage.combat.spread("drumming_beat", target, near, _base(), _curse_weight(), power * _boost(target), stage.progress, pierce)
+
+func _echo(target: Target, branch: Dictionary) -> void:
 	var progress := stage.progress
 	target.echo_critical = stage.combat.rng.randf() < progress.stat("crit")
 	target.echo_timer = ECHO_DELAY

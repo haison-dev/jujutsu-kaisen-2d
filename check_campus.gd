@@ -4716,6 +4716,7 @@ func run():
 	await check_enemy_motion()
 	await check_slow_frames()
 	await check_dungeon_panel()
+	check_splash_fx()
 	await check_growth()
 	check_combat_numbers()
 	check_basic_progression()
@@ -6930,6 +6931,20 @@ func check_dungeon_panel() -> void:
 	assert(not panel.visible)
 	stage.free()
 	print("OK: dungeon selection and close without freezing gameplay, spending or transfer")
+
+func check_splash_fx() -> void:
+	var stage := create_test_stage(test_dir + "/splash.cfg")
+	var fx := stage.splash_fx
+	stage.combat.splash.emit(Vector2.ONE, 145.0)
+	fx.tick(.2)
+	stage.combat.splash.emit(Vector2.ZERO, 145.0)
+	assert(fx._impacts.size() == 2 and fx._impacts[0].extent == stage.PROJECT * 145.0)
+	fx.tick(.2)
+	assert(fx._impacts.size() == 1 and fx._impacts[0].origin == Vector2.ZERO)
+	stage.load_ground()
+	assert(fx._impacts.is_empty())
+	stage.free()
+	print("OK: overlapping splash effects expire independently and clear on transfer")
 
 func check_enemy_effects() -> void:
 	const FX := preload("res://characters/enemies/enemy_fx.gd")

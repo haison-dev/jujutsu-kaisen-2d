@@ -68,15 +68,20 @@ func _hairpin(primary: Target) -> void:
 		target.nails = 0
 		_hit(target, shares[target])
 
-# One nail through the doll. The nails already in the target carry it deeper.
+# One nail through the doll. The nails already in the target carry it deeper and the shock reaches those close by.
 func _resonance(primary: Target) -> void:
 	var branch := _branch()
 	var power := 1.0 + NAIL_RESONANCE * primary.nails
 	var linked := _around(stage.hero.position, DETONATION_RANGE).filter(func(target: Target) -> bool: return target != primary and target.nails > 0)
+	var struck: Array[Target] = []
+	if branch.has("echo"): struck = linked
+	var near := stage.combat.neighbors("resonance", primary, stage.targets, struck)
+	# Bonuses against a weakened victim stay with that victim.
+	var shared_power := power
 	if primary.hp < primary.max_hp * float(branch.get("threshold", 0.0)): power *= 1.0 + float(branch.get("execute", 0.0))
 	_hit(primary, power, PIERCE)
-	if not branch.has("echo"): return
-	for target: Target in linked: _hit(target, power * float(branch.echo), PIERCE)
+	for target in struck: _hit(target, power * float(branch.echo), PIERCE)
+	stage.combat.spread("resonance", primary, near, _base(), _curse_weight(), shared_power * _boost(primary), stage.progress, PIERCE)
 
 func clear() -> void:
 	super()

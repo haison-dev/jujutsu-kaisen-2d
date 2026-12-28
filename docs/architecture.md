@@ -98,6 +98,7 @@ Số bên cạnh tên khu là mã trong [danh mục](../world/zones/catalog.gd).
 | `world/combat/campus_auto_combat.gd` | Giữ trạng thái bật/tắt, mục tiêu hiện tại và vị trí trong rotation. Chọn mục tiêu, xác định điểm áp sát và chọn kỹ năng theo chú lực. Scene tiếp tục điều phối thao tác hủy Auto và chọn lại mục tiêu sau hồi sinh. |
 | `world/combat/campus_targeting.gd` | Quản lý dấu chọn dùng chung cho Tab và Auto. Tab duyệt mục tiêu sống trong khung nhìn theo khoảng cách trên mặt đất, dùng thứ tự spawn khi bằng khoảng cách. Chọn thủ công không bật Auto hoặc ngăn hồi sinh. Cận chiến và Đấm áp sát ưu tiên mục tiêu trong tầm. Dấu chọn được xóa khi chuyển bản đồ, nhân vật gục hoặc người chơi bấm Esc. |
 | `world/combat/campus_combat.gd` | Chọn mục tiêu khi đòn trúng, tính sát thương và hẹn đòn kép. Scene nhận mã hành động đã trúng để cập nhật tutorial và hit pause. |
+| `characters/figure/splash_fx.gd` | Mỗi đòn có mục tiêu phụ phát một tín hiệu `splash` với tâm và bán kính. Hiệu ứng theo lớp tồn tại 0,34 giây và xóa khi đổi khu. |
 | `world/combat/campus_strike.gd` | Bảo đảm đòn đánh và kỹ năng của Yuji luôn trúng. Chọn mục tiêu, cho nhân vật chạy tới khi còn xa, bám theo mục tiêu tới lúc chạm. Không có mục tiêu trong tầm thì không ra đòn và không tốn chú lực. Megumi theo cùng quy tắc trong `characters/megumi/practice.gd`. `check_sure_hits` trong `check_campus.gd` kiểm tra phần này. |
 | `world/combat/combat_profile.gd`, `characters/yuji/combat.tres` | Schema và dữ liệu chiến đấu. Slot phím ánh xạ tới ID kỹ năng, rotation tham chiếu các ID đó. Sát thương theo thứ tự action của `yuji.gd`. Schema được kiểm tra trước khi scene khởi tạo gameplay. |
 | `world/encounters/encounter_definition.gd`, `world/encounters/encounter_spawn.gd` | Schema cho encounter và điểm spawn. ID của người rơm hướng dẫn được dùng để xác định đích di chuyển. Thứ tự trong danh sách spawn quyết định thứ tự mục tiêu. |
@@ -141,6 +142,8 @@ Số bên cạnh tên khu là mã trong [danh mục](../world/zones/catalog.gd).
 | `world/ui/inventory/campus_collection.gd` | Quản lý hiển thị ngoại trang, thú cưỡi và danh hiệu. Dùng `visible_item()` khi vẽ, giữ nguyên món đã gắn. Lưu riêng `hidden_cosmetics`, mặc định hiện cả ba với save cũ. |
 
 Đấm áp sát chốt tâm vùng theo vị trí mục tiêu lúc Yuji lao tới. Ở nhịp đấm, `campus_combat.gd` đánh một lần lên mỗi mục tiêu sống trong vùng. Nhánh Xung kích tăng bán kính 25%. Nhánh Tập trung cộng 60% sát thương lên mục tiêu chính trong vùng. Đòn cận chiến dùng khung hit theo hướng nhân vật từ Resource. Auto Combat đọc chi phí chú lực theo cấp kỹ năng và thứ tự kỹ năng từ cùng Resource với combat.
+
+`CampusCombat.SPREADS` khai báo bán kính, số địch và phần sát thương lan. Chọn địch từ gần đến xa theo khoảng cách trên mặt đất trước lúc đòn chính trúng. Mỗi địch áp dụng thủ riêng. Đòn lan tính hút máu diện rộng, không chí mạng, không lan tiếp và không tăng thêm thành thục. [Kiểm thử bốn lớp](../tools/check_area_skills.gd) bao gồm hai nhánh mỗi chiêu, đòn phụ và cú cắn Ngọc Khuyển.
 
 ## Xác minh
 

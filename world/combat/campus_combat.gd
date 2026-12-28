@@ -1,5 +1,8 @@
 extends RefCounted
 
+# Emitted once per blow that also reached someone next to its victim.
+signal splash(origin: Vector2, radius: float)
+
 const Hero := preload("res://characters/yuji/yuji.gd")
 
 const Lessons := preload("res://world/progression/campus_lessons.gd")
@@ -7,6 +10,13 @@ const Profile := preload("res://world/combat/combat_profile.gd")
 const Target := preload("res://world/combat/combat_target.gd")
 const Progress := preload("res://world/progression/hunt_progress.gd")
 const BUILDS := Progress.BUILDS
+# Blows that also reach those next to the victim: how far on the ground, how many, and their share.
+const SPREADS: Dictionary[String, Dictionary] = {
+	"black_flash": {"radius": 145.0, "limit": 3, "share": 0.35},
+	"drumming_beat": {"radius": 145.0, "limit": 3, "share": 0.35},
+	"resonance": {"radius": 135.0, "limit": 2, "share": 0.25},
+	"divine_dogs": {"radius": 105.0, "limit": 1, "share": 0.20},
+}
 
 var profile: Profile
 # The skill in the last slot strengthens the others while it lasts.
@@ -22,6 +32,8 @@ var shield_recovery := 0.0
 var regen_left := 0.0
 var engaged := 0.0
 var black_flash_crit_left := 0.0
+# True only while neighbors take their share of a blow.
+var splashing := false
 var _regen_fraction := 0.0
 var _leech_fraction := 0.0
 
@@ -131,7 +143,7 @@ func resolve_hit(arts: Hero, targets: Array, hero_position: Vector2, facing: flo
 				break
 	if index < 0: return -1
 	arts.connected = true
-	return action if _strike(arts, targets[index], attack_bonus, lessons, progress) else -1
+	return action if _strike(arts, targets[index], targets, attack_bonus, lessons, progress) else -1
 
 func _resolve_slash(arts: Hero, targets: Array, attack_bonus: int, lessons: Lessons, progress: Progress, victim: int) -> int:
 	if arts.cut_resolved or arts.elapsed < arts.CUT_IMPACT: return -1
@@ -145,14 +157,14 @@ func _resolve_slash(arts: Hero, targets: Array, attack_bonus: int, lessons: Less
 	for target in affected:
 		if not is_instance_valid(target) or target.hp <= 0: continue
 		var multiplier := 1.0 + arts.cut_primary_bonus if target == primary else 1.0
-		if _strike(arts, target, attack_bonus, lessons, progress, multiplier, chain_at_impact):
+		if _strike(arts, target, targets, attack_bonus, lessons, progress, multiplier, chain_at_impact):
 			arts.connected = true
 			if arts.cut_offsets.size() < arts.CUT_LIMIT: arts.cut_offsets.append(target.position - arts.position)
 	return 3 if arts.connected else -1
 
-func _strike(arts: Hero, target: Target, attack_bonus: int, lessons: Lessons, progress: Progress, multiplier := 1.0, chain_at_impact := -1) -> bool:
+func _strike(arts: Hero, target: Target, targets: Array, attack_bonus: int, lessons: Lessons, progress: Progress, multiplier := 1.0, chain_at_impact := -1) -> bool:
 	if progress != null:
-		return _resolve_build_hit(arts, target, progress, multiplier, chain_at_impact)
+		return _resolve_build_hit(arts, target, targets, progress, multiplier, chain_at_impact)
 	var action := arts.action
 	var buff_multiplier := profile.buff_multiplier if arts.buff > 0 else 1.0
 	if lessons != null:
@@ -169,7 +181,7 @@ func _strike(arts: Hero, target: Target, attack_bonus: int, lessons: Lessons, pr
 		target.echo_damage = roundi((profile.echo_damage + attack_bonus) * buff_multiplier)
 	return true
 
-func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multiplier := 1.0, chain_at_impact := -1) -> bool:
+func _resolve_build_hit(arts: Hero, target: Target, targets: Array, progress: Progress, multiplier := 1.0, chain_at_impact := -1) -> bool:
 	var action := arts.action
 	var black_flash := progress.branch("black_flash")
 	var bonus_crit: float = black_flash.get("crit", 0.0) if black_flash_crit_left > 0.0 else 0.0
@@ -182,6 +194,9 @@ func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multipli
 		var hit_chain := chain if chain_at_impact < 0 else chain_at_impact
 		multiplier *= 1.0 + minf(hit_chain * progress.class_stat("chain_bonus", 0.0), progress.class_stat("chain_cap", 0.0))
 		if action == Hero.COMBO_LENGTH - 1: multiplier *= 1.0 + progress.stat("combo_finisher")
+	# Bonuses against a weakened victim stay with that victim.
+	var shared_multiplier := multiplier
+	if target.level > 0:
 		if target.hp < target.max_hp * progress.stat("execute_hp"): multiplier *= 1.0 + progress.stat("execute")
 		if action == 5 and target.hp < target.max_hp * float(black_flash.get("threshold", 0.0)):
 			multiplier *= 1.0 + float(black_flash.get("execute", 0.0))
@@ -193,6 +208,8 @@ func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multipli
 	var bonus_hit := chance > 0.0 and rng.randf() < chance
 	if action == 3 and bonus_hit:
 		damage += maxi(1, roundi(damage * progress.stat("extra_hit_damage")))
+	var near: Array[Target] = []
+	if action == 5: near = neighbors("black_flash", target, targets)
 	target.strike(damage, critical, critical_damage)
 	if target.level > 0:
 		if action == 5: black_flash_crit_left = black_flash.get("seconds", 0.0)
@@ -208,6 +225,7 @@ func _resolve_build_hit(arts: Hero, target: Target, progress: Progress, multipli
 		target.echo_slow = echo.get("slow", 0.0)
 		target.echo_slow_duration = echo.get("seconds", 0.0)
 		target.echo_control = progress.stat("control") if target.echo_slow > 0.0 else 0.0
+	if action == 5: spread("black_flash", target, near, profile.action_damage[action] + skill_bonus, split, shared_multiplier, progress)
 	return true
 
 # How much stronger every blow is while the last skill is on.
@@ -232,6 +250,31 @@ func land(target: Target, amount: float, curse_weight: float, multiplier: float,
 	_register_hit(progress)
 	if bonus_hit and target.hp > 0:
 		target.take_hit(maxi(1, roundi(damage * progress.stat("extra_hit_damage") * (critical_damage if critical else 1.0))))
+
+# Living targets close enough to share a blow, nearest first. Pick them before the blow lands,
+# because a kill can bring new enemies onto the field.
+func neighbors(skill: String, primary: Target, targets: Array, struck: Array[Target] = []) -> Array[Target]:
+	var rules := SPREADS[skill]
+	var distances: Dictionary[Target, float] = {}
+	for target: Target in targets:
+		if target == primary or target.hp <= 0 or target in struck: continue
+		var distance := ((target.position - primary.position) / CampusGame.PROJECT).length()
+		if distance <= rules.radius: distances[target] = distance
+	var found: Array[Target] = []
+	found.assign(distances.keys())
+	found.sort_custom(func(a: Target, b: Target) -> bool: return distances[a] < distances[b])
+	return found.slice(0, rules.limit)
+
+# The neighbors take their share against their own guard. It never crits, chains, triggers other effects or spreads again.
+func spread(skill: String, primary: Target, near: Array[Target], amount: float, curse_weight: float, multiplier: float, progress: Progress, pierce := 0.0) -> void:
+	var reached := near.filter(func(target: Target) -> bool: return target.hp > 0)
+	if reached.is_empty(): return
+	var rules := SPREADS[skill]
+	splash.emit(primary.position, rules.radius)
+	splashing = true
+	for target: Target in reached:
+		target.take_hit(outgoing(amount, curse_weight, multiplier * rules.share, target, progress, pierce))
+	splashing = false
 
 func _register_hit(progress: Progress) -> void:
 	chain += 1

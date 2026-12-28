@@ -157,8 +157,11 @@ func strike_post(post: Post, base: int, slot: int) -> void:
 	if hunting_together and branch.get("focus" if black.prey == white.prey else "separate_targets", false):
 		multiplier *= 1.0 + float(branch.bite_bonus)
 	if slot == 3: multiplier *= 1.0 + float(progress.branch("nue").get("primary_bonus", 0.0))
+	var near: Array[Post] = []
+	if slot == 1: near = stage.combat.neighbors("divine_dogs", post, stage.targets, posts.filter(_is_spared))
 	striking = slot
 	stage.combat.land(post, base, _curse_weight(slot), multiplier, progress)
+	if slot == 1: stage.combat.spread("divine_dogs", post, near, base, _curse_weight(slot), multiplier, progress)
 	striking = -1
 	if slot == 0:
 		_punches += 1
@@ -188,8 +191,12 @@ func cast(slot: int) -> void:
 	if slot in [2,3]: cooldowns[slot] = stage.combat.begin_cooldown(slot, stage.progress)
 	elif slot == 4 and (stage.auto_enabled or stage.combat.engaged > 0.0): stage.skill_landed(4)
 
+# Auto leaves the optional world boss alone until the player picks it.
+func _is_spared(mob: Post) -> bool:
+	return mob == focus.manual_only and not (focus.manual and mob.selected)
+
 func in_pack_range(mob: Post) -> bool:
-	if mob == focus.manual_only and not (focus.manual and mob.selected): return false
+	if _is_spared(mob): return false
 	return stage.auto_combat.contains(mob.position) and player.distance_to(mob.position) <= RANGE
 
 func nearest_post(origin: Vector2) -> Post:

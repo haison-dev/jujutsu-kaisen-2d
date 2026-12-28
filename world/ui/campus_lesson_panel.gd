@@ -176,9 +176,14 @@ func _draw_detail() -> void:
 	shop.label(lesson.title, at + Vector2(146, 52), title_size, shop.GOLD)
 	if learned: shop.button(assign_button(), "Gán   [%s]" % hud.g.bindings.skill_label(selected), true)
 	shop.label("Cấp %d / %d" % [level, lessons.MAX_LEVEL] if learned else "Chưa học", at + Vector2(146, 82), 20, shop.CREAM)
+	var note: String = lesson.note
+	var spread: Dictionary = hud.g.combat.SPREADS.get(id, {})
+	if not spread.is_empty():
+		if id == "resonance": note = "Đánh từ xa qua búp bê rơm, xuyên giáp."
+		note += " Lan %d%% sát thương tới tối đa %d địch gần." % [roundi(spread.share * 100), spread.limit]
 	var description := ""
 	var y := 106
-	for word in lesson.note.split(" "):
+	for word in note.split(" "):
 		if shop.width(description + word, 18) > 418:
 			shop.label(description, at + Vector2(146, y), 18, SOFT)
 			description = ""

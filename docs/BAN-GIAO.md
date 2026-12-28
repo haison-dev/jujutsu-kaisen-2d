@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Sát thương lan của bốn lớp
+
+- [Hắc Thiểm và Kích Chấn Chưởng](../world/combat/campus_combat.gd) lan 35% tới ba địch, Cộng Hưởng 25% tới hai địch, mỗi cú cắn Ngọc Khuyển 20% tới một địch. Xem tỉ lệ trong bảng Kỹ năng. [Hiệu ứng](../characters/figure/splash_fx.gd) chỉ hiện khi trúng địch phụ.
+- Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_area_skills.gd` và `check_splash_fx()`. Đã kiểm tra nhánh đòn phụ của Panda, mục tiêu ghim đinh, cú cắn thật và xóa hiệu ứng khi đổi khu. Chưa xem hình trong cửa sổ.
+
 ### Ánh sáng sáu khu
 
 - [Bộ chỉnh màu nền](../world/zones/campus_grade.gdshader) nhận `floor_light` từ từng khu. Bù sáng vùng tối và giảm độ rực dọc lối đi, giữ nguyên tranh nguồn. Khi Jogo mở Lãnh địa, lớp chỉnh màu tạm tắt.
