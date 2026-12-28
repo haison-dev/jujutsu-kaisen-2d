@@ -1,4 +1,5 @@
 extends "res://characters/figure/fight_moves.gd"
+const Stand := preload("res://characters/figure/stand.gd")
 const GUARD := {"origin": Vector2(555, 740), "neck": Vector2(605, 420), "lean": 0.08, "hood": 0.19,
 	"shoulder": [Vector2(716, 510), Vector2(470, 425)], "elbow": [Vector2(752, 650), Vector2(245, 480)], "wrist": [Vector2(862, 608), Vector2(247, 625)], "arm_soft": [55.0, 60.0],
 	"hand": [Vector2(0.45, -0.89), Vector2(-0.3, 0.95)], "palm": [Vector3(895, 530, 130), Vector3(247, 625, 999)],
@@ -38,9 +39,18 @@ const POWER := {"origin": Vector2(560, 770), "neck": Vector2(575, 420), "lean": 
 func _init() -> void:
 	who = "nobara"
 	rows = {"guard": GUARD, "strike": STRIKE, "volley": VOLLEY, "doll": DOLL, "power": POWER}
+	# In the deep squat the leading knee bends towards the viewer, under the hem.
+	var slam := of("volley").duplicate()
+	slam.id = "slam"
+	slam.heading = Vector2(0.20, 1.0)
+	_sets.slam = slam
 	actions = [{"name": "gõ đinh", "time": 0.36, "release": 0.10, "impact": 0.17}, {"name": "gõ đinh thấp", "time": 0.36, "release": 0.10, "impact": 0.17},
 		{"name": "đóng đinh mạnh", "time": 0.48, "release": 0.16, "impact": 0.23}, {"name": "loạt đinh", "time": 0.58, "release": 0.20, "impact": 0.28},
-		{"name": "Kanzashi", "time": 0.66, "impact": 0.30}, {"name": "Cộng Hưởng", "time": 0.90, "impact": 0.46}, {"name": "vận lực", "time": 0.72, "impact": 0.29}]
+		{"name": "Kanzashi", "time": 0.66, "impact": 0.30}, {"name": "Cộng Hưởng", "time": 0.90, "impact": 0.46}, {"name": "vận lực", "time": 0.72, "impact": 0.29},
+		{"name": "Búa Chấn", "time": 0.70, "launch": 0.20, "impact": 0.30},
+		{"name": "Hắc Thiểm · Búa", "time": 0.95, "launch": 0.36, "impact": 0.46},
+		{"name": "Rừng Đinh", "time": 0.80, "launch": 0.26, "impact": 0.36},
+		{"name": "Cộng Hưởng Liên Kết", "time": 1.10, "launch": 0.38, "impact": 0.50}]
 
 # The empty hand held up in front to set off the nails, the hammer kept low behind.
 func _snap(offset: Vector2, bend: float, raise: float) -> Body:
@@ -56,16 +66,112 @@ func _hammer_up(offset: Vector2, turn := 0.0) -> Body:
 	return pose
 
 func keys(action: int, rest: Body) -> Array:
+	if action >= 7: return _skill_keys(action, rest)
+	var sequence := _attack(action, rest)
+	var windup: float = sequence[1][0]
+	sequence[1][3] = ""
+	sequence[1].append(0.12)
+	if action in [2, 3]: _lift_hammer(sequence, 1)
+	sequence.insert(1, [windup * 0.46, _turn(action), "stand", ""])
+	return _return_to_stand(sequence)
+
+# Keep the weight on the rear leg while the lead foot steps out and the
+# shoulders turn. The hammer trails the elbow, the empty hand sets the aim.
+func _turn(action: int) -> Body:
+	var pose := Stand.pose(who, 0.0)
+	var heavy := action in [2, 3, 5, 8, 9, 10]
+	pose.shift(Vector2(-8, 19), -0.03)
+	pose.ankle[0].x += 22
+	pose.head = 0.04
+	arm(pose, 0, 0.68, 1.85, Vector2(-10, 4), -0.18)
+	arm(pose, 1, -1.07, -0.76, Vector2(7, -8), 0.16)
+	if heavy: arm(pose, 1, -0.96, -1.84, Vector2(8, -12), 0.12)
+	if action == 4: arm(pose, 0, 0.27, 2.12, Vector2(-8, 8))
+	if action == 6: arm(pose, 1, -0.58, 0.31)
+	return pose
+
+func _return_to_stand(sequence: Array) -> Array:
+	var end: float = sequence.back()[0]
+	var recover := Stand.pose(who, 0.0)
+	recover.shift(Vector2(5, 15), 0.035)
+	recover.head = 0.035
+	recover.ankle[0].x += 24
+	arm(recover, 0, 0.43, 0.90, Vector2(-6, 3))
+	arm(recover, 1, -0.61, -0.22, Vector2(6, 2), -0.06)
+	sequence[-1] = [lerpf(sequence[-2][0], end, 0.69), recover, "stand", "", 0.91]
+	sequence.append([end, Stand.pose(who, 0.0), "stand", ""])
+	return sequence
+
+# Unwrap the arm angles at the apex so the head of the hammer clears the face.
+func _lift_hammer(sequence: Array, index: int) -> void:
+	var apex: Array = sequence[index]
+	var over := then(apex[1], Vector2.ZERO)
+	over.upper[1] += TAU
+	over.lower[1] += TAU
+	sequence.insert(index + 1, [apex[0], over, apex[2], ""])
+
+func _attack(action: int, rest: Body) -> Array:
 	var row := actions[action]
 	var back := wind(Vector2(-20, 24), -0.08, Vector2(0.55, 1.75), Vector2(-1.75, -0.75)) # Hammer swung back, the nail held out in front.
 	match action:
 		0: return blow(rest, action, "strike", back, on("strike", 1), {"load": 0.5, "hold": 0.03})
 		1: return blow(rest, action, "strike", wind(Vector2(-10, 44), 0.02, Vector2(0.45, 1.65), Vector2(-1.95, -1.10)), on("strike", 1, Vector2(16, 26), 0.07), {"load": 0.5, "hold": 0.03})
-		2: return blow(rest, action, "strike", wind(Vector2(-34, 34), -0.14, Vector2(0.65, 1.75), Vector2(-2.15, -1.35)), on("strike", 1, Vector2(26, 8), 0.05), {"load": 0.6, "hold": 0.08})
+		2: return blow(rest, action, "strike", wind(Vector2(-34, 34), -0.14, Vector2(0.65, 1.75), Vector2(-2.15, -2.78)), on("strike", 1, Vector2(26, 8), 0.05), {"load": 0.6, "hold": 0.08})
 		3: return blow(rest, action, "volley", wind(Vector2(-30, 10), -0.14, Vector2(0.65, 1.85), Vector2(-2.45, -2.30)), on("volley", 1), {"load": 0.55, "hold": 0.10, "follow": Vector2(16, 5)})
 		4: return blow(rest, action, "volley", wind(Vector2(-14, 30), 0.0, Vector2(0.15, 2.10), Vector2(-1.30, -0.30)), _snap(Vector2(-6, 0), -0.18, 0.12), {"load": 0.5, "hold": 0.10, "follow": Vector2(4, 4)})
 		5:
 			return [[0.0, rest, "guard", ""], [0.10, wind(Vector2(-8, 30), 0.05, Vector2(0.10, 1.70)), "guard", "out"], [0.27, _hammer_up(Vector2(-4, 0)), "doll", "out", 0.35],
-				[0.36, _hammer_up(Vector2(-10, -4)), "doll", ""], [0.36, _hammer_up(Vector2(-10, -4), TAU), "doll", ""], [row.impact, on("doll", 1, Vector2(6, 14), 0.05), "doll", "in"], [0.51, on("doll", 1, Vector2(9, 24), 0.08), "doll", "out"],
+				[0.36, _hammer_up(Vector2(-10, -4)), "doll", ""], [0.36, _hammer_up(Vector2(-10, -4), TAU), "doll", ""], [row.impact, _nail_doll(), "doll", "in"], [0.51, on("doll", 1, Vector2(9, 24), 0.08), "doll", "out"],
 				[0.66, on("doll", 1, Vector2(4, 12), 0.03), "doll", ""], [row.time, idle(0.0), "guard", "", 0.42]]
 	return surge(rest, action, "power", wind(Vector2(0, 46), 0.10, Vector2(0.12, 2.20), Vector2(-0.95, 0.20)), on("power", 0))
+
+func _nail_doll() -> Body:
+	var contact := on("doll", 1, Vector2(6, 14), 0.05)
+	contact.wrist[0] = -0.22
+	contact.wrist[1] = 0.07
+	return contact
+
+# Only animate the jump. The controller owns the approach, retreat and nail field.
+func _leap(pose: Body, height: float) -> Body:
+	pose.shift(Vector2.UP * height)
+	pose.ankle[0] += Vector2(-36, -height - 12)
+	pose.ankle[1] += Vector2(54, -height - 30)
+	return pose
+
+func _skill_keys(action: int, rest: Body) -> Array:
+	var row := actions[action]
+	var slot := action - 2
+	var load_time: float = 0.12 if slot == 6 else row.launch * 0.45
+	var sequence := [[0.0, rest, "stand", ""], [load_time, _turn(action), "stand", ""]]
+	var id := "volley"
+	var gather: Body
+	var strike: Body
+	match slot:
+		5:
+			id = "slam"
+			gather = wind(Vector2(-16, 12), -0.10, Vector2(0.46, 1.94), Vector2(-2.34, -2.86))
+			strike = on(id, 1, Vector2(57, 117), 0.24)
+			arm(strike, 1, 0.88, 0.86, Vector2.ZERO, 0.29)
+		6:
+			gather = _leap(wind(Vector2(-28, 8), -0.14, Vector2(0.55, 1.96), Vector2(-2.35, -3.10)), 64)
+			strike = on(id, 1, Vector2(14, 4), 0.07, 41)
+			arm(strike, 1, 1.54, 1.48, Vector2.ZERO, -0.09)
+		7:
+			gather = wind(Vector2(-18, 46), -0.16, Vector2(1.02, 2.14), Vector2(-1.6, -1.60))
+			strike = on(id, 1)
+			arm(strike, 1, 1.54, 2.00, Vector2(3, -2), 0.21)
+		8:
+			id = "doll"
+			gather = _hammer_up(Vector2(-28, -6))
+			strike = _nail_doll()
+	var wind_id := "doll" if slot == 8 else "guard"
+	sequence.append([row.launch, gather, wind_id, "", 0.12])
+	if slot in [5, 6, 8]: _lift_hammer(sequence, 2)
+	sequence.append([row.impact, strike, id, "in", 0.32])
+	var follow := press(strike, id, Vector2(16, 9), 0.05)
+	if slot == 7: arm(follow, 1, 1.28, 0.82)
+	if slot == 5: follow = then(strike, Vector2(0, -4))
+	if slot == 6: follow = _leap(follow, 82)
+	sequence.append([lerpf(row.impact, row.time, 0.32), follow, id, "out"])
+	sequence.append([row.time, rest, "stand", ""])
+	return _return_to_stand(sequence)

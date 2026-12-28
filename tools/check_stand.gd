@@ -130,7 +130,9 @@ func _attack(fighter: Node2D, action: int, hz: int, label: String) -> void:
 	var duration: float
 	if fighter is Preview.Yuji:
 		duration = Hero.TIMES[action]
-		fighter.attack(action, duration, Hero.CUT_IMPACT if action == 3 else duration * 0.4)
+		var hit := Hero.CUT_IMPACT if action == 3 else duration * 0.4
+		if action == Hero.KICK: hit = Hero.BEATS[action][0]
+		fighter.attack(action, duration, hit)
 	else:
 		duration = fighter.moves.actions[action].time
 		fighter.attack(action)
@@ -138,11 +140,29 @@ func _attack(fighter: Node2D, action: int, hz: int, label: String) -> void:
 	_check(fighter.look == look and is_equal_approx(fighter._keys.back()[0], duration), label + " entry or duration")
 	_same(fighter, start, label + " entry")
 	var changed := false
+	var standing_kick := fighter is Preview.Yuji and action == Hero.KICK
+	if standing_kick:
+		fighter.strike(Hero.BEATS[action][0])
+		changed = _standing_kick(fighter)
 	for tick in range(1, ceili(duration * hz) + 1):
 		fighter.strike(minf(duration, float(tick) / hz))
 		_frame(fighter, label)
-		if fighter.look not in ["stand", "run", "guard"]: changed = true
+		if not standing_kick and fighter.look not in ["stand", "run", "guard"]: changed = true
 	_check(changed and fighter.look == "stand", label + " action or return")
 	var finish := _points(fighter)
 	fighter.rest(duration)
 	_same(fighter, finish, label + " return")
+
+# This kick keeps the standing painting. At impact the forward leg must reach
+# above the hip, the support foot must stay down and neither hand may touch the floor.
+func _standing_kick(fighter: Node2D) -> bool:
+	if fighter.look != "stand": return false
+	var pose: Stand.Body = fighter.pose
+	var idle := Stand.pose("yuji", 0.0)
+	var skin: Pieces = fighter._sets.stand
+	var forward := pose.ankle[0] - pose.hip[0]
+	if forward.x < 400.0 or forward.y >= 0.0 or absf(pose.lean) > 0.2: return false
+	if pose.ankle[1].distance_to(idle.ankle[1]) > 0.001 or absf(skin.feet[1].y) > 0.01: return false
+	for arm in 2:
+		if skin.fist(pose, arm).y >= pose.hips.y: return false
+	return true

@@ -3,10 +3,11 @@ extends RefCounted
 const Body := preload("res://characters/figure/body.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
 const Skins := preload("res://characters/yuji/skins.gd")
+const Stand := preload("res://characters/figure/stand.gd")
 # Actions in the order of yuji.gd, which owns their length and hit moment.
-enum { JAB, CROSS, UPPERCUT, RUSH, DOUBLE, FLASH, POWER }
+enum { JAB, CROSS, UPPERCUT, RUSH, DOUBLE, FLASH, POWER, SWEEP, FLURRY, SMASH, FLASH_CHAIN }
 # The arm that strikes: 0 is the far one, 1 the near one.
-const SIDES: Array[int] = [0, 1, 0, 1, 1, 0, 0]
+const SIDES: Array[int] = [0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0]
 
 # The pose exactly as painted.
 static func painted(id: String) -> Body:
@@ -85,7 +86,7 @@ static func sample(keys: Array, t: float) -> Array:
 	var i := 1
 	while i < keys.size() - 1 and t > keys[i][0]: i += 1
 	var a: Array = keys[i - 1]; var b: Array = keys[i]
-	var u := clampf((t - a[0]) / (b[0] - a[0]), 0.0, 1.0)
+	var u := clampf((t - a[0]) / maxf(0.0001, b[0] - a[0]), 0.0, 1.0)
 	match b[3]:
 		"out": u = 1.0 - pow(1.0 - u, 3.0)
 		"in": u = u * u
@@ -93,6 +94,11 @@ static func sample(keys: Array, t: float) -> Array:
 	var pose := Body.new()
 	pose.copy(a[1])
 	pose.mix(b[1], u)
+	# A change of stance is a step. Leave the planted ankle in place.
+	for side in 2:
+		var travel := absf(b[1].ankle[side].x - a[1].ankle[side].x)
+		if travel > 24.0:
+			pose.ankle[side].y -= 46.0 * smoothstep(24.0, 200.0, travel) * sin(PI * u)
 	var look: String = b[2] if b.size() < 5 or u >= b[4] else a[2]
 	if a[2] == "stand" and b[2] != "stand":
 		align_collar(pose, b[2], u, look == "stand")
@@ -106,71 +112,205 @@ static func _arm(pose: Body, side: int, upper: float, lower: float, reach := Vec
 	pose.shoulder[side] += reach
 	pose.wrist[side] = wrist
 
-# Lead straight with the far arm. force makes the wind-up deeper.
+# Turn the shoulders against the punching arm before the hips drive through.
+static func _chamber(side: int, force: float) -> Body:
+	var pose := painted("guard")
+	var direction := 1.0 if side == 0 else -1.0
+	pose.shift(Vector2(-20, 30) * force, -0.065 * force)
+	pose.head = 0.055 * force
+	pose.hood -= 0.11 * force
+	pose.bounce = 1.1 * force
+	pose.ankle[0].x -= 54
+	pose.ankle[1].x += 42
+	pose.shoulder[side] += Vector2(-28, 16) * force
+	pose.shoulder[1 - side] += Vector2(18, -8) * force
+	pose.collar.x += 14.0 * direction
+	_arm(pose, 0, -0.21 * force if side == 0 else 0.52, 2.12)
+	_arm(pose, 1, -1.02 if side == 0 else -1.48, 0.30 if side == 0 else 0.52)
+	return pose
+
+static func _straight(side: int) -> Body:
+	if side == 0:
+		return stance("jab", Vector2(118, 26), 395, -295)
+	var pose := stance("cross", Vector2(262, 0), 586, -206)
+	_arm(pose, 0, 1.30, 2.95)
+	return pose
+
+# Carry the striking shoulder beyond contact, then take up the weight over the front foot.
+static func _follow(strike: Body, side: int, force: float) -> Body:
+	var pose := then(strike, Vector2(10, 6) * force, 0.025 * force)
+	pose.bounce = 1.2
+	pose.head -= 0.05
+	pose.shoulder[side] += Vector2(8, -4) * force
+	pose.lower[side] -= 0.055 * force
+	pose.wrist[side] += 0.075 * force
+	return pose
+
 static func jab(rest: Body, d: float, hit: float, force: float, hold: float) -> Array:
-	var load_up := painted("guard")
-	load_up.shift(Vector2(-10 * force, 26 + 8 * force), -0.06 * force)
-	_arm(load_up, 0, -0.10 * force, 2.10, Vector2(-24, 0) * force)
-	_arm(load_up, 1, -1.05, 0.15)
-	load_up.bounce = 1.0
-	var strike := stance("jab", Vector2(118, 26), 395, -295)
+	var load_up := _chamber(0, force)
+	var strike := _straight(0)
+	if force > 1.0:
+		strike.head = -0.095
+		strike.hood -= 0.15
+		strike.wrist[1] = 0.17
 	strike.bounce = -1.4
-	var follow := then(strike, Vector2(12, 3), 0.02)
-	follow.bounce = 1.2
-	return [[0.0, rest, "guard", ""], [hit * 0.45, load_up, "guard", "out"], [hit, strike, "jab", "in", 0.30], [hit + 0.05, follow, "jab", "out"],
-		[hit + 0.05 + hold, then(strike, Vector2(4, 4)), "jab", ""], [d, idle(0.0), "guard", "", 0.42]]
+	var release := then(strike, Vector2(-14, 5), -0.035)
+	release.lower[0] += 0.27
+	release.upper[0] -= 0.32
+	return [[0.0, rest, "guard", ""], [hit * 0.48, load_up, "guard", ""],
+		[hit, strike, "jab", "in", 0.38], [hit + 0.036, _follow(strike, 0, force), "jab", "out"],
+		[hit + 0.072 + hold, release, "jab", ""], [d, idle(0.0), "guard", "", 0.42]]
 
 # Rear straight with the near arm and a lunge.
-static func cross(rest: Body, d: float, hit: float, load_at: float, hold: float) -> Array:
-	var load_up := painted("guard")
-	load_up.shift(Vector2(-24, 20), -0.08)
-	_arm(load_up, 0, 0.42, 2.05)
-	_arm(load_up, 1, -1.62, 0.30, Vector2(-16, 0))
-	load_up.bounce = 1.0
-	var strike := stance("cross", Vector2(262, 0), 586, -206)
-	_arm(strike, 0, 1.30, 2.95) # The guarding hand stays by the face, so the punch reads.
+static func cross(rest: Body, d: float, hit: float, action: int) -> Array:
+	var load_at := 0.08 if action == RUSH else hit * (0.45 if action == CROSS else 0.60)
+	var force := 1.0 if action == CROSS else 1.4
+	var load_up := _chamber(1, force)
+	var strike := _straight(1)
+	if action == RUSH:
+		load_up.shift(Vector2(22, 40), 0.18)
+		load_up.head -= 0.13
+		strike.head = -0.11
+		strike.hood -= 0.18
+		strike.wrist[0] = -0.09
+	elif action == DOUBLE:
+		strike.head = 0.055
+		strike.wrist[1] = 0.12
 	strike.bounce = -1.6
-	var follow := then(strike, Vector2(14, 4), 0.02)
-	follow.bounce = 1.4
-	return [[0.0, rest, "guard", ""], [load_at, load_up, "guard", "out"], [hit, strike, "cross", "in", 0.25], [hit + 0.05, follow, "cross", "out"],
-		[hit + 0.05 + hold, then(strike, Vector2(4, 3)), "cross", ""], [d, idle(0.0), "guard", "", 0.42]]
+	var release_at := hit + (0.408 if action == RUSH else 0.078)
+	var release := then(strike, Vector2(-8, 3), -0.025)
+	if action == DOUBLE:
+		# Hold the contact pose until the delayed energy lands.
+		release_at = hit + 0.17
+		release = then(strike, Vector2(4, 3))
+	else:
+		release.shoulder[1].x -= 12
+		release.lower[1] += 0.09
+	return [[0.0, rest, "guard", ""], [load_at, load_up, "guard", ""],
+		[hit, strike, "cross", "in", 0.36], [hit + 0.045, _follow(strike, 1, force), "cross", "out"],
+		[release_at, release, "cross", ""], [d, idle(0.0), "guard", "", 0.42]]
 
 # Dips, meets the target on the way up and finishes above the head.
 static func uppercut(rest: Body, d: float, hit: float) -> Array:
 	var dip := painted("guard")
-	dip.shift(Vector2(12, 78), 0.20)
+	dip.shift(Vector2(-10, 98), 0.25)
+	dip.ankle[0].x -= 28
+	dip.ankle[1].x += 64
 	dip.head = -0.10
-	_arm(dip, 0, -0.30, 1.35, Vector2(-26, 6))
+	_arm(dip, 0, -0.42, 1.26, Vector2(-32, 16))
 	_arm(dip, 1, -1.10, 0.10)
 	dip.bounce = -1.4
 	var meet := stance("upper", Vector2(170, 22), 390, -212)
 	_arm(meet, 0, 1.30, 2.42, Vector2(-6, 14))
 	var top := stance("upper", Vector2(186, 0), 390, -208)
+	top.head = -0.115
+	top.hood -= 0.08
 	top.bounce = 1.6
-	return [[0.0, rest, "guard", ""], [hit * 0.52, dip, "guard", "out"], [hit, meet, "upper", "in", 0.30], [hit + 0.06, top, "upper", "out"],
-		[hit + 0.12, then(top, Vector2(3, 3), -0.01), "upper", ""], [d, idle(0.0), "guard", "", 0.45]]
+	var catch := then(top, Vector2(-18, 26), -0.05)
+	catch.upper[0] -= 0.48
+	catch.lower[0] -= 0.08
+	return [[0.0, rest, "guard", ""], [hit * 0.52, dip, "guard", ""],
+		[hit, meet, "upper", "in", 0.32], [hit + 0.064, top, "upper", "out"],
+		[hit + 0.126, catch, "upper", ""], [d, idle(0.0), "guard", "", 0.45]]
 
 # Gathers inwards, then throws both arms open and trembles with the energy.
 static func power(rest: Body, d: float) -> Array:
 	var gather := painted("guard")
-	gather.shift(Vector2(0, 46), 0.10)
-	gather.head = 0.10
-	_arm(gather, 0, 0.12, 2.30, Vector2(-14, 4))
-	_arm(gather, 1, -0.95, 0.45, Vector2(8, 4))
+	gather.shift(Vector2(0, 61), 0.16)
+	gather.head = 0.15
+	_arm(gather, 0, -0.16, 2.48, Vector2(-16, 12))
+	_arm(gather, 1, -0.70, 1.27, Vector2(12, 8))
 	gather.bounce = -1.5
 	var burst := stance("power", Vector2(0, 0), 318, -345)
 	burst.head = -0.10
 	burst.bounce = 2.6
-	var low := then(burst, Vector2(0, 9))
+	var low := then(burst, Vector2(0, 15), 0.035)
+	low.head += 0.05
+	low.upper[0] -= 0.10
+	low.upper[1] += 0.11
 	low.bounce = 1.4
-	var keys := [[0.0, rest, "guard", ""], [d * 0.20, gather, "guard", "out"], [d * 0.34, burst, "power", "out", 0.30]]
-	for i in 4: keys.append([d * (0.34 + 0.09 * (i + 1)), low if i % 2 == 0 else burst, "power", ""])
+	var first := then(burst, Vector2(0, 9))
+	first.bounce = 1.4
+	var keys := [[0.0, rest, "guard", ""], [d * 0.24, gather, "guard", ""],
+		[d * 0.34, burst, "power", "out", 0.36], [d * 0.43, first, "power", ""]]
+	for i in 3: keys.append([d * (0.52 + 0.09 * i), burst if i % 2 == 0 else low, "power", ""])
+	keys.append([d, idle(0.0), "guard", "", 0.42])
+	return keys
+
+# Raise the knee over a fixed support foot, snap the shin across and fold
+# the leg back in before setting the toe down. Keep the standing painting.
+static func _sweep(rest: Body, d: float, hit: float) -> Array:
+	var ready := Stand.pose("yuji", 0.0)
+	var wind := then(ready, Vector2(-51, 26), 0.035)
+	_arm(wind, 0, 0.32, 2.48)
+	_arm(wind, 1, -0.23, 2.04)
+	var knee := then(wind, Vector2(-18, -20), -0.05)
+	knee.ankle[0] = knee.hip[0] + Vector2(186, 135)
+	knee.pitch[0] = 0.15
+	var strike := then(knee, Vector2(42, -12), -0.042)
+	strike.ankle[0] = strike.hip[0] + Vector2(455, -99)
+	strike.pitch[0] = -1.07
+	_arm(strike, 0, 0.15, 2.71, Vector2(-29, -20))
+	_arm(strike, 1, 0.03, 2.23, Vector2(24, -16))
+	var follow := then(strike, Vector2(12, 5), 0.025)
+	follow.ankle[0] = follow.hip[0] + Vector2(450, -86)
+	follow.pitch[0] = -1.15
+	var fold := then(knee, Vector2(20, 8))
+	fold.ankle[0] = fold.hip[0] + Vector2(212, 110)
+	fold.pitch[0] = -0.18
+	return [[0.0, rest, "stand", ""], [0.08, wind, "stand", ""], [0.16, knee, "stand", ""],
+		[hit, strike, "stand", ""], [0.28, follow, "stand", ""], [0.39, fold, "stand", ""],
+		[0.51, wind, "stand", ""], [d, ready, "stand", ""]]
+
+static func _smash(rest: Body, d: float, hit: float) -> Array:
+	var chamber := _chamber(1, 1.0)
+	chamber.shift(Vector2(-18, -32), -0.15)
+	_arm(chamber, 1, -2.06, -2.95)
+	var plant := stance("power", Vector2(86, 163), 252, -277)
+	plant.shift(Vector2.ZERO, 0.92)
+	plant.head = 0.57
+	plant.hood = 0.65
+	_arm(plant, 0, 0.52, 0.28, Vector2(39, 22))
+	_arm(plant, 1, -0.92, -0.25)
+	plant.bounce = -1.6
+	var recoil_pose := then(plant, Vector2(-18, -33), -0.08)
+	recoil_pose.head -= 0.07
+	recoil_pose.lower[0] += 0.21
+	recoil_pose.bounce = 1.25
+	return [[0.0, rest, "guard", ""], [0.24, chamber, "guard", ""],
+		[hit, plant, "power", "in", 0.46], [lerpf(hit, d, 0.28), recoil_pose, "power", "out"],
+		[d, idle(0.0), "guard", "", 0.43]]
+
+# Each beat is a separate shoulder drive. Return through the opposite chamber
+# so the off hand is already coming forward while the previous fist recoils.
+const FLURRY_BEATS := [Vector2(0.07, 0.12), Vector2(0.21, 0.26), Vector2(0.35, 0.40), Vector2(0.49, 0.54), Vector2(0.68, 0.76)]
+const FLASH_BEATS := [Vector2(0.19, 0.26), Vector2(0.52, 0.60), Vector2(0.86, 0.94), Vector2(1.22, 1.32)]
+
+static func _chain(rest: Body, d: float, heavy: bool) -> Array:
+	var beats := FLASH_BEATS if heavy else FLURRY_BEATS
+	var force := 1.42 if heavy else 0.88
+	var keys := [[0.0, rest, "guard", ""]]
+	for beat in beats.size():
+		var side := beat % 2
+		var timing: Vector2 = beats[beat]
+		var chamber := _chamber(side, force)
+		if beat > 0:
+			chamber.shift(Vector2(58 if beat == beats.size() - 1 else 88, 4), 0.05)
+			chamber.ankle[0].x = 414
+			chamber.ankle[1].x = -250
+		keys.append([timing.x, chamber, "guard", "", 0.40])
+		var look := "jab" if side == 0 else "cross"
+		var strike := _straight(side)
+		strike.head = -0.04 if side == 0 else 0.03
+		strike.bounce = -force
+		keys.append([float(timing.y), strike, look, "in", 0.36])
+		keys.append([timing.y + (0.064 if heavy else 0.028), _follow(strike, side, force), look, "out"])
 	keys.append([d, idle(0.0), "guard", "", 0.42])
 	return keys
 
 # How a hit throws the body back, then how it braces. side is 1 when the blow comes from the front.
 static func recoil(from: Body, force: float, side: float) -> Body:
-	var pose := then(from, Vector2(-26 * side, 14) * force, -0.20 * side * force)
+	var pose := then(from, Vector2(-26 * side, 18) * force, -0.20 * side * force)
 	pose.head = -0.16 * side * force
 	pose.bounce = 1.8
 	_arm(pose, 0, 0.62, 2.45, Vector2(-12, 0))
@@ -188,9 +328,11 @@ static func brace(from: Body, force: float) -> Body:
 static func keys_for(action: int, rest: Body, d: float, hit: float) -> Array:
 	match action:
 		JAB: return jab(rest, d, hit, 1.0, 0.0)
-		CROSS: return cross(rest, d, hit, hit * 0.45, 0.0)
+		CROSS, RUSH, DOUBLE: return cross(rest, d, hit, action)
 		UPPERCUT: return uppercut(rest, d, hit)
-		RUSH: return cross(rest, d, hit, hit * 0.60, 0.33)
-		DOUBLE: return cross(rest, d, hit, hit * 0.60, 0.12)
 		FLASH: return jab(rest, d, hit, 1.7, 0.10)
+		SWEEP: return _sweep(rest, d, hit)
+		FLURRY: return _chain(rest, d, false)
+		SMASH: return _smash(rest, d, hit)
+		FLASH_CHAIN: return _chain(rest, d, true)
 	return power(rest, d)

@@ -1,4 +1,5 @@
 extends "res://characters/figure/fight_moves.gd"
+enum { PUNCH_HIT, KNEE_HIT, KICK_HIT, DOGS, TOAD, NUE, CHARGE, RITUAL, DOMAIN, RABBITS, ELEPHANT }
 const GUARD := {"origin": Vector2(530, 770), "neck": Vector2(590, 440), "lean": 0.105, "hood": 0.19,
 	"shoulder": [Vector2(712, 522), Vector2(420, 465)], "elbow": [Vector2(745, 665), Vector2(248, 525)], "wrist": [Vector2(868, 607), Vector2(262, 652)], "arm_soft": [60.0, 62.0],
 	"hand": [Vector2(0.45, -0.89), Vector2(0.2, 0.98)], "palm": [Vector3(905, 540, 130), Vector3(280, 715, 110)],
@@ -39,23 +40,31 @@ func _init() -> void:
 	rows = {"guard": GUARD, "punch": PUNCH, "kick": KICK, "seal": SEAL, "power": POWER}
 	actions = [{"name": "đấm", "time": 0.40, "impact": 0.18}, {"name": "lên gối", "time": 0.40, "impact": 0.18, "kick": 1}, {"name": "đá", "time": 0.40, "impact": 0.18, "kick": 1},
 		{"name": "ấn Ngọc Khuyển", "time": 0.40, "impact": 0.18}, {"name": "ấn Cóc", "time": 0.40, "impact": 0.18}, {"name": "ấn Nue", "time": 0.82, "impact": 0.60},
-		{"name": "vận lực", "time": 0.40, "impact": 0.18}, {"name": "ấn Mahoraga", "time": 0.40, "impact": 0.18}]
+		{"name": "vận lực", "time": 0.40, "impact": 0.18}, {"name": "ấn Ma Hư La", "time": 0.40, "impact": 0.18},
+		{"name": "ấn Ám Ế Đình Viên", "time": 1.20, "impact": 1.20}, {"name": "ấn Thoát Thố", "time": 0.70, "impact": 0.30},
+		{"name": "ấn Mãn Tượng", "time": 1.05, "impact": 0.60}]
 
 # The near leg folded under a raised knee, standing on the far foot.
 func _folded(offset: Vector2, bend: float, foot: Vector2) -> Body:
 	var pose := on("kick", 0, offset, bend)
 	pose.ankle[1] = pose.hip[1] + foot
 	pose.pitch[1] = 0.55
+	pose.head -= 0.08
+	pose.hood -= 0.09
+	pose.wrist[1] = -0.15
 	return pose
 
 # After a knee or a kick the foot comes down beside the standing one before it steps back.
 func _lower(course: Array) -> Array:
-	var from: float = course[-2][0]; var end: float = course[-1][0]
+	var from: float = course[-2][0]
+	var end: float = course[-1][0]
 	var pose := painted("guard")
-	pose.shift(Vector2(70, 14), 0.02)
-	pose.ankle[1] = pose.hip[1] + Vector2(70, 398)
+	pose.shift(Vector2(96, 22), 0.08)
+	pose.ankle[1] = pose.hip[1] + Vector2(40, 355)
 	pose.pitch[1] = 0.25
-	course.insert(-1, [lerpf(from, end, 0.45), pose, "guard", "", 0.32])
+	pose.bounce = -0.68
+	arm(pose, 1, -1.05, 0.68)
+	course.insert(-1, [lerpf(from, end, 0.39), pose, "guard", "", 0.46])
 	course[-1] = [end, idle(0.0), "guard", ""]
 	return course
 
@@ -66,24 +75,91 @@ func _sign(offset: Vector2, bend: float, raise: float) -> Body:
 		pose.upper[side] += raise
 		pose.lower[side] += raise * 0.6
 	pose.bounce = -1.2
+	pose.head = -0.32 * raise + 0.55 * bend
+	pose.hood += 0.20 * bend
 	return pose
+
+func _turn(action: int) -> Body:
+	var draw := wind(Vector2(-15, 37), 0.06, Vector2(0.28, 2.12), Vector2(-0.65, 1.34))
+	draw.ankle[0].x -= 44
+	draw.ankle[1].x += 38
+	draw.head = 0.085
+	draw.shoulder[0] += Vector2(-17, 9)
+	draw.shoulder[1] += Vector2(11, -8)
+	match action:
+		PUNCH_HIT:
+			draw.shift(Vector2(-10, 0), -0.15)
+			arm(draw, 0, -0.24, 1.96)
+			arm(draw, 1, -1.18, 0.60)
+		KNEE_HIT, KICK_HIT:
+			draw.shift(Vector2(40, 0), 0.035)
+			draw.ankle[0].x += 44
+			draw.ankle[1] += Vector2(52, -32)
+			arm(draw, 1, -1.08, 0.32)
+		TOAD, ELEPHANT:
+			draw.shift(Vector2(-6, -11), -0.08)
+			draw.head -= 0.13
+			arm(draw, 0, 0.68, 2.41)
+		RITUAL, DOMAIN:
+			draw.shift(Vector2(12, 35), 0.08)
+			arm(draw, 1, -0.65, 0.96)
+	return draw
+
+func _release(rest: Body, action: int, draw: Body, seal: Body, push: Vector2) -> Array:
+	return blow(rest, action, "seal", draw, seal, {"follow": push, "hold": 0.04, "swap": 0.54, "back": 0.27})
 
 func keys(action: int, rest: Body) -> Array:
 	var row := actions[action]
-	var draw := wind(Vector2(-6, 34), 0.04, Vector2(0.25, 1.95), Vector2(-0.75, 1.25)) # Hands come together in front of the chest.
+	var draw := _turn(action)
 	match action:
-		0: return blow(rest, action, "punch", wind(Vector2(-14, 30), -0.06, Vector2(-0.12, 2.10)), on("punch", 1))
-		1: return _lower(blow(rest, action, "kick", wind(Vector2(26, 24), 0.05), _folded(Vector2(46, -6), 0.42, Vector2(150, 235)), {"load": 0.45, "swap": 0.60}))
-		2:
+		PUNCH_HIT:
+			var punch := on("punch", 1)
+			punch.head = -0.065
+			punch.bounce = -1.3
+			punch.wrist[1] = 0.09
+			return blow(rest, action, "punch", draw, punch, {"follow": Vector2(20, 7), "swap": 0.41})
+		KNEE_HIT:
+			var knee := _folded(Vector2(46, -6), 0.42, Vector2(150, 235))
+			return _lower(blow(rest, action, "kick", draw, knee, {"load": 0.45, "swap": 0.60, "follow": Vector2(5, -9)}))
+		KICK_HIT:
 			var fold := _folded(Vector2(18, 8), 0.16, Vector2(170, 180))
-			var course := blow(rest, action, "kick", wind(Vector2(22, 24), 0.05), on("kick", 0), {"load": 0.35, "follow": Vector2(8, 6)})
+			var kick := on("kick", 0)
+			kick.wrist[1] = -0.08
+			kick.head = -0.06
+			var course := blow(rest, action, "kick", draw, kick, {"load": 0.35, "follow": Vector2(8, 6)})
 			course.insert(2, [row.impact * 0.68, fold, "kick", "", 0.85])
 			return _lower(course)
-		3: return blow(rest, action, "seal", draw, _sign(Vector2.ZERO, 0.0, 0.0), {"follow": Vector2(4, 5), "hold": 0.04, "swap": 0.55, "back": 0.12})
-		4: return blow(rest, action, "seal", draw, _sign(Vector2(8, 46), 0.08, -0.16), {"follow": Vector2(3, 8), "hold": 0.04, "swap": 0.55, "back": 0.12})
-		5:
-			var low := _sign(Vector2(-6, 22), 0.03, -0.10)
-			return [[0.0, rest, "guard", ""], [0.12, draw, "guard", "out"], [0.24, low, "seal", "out", 0.60], [0.44, then(low, Vector2(-2, 14)), "seal", ""],
-				[0.60, _sign(Vector2(10, -10), -0.04, 0.24), "seal", "in"], [0.66, _sign(Vector2(12, -14), -0.05, 0.27), "seal", "out"], [row.time, idle(0.0), "guard", "", 0.12]]
-		7: return blow(rest, action, "seal", wind(Vector2(-10, 50), 0.10, Vector2(0.25, 1.95), Vector2(-0.75, 1.25)), _sign(Vector2(12, 6), 0.05, 0.12), {"follow": Vector2(6, 2), "hold": 0.07, "swap": 0.55, "back": 0.12})
-	return surge(rest, action, "power", wind(Vector2(0, 46), 0.10, Vector2(0.12, 2.30), Vector2(-0.95, 0.45)), on("power", 0))
+		DOGS:
+			return _release(rest, action, draw, _sign(Vector2.ZERO, 0.0, 0.0), Vector2(16, 5))
+		TOAD:
+			return _release(rest, action, draw, _sign(Vector2(8, 46), 0.08, -0.16), Vector2(6, 13))
+		NUE:
+			var low := _sign(Vector2(-6, 26), 0.065, -0.17)
+			return [[0.0, rest, "guard", ""], [0.12, draw, "guard", "out"],
+				[0.24, low, "seal", "out", 0.60], [0.44, then(low, Vector2(-8, 24), 0.05), "seal", ""],
+				[row.impact, _sign(Vector2(10, -10), -0.04, 0.24), "seal", "in"],
+				[0.66, _sign(Vector2(12, -14), -0.11, 0.38), "seal", "out"],
+				[row.time, idle(0.0), "guard", "", 0.27]]
+		RITUAL:
+			var ritual := _sign(Vector2(12, 6), 0.05, 0.12)
+			return blow(rest, action, "seal", draw, ritual, {"load": 0.10 / row.impact, "follow": Vector2(9, 5), "hold": 0.04, "swap": 0.54, "back": 0.27})
+		DOMAIN:
+			var clasp := _sign(Vector2(-15, 48), 0.16, 0.06)
+			clasp.head = 0.24
+			return [[0.0, rest, "guard", ""], [0.10, draw, "guard", "out"],
+				[0.18, clasp, "seal", "", 0.54], [0.98, then(clasp, Vector2(0, 6)), "seal", ""],
+				[row.time, idle(0.0), "guard", "", 0.38]]
+		RABBITS:
+			var gather := _sign(Vector2(-7, 12), -0.07, 0.19)
+			gather.ankle[1].x += 120
+			return [[0.0, rest, "guard", ""], [0.20, draw, "guard", ""],
+				[row.impact, gather, "seal", "in", 0.46], [0.41, then(gather, Vector2(11, -8)), "seal", "out"],
+				[row.time, idle(0.0), "guard", "", 0.32]]
+		ELEPHANT:
+			var lift := _sign(Vector2(-12, 0), -0.06, 0.19)
+			var drop := _sign(Vector2(27, 74), 0.25, -0.64)
+			return [[0.0, rest, "guard", ""], [0.10, draw, "guard", "out"],
+				[0.18, lift, "seal", "", 0.54], [0.40, then(lift, Vector2(0, -8)), "seal", ""],
+				[row.impact, drop, "seal", "in"], [0.70, then(drop, Vector2(12, 14)), "seal", "out"],
+				[row.time, idle(0.0), "guard", "", 0.32]]
+	return surge(rest, action, "power", draw, on("power", 0))

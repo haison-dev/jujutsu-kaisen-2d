@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Động tác chiến đấu đang chỉnh
+
+- Chốt bản hiện tại của `moves.gd` ở bốn lớp và `motion.gd` của Megumi, Nobara. [Đá đứng của Yuji](../characters/yuji/moves.gd) đã có trong bộ khớp. Ô 5 khi chơi vẫn dùng động tác tạm do [LOOKS](../characters/yuji/yuji.gd) ánh xạ `KICK` sang đòn số 2. Còn nối dáng và rà lại hình các chiêu sau.
+- Bản ghép đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd` từ đứng và chạy ở hai hướng, 30/60/120 Hz, cùng `tools/check_structure.gd` và `check_combat_profile()`. Bài thử gọi trực tiếp động tác đá ở giây 0,24, kiểm tra chân trụ, độ vươn của chân đá và hai tay. Chưa mở cửa sổ game.
+
 ### Tám ô kỹ năng
 
 - [Thanh kỹ năng](../world/combat/skill_bar.gd) dùng chung điều kiện mở, năng lượng, hồi chiêu và cách kích hoạt cho bốn lớp. Ô 5–8 của Megumi lần lượt là Thỏ, Voi, nghi thức và lãnh địa. Có thể bấm ô hoặc đổi phím trong Cài đặt.

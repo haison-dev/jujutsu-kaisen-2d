@@ -54,7 +54,7 @@ func reset() -> void:
 func breathe(clock: float) -> void:
 	fighter.idle(clock)
 
-# The first three actions form a combo. Slots 1–5 follow in the same order as the skill bar.
+# The three combo poses come first. Skill IDs here are internal actions, not HUD slots.
 func begin_cast(slot: int, clock: float) -> void:
 	reaction.clear()
 	if slot == 0:

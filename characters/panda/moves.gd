@@ -59,6 +59,7 @@ func _overhead(offset: Vector2, hop: float) -> Body:
 func _full(id: String) -> Dictionary:
 	var row := super(id)
 	row.display_scale = Stand.PANDA_SCALE
+	row.heading = Vector2(1.0, 0.38) if id in ["punch", "rush", "power", "guard"] else Vector2(1.0, 1.0)
 	return row
 
 func keys(action: int, rest: Body) -> Array:

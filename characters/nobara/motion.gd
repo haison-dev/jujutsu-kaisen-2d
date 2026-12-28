@@ -1,5 +1,5 @@
 extends Node2D
-# Preview only. Travel owns the stride. The cast clock can change the upper body without restarting either foot.
+# Travel owns the stride. The cast clock changes the upper body without restarting either foot.
 const Fighter := preload("res://characters/figure/fighter.gd")
 const Runner := preload("res://characters/figure/runner_pieces.gd")
 const Body := preload("res://characters/figure/body.gd")
@@ -67,7 +67,10 @@ func _update() -> void:
 	# The sprite's parent may be walking away from the target.
 	scale = Fighter.UNIT * Vector2(face * signf(hero.scale.x), 1)
 	var distance := (delta / game.PROJECT).length()
-	if distance > 0.001:
+	# The hammer lunge moves the hero too, but its feet follow the leap keys.
+	if action >= 0 and not game.arts.feet_free():
+		moving = 0.0
+	elif distance > 0.001:
 		var along := delta.x * face
 		stride = -1.0 if along < -0.001 else 1.0
 		direction = Vector2(along, delta.y) * stride / distance
