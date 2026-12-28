@@ -7,11 +7,13 @@
 - Đạt cấp 40 và nhận thưởng S09. Bấm Ijichi hoặc bàn điều phối, thắng phó bản đúng cấp hoặc giải PvE để nhận 8 mảnh mỗi lượt, tích tối đa 40 theo nhân vật. Giải đấu có ba trận trong tám phút, trừ một lượt duy nhất trong ngày khi vào. Bốn lớp được tích mảnh. Riêng Megumi đổi 40 mảnh ở thẻ **Lãnh địa** để học vĩnh viễn.
 - Bấm nút cạnh Auto hoặc **F2** trong khu chiến đấu. Tốn 50 chú lực, kết ấn 1,2 giây, mở 12 giây với sáu nhịp sát thương, hồi 180 giây. Auto dùng khi có boss hoặc ít nhất năm địch trong tầm. [Tiến độ](../world/progression/player_domain.gd) · [Điều phối](../world/ui/dungeon_panel.gd) · [Chiến đấu](../characters/megumi/forest_farm.gd) · [Hiệu ứng](../characters/megumi/domain_fx.gd).
 - Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=rules`, `check_campus.gd`, hai nhóm luật và boss trong `check_boss_domain.gd`, cùng luật phó bản. Đã kiểm tra 720p và 1080p, save cũ, lỗi lưu, thoát trận, đổi khu và hồi chiêu. Chưa mở cửa sổ game. Đã tách kiểm thử khỏi phần cửa hàng điểm và quái hồi sinh đang làm song song.
+- **Claude phụ trách cân bằng Panda theo yêu cầu người dùng.** Đo Auto có bù máu ở cấp 43, 53, 63 và 73 trên `4514595`. Yuji, Megumi và Nobara đều qua bốn giải. Panda mất 255 và 368 giây ở hai giải đầu, hết 480 giây khi đánh boss thứ ba ở cả hai giải sau. Chạy lại bằng `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=guardian`. Codex giữ nguyên thông số.
 
 ### Sát thương lan của bốn lớp
 
 - [Hắc Thiểm và Kích Chấn Chưởng](../world/combat/campus_combat.gd) lan 35% tới ba địch, Cộng Hưởng 25% tới hai địch, mỗi cú cắn Ngọc Khuyển 20% tới một địch. Xem tỉ lệ trong bảng Kỹ năng. [Hiệu ứng](../characters/figure/splash_fx.gd) chỉ hiện khi trúng địch phụ.
 - Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_area_skills.gd` và `check_splash_fx()`. Đã kiểm tra nhánh đòn phụ của Panda, mục tiêu ghim đinh, cú cắn thật và xóa hiệu ứng khi đổi khu. Chưa xem hình trong cửa sổ.
+- Đã cập nhật [bài thử Cộng Hưởng](../tools/check_classes.gd) để đo hai mục tiêu gần, một mục tiêu xa và số đinh còn lại. Tổng hợp các lượt chạy ngầm đạt 20/20 bài [mục 09](../QUY-CHUAN-CODING.md#tests). Phép đo thời gian giải đấu ở trên chạy riêng.
 
 ### Ánh sáng sáu khu
 

@@ -314,8 +314,12 @@ func check_nobara() -> void:
 	stage.targets[0].pin(3)
 	stage.targets[1].pin(1)
 	var doll := perform(stage, 3)
-	near(doll[0], plain(stage, 5, 1.0 + arts.NAIL_RESONANCE * 3, arts.PIERCE), "Cộng Hưởng theo số đinh")
-	check(doll[1] == 0 and stage.targets[0].nails == 3, "Cộng Hưởng đánh một mục tiêu và giữ đinh")
+	var resonance: float = 1.0 + arts.NAIL_RESONANCE * 3
+	near(doll[0], plain(stage, 5, resonance, arts.PIERCE), "Cộng Hưởng theo số đinh")
+	for i in [1, 2]:
+		near(doll[i], plain(stage, 5, resonance * 0.25, arts.PIERCE, i), "Cộng Hưởng lan 25%% tới quái %d" % i)
+	check(doll[3] == 0, "Cộng Hưởng bỏ qua quái ở xa")
+	check(stage.targets.map(func(target: Target) -> int: return target.nails) == [3, 1, 0, 0], "Cộng Hưởng giữ nguyên đinh trên từng mục tiêu")
 	stage.targets[0].guards = Vector2.ONE * Rules.rating(stage.level)
 	check(plain(stage, 5, 1.0, arts.PIERCE) > plain(stage, 5), "Cộng Hưởng xuyên giáp")
 	stage.targets[0].guards = Vector2.ZERO
