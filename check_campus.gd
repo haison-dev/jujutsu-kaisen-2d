@@ -1405,6 +1405,102 @@ func check_school_services() -> void:
 	stage.free()
 	root.size = old_size
 
+# Each panel shows one of three levels: 18% over the player, 50% over an NPC only, else 100%.
+func check_panel_opacity() -> void:
+	var old_size := root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = size
+		_check_panel_opacity_at("panel_opacity_%d.cfg" % size.y)
+	root.size = old_size
+	print("OK: quest and party panel opacity over player and NPCs, hover, tabs, collapse and clicks at 720p and 1080p")
+
+func _check_panel_opacity_at(file_name: String) -> void:
+	var stage := create_test_stage(test_dir + "/" + file_name)
+	var hud := stage.hud
+	var panel := hud.quest_panel
+	var shoko := stage.npcs[stage.Npc.DOCTOR]
+	var shoko_feet := shoko.feet
+	hud.expanded = true
+	panel.social_open = true
+	# Walking along the row of NPCs passes each level without flicker.
+	for social in 2:
+		var changes := 0
+		var seen: Array[float] = []
+		var last := -1.0
+		for x in range(200, 3300, 5):
+			stage.hero.position = Vector2(x, 585)
+			stage.layout()
+			var value := panel.opacity(hud, panel.social_offset(hud) * social, true, Vector2.INF)
+			if value != last: changes += 1
+			last = value
+			if value not in seen: seen.append(value)
+		seen.sort()
+		assert(seen == [0.18, 0.5, 1.0], str(seen))
+		assert(changes <= 2 + 2 * stage.npcs.size(), "Flicker: %d changes" % changes)
+	for social in 2:
+		for opened in [true, false]:
+			hud.expanded = opened if social == 0 else true
+			panel.social_open = opened if social == 1 else true
+			var offset := panel.social_offset(hud) * social
+			var button := (panel.MINIMIZE if opened else panel.expand_button()).get_center() + offset
+			# Hide the other NPCs far away and put one figure at a time behind the panel.
+			var feet := {}
+			for id in stage.npcs:
+				feet[id] = stage.npcs[id].feet
+				stage.npcs[id].feet = Vector2(9000, 9000)
+			stage.hero.position = Vector2(1700, 900)
+			stage.layout()
+			var behind: Vector2 = stage.get_viewport().canvas_transform.affine_inverse() * (button * hud.scale) + Vector2(0, 150)
+			assert(panel.opacity(hud, offset, opened, Vector2.INF) == 1.0)
+			shoko.feet = behind
+			assert(panel.opacity(hud, offset, opened, Vector2.INF) == 0.5)
+			stage.hero.position = behind
+			assert(panel.opacity(hud, offset, opened, Vector2.INF) == 0.18)
+			shoko.feet = Vector2(9000, 9000)
+			assert(panel.opacity(hud, offset, opened, Vector2.INF) == 0.18)
+			for spot in [panel.ICON.get_center() + offset, button]:
+				assert(panel.opacity(hud, offset, opened, spot) == 1.0)
+			# The hidden body of a collapsed panel does not react.
+			assert(panel.opacity(hud, offset, opened, panel.LIST.get_center() + offset) == (1.0 if opened else 0.18))
+			for id in feet: stage.npcs[id].feet = feet[id]
+	hud.expanded = true
+	panel.social_open = true
+	# Hover over an NPC behind either list reads at 100%, and the click still reaches the NPC.
+	for social in 2:
+		var offset := panel.social_offset(hud) * social
+		var list := Rect2(panel.LIST.position + offset, panel.LIST.size)
+		var found := false
+		for x in range(1200, 1700, 20):
+			stage.hero.position = Vector2(x, 470)
+			stage.layout()
+			var box: Rect2 = stage.get_viewport().canvas_transform * shoko.hitbox
+			var shared := Rect2(box.position / hud.scale, box.size / hud.scale).intersection(list)
+			if shared.size.x < 40 or shared.size.y < 6: continue
+			found = true
+			var point := shared.get_center()
+			assert(panel.opacity(hud, offset, true, Vector2.INF) == 0.5)
+			assert(panel.opacity(hud, offset, true, point) == 1.0)
+			stage.approaching = false
+			click_at(stage, point)
+			assert(stage.approaching and stage.npc_target == stage.Npc.DOCTOR)
+			stage.approaching = false
+			stage.destination = Vector2.INF
+			# Tabs stay with the panel even when the NPC stands behind them.
+			var tab := Vector2(panel.PANEL.position.x + 175, panel.PANEL.position.y + 11) + offset
+			click_at(stage, tab)
+			assert((panel.guild if social else panel.daily) and not stage.approaching)
+			assert(panel.opacity(hud, offset, true, Vector2.INF) == 0.5)
+			click_at(stage, tab - Vector2(110, 0))
+			assert(not panel.guild and not panel.daily and not stage.approaching)
+			break
+		assert(found)
+	assert(shoko.feet == shoko_feet)
+	# Other zones have no NPC row to look through.
+	stage.progress.tutorial.progress = stage.progress.Tutorial.Progress.COMPLETE
+	stage.transfer()
+	assert(panel.opacity(hud, Vector2.ZERO, true, Vector2.INF) == 1.0)
+	stage.free()
+
 func opaque_columns(source: Image, region: Rect2i) -> Vector2i:
 	var strip := source.get_region(region)
 	strip.rotate_90(CLOCKWISE)
@@ -4572,6 +4668,7 @@ func run():
 	var stage = create_test_stage(test_dir + "/hunt.cfg")
 	check_npc_art(stage)
 	check_school_services()
+	check_panel_opacity()
 	check_locomotion(stage)
 	check_skeletal_combo(stage)
 	check_skill_poses()

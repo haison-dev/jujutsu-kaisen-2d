@@ -2,11 +2,10 @@
 
 ## Kế hoạch ngày 28/12/2026
 
-### Ưu tiên 1 · Chỉnh độ mờ HUD ở sân trường
+### Đã xong · Độ mờ HUD ở sân trường
 
-- Chỉnh [bảng nhiệm vụ và tổ đội](../world/ui/campus_quest_panel.gd) trước khi làm hiệu ứng boss. Hiện cả hai bảng có thể mờ xuống 18% ngay cả khi chỉ che NPC.
-- Giữ độ hiển thị 18% khi bảng che người chơi, kể cả lúc che cả người chơi và NPC. Tăng lên 50% khi chỉ che NPC. Hiện 100% khi rê chuột vào bảng hoặc khi không che ai.
-- Giữ bảng cố định và vẫn cho phép bấm vào NPC phía sau danh sách. Nhờ Claude kiểm tra ở 720p và 1080p khi đi ngang hàng NPC, rê chuột, đổi thẻ và thu gọn bảng.
+- [Bảng nhiệm vụ và tổ đội](../world/ui/campus_quest_panel.gd) hiện 18% khi che người chơi, 50% khi chỉ che NPC và 100% khi rê chuột hoặc không che ai. Bấm vào hàng có NPC phía sau vẫn chọn NPC.
+- `./play.ps1` vào sân trường, đi ngang hàng NPC, rê chuột, đổi thẻ và thu gọn từng bảng. `godot --headless --script res://check_campus.gd` chứa `check_panel_opacity()` ở 720p và 1080p. Đã chạy riêng ca này và `check_school_services()`, cả hai đạt. [Ảnh trong game](../.codex-attachments/campus-hud-opacity/quest-50-720.png).
 
 ### Ưu tiên 2 · Hiệu ứng kỹ năng và Mở rộng Lĩnh vực
 

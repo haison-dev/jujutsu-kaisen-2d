@@ -140,22 +140,24 @@ func walk_to_target(hud: CampusHUD, boss: bool) -> void:
 			closest = actor.position
 	if closest.is_finite(): hud.request_walk(closest - Vector2(130,0))
 
-# Only the panel covering a face or a name fades. Hover restores it for reading.
+# Hover restores the panel for reading even where clicks pass through to an NPC.
 func opacity(hud: CampusHUD, offset: Vector2, opened: bool, mouse: Vector2) -> float:
 	if hud.g.map_index != 0: return 1.0
-	var bounds := ICON.merge(PANEL.merge(MINIMIZE) if opened else expand_button())
-	bounds.position += offset
-	if bounds.has_point(mouse) and not _npc_under_row(hud, mouse, offset): return 1.0
+	var button := MINIMIZE if opened else expand_button()
+	var local_mouse := mouse - offset
+	if ICON.has_point(local_mouse) or button.has_point(local_mouse) or (opened and PANEL.has_point(local_mouse)):
+		return 1.0
 	var camera := hud.get_viewport().canvas_transform
-	var covered := _overlap(bounds, camera, hud.scale, hud.g.hero.position)
+	var screen_scale := hud.scale
+	if _covers(camera, screen_scale, offset, hud.g.hero.position, opened, button): return 0.18
 	for npc in hud.g.npcs.values():
-		covered = maxf(covered, _overlap(bounds, camera, hud.scale, npc.feet))
-	return lerpf(1.0, 0.18, smoothstep(0.0, 36.0 if not opened else 44.0, covered))
+		if _covers(camera, screen_scale, offset, npc.feet, opened, button): return 0.5
+	return 1.0
 
-func _overlap(bounds: Rect2, camera: Transform2D, scale: Vector2, feet: Vector2) -> float:
+func _covers(camera: Transform2D, scale: Vector2, offset: Vector2, feet: Vector2, opened: bool, button: Rect2) -> bool:
 	var body := camera * Rect2(feet - Vector2(122, 305), Vector2(244, 320))
-	var overlap := bounds.intersection(Rect2(body.position / scale, body.size / scale))
-	return minf(overlap.size.x, overlap.size.y)
+	var local := Rect2(body.position / scale - offset, body.size / scale)
+	return ICON.intersects(local) or button.intersects(local) or (opened and PANEL.intersects(local))
 
 func draw(hud: CampusHUD) -> void:
 	draw_panel(hud, Vector2.ZERO, false, hud.expanded, daily)
