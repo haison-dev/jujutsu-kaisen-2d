@@ -7,17 +7,21 @@ script = ExtResource("1")
 class_id = &"brawler"
 class_name_vi = "Võ đấu sư"
 compatible_characters = Array[StringName]([&"yuji"])
-skill_slots = Array[StringName]([&"basic_punch", &"flash_cut", &"double_hit", &"black_flash", &"energy_buff"])
+skill_slots = Array[StringName]([&"basic_punch", &"flash_cut", &"double_hit", &"black_flash", &"energy_buff", &"manji_kick", &"rapid_fists", &"ground_breaker", &"black_flash_chain"])
 energy_costs = Dictionary[StringName, int]({
 &"basic_punch": 0,
 &"black_flash": 20,
+&"black_flash_chain": 35,
 &"double_hit": 12,
 &"energy_buff": 25,
-&"flash_cut": 8
+&"flash_cut": 8,
+&"ground_breaker": 22,
+&"manji_kick": 10,
+&"rapid_fists": 15
 })
-cooldowns = Array[float]([0.0, 5.0, 8.0, 12.0, 60.0])
-auto_rotation = Array[StringName]([&"flash_cut", &"energy_buff", &"basic_punch", &"basic_punch", &"basic_punch", &"double_hit", &"black_flash"])
-action_damage = Array[int]([10, 12, 15, 22, 13, 39])
+cooldowns = Array[float]([0.0, 5.0, 8.0, 12.0, 60.0, 10.0, 14.0, 20.0, 45.0])
+auto_rotation = Array[StringName]([&"flash_cut", &"energy_buff", &"black_flash_chain", &"ground_breaker", &"basic_punch", &"basic_punch", &"basic_punch", &"double_hit", &"rapid_fists", &"black_flash", &"manji_kick"])
+action_damage = Array[int]([10, 12, 15, 22, 13, 39, 0, 16, 13, 36, 42])
 critical_chance = 0.05
 echo_damage = 18
 buff_multiplier = 1.3

@@ -4,6 +4,7 @@ extends RefCounted
 # and a full bar raises the skill by one level.
 const GROWTH := preload("res://world/progression/growth.tres")
 const MAX_LEVEL := GROWTH.MAX_SKILL_LEVEL
+# "value" and "unit" describe a skill that deals no damage. Its power is a share of the value.
 const LESSONS := {
 	"flash_cut": {"title": "Đấm áp sát", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
 		"power": 4, "extra": 2, "note": "Lao tới và đánh mọi quái quanh mục tiêu.", "effect": "Sát thương diện rộng"},
@@ -13,6 +14,14 @@ const LESSONS := {
 		"power": 8, "extra": 4, "note": "Dồn chú lực đúng khoảnh khắc va chạm.", "effect": "Sát thương"},
 	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
 		"power": 10, "extra": 5, "note": "Bọc chú lực quanh người để tăng sát thương.", "effect": "Sát thương khi bật"},
+	"manji_kick": {"title": "Mãn Tự Cước", "step": 4, "min_character_level": 15, "goal": "Đạt cấp 15",
+		"power": 3, "extra": 1, "note": "Xoay người né đòn rồi đá vòng, làm chậm quái quanh mình.", "effect": "Sát thương quanh người"},
+	"rapid_fists": {"title": "Liên Hoàn Quyền", "step": 4, "min_character_level": 25, "goal": "Đạt cấp 25",
+		"power": 2, "extra": 1, "note": "Năm cú đấm nhanh vào một mục tiêu, dồn chuỗi đòn.", "effect": "Sát thương mỗi cú"},
+	"ground_breaker": {"title": "Phá Địa Quyền", "step": 4, "min_character_level": 35, "goal": "Đạt cấp 35",
+		"power": 6, "extra": 3, "note": "Đấm xuống đất, đánh tối đa sáu quái trong vòng rộng.", "effect": "Sát thương diện rộng"},
+	"black_flash_chain": {"title": "Hắc Thiểm Liên Kích", "step": 4, "min_character_level": 50, "goal": "Đạt cấp 50",
+		"power": 7, "extra": 4, "note": "Bốn Hắc Thiểm liên tiếp lên một mục tiêu.", "effect": "Sát thương mỗi cú"},
 }
 # Damage of the spirits grows by a share of the blow, because the bites are small.
 const SPIRIT_LESSONS := {
@@ -24,6 +33,10 @@ const SPIRIT_LESSONS := {
 		"power": 20, "extra": 10, "note": "Phóng sét xuống nhóm quái đã gom.", "effect": "Sát thương diện rộng"},
 	"energy_buff": {"title": "Chú lực", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
 		"power": 10, "extra": 5, "note": "Tăng sát thương của Megumi và thức thần.", "effect": "Sát thương khi bật"},
+	"rabbit_escape": {"title": "Thoát Thố", "step": 4, "min_character_level": 15, "goal": "Đạt cấp 15", "value": 3.0, "unit": " giây",
+		"power": 5, "extra": 3, "note": "Đàn thỏ làm chậm quái và giúp Megumi khó trúng đòn.", "effect": "Thời gian né đòn"},
+	"max_elephant": {"title": "Mãn Tượng", "step": 4, "min_character_level": 25, "goal": "Đạt cấp 25",
+		"power": 20, "extra": 10, "note": "Voi rơi xuống phun nước, đánh và đẩy lùi quái trên diện rộng.", "effect": "Sát thương diện rộng"},
 }
 const NAIL_LESSONS := {
 	"nail_volley": {"title": "Loạt đinh", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
@@ -34,6 +47,14 @@ const NAIL_LESSONS := {
 		"power": 8, "extra": 4, "note": "Đóng đinh qua búp bê rơm, đánh thẳng vào mục tiêu ở xa và xuyên giáp.", "effect": "Sát thương"},
 	"straw_doll": {"title": "Hình nhân rơm", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
 		"power": 10, "extra": 5, "note": "Dồn chú lực vào hình nhân để tăng sát thương.", "effect": "Sát thương khi bật"},
+	"hammer_shock": {"title": "Búa Chấn", "step": 4, "min_character_level": 15, "goal": "Đạt cấp 15",
+		"power": 3, "extra": 1, "note": "Vung búa đẩy lùi quái áp sát và ghim một đinh lên mỗi con.", "effect": "Sát thương quanh người"},
+	"hammer_flash": {"title": "Hắc Thiểm · Búa", "step": 4, "min_character_level": 25, "goal": "Đạt cấp 25",
+		"power": 8, "extra": 4, "note": "Một cú nện mạnh lên một mục tiêu, giữ lại đinh đang ghim.", "effect": "Sát thương"},
+	"nail_forest": {"title": "Rừng Đinh", "step": 4, "min_character_level": 35, "goal": "Đạt cấp 35",
+		"power": 2, "extra": 1, "note": "Rải đinh thành vùng trong 5 giây, làm chậm quái. Trâm kích nổ được cả vùng.", "effect": "Sát thương mỗi nhịp"},
+	"linked_resonance": {"title": "Cộng Hưởng Liên Kết", "step": 4, "min_character_level": 50, "goal": "Đạt cấp 50",
+		"power": 16, "extra": 8, "note": "Đánh xuyên giáp mọi mục tiêu đang ghim đinh. Nhiều đinh thì mạnh hơn.", "effect": "Sát thương mỗi mục tiêu"},
 }
 const CORE_LESSONS := {
 	"panda_rush": {"title": "Lao húc", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
@@ -44,11 +65,21 @@ const CORE_LESSONS := {
 		"power": 10, "extra": 5, "note": "Chưởng lực của Lõi Khỉ đột truyền xuyên qua giáp.", "effect": "Sát thương"},
 	"gorilla_core": {"title": "Lõi Khỉ đột", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
 		"power": 10, "extra": 5, "note": "Chuyển sang Lõi Khỉ đột để tăng sát thương.", "effect": "Sát thương khi bật"},
+	"guard_stance": {"title": "Thủ Thế", "step": 4, "min_character_level": 15, "goal": "Đạt cấp 15", "value": 12.0, "unit": "% HP",
+		"power": 8, "extra": 4, "note": "Tạo khiên, giảm sát thương nhận trong 4 giây và kéo quái gần vào mình.", "effect": "Khiên"},
+	"horn_charge": {"title": "Húc Sừng", "step": 4, "min_character_level": 25, "goal": "Đạt cấp 25",
+		"power": 8, "extra": 4, "note": "Lõi Tam Giác Long lao thẳng, đánh và làm choáng quái trên đường.", "effect": "Sát thương trên đường"},
+	"earthquake": {"title": "Địa Chấn", "step": 4, "min_character_level": 35, "goal": "Đạt cấp 35",
+		"power": 4, "extra": 2, "note": "Nện xuống đất tạo hai vòng chấn động nối tiếp.", "effect": "Sát thương mỗi vòng"},
+	"triple_core": {"title": "Tam Lõi Hợp Kích", "step": 4, "min_character_level": 50, "goal": "Đạt cấp 50",
+		"power": 8, "extra": 4, "note": "Ba lõi cùng đánh quanh người rồi dựng lại khiên.", "effect": "Sát thương mỗi đòn"},
 }
 const Classes := preload("res://characters/character_classes.gd")
 const BOOKS := {Classes.YUJI: LESSONS, Classes.MEGUMI: SPIRIT_LESSONS, Classes.NOBARA: NAIL_LESSONS, Classes.PANDA: CORE_LESSONS}
 # Older saves awarded this many points per character level, starting at the given level.
 const LEGACY_POINTS := {2: 1, 10: 2, 20: 3, 40: 4, 60: 5}
+# Level of the character. A skill is out of reach below its own level.
+var reached_level := 1
 var levels: Dictionary[String, int] = {}
 var mastery: Dictionary[String, int] = {}
 var book: Dictionary
@@ -57,6 +88,7 @@ func _init(class_id := Classes.YUJI) -> void:
 	book = BOOKS[class_id]
 
 func restore(data: Variant, character_level: int, step: int) -> bool:
+	reached_level = character_level
 	if data is Dictionary and data.has("mastery"): return _restore_mastery(data)
 	var restored: Dictionary[String, int] = {}
 	var earned := 0
@@ -74,8 +106,9 @@ func restore(data: Variant, character_level: int, step: int) -> bool:
 		return false
 	var spare := earned - _legacy_spent(restored)
 	if spare < 0: return false
-	# Skills used to be free to cast, so everything already unlocked counts as learned.
+	# The first skills used to be free to cast, so those already unlocked count as learned.
 	for id: String in book:
+		if book[id].min_character_level > 0: continue
 		if is_unlocked(step, id, character_level) and not restored.has(id): restored[id] = 1
 	levels = restored
 	mastery = {}
@@ -142,7 +175,14 @@ func level_for(id: String) -> int:
 	return levels.get(id, 0)
 
 func is_learned(id: String) -> bool:
-	return levels.has(id)
+	return levels.has(id) and reached_level >= book[id].min_character_level
+
+# Why the player cannot learn or use this skill yet. Empty once it is learned.
+func lock_reason(step: int, id: String) -> String:
+	if is_learned(id): return ""
+	var lesson: Dictionary = book[id]
+	if reached_level < lesson.min_character_level: return "Cần cấp %d" % lesson.min_character_level
+	return "Chưa học" if step >= lesson.step else "Mở khi: " + lesson.goal
 
 func mastery_needed(id: String) -> int:
 	return GROWTH.mastery_needed(id, level_for(id))
@@ -157,6 +197,7 @@ func can_learn(step: int, id: String, character_level := 1) -> bool:
 
 func learn(step: int, id: String, persist: Callable, character_level := 1) -> Error:
 	if not can_learn(step, id, character_level): return ERR_UNAVAILABLE
+	reached_level = character_level
 	levels[id] = 1
 	var result: Error = persist.call()
 	if result != OK: levels.erase(id)
@@ -177,6 +218,23 @@ func power(id: String) -> int:
 
 static func power_at(id: String, rank: int) -> int:
 	if rank < 2: return 0
+	var lesson := _find(id)
+	return 0 if lesson.is_empty() else lesson.power + (rank - 2) * lesson.extra
+
+static func _find(id: String) -> Dictionary:
 	for page: Dictionary in BOOKS.values():
-		if page.has(id): return page[id].power + (rank - 2) * page[id].extra
-	return 0
+		if page.has(id): return page[id]
+	return {}
+
+static func has_value(id: String) -> bool:
+	return _find(id).has("value")
+
+# What a skill without damage gives at one level.
+static func value_at(id: String, rank: int) -> float:
+	return _find(id).value * (1.0 + power_at(id, rank) / 100.0)
+
+static func value_text(id: String, rank: int) -> String:
+	return String.num(value_at(id, rank), 1).trim_suffix(".0").replace(".", ",") + _find(id).unit
+
+func value(id: String) -> float:
+	return value_at(id, level_for(id))

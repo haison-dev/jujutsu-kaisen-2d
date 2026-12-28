@@ -7,9 +7,12 @@ const HuntSave := preload("res://world/accounts/hunt_save.gd")
 class RecordingHUD:
 	extends CampusHUD
 	var labels := PackedStringArray()
+	var captions: Dictionary[Vector2i, String] = {}
 
 	func text(s: String, p: Vector2, sz := 19, color := Color("fff9e9"), outline := 4, layer: CanvasItem = self) -> void:
-		if layer == self: labels.append(s)
+		if layer == self:
+			labels.append(s)
+			captions[Vector2i(p.round())] = s
 		super(s, p, sz, color, outline, layer)
 
 var folder := "user://ui_check_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
@@ -27,6 +30,7 @@ func check(condition: bool, message: String) -> void:
 
 func check_labels(expected: Array[String]) -> void:
 	hud.labels.clear()
+	hud.captions.clear()
 	hud.queue_redraw()
 	await process_frame
 	await process_frame

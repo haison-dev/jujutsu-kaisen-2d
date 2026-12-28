@@ -59,6 +59,9 @@ var stun_left := 0.0
 var root_left := 0.0
 var slow_left := 0.0
 var slow_amount := 0.0
+# Where a skill is throwing this target, and for how much longer.
+var _shove_to := Vector2.ZERO
+var _shove_left := 0.0
 # Nails of Nobara stuck in this target. They fall out after a while.
 var nails := 0:
 	set(value):
@@ -86,6 +89,12 @@ func apply_control(kind: ControlKind, seconds: float, power := 0.0, slow := 0.0)
 		ControlKind.SLOW:
 			slow_left = maxf(slow_left, duration)
 			slow_amount = maxf(slow_amount, slow * (BUILDS.base["boss_slow_scale"] if boss else 1.0))
+
+# Thrown by a skill to a point the caller has already kept inside the zone. Bosses and scenery stay where they are.
+func shove(to: Vector2, seconds: float) -> void:
+	if hp <= 0 or boss or rooted or level == 0: return
+	_shove_to = position.lerp(to, 1.0 - clampf(control_resist, 0.0, BUILDS.limits["control_resist"]))
+	_shove_left = seconds
 
 func move_factor() -> float:
 	return 0.0 if stun_left > 0.0 or root_left > 0.0 else 1.0 - clampf(slow_amount, 0.0, 1.0)
@@ -147,6 +156,7 @@ func reset() -> void:
 	root_left = 0.0
 	slow_left = 0.0
 	slow_amount = 0.0
+	_shove_left = 0.0
 	nails = 0
 	selected = false
 	queue_redraw()
@@ -167,6 +177,9 @@ func tick(dt: float,player_y: float) -> void:
 	root_left = maxf(0.0, root_left - dt)
 	slow_left = maxf(0.0, slow_left - dt)
 	if slow_left == 0.0: slow_amount = 0.0
+	if _shove_left > 0.0:
+		position = position.lerp(_shove_to, minf(1.0, dt / _shove_left))
+		_shove_left = maxf(0.0, _shove_left - dt)
 	if nails > 0:
 		_nail_left -= dt
 		if _nail_left <= 0.0: nails = 0

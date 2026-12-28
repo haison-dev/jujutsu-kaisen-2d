@@ -157,9 +157,8 @@ func _guides(stage: CampusGame) -> void:
 	var keys := stage.bindings
 	var shortcuts := PackedStringArray()
 	for slot in keys.SKILL_SLOTS:
-		var skill := keys.skill(slot + 1)
-		if stage.hud.has_skill(skill):
-			shortcuts.append("%s  ·  %s" % [keys.label(slot), stage.hud.skill_caption(skill)])
+		var state := stage.skills.state(keys.skill(slot + 1))
+		shortcuts.append("%s  ·  %s" % [keys.label(slot), state.title])
 	for index in keys.ITEM_SLOTS:
 		shortcuts.append("%s  ·  %s" % [keys.label(keys.SKILL_SLOTS + index), Info.supply_name(keys.item(index))])
 	guides.append(Entry.new("Bắt đầu ở Cao chuyên", "Tân thủ", "Đi lại và nhận nhiệm vụ", [

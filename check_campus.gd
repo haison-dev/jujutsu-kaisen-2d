@@ -810,10 +810,10 @@ func check_combat_profile() -> void:
 	var costs: Array[int] = []
 	for slot in COMBAT_PROFILE.skill_slots.size():
 		costs.append(COMBAT_PROFILE.energy_cost(slot))
-	assert(costs == [0, 8, 12, 20, 25])
-	assert(COMBAT_PROFILE.cooldowns == [0.0, 5.0, 8.0, 12.0, 60.0])
-	assert(COMBAT_PROFILE.rotation_slots() == [1, 4, 0, 0, 0, 2, 3])
-	assert(COMBAT_PROFILE.action_damage == [10, 12, 15, 22, 13, 39])
+	assert(costs == [0, 8, 12, 20, 25, 10, 15, 22, 35])
+	assert(COMBAT_PROFILE.cooldowns == [0.0, 5.0, 8.0, 12.0, 60.0, 10.0, 14.0, 20.0, 45.0])
+	assert(COMBAT_PROFILE.rotation_slots() == [1, 4, 8, 7, 0, 0, 0, 2, 6, 3, 5])
+	assert(COMBAT_PROFILE.action_damage == [10, 12, 15, 22, 13, 39, 0, 16, 13, 36, 42])
 	var invalid_profile = COMBAT_PROFILE.duplicate(true)
 	invalid_profile.auto_rotation.append(&"unknown_skill")
 	assert(not invalid_profile.validation_error().is_empty())

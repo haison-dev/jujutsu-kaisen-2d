@@ -23,6 +23,10 @@ func nearest(targets: Array, origin: Vector2, skip := {}, anchor := Vector2.ZERO
 			closest = i
 	return closest
 
+# The optional world boss while Auto is on, until the player picks it.
+func spared() -> Node2D:
+	return null if manual_only == null or (manual and manual_only.selected) else manual_only
+
 func in_range(point: Vector2, anchor: Vector2, radius: int) -> bool:
 	return ((point - anchor) / _projection).length_squared() <= radius * radius
 

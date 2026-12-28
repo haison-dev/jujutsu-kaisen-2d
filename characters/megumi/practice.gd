@@ -268,15 +268,32 @@ func nearest_post(origin: Vector2) -> Post:
 	var index := focus.nearest(posts,origin)
 	return posts[index] if index >= 0 else null
 
+func title(slot: int) -> String:
+	return NAMES[slot]
+
+# The older skill that lends its pose.
+func pose_of(slot: int) -> int:
+	return slot
+
+func impact_of(slot: int) -> float:
+	return NUE_IMPACT if slot == 3 else SummonMotion.WINDUP
+
+# Whole length of a cast.
+func time_of(slot: int) -> float:
+	return impact_of(slot) + 0.22
+
+func needs_target(slot: int) -> bool:
+	return slot != 4
+
 # How long a fallen spirit rests before it can be called again.
 func return_delay(index: int) -> float:
 	return RETURN_DELAY[index]
 
+func cooldown_total(slot: int) -> float:
+	return return_delay(slot) if slot == 1 or (slot in [2,3] and spirits[slot].rest > 0) else delays[slot]
+
 func cooldown_fraction(slot: int) -> float:
-	var duration := delays[slot]
-	if slot == 1 or (slot in [2,3] and spirits[slot].rest > 0):
-		duration = return_delay(slot)
-	return clampf(cooldowns[slot]/duration,0,1)
+	return clampf(cooldowns[slot]/cooldown_total(slot),0,1)
 
 func can_call_pack() -> bool:
 	if black.totality and spirits[0].hp > 0:
@@ -321,7 +338,7 @@ func cast(slot: int) -> void:
 	if energy < costs[slot]:
 		message = "Chưa đủ chú lực"
 		return
-	if slot != 4:
+	if needs_target(slot):
 		tracking = focus.index >= 0 and posts[focus.index].hp > 0
 		if tracking:
 			target = posts[focus.index]
@@ -344,7 +361,7 @@ func cast(slot: int) -> void:
 	action = slot
 	cast_age = 0
 	destination = Vector2.INF
-	message = NAMES[slot]
+	message = title(slot)
 	if slot == RITUAL:
 		ritual_center = aim
 		mahoraga.summon(aim,player)
@@ -353,7 +370,7 @@ func cast(slot: int) -> void:
 		pulse_count = 0
 		adapted.clear()
 		feedback = "Đang kết ấn"
-	pose.begin_cast(slot, elapsed)
+	pose.begin_cast(pose_of(slot), elapsed)
 	if slot == 2:
 		spirits[2].summon(owner_hp,aim)
 		spirits[2].hover = 0
@@ -578,7 +595,7 @@ func advance_timers(dt: float) -> bool:
 
 func advance_attacks(dt: float, casting_toad: bool) -> void:
 	if action >= 0:
-		var impact := NUE_IMPACT if action == 3 else SummonMotion.WINDUP
+		var impact := impact_of(action)
 		if action == 3 and cast_age < impact and not holds_group:
 			if target.hp <= 0:
 				var next := nearest_post(aim)
@@ -593,7 +610,7 @@ func advance_attacks(dt: float, casting_toad: bool) -> void:
 		cast_age = next_age
 		if action == 3:
 			nue.advance(cast_age)
-		if cast_age >= impact + 0.22:
+		if cast_age >= time_of(action):
 			action = -1
 	if casting_toad:
 		summons.update_toad(dt,player,footing.projection)
@@ -621,7 +638,7 @@ func update_spirits(dt: float) -> void:
 	spirits[4].position = mahoraga.position
 
 func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
-	pose.sample(dt, elapsed, delta, facing, action, cast_age)
+	pose.sample(dt, elapsed, delta, facing, pose_of(action), cast_age)
 	var feet := player
 	if action == 0: feet.x += facing * pose.step_in(cast_age, (aim.x - player.x) * facing)
 	actor.position = feet - Vector2(0,98)

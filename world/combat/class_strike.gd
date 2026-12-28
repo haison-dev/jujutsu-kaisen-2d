@@ -6,7 +6,7 @@ const MELEE_BOX := Vector2(188, 55)
 const STAND := 0.85
 var _reach: Array[float] = []
 
-# One reach per slot. Zero means a blow by hand.
+# One reach per slot. Zero means a blow by hand and a negative number a skill that needs nobody.
 func _init(profile: Profile, projection: Vector2, reach: Array[float]) -> void:
 	super(profile, projection)
 	_reach = reach
@@ -24,6 +24,9 @@ func choose(slot: int, targets: Array, origin: Vector2, facing: float, focus: Ta
 			best = distance
 			ahead = i
 	return ahead if ahead >= 0 else focus.nearest(targets, origin, {}, origin, RANGE)
+
+func needs_target(slot: int) -> bool:
+	return super(slot) and _reach[slot] >= 0.0
 
 func in_reach(slot: int, origin: Vector2, target: Vector2) -> bool:
 	var gap := target - origin

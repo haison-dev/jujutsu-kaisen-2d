@@ -1,5 +1,9 @@
 extends Node2D
 
+# The later skills, slots 5–8. The second signal comes at the end of the move or when something interrupts it.
+signal skill_begun(hero: Node2D)
+signal skill_over(slot: int)
+
 var heading := Vector2.RIGHT
 const Figure := preload("res://characters/yuji/figure.gd")
 const Fighter := preload("res://characters/figure/fighter.gd")
@@ -14,19 +18,48 @@ var class_fighter: Fighter
 var flames := preload("res://characters/figure/energy_aura.gd").new()
 # Just beyond the knuckles of the first Space attack.
 const CONTACT := Vector2(116,-114)
-const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72]
+const TIMES := [0.31,0.36,0.44,0.72,0.58,0.65,0.72,0.60,1.00,0.84,1.75]
+const BOOST := 6
+const KICK := 7
+const FISTS := 8
+const QUAKE := 9
+const FLASHES := 10
+# Moment of every blow of the later skills.
+const BEATS: Dictionary[int, Array] = {KICK: [0.24], FISTS: [0.12, 0.26, 0.40, 0.54, 0.76], QUAKE: [0.34], FLASHES: [0.26, 0.60, 0.94, 1.32]}
+# Poses of older actions that stand in for each blow until these skills have their own.
+const LOOKS: Dictionary[int, Array] = {KICK: [2], FISTS: [0, 1, 0, 1, 2], QUAKE: [4], FLASHES: [5, 4, 5, 4]}
+# The next pose starts this long after a blow.
+const FOLLOW_THROUGH := 0.05
+const KICK_RADIUS := 215.0
+const QUAKE_RADIUS := 260.0
+const RADII: Dictionary[int, float] = {KICK: KICK_RADIUS, QUAKE: QUAKE_RADIUS}
+const LIMITS: Dictionary[int, int] = {KICK: 5, QUAKE: 6}
+const KICK_SLOW := 0.30
+const KICK_SLOW_SECONDS := 2.0
+# He turns away from blows for the length of the kick.
+const KICK_DODGE := 0.30
 const SCARLET := Color("ff222e")
 const HOT := Color("ff9886")
 var _fx_points := PackedVector2Array()
 var _fx_colors := PackedColorArray()
 var _fx_indices := PackedInt32Array()
-var action := -1
+var action := -1:
+	set(value):
+		var over := action if action > BOOST and value != action else -1
+		action = value
+		if over >= 0: skill_over.emit(over - 2)
+# Blows of a later skill already dealt, and where the pose of the next one started.
+var beat := 0
+var _look_beat := 0
+var _look_from := 0.0
+# The optional world boss while Auto must leave it alone.
+var spared: Node2D
 var combo := 0
 var elapsed := 0.0
 var action_step := 0.0
 var attack_speed := 1.0
 var buff_seconds := 60.0
-var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var buff := 0.0
 var clock := 0.0
 var step := 0.0
@@ -37,8 +70,13 @@ var connected := false
 static func animation_validation_error() -> String:
 	return Figure.validation_error()
 
+# The next blow, or the last one once all have been dealt.
 func impact_time() -> float:
+	if action > BOOST: return BEATS[action][mini(beat, BEATS[action].size() - 1)]
 	return TIMES[action]*0.4
+
+func awaits_blow() -> bool:
+	return beat < BEATS[action].size() if action > BOOST else not connected
 
 # The rush lands sooner than the other blows, right after the blink.
 func _strike_time() -> float:
@@ -70,6 +108,10 @@ func cast(slot: int) -> void:
 	connected = false
 	freeze_fx = 0
 	if elapsed>0.48: combo = 0
+	action = -1
+	beat = 0
+	_look_beat = 0
+	_look_from = 0.0
 	action = combo if slot==0 else slot+2
 	combo = (combo+1)%COMBO_LENGTH if slot==0 else 0
 	elapsed = 0
@@ -82,8 +124,23 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
-		rig.attack(action, TIMES[action], _strike_time())
+		if action > BOOST: _show_look()
+		else: rig.attack(action, TIMES[action], _strike_time())
 		queue_redraw()
+	if action > BOOST: skill_begun.emit(self)
+
+func _show_look() -> void:
+	var hit: float = BEATS[action][_look_beat] - _look_from
+	# Every pose keeps room for its follow-through. The next blow cuts it short.
+	rig.attack(LOOKS[action][_look_beat], maxf(hit + 0.4, TIMES[action] - _look_from), hit)
+
+func _strike_look() -> void:
+	var beats := BEATS[action]
+	if _look_beat < beats.size() - 1 and elapsed >= beats[_look_beat] + FOLLOW_THROUGH:
+		_look_from = beats[_look_beat] + FOLLOW_THROUGH
+		_look_beat += 1
+		_show_look()
+	rig.strike(elapsed - _look_from)
 
 const VANISH := 0.08
 const RETURN_AT := 0.60
@@ -159,7 +216,8 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 		rig.position = Vector2.ZERO
 		rig.clear_trails()
 		if action >= 0:
-			rig.strike(elapsed)
+			if action > BOOST: _strike_look()
+			else: rig.strike(elapsed)
 			lunge()
 		else:
 			if moving:
@@ -177,8 +235,8 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 		frame = 4+int(step) if moving else 0
 	else:
 		var t: float = elapsed/TIMES[action]
-		if action==6 and t>=0.4 and elapsed-dt<TIMES[action]*0.4: buff = buff_seconds
-		frame = [2,3,9,8,3,10,11][action]
+		if action==BOOST and t>=0.4 and elapsed-dt<TIMES[action]*0.4: buff = buff_seconds
+		frame = [2,3,9,8,3,10,11,9,3,3,10][action]
 		if t<0.3 or t>0.82: frame = 1
 		if action == 3:
 			frame = rush_frame()

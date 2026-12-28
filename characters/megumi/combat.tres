@@ -7,17 +7,19 @@ script = ExtResource("1")
 class_id = &"summoner"
 class_name_vi = "Triệu hồi sư"
 compatible_characters = Array[StringName]([&"megumi"])
-skill_slots = Array[StringName]([&"basic_punch", &"divine_dogs", &"toad", &"nue", &"energy_buff"])
+skill_slots = Array[StringName]([&"basic_punch", &"divine_dogs", &"toad", &"nue", &"energy_buff", &"rabbit_escape", &"max_elephant"])
 energy_costs = Dictionary[StringName, int]({
 &"basic_punch": 0,
 &"divine_dogs": 12,
 &"energy_buff": 25,
+&"max_elephant": 15,
 &"nue": 18,
+&"rabbit_escape": 10,
 &"toad": 8
 })
-cooldowns = Array[float]([0.0, 12.0, 6.0, 10.0, 60.0])
+cooldowns = Array[float]([0.0, 12.0, 6.0, 10.0, 60.0, 10.0, 14.0])
 auto_rotation = Array[StringName]([&"energy_buff", &"divine_dogs", &"toad", &"nue", &"basic_punch"])
-action_damage = Array[int]([10, 10, 10, 5, 6, 16])
+action_damage = Array[int]([10, 10, 10, 5, 6, 16, 0, 0, 32])
 critical_chance = 0.05
 echo_damage = 20
 buff_multiplier = 1.3

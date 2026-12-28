@@ -3,6 +3,13 @@ extends RefCounted
 # Emitted once per blow that also reached someone next to its victim.
 signal splash(origin: Vector2, radius: float)
 
+# Skills in slots 5–8, for the effects on screen. Every start gets one end, also when something interrupts the skill.
+# Megumi's ritual and domain are not among them.
+# Points are the feet of targets and `radius` is measured on the ground. Zero means a blow on one target.
+signal skill_started(slot: int, at: Vector2, radius: float)
+signal skill_struck(slot: int, beat: int, at: Vector2, radius: float, points: Array[Vector2])
+signal skill_ended(slot: int)
+
 const Hero := preload("res://characters/yuji/yuji.gd")
 
 const Lessons := preload("res://world/progression/campus_lessons.gd")
@@ -13,6 +20,7 @@ const BUILDS := Progress.BUILDS
 # Blows that also reach those next to the victim: how far on the ground, how many, and their share.
 const SPREADS: Dictionary[String, Dictionary] = {
 	"black_flash": {"radius": 145.0, "limit": 3, "share": 0.35},
+	"black_flash_chain": {"radius": 170.0, "limit": 3, "share": 0.35},
 	"drumming_beat": {"radius": 145.0, "limit": 3, "share": 0.35},
 	"resonance": {"radius": 135.0, "limit": 2, "share": 0.25},
 	"divine_dogs": {"radius": 105.0, "limit": 1, "share": 0.20},
@@ -21,7 +29,7 @@ const SPREADS: Dictionary[String, Dictionary] = {
 var profile: Profile
 # The skill in the last slot strengthens the others while it lasts.
 var boost_skill: String:
-	get: return String(profile.skill_slots[4])
+	get: return String(profile.skill_slots[Profile.BOOST_SLOT])
 var rng := RandomNumberGenerator.new()
 var chain := 0
 var chain_left := 0.0
@@ -34,6 +42,11 @@ var engaged := 0.0
 var black_flash_crit_left := 0.0
 # True only while neighbors take their share of a blow.
 var splashing := false
+# True while a skill of slots 5–8 strikes an area, which heals less.
+var area_blow := false
+# Skills that go on after the blow, with the time left and the stat they lend, if any.
+var _lasting: Dictionary[int, Dictionary] = {}
+var _running: Array[int] = []
 var _regen_fraction := 0.0
 var _leech_fraction := 0.0
 
@@ -42,7 +55,48 @@ func _init(combat_profile: Profile) -> void:
 	profile = combat_profile
 	regen_left = BUILDS.base["regen_interval"]
 
+func begin_skill(slot: int, at: Vector2, radius: float) -> void:
+	end_skill(slot)
+	_running.append(slot)
+	skill_started.emit(slot, at, radius)
+
+func end_skill(slot: int) -> void:
+	if slot not in _running: return
+	_running.erase(slot)
+	_lasting.erase(slot)
+	skill_ended.emit(slot)
+
+func cancel_skills() -> void:
+	for slot: int in _running.duplicate(): end_skill(slot)
+
+# Keeps a skill going, with a bonus to one stat if it lends any. It ends when the time is up.
+func last(slot: int, seconds: float, stat := "", amount := 0.0) -> void:
+	_lasting[slot] = {"left": seconds, "total": seconds, "stat": stat, "amount": amount}
+
+func lasting_left(slot: int) -> float:
+	return _lasting[slot].left if _lasting.has(slot) else 0.0
+
+func lasting_total(slot: int) -> float:
+	return _lasting[slot].total if _lasting.has(slot) else 0.0
+
+# A stat together with what the skills lend, within the same limit.
+func lent_stat(stat: String, progress: Progress) -> float:
+	var total := progress.stat(stat)
+	for skill: Dictionary in _lasting.values():
+		if skill.stat == stat: total += skill.amount
+	return minf(total, BUILDS.limits[stat])
+
+func dodges(progress: Progress) -> bool:
+	return rng.randf() < lent_stat("dodge", progress)
+
+func _tick_lasting(dt: float) -> void:
+	for slot: int in _lasting.keys():
+		_lasting[slot].left -= dt
+		if _lasting[slot].left <= 0.0: end_skill(slot)
+
 func tick(dt: float, progress: Progress, buffed := false) -> int:
+	progress.lessons.reached_level = progress.level
+	_tick_lasting(dt)
 	chain_left = maxf(0.0, chain_left - dt)
 	if chain_left == 0.0: chain = 0
 	rush = maxf(0.0, rush - dt)
@@ -62,7 +116,7 @@ func tick(dt: float, progress: Progress, buffed := false) -> int:
 # Only called for enemies with a level.
 func leech(damage: int, progress: Progress, area: bool) -> int:
 	var rate := progress.stat("leech")
-	if area: rate *= BUILDS.base["aoe_leech"]
+	if area or area_blow: rate *= BUILDS.base["aoe_leech"]
 	# Player health does not grow with the damage scale, so healing must not either.
 	var amount := damage / progress.damage_scale * rate + _leech_fraction
 	var whole := floori(amount)
@@ -95,6 +149,7 @@ func strength(slot: int, rank: int) -> String:
 	var id := String(profile.skill_slots[slot])
 	var power := Lessons.power_at(id, rank)
 	if id == boost_skill: return "+%d%%" % (roundi((profile.buff_multiplier - 1.0) * 100) + power)
+	if Lessons.has_value(id): return Lessons.value_text(id, rank)
 	var damage: int = profile.action_damage[slot + 2]
 	if Lessons.SPIRIT_LESSONS.has(id): return String.num(damage * (1.0 + power / 100.0), 1).trim_suffix(".0").replace(".", ",")
 	return "%d + %d" % [damage + power, profile.echo_damage + power] if id == "double_hit" else str(damage + power)
@@ -103,7 +158,7 @@ func incoming(amount: int, level: int, curse_weight: float, progress: Progress, 
 	var physical := BUILDS.guard_fraction(progress.stat("physical_guard"), level)
 	var curse := BUILDS.guard_fraction(progress.stat("curse_guard"), level)
 	var extra: float = progress.branch(boost_skill).get("defense", 0.0) if buffed else 0.0
-	var reduction := minf(progress.stat("reduction") + extra, BUILDS.limits["reduction"])
+	var reduction := minf(lent_stat("reduction", progress) + extra, BUILDS.limits["reduction"])
 	return maxi(1, roundi(amount * (1.0 - lerpf(physical, curse, curse_weight)) * (1.0 - reduction)))
 
 func absorb(amount: int) -> int:
@@ -120,9 +175,12 @@ func try_shield(life: int, progress: Progress) -> void:
 # The chosen victim is always hit. Without one, fall back to the reach in front.
 # Returns the action that dealt damage, or -1. The scene handles tutorial progress and hit pause.
 func resolve_hit(arts: Hero, targets: Array, hero_position: Vector2, facing: float, attack_bonus := 0, lessons: Lessons = null, progress: Progress = null, victim := -1) -> int:
+	_follow_skills(arts)
 	var action: int = arts.action
-	if action < 0 or action >= profile.action_damage.size():
+	if action < 0 or action == Hero.BOOST or action >= profile.action_damage.size():
 		return -1
+	if action > Hero.BOOST:
+		return _resolve_beats(arts, targets, progress, victim)
 	if action == 3:
 		return _resolve_slash(arts, targets, attack_bonus, lessons, progress, victim)
 	if arts.connected:
@@ -161,6 +219,63 @@ func _resolve_slash(arts: Hero, targets: Array, attack_bonus: int, lessons: Less
 			arts.connected = true
 			if arts.cut_offsets.size() < arts.CUT_LIMIT: arts.cut_offsets.append(target.position - arts.position)
 	return 3 if arts.connected else -1
+
+func _follow_skills(arts: Hero) -> void:
+	if arts.skill_over.is_connected(end_skill): return
+	arts.skill_over.connect(end_skill)
+	arts.skill_begun.connect(_begin_move)
+
+func _begin_move(arts: Hero) -> void:
+	var slot := arts.action - 2
+	begin_skill(slot, arts.position, arts.RADII.get(arts.action, 0.0))
+	if arts.action == Hero.KICK: last(slot, Hero.TIMES[Hero.KICK], "dodge", Hero.KICK_DODGE)
+
+# The later skills of Yuji. Several blows may share one move. The first that lands reports the skill.
+func _resolve_beats(arts: Hero, targets: Array, progress: Progress, victim: int) -> int:
+	if progress == null: return -1
+	var action := arts.action
+	var had_landed := arts.connected
+	while arts.action == action and arts.awaits_blow() and arts.elapsed >= arts.impact_time():
+		var beat := arts.beat
+		arts.beat += 1
+		_strike_beat(arts, action, beat, targets, progress, victim)
+	return action if arts.connected and not had_landed else -1
+
+func _strike_beat(arts: Hero, action: int, beat: int, targets: Array, progress: Progress, victim: int) -> void:
+	var slot := action - 2
+	var id := String(profile.skill_slots[slot])
+	var branch := progress.branch(id)
+	var last := beat == Hero.BEATS[action].size() - 1
+	var primary: Target = targets[victim] if victim >= 0 and victim < targets.size() and targets[victim].hp > 0 else null
+	var at := primary.position if primary and action != Hero.KICK else arts.position
+	var radius: float = Hero.RADII.get(action, 0.0) * (1.0 + float(branch.get("radius_bonus", 0.0)))
+	var struck: Array[Target] = []
+	if radius > 0.0: struck = around(at, radius, targets, Hero.LIMITS[action] + int(branch.get("targets", 0)), arts.spared)
+	elif primary: struck.append(primary)
+	var weight: float = BUILDS.curse_weights[action]
+	var amount := profile.action_damage[action] + progress.lessons.power(id)
+	var multiplier := boost(progress) if arts.buff > 0 else 1.0
+	multiplier *= 1.0 + minf(chain * progress.class_stat("chain_bonus", 0.0), progress.class_stat("chain_cap", 0.0))
+	if last: multiplier *= 1.0 + float(branch.get("finisher", 0.0))
+	var near: Array[Target] = []
+	if last and primary and SPREADS.has(id): near = neighbors(id, primary, targets, [arts.spared] as Array[Target])
+	var control := progress.stat("control")
+	var points: Array[Vector2] = []
+	area_blow = radius > 0.0
+	for target in struck:
+		if not is_instance_valid(target) or target.hp <= 0: continue
+		var own := 1.0 + float(branch.get("primary_bonus", 0.0)) if target == primary else 1.0
+		if target.hp < target.max_hp * float(branch.get("threshold", 0.0)): own *= 1.0 + float(branch.get("execute", 0.0))
+		points.append(target.position)
+		arts.connected = true
+		land(target, amount, weight, multiplier * own, progress)
+		if not is_instance_valid(target): continue
+		if action == Hero.KICK: target.apply_control(target.ControlKind.SLOW, Hero.KICK_SLOW_SECONDS + float(branch.get("seconds", 0.0)), control, Hero.KICK_SLOW + float(branch.get("slow", 0.0)))
+		if last and branch.has("stun"): target.apply_control(target.ControlKind.STUN, branch.stun, control)
+	area_blow = false
+	if not near.is_empty() and is_instance_valid(primary):
+		spread(id, primary, near, amount, weight, multiplier * float(branch.get("share_scale", 1.0)), progress)
+	skill_struck.emit(slot, beat, at, radius, points)
 
 func _strike(arts: Hero, target: Target, targets: Array, attack_bonus: int, lessons: Lessons, progress: Progress, multiplier := 1.0, chain_at_impact := -1) -> bool:
 	if progress != null:
@@ -251,6 +366,21 @@ func land(target: Target, amount: float, curse_weight: float, multiplier: float,
 	if bonus_hit and target.hp > 0:
 		target.take_hit(maxi(1, roundi(damage * progress.stat("extra_hit_damage") * (critical_damage if critical else 1.0))))
 
+# Living targets on the ground around a point, nearest first. Whoever is spared stays out.
+func around(at: Vector2, radius: float, targets: Array, limit := 0, spared: Node2D = null) -> Array[Target]:
+	var distances: Dictionary[Target, float] = {}
+	for target: Target in targets:
+		if target.hp <= 0 or target == spared: continue
+		var distance := ((target.position - at) / CampusGame.PROJECT).length()
+		if distance <= radius: distances[target] = distance
+	return _nearest_first(distances, limit)
+
+func _nearest_first(distances: Dictionary[Target, float], limit: int) -> Array[Target]:
+	var found: Array[Target] = []
+	found.assign(distances.keys())
+	found.sort_custom(func(a: Target, b: Target) -> bool: return distances[a] < distances[b])
+	return found.slice(0, limit) if limit > 0 else found
+
 # Living targets close enough to share a blow, nearest first. Pick them before the blow lands,
 # because a kill can bring new enemies onto the field.
 func neighbors(skill: String, primary: Target, targets: Array, struck: Array[Target] = []) -> Array[Target]:
@@ -260,10 +390,7 @@ func neighbors(skill: String, primary: Target, targets: Array, struck: Array[Tar
 		if target == primary or target.hp <= 0 or target in struck: continue
 		var distance := ((target.position - primary.position) / CampusGame.PROJECT).length()
 		if distance <= rules.radius: distances[target] = distance
-	var found: Array[Target] = []
-	found.assign(distances.keys())
-	found.sort_custom(func(a: Target, b: Target) -> bool: return distances[a] < distances[b])
-	return found.slice(0, rules.limit)
+	return _nearest_first(distances, rules.limit)
 
 # The neighbors take their share against their own guard. It never crits, chains, triggers other effects or spreads again.
 func spread(skill: String, primary: Target, near: Array[Target], amount: float, curse_weight: float, multiplier: float, progress: Progress, pierce := 0.0) -> void:

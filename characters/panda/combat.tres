@@ -7,17 +7,21 @@ script = ExtResource("1")
 class_id = &"guardian"
 class_name_vi = "Hộ vệ"
 compatible_characters = Array[StringName]([&"panda"])
-skill_slots = Array[StringName]([&"basic_paw", &"panda_rush", &"ground_slam", &"drumming_beat", &"gorilla_core"])
+skill_slots = Array[StringName]([&"basic_paw", &"panda_rush", &"ground_slam", &"drumming_beat", &"gorilla_core", &"guard_stance", &"horn_charge", &"earthquake", &"triple_core"])
 energy_costs = Dictionary[StringName, int]({
 &"basic_paw": 0,
 &"drumming_beat": 20,
+&"earthquake": 22,
 &"gorilla_core": 25,
 &"ground_slam": 12,
-&"panda_rush": 8
+&"guard_stance": 10,
+&"horn_charge": 15,
+&"panda_rush": 8,
+&"triple_core": 35
 })
-cooldowns = Array[float]([0.0, 5.0, 8.0, 12.0, 60.0])
-auto_rotation = Array[StringName]([&"gorilla_core", &"ground_slam", &"drumming_beat", &"panda_rush", &"basic_paw"])
-action_damage = Array[int]([18, 20, 27, 26, 28, 58])
+cooldowns = Array[float]([0.0, 5.0, 8.0, 12.0, 60.0, 10.0, 14.0, 20.0, 45.0])
+auto_rotation = Array[StringName]([&"gorilla_core", &"triple_core", &"guard_stance", &"earthquake", &"ground_slam", &"drumming_beat", &"horn_charge", &"panda_rush", &"basic_paw"])
+action_damage = Array[int]([18, 20, 27, 26, 28, 58, 0, 0, 48, 30, 46])
 critical_chance = 0.05
 echo_damage = 18
 buff_multiplier = 1.3

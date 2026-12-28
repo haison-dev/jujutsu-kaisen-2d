@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Tám ô kỹ năng
+
+- [Thanh kỹ năng](../world/combat/skill_bar.gd) dùng chung điều kiện mở, năng lượng, hồi chiêu và cách kích hoạt cho bốn lớp. Ô 5–8 của Megumi lần lượt là Thỏ, Voi, nghi thức và lãnh địa. Có thể bấm ô hoặc đổi phím trong Cài đặt.
+- Godot 4.5.1 chạy ngầm đạt `godot --headless --audio-driver Dummy --script res://tools/check_eight_skills.gd` cho bốn lớp, `tools/check_skill_bar.gd`, `tools/check_stand.gd`, `tools/check_structure.gd` và `check_combat_profile()` trong `check_campus.gd`. Một số chiêu mới còn dùng động tác tạm. Chưa kiểm tra trong cửa sổ game.
+
 ### Dáng đứng nghỉ của bốn lớp
 
 - [Dáng đứng ba phần tư](../characters/figure/stand.gd) nhún nhẹ mỗi 0,75 giây, hai bàn chân đứng yên. Bốn tranh gốc ở [source](../characters/figure/source/) dùng chung một atlas 33 mảnh. Panda cao khoảng 103% Yuji. Màn chọn lớp, bảng nhân vật và hồn hồi sinh dùng cùng tạo hình.

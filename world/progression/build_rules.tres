@@ -66,7 +66,7 @@ boss_power_levels = Vector2i(10, 20)
 special_boss_health = Dictionary[StringName, int]({
 &"sukuna": 25000000
 })
-curse_weights = PackedFloat32Array(0, 0, 0, 0.65, 0, 0.65, 1)
+curse_weights = PackedFloat32Array(0, 0, 0, 0.65, 0, 0.65, 1, 0, 0.3, 0.5, 0.65)
 soft_caps = Vector2i(80, 160)
 soft_cap_weights = Vector3(1, 0.6, 0.3)
 second_build_level = 40
@@ -82,7 +82,15 @@ branches = Dictionary[String, Dictionary]({
 "black_flash": {"a": {"label": "Chí mạng", "note": "Trúng đòn tăng chí mạng trong 4 giây.", "crit": 0.12, "seconds": 4.0},
 "b": {"label": "Kết liễu", "note": "Mạnh hơn lên mục tiêu dưới 35% HP.", "execute": 0.30, "threshold": 0.35}},
 "energy_buff": {"a": {"label": "Cường công", "note": "Tăng thêm sát thương khi bật Chú lực.", "damage": 0.12},
-"b": {"label": "Hộ thể", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
+"b": {"label": "Hộ thể", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}},
+"manji_kick": {"a": {"label": "Đá rộng", "note": "Tăng 25% bán kính và trúng thêm hai quái.", "radius_bonus": 0.25, "targets": 2},
+"b": {"label": "Níu chân", "note": "Làm chậm mạnh thêm 15% và lâu thêm 1,5 giây.", "slow": 0.15, "seconds": 1.5}},
+"rapid_fists": {"a": {"label": "Cú chót", "note": "Cú đấm cuối mạnh gấp đôi.", "finisher": 1.0},
+"b": {"label": "Dồn choáng", "note": "Cú đấm cuối làm choáng 0,8 giây.", "stun": 0.8}},
+"ground_breaker": {"a": {"label": "Nứt rộng", "note": "Tăng 25% bán kính và trúng thêm hai quái.", "radius_bonus": 0.25, "targets": 2},
+"b": {"label": "Tâm chấn", "note": "Mạnh hơn 60% lên mục tiêu chính.", "primary_bonus": 0.60}},
+"black_flash_chain": {"a": {"label": "Lan mạnh", "note": "Cú cuối lan ra quái gần mạnh gấp đôi.", "share_scale": 2.0},
+"b": {"label": "Kết liễu", "note": "Mạnh hơn 30% lên mục tiêu dưới 35% HP.", "execute": 0.30, "threshold": 0.35}}
 },
 "summoner": {
 "divine_dogs": {"a": {"label": "Tách mục tiêu", "note": "Mỗi con một mục tiêu, cắn mạnh hơn 25%.", "separate_targets": true, "bite_bonus": 0.25},
@@ -92,7 +100,11 @@ branches = Dictionary[String, Dictionary]({
 "nue": {"a": {"label": "Sét lan", "note": "Tăng 25% bán kính sét.", "radius_scale": 1.25},
 "b": {"label": "Sét dồn", "note": "Chỉ đánh mục tiêu chính, mạnh hơn 60% và làm chậm.", "focus": true, "primary_bonus": 0.60, "slow": 0.30, "seconds": 1.5}},
 "energy_buff": {"a": {"label": "Cường hóa thức thần", "note": "Thêm 20% sát thương thức thần khi bật Chú lực.", "summon_damage": 0.20},
-"b": {"label": "Cường hóa bản thân", "note": "Thêm 20% sát thương thể thuật khi bật Chú lực.", "self_damage": 0.20}}
+"b": {"label": "Cường hóa bản thân", "note": "Thêm 20% sát thương thể thuật khi bật Chú lực.", "self_damage": 0.20}},
+"rabbit_escape": {"a": {"label": "Đàn đông", "note": "Tăng 30% bán kính và làm chậm mạnh thêm 10%.", "radius_bonus": 0.30, "slow": 0.10},
+"b": {"label": "Bóng thỏ", "note": "Khó trúng đòn lâu thêm 1,5 giây.", "seconds": 1.5}},
+"max_elephant": {"a": {"label": "Thác rộng", "note": "Tăng 25% bán kính và trúng thêm hai quái.", "radius_bonus": 0.25, "targets": 2},
+"b": {"label": "Nước xiết", "note": "Làm chậm 40% trong 2 giây sau khi đẩy.", "slow": 0.40, "seconds": 2.0}}
 },
 "caster": {
 "nail_volley": {"a": {"label": "Mưa đinh", "note": "Tăng 30% bán kính và trúng thêm ba quái.", "radius_bonus": 0.30, "targets": 3},
@@ -102,7 +114,15 @@ branches = Dictionary[String, Dictionary]({
 "resonance": {"a": {"label": "Đinh kết liễu", "note": "Mạnh hơn 30% lên mục tiêu dưới 35% HP.", "execute": 0.30, "threshold": 0.35},
 "b": {"label": "Dội khắp", "note": "Quái đang ghim đinh cũng chịu 40% sát thương.", "echo": 0.40}},
 "straw_doll": {"a": {"label": "Chú oán", "note": "Tăng thêm sát thương khi bật Hình nhân rơm.", "damage": 0.12},
-"b": {"label": "Thế thân", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
+"b": {"label": "Thế thân", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}},
+"hammer_shock": {"a": {"label": "Đinh dày", "note": "Ghim hai đinh lên mỗi con thay vì một.", "nails": 1},
+"b": {"label": "Đánh bật", "note": "Đẩy xa hơn 60% và làm chậm 30% trong 1,5 giây.", "push_scale": 1.6, "slow": 0.30, "seconds": 1.5}},
+"hammer_flash": {"a": {"label": "Nện đinh", "note": "Mỗi đinh đang ghim làm cú nện mạnh hơn 10%.", "nail_bonus": 0.10},
+"b": {"label": "Kết liễu", "note": "Mạnh hơn 30% lên mục tiêu dưới 35% HP.", "execute": 0.30, "threshold": 0.35}},
+"nail_forest": {"a": {"label": "Rừng rộng", "note": "Tăng 25% bán kính vùng đinh.", "radius_bonus": 0.25},
+"b": {"label": "Đinh nổ", "note": "Trâm kích nổ vùng như có thêm một đinh trên mỗi con.", "nails": 1}},
+"linked_resonance": {"a": {"label": "Thấu xương", "note": "Xuyên thêm 15% thủ.", "pierce": 0.15},
+"b": {"label": "Dồn đinh", "note": "Mỗi đinh ghim thêm 10% sát thương.", "nail_bonus": 0.10}}
 },
 "guardian": {
 "panda_rush": {"a": {"label": "Húc rộng", "note": "Tăng 40% bán kính cú húc.", "radius_bonus": 0.40},
@@ -112,6 +132,14 @@ branches = Dictionary[String, Dictionary]({
 "drumming_beat": {"a": {"label": "Xuyên giáp", "note": "Xuyên thêm 20% thủ và mạnh hơn 20%.", "pierce": 0.20, "primary_bonus": 0.20},
 "b": {"label": "Dư chấn", "note": "Dội thêm một nhịp bằng 15% sát thương và làm chậm.", "echo": 0.15, "slow": 0.30, "seconds": 1.5}},
 "gorilla_core": {"a": {"label": "Cuồng công", "note": "Tăng thêm sát thương khi bật Lõi Khỉ đột.", "damage": 0.12},
-"b": {"label": "Da dày", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}}
+"b": {"label": "Da dày", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}},
+"guard_stance": {"a": {"label": "Khiên dày", "note": "Khiên dày hơn 50%.", "shield_scale": 1.5},
+"b": {"label": "Thách đấu", "note": "Kéo quái xa hơn 30% và làm chậm 30% trong 2 giây.", "radius_bonus": 0.30, "slow": 0.30, "seconds": 2.0}},
+"horn_charge": {"a": {"label": "Càn rộng", "note": "Đường húc rộng hơn 50%.", "width_bonus": 0.50},
+"b": {"label": "Húc choáng", "note": "Làm choáng lâu hơn 60%.", "stun_scale": 1.6}},
+"earthquake": {"a": {"label": "Vòng rộng", "note": "Tăng 25% bán kính cả hai vòng.", "radius_bonus": 0.25},
+"b": {"label": "Dư chấn", "note": "Vòng thứ hai mạnh hơn 50%.", "finisher": 0.50}},
+"triple_core": {"a": {"label": "Hợp lực", "note": "Đòn thứ ba mạnh hơn 60%.", "finisher": 0.60},
+"b": {"label": "Khiên lõi", "note": "Khiên dựng lại dày gấp đôi.", "shield_scale": 2.0}}
 }
 })

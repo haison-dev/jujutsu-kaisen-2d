@@ -106,7 +106,7 @@ func validation_error() -> String:
 	if not base.has_all(["first_rating", "last_rating", "rating_levels", "even_guard", "energy_regen", "regen_interval", "mob_health_first", "mob_health_last"]) \
 		or base["first_rating"] <= 0.0 or base["last_rating"] < base["first_rating"] or base["rating_levels"] <= 0.0 \
 		or base["energy_regen"] <= 0.0 or base["regen_interval"] <= 0.0 \
-		or base["mob_health_first"] <= 0.0 or base["mob_health_last"] < base["mob_health_first"] or curse_weights.size() != 7:
+		or base["mob_health_first"] <= 0.0 or base["mob_health_last"] < base["mob_health_first"] or curse_weights.size() != 11:
 		return "Invalid combat base stats."
 	if not classes.has_all(["brawler", "summoner", "caster", "guardian"]) or not potential.has_all(ATTRIBUTES):
 		return "Missing class or attribute data."

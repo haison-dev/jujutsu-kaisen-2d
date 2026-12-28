@@ -179,12 +179,12 @@ func check_rules() -> void:
 		check(profile.validation_error().is_empty(), "%s: %s" % [id, profile.validation_error()])
 		check(profile.class_id == id and Classes.NAMES.has(id), "Hồ sơ và tên của %s" % id)
 		var book: Dictionary = Progress.Lessons.BOOKS[id]
-		check(book.size() == 4 and Progress.GROWTH.validation_error(book.keys()).is_empty(), "Bốn chiêu và thành thạo của %s" % id)
-		var steps := book.values().map(func(lesson: Dictionary) -> int: return lesson.step)
+		check(book.size() == 8 and Progress.GROWTH.validation_error(book.keys()).is_empty(), "Tám chiêu và thành thạo của %s" % id)
+		var steps := range(1, 5).map(func(slot: int) -> int: return book[String(profile.skill_slots[slot])].step)
 		steps.sort()
-		check(steps == [1, 2, 3, 4], "Mỗi chiêu mở ở một bước riêng")
-		check(Rules.branches[String(id)].size() == 4, "Bốn chiêu có nhánh")
-		for slot in range(1, 5):
+		check(steps == [1, 2, 3, 4], "Mỗi chiêu đầu mở ở một bước riêng")
+		check(Rules.branches[String(id)].size() == 8, "Tám chiêu có nhánh")
+		for slot in range(1, 9):
 			var skill := String(profile.skill_slots[slot])
 			check(book.has(skill), "Bài học của %s" % skill)
 			check(Rules.branches[String(id)][skill].keys() == ["a", "b"], "Hai nhánh của %s" % skill)

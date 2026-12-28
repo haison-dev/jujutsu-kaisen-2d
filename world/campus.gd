@@ -51,6 +51,7 @@ var director := preload("res://world/story/story_director.gd").new()
 var guide := preload("res://world/story/region_guide.gd").new()
 var dungeons := preload("res://world/dungeons/dungeons.gd").new()
 const Combat := preload("res://world/combat/campus_combat.gd")
+const SkillBar := preload("res://world/combat/skill_bar.gd")
 const Progress := preload("res://world/progression/hunt_progress.gd")
 const Classes := Progress.Classes
 const EnemyField := preload("res://world/encounters/enemy_field.gd")
@@ -65,6 +66,7 @@ var hurt := 0.0
 var safe_time := 0.0
 var hit_pause := 0.0
 var combat: Combat
+var skills := SkillBar.new(self)
 var energy_cloak := preload("res://characters/yuji/energy_cloak.gd").new()
 var zones := Zones.load_zones()
 var encounters := Encounters.new(zones)
@@ -1001,9 +1003,11 @@ func _toggle_bag_view(key: Key) -> void:
 func use_bound_skill(slot: int) -> void:
 	if slot < 0 or slot > bindings.SKILL_SLOTS: return
 	var id := bindings.skill(slot)
-	if hud.is_domain_skill(id): cast_domain()
-	elif hud.is_ritual_skill(id): cast(megumi.RITUAL)
-	elif id == 0 or bindings.is_skill_available(id): cast(id)
+	if hud.is_domain_skill(id) and not hud.has_domain():
+		cast_domain()
+		return
+	var reason := skills.use(id)
+	if not reason.is_empty(): hud.shop.notify_player(reason)
 
 func use_bound_item(index: int) -> void:
 	var id := bindings.item(index)
@@ -1055,7 +1059,7 @@ func cast(slot: int, automatic:=false) -> void:
 	var cost := combat.energy_cost(slot, progress)
 	if energy<cost:
 		return
-	if slot != Strike.BUFF_SLOT:
+	if strike.needs_target(slot):
 		var victim := strike.choose(slot, targets, hero.position, signf(axis.x) if axis.x != 0.0 else movement.facing, auto_combat.focus)
 		if victim < 0:
 			hud.shop.notify_player("Không có mục tiêu trong tầm")
@@ -1262,7 +1266,7 @@ func _trial_attacker() -> Encounters.Target:
 func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0, attacker: Encounters.Target = null) -> bool:
 	if encounters.active == null or damage<=0 or hurt>0 or hero.vanished(): return false
 	combat.engaged = progress.class_stat("chain_window", 2.0)
-	if combat.rng.randf() < progress.stat("dodge"): return false
+	if combat.dodges(progress): return false
 	combat.reset_chain()
 	var buffed := megumi.cooldowns[4] > 0.0 if megumi else hero.buff > 0.0
 	var received := combat.incoming(damage, attacker_level if attacker_level > 0 else level, curse_weight, progress, buffed)

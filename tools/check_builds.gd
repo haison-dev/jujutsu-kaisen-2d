@@ -12,7 +12,7 @@ const Gear := Economy.Gear
 const Affixes := Gear.AFFIXES
 const Gems := Gear.GEMS
 const TIME_LIMIT := 10.0
-const SKILLS := ["flash_cut", "double_hit", "black_flash", "energy_buff"]
+const SKILLS := ["flash_cut", "double_hit", "black_flash", "energy_buff", "manji_kick", "rapid_fists", "ground_breaker", "black_flash_chain"]
 
 class CountingSave:
 	extends HuntSave
@@ -183,7 +183,7 @@ func check_branches() -> void:
 	for id: String in SKILLS:
 		check(Rules.branches.brawler[id].size() == 2, "%s phải có hai nhánh" % id)
 		for choice in ["a", "b"]:
-			var save := save_at("branch_%s_%s.cfg" % [id, choice], 40)
+			var save := save_at("branch_%s_%s.cfg" % [id, choice], 60)
 			var progress := save.progress
 			progress.tutorial.progress = progress.Tutorial.Progress.COMPLETE
 			progress.forest_complete = true
@@ -197,9 +197,9 @@ func check_branches() -> void:
 			check(progress.choose_branch(id, "b" if choice == "a" else "a", save.checkpoint) == ERR_UNAVAILABLE, "Không được đổi nhánh trực tiếp")
 			var loaded := HuntSave.new(test_dir + "/branch_%s_%s.cfg" % [id, choice])
 			check(loaded.load_error == OK and loaded.progress.skill_branches == progress.skill_branches, "Nạp lại nhánh %s" % id)
-			progress.yen = 500
+			progress.yen = 700
 			check(progress.reset_potential(save.checkpoint) == OK and progress.skill_branches.is_empty(), "Tẩy nhánh %s" % id)
-	print("OK: eight skill branches, level lock, rollback, reload and reset")
+	print("OK: sixteen skill branches, level lock, rollback, reload and reset")
 
 func check_old_potential() -> void:
 	var path := test_dir + "/old.cfg"

@@ -2,13 +2,29 @@ extends "res://characters/megumi/practice.gd"
 
 # Megumi as the player's fighter. The stage makes a new one in every zone and
 # carries the cooldowns over.
-const AREA_SLOTS := [2, 3, RITUAL]
+const AREA_SLOTS := [2, 3, RITUAL, ELEPHANT]
 const Curse := preload("res://characters/enemies/forest_curse.gd")
 const RANGE := 650.0
 const MELEE := 180.0
 # The domain keeps its own numbers. It is not a skill of the bar, so it has no rank and no mastery.
 # Its cooldown is one more entry after the skills in the array that every zone shares.
 const DOMAIN := RITUAL + 1
+const RABBIT := 7
+const ELEPHANT := 8
+# Slots of the skill bar that hold another skill than the same number here.
+const BAR_CODES: Dictionary[int, int] = {5: RABBIT, 6: ELEPHANT, 7: RITUAL, 8: DOMAIN}
+const RABBIT_TIME := 0.70
+const RABBIT_IMPACT := 0.30
+const RABBIT_RADIUS := 320.0
+const RABBIT_SLOW := 0.30
+const RABBIT_SLOW_SECONDS := 3.0
+const RABBIT_DODGE := 0.30
+const ELEPHANT_RADIUS := 260.0
+const ELEPHANT_TARGETS := 6
+const ELEPHANT_TIME := 1.05
+const ELEPHANT_IMPACT := 0.60
+const ELEPHANT_PUSH := 110.0
+const PUSH_SECONDS := 0.22
 const DOMAIN_RADIUS := 420.0
 const DOMAIN_DURATION := 12.0
 const DOMAIN_COOLDOWN := 180.0
@@ -60,7 +76,10 @@ func _ready() -> void:
 	posts.assign(stage.targets)
 	focus = stage.auto_combat.focus
 	cooldowns = stage.spirit_delays
-	cooldowns.resize(DOMAIN + 1)
+	cooldowns.resize(ELEPHANT + 1)
+	costs.resize(cooldowns.size())
+	delays.resize(cooldowns.size())
+	stage.combat.cancel_skills()
 	setup_combat_visuals()
 	for i in 2:
 		spirits[i].rest = stage.hound_rest[i]
@@ -76,6 +95,7 @@ func enter() -> void:
 # Spirits return to the shadow. Those that were already resting keep their wait.
 func fall() -> void:
 	end_domain()
+	stage.combat.cancel_skills()
 	for spirit in spirits:
 		var rest := spirit.rest
 		spirit.reset()
@@ -138,8 +158,10 @@ func sync_player() -> void:
 	energy = stage.energy
 	attack_speed = stage.progress.stat("attack_speed")
 	delays[0] = PUNCH_DELAY / attack_speed
-	for slot in range(1, RITUAL):
-		costs[slot] = stage.combat.energy_cost(slot, stage.progress)
+	for slot: int in [1, 2, 3, 4, RABBIT, ELEPHANT]:
+		costs[slot] = stage.combat.energy_cost(profile_slot(slot), stage.progress)
+	for slot: int in [RABBIT, ELEPHANT]:
+		delays[slot] = stage.combat.cooldown_duration(profile_slot(slot), stage.progress)
 	var dogs := stage.progress.branch("divine_dogs")
 	hunt_radius = RANGE * 2.0 if dogs.get("separate_targets", false) else (0.0 if dogs.get("focus", false) else SummonMotion.TOAD_RADIUS)
 	var toad := stage.progress.branch("toad")
@@ -154,9 +176,40 @@ func cooldown_share(slot: int) -> float:
 func return_delay(index: int) -> float:
 	return RETURN_DELAY[index] * (cooldown_share([1,1,2,3][index]) if index < 4 else 1.0)
 
+# Where the shared rules keep a skill of this number.
+func profile_slot(slot: int) -> int:
+	return BAR_CODES.find_key(slot) if slot in [RABBIT, ELEPHANT] else slot
+
+func skill_id(slot: int) -> String:
+	return String(profile.skill_slots[profile_slot(slot)])
+
+func title(slot: int) -> String:
+	return stage.progress.lessons.book[skill_id(slot)].title if slot in [RABBIT, ELEPHANT] else super(slot)
+
+func pose_of(slot: int) -> int:
+	match slot:
+		RABBIT: return 2
+		ELEPHANT: return 3
+	return super(slot)
+
+func impact_of(slot: int) -> float:
+	match slot:
+		RABBIT: return RABBIT_IMPACT
+		ELEPHANT: return ELEPHANT_IMPACT
+	return super(slot)
+
+func time_of(slot: int) -> float:
+	match slot:
+		RABBIT: return RABBIT_TIME
+		ELEPHANT: return ELEPHANT_TIME
+	return super(slot)
+
+func needs_target(slot: int) -> bool:
+	return slot != RABBIT and super(slot)
+
 func can_use(slot: int) -> bool:
 	if slot == RITUAL: return ritual_unlocked
-	return slot == 0 or stage.progress.lessons.is_learned(profile.skill_slots[slot])
+	return slot == 0 or stage.progress.lessons.is_learned(skill_id(slot))
 
 func damage(base: int) -> int:
 	return maxi(1, roundi(base * _multiplier(0) * stage.progress.stat("physical_attack") / stage.progress.BUILDS.base["first_rating"] * stage.progress.damage_scale))
@@ -171,7 +224,7 @@ func _curse_weight(slot: int) -> float:
 func _multiplier(slot: int, mob: Post = null) -> float:
 	var progress := stage.progress
 	var result := 0.75 if recovery_left > 0 else 1.0
-	if slot in [1,2,3]: result *= 1.0 + progress.lessons.power(profile.skill_slots[slot]) / 100.0
+	if slot in [1,2,3,ELEPHANT]: result *= 1.0 + progress.lessons.power(skill_id(slot)) / 100.0
 	if cooldowns[4] > 0:
 		var bonus: float = progress.branch("energy_buff").get("summon_damage" if slot > 0 else "self_damage", 0.0)
 		result *= profile.buff_multiplier + progress.lessons.power("energy_buff") / 100.0 + bonus
@@ -221,8 +274,50 @@ func cast(slot: int) -> void:
 	super(slot)
 	if action != slot or cooldowns[slot] <= before: return
 	_practised = false
-	if slot in [2,3]: cooldowns[slot] = stage.combat.begin_cooldown(slot, stage.progress)
+	if slot in [RABBIT, ELEPHANT]:
+		cooldowns[slot] = stage.combat.begin_cooldown(profile_slot(slot), stage.progress)
+		stage.combat.begin_skill(profile_slot(slot), player if slot == RABBIT else aim, skill_radius(slot))
+	elif slot in [2,3]: cooldowns[slot] = stage.combat.begin_cooldown(slot, stage.progress)
 	elif slot == 4 and (stage.auto_enabled or stage.combat.engaged > 0.0): stage.skill_landed(4)
+
+func skill_radius(slot: int) -> float:
+	return (RABBIT_RADIUS if slot == RABBIT else ELEPHANT_RADIUS) * (1.0 + float(stage.progress.branch(skill_id(slot)).get("radius_bonus", 0.0)))
+
+func _reached(center: Vector2, radius: float, limit := 0) -> Array[Post]:
+	return stage.combat.around(center, radius, posts, limit, stage.auto_combat.focus.spared())
+
+func resolve_hit() -> void:
+	match action:
+		RABBIT: _release_rabbits()
+		ELEPHANT: _drop_elephant()
+		_: super()
+
+func _release_rabbits() -> void:
+	var branch := stage.progress.branch(skill_id(RABBIT))
+	var points: Array[Vector2] = []
+	for mob in _reached(player, skill_radius(RABBIT)):
+		points.append(mob.position)
+		mob.apply_control(mob.ControlKind.SLOW, RABBIT_SLOW_SECONDS, stage.progress.stat("control"), RABBIT_SLOW + float(branch.get("slow", 0.0)))
+	var slot := profile_slot(RABBIT)
+	stage.combat.last(slot, stage.progress.lessons.value(skill_id(RABBIT)) + float(branch.get("seconds", 0.0)), "dodge", RABBIT_DODGE)
+	stage.combat.skill_struck.emit(slot, 0, player, skill_radius(RABBIT), points)
+	# Practising takes an opponent.
+	if not points.is_empty(): stage.skill_landed(slot)
+
+func _drop_elephant() -> void:
+	var branch := stage.progress.branch(skill_id(ELEPHANT))
+	var radius := skill_radius(ELEPHANT)
+	var points: Array[Vector2] = []
+	for mob in _reached(aim, radius, ELEPHANT_TARGETS + int(branch.get("targets", 0))):
+		if not is_instance_valid(mob) or mob.hp <= 0: continue
+		points.append(mob.position)
+		strike_post(mob, profile.action_damage[profile_slot(ELEPHANT) + 2], ELEPHANT)
+		if not is_instance_valid(mob) or mob.hp <= 0: continue
+		var way := Vector2(facing, 0) if mob.position.is_equal_approx(aim) else ((mob.position - aim) / stage.PROJECT).normalized()
+		mob.shove(stage.constrain(mob.position + way * ELEPHANT_PUSH * stage.PROJECT), PUSH_SECONDS)
+		if branch.has("slow"): mob.apply_control(mob.ControlKind.SLOW, branch.seconds, stage.progress.stat("control"), branch.slow)
+	stage.combat.skill_struck.emit(profile_slot(ELEPHANT), 0, aim, radius, points)
+	if not points.is_empty(): stage.skill_landed(profile_slot(ELEPHANT))
 
 # Empty when the domain can open.
 func domain_blocked() -> String:
@@ -279,8 +374,16 @@ func advance_attacks(dt: float, casting_toad: bool) -> void:
 		_beat = 0
 		_advance_domain(_seal_age - DOMAIN_SEAL)
 	else:
+		if action == ELEPHANT and cast_age < ELEPHANT_IMPACT:
+			# The elephant falls on wherever the target is by then.
+			if target.hp <= 0:
+				var next := nearest_post(aim)
+				if next: target = next
+			aim = target.position
 		_advance_domain(dt)
+	var falling := action == ELEPHANT
 	super(dt, casting_toad)
+	if falling and action != ELEPHANT: stage.combat.end_skill(profile_slot(ELEPHANT))
 
 func _advance_domain(dt: float) -> void:
 	if domain_left <= 0.0: return
@@ -336,12 +439,12 @@ func request(slot: int) -> void:
 	sync_player()
 	if not can_use(slot):
 		stage.hud.shop.notify_player("Hoàn thành Rừng trúc để mở Ma Hư La" if slot == RITUAL \
-			else "Chưa học %s  ·  Mở bảng Kỹ năng" % NAMES[slot])
+			else "Chưa học %s  ·  Mở bảng Kỹ năng" % title(slot))
 		return
-	if slot != 4 and focus.index >= 0 and player.distance_to(posts[focus.index].position) > RANGE:
+	if needs_target(slot) and focus.index >= 0 and player.distance_to(posts[focus.index].position) > RANGE:
 		stage.hud.shop.notify_player("Mục tiêu ngoài tầm")
 		return
-	if slot != 4 and focus.index < 0 and not nearest_post(player):
+	if needs_target(slot) and focus.index < 0 and not nearest_post(player):
 		stage.hud.shop.notify_player("Không có mục tiêu trong tầm")
 		return
 	cast(slot)
@@ -409,6 +512,11 @@ func plan(mob: Post) -> int:
 		return 1
 	if gather and energy >= pair_cost:
 		return 2
+	if can_use(ELEPHANT) and cooldowns[ELEPHANT] <= 0 and energy >= reserve+costs[ELEPHANT] and (mob.boss or crowd > 1):
+		return ELEPHANT
+	if can_use(RABBIT) and cooldowns[RABBIT] <= 0 and energy >= reserve+costs[RABBIT] and stage.combat.engaged > 0.0 \
+		and stage.life * 10 < stage.max_life * 8 and _reached(player, RABBIT_RADIUS).size() > 1:
+		return RABBIT
 	if can_use(3) and cooldowns[3] <= 0 and energy >= costs[3] and (has_mark() or mob.boss or crowd > 1 or mob.hp <= expected(mob, 16, 3)):
 		return 3
 	return 0 if gap <= MELEE else -1

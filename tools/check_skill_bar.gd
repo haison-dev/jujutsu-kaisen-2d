@@ -118,13 +118,18 @@ func _check_slots() -> void:
 	var keys := stage.bindings
 	for slot in range(1, Bindings.SKILL_SLOTS + 1):
 		check(hud.bound_skill(slot) == slot and keys.label(slot - 1) == str(slot), "Sai phím mặc định")
-		if hud.has_skill(slot): continue
+		var state := stage.skills.state(slot)
+		check(hud.has_skill(slot) and hud.skill_caption(slot) == state.title and not state.title.is_empty(), "Thiếu tên chiêu ở ô %d" % slot)
+		if slot < 5 or slot >= stage.combat.profile.skill_slots.size(): continue
+		check(not state.is_learned and state.lock_reason.begins_with("Cần cấp "), "Thiếu điều kiện mở " + state.title)
 		var energy := stage.energy
 		tap(hud.skill_center(slot))
 		key(KEY_0 + slot)
+		check(hud.shop.message == state.lock_reason, "Chưa báo lý do khóa " + state.title)
 		check(not stage.acting and stage.energy == energy and not stage.destination.is_finite(), "Ô chưa mở gây hành động")
 	if farm: await _check_megumi()
-	# Rebind one known, target-free skill to every position, including still-locked placeholders.
+	await _check_advanced()
+	# Rebind one target-free skill to every position.
 	var buff := stage.Strike.BUFF_SLOT
 	stage.progress.lessons.levels[String(stage.combat.profile.skill_slots[buff])] = 1
 	for slot in range(1, Bindings.SKILL_SLOTS + 1):
@@ -145,10 +150,63 @@ func _check_slots() -> void:
 			_reset_cast()
 			if touch: tap(hud.skill_center(slot))
 			else: key(KEY_0 + slot)
-			var remaining := stage.megumi.cooldowns[buff] if stage.megumi else stage.hero.cooldown(buff)
+			var remaining := stage.skills.state(buff).cooldown_left
 			check(remaining > 0, "Ô %d chưa hồi chiêu khi %s" % [slot, "chạm" if touch else "bấm phím"])
 			if touch and slot == Bindings.SKILL_SLOTS:
 				await check_labels([str(ceili(remaining))])
+
+func _check_advanced() -> void:
+	var panel := hud.binding_panel
+	var keys := stage.bindings
+	var target: Node2D = stage.targets[0]
+	stage.hero.position = target.position - Vector2(stage.hero.STRIKE_GAP, 0)
+	stage.auto_combat.select_target(0, stage.targets, true)
+	for slot in range(5, stage.combat.profile.skill_slots.size()):
+		var original := stage.skills.state(slot)
+		var lesson: Dictionary = stage.progress.lessons.book[original.id]
+		set_level(lesson.min_character_level)
+		stage.combat.tick(0.0, stage.progress)
+		_reset_cast()
+		key(KEY_K)
+		tap(hud.lessons.row(slot).get_center())
+		await check_labels([original.title, "Học được", "%d CE" % original.energy_cost])
+		tap(hud.lessons.learn_button().get_center())
+		var state := stage.skills.state(slot)
+		check(state.is_learned and hud.learned_skill(slot), "Không học được " + original.title)
+		tap(hud.lessons.assign_button().get_center())
+		if not panel.open:
+			check(false, "Không gán được " + state.title)
+			return
+		tap(panel.card(0).get_center())
+		tap(panel.key_button(0).get_center())
+		key(KEY_Z)
+		tap(panel.close_button())
+		tap(hud.shop.close_button().get_center())
+		check(hud.bound_skill(1) == slot and keys.skill_label(slot) == "Z", "Đổi ô hoặc phím thất bại " + state.title)
+		stage.energy = 0
+		key(KEY_Z)
+		check(hud.shop.message == "Chưa đủ chú lực" and not stage.acting, "Bỏ qua điều kiện CE " + state.title)
+		for touch in [true, false]:
+			_reset_cast()
+			var before := stage.energy
+			if touch: tap(hud.skill_center(1))
+			else: key(KEY_Z)
+			var used := stage.skills.state(slot)
+			check(is_equal_approx(stage.energy, before - state.energy_cost), "Sai lượng CE " + state.title)
+			check(used.cooldown_left > 0.0 and used.cooldown_total > 0.0, "Thiếu hồi chiêu " + state.title)
+			check(stage.skills.state(1).cooldown_left == 0.0, "Hồi nhầm chiêu cũ ô 1")
+			if touch:
+				await _check_timer(1, str(ceili(used.cooldown_left)))
+				key(KEY_Z)
+				check(hud.shop.message == used.blocked_reason, "Sai thông báo hồi chiêu " + state.title)
+		check(keys.assign_skill(slot, slot) == OK and keys.assign_key(0, KEY_1) == OK, "Không trả được phím mặc định")
+		hud.skill_art.queue_redraw()
+	_reset_cast()
+
+func _check_timer(slot: int, label: String) -> void:
+	await check_labels([label])
+	var baseline := Vector2i((hud.skill_center(slot) + Vector2(0, 6)).round())
+	check(hud.captions.get(baseline) == label, "Sai đồng hồ ở ô %d, cần thấy %s" % [slot, label])
 
 func _reset_cast() -> void:
 	stage.energy = stage.progress.max_energy
@@ -173,12 +231,12 @@ func _check_megumi() -> void:
 	check(farm.action != farm.DOMAIN, "Lãnh địa vẫn kích hoạt bằng F2")
 	tap(hud.skill_center(Bindings.DOMAIN_SKILL))
 	check(farm.action == farm.DOMAIN, "Ô 8 chưa bắt đầu kết ấn")
-	await check_labels(["Kết ấn"])
+	await _check_timer(Bindings.DOMAIN_SKILL, "Kết ấn")
 	for frame in 90: stage.advance(1.0 / 60.0)
 	check(farm.domain_left > 0, "Chưa mở Lãnh địa")
-	await check_labels(["%d s" % ceili(farm.domain_left)])
+	await _check_timer(Bindings.DOMAIN_SKILL, "%d s" % ceili(farm.domain_left))
 	farm.end_domain()
-	await check_labels(["%d s" % ceili(farm.domain_cooldown)])
+	await _check_timer(Bindings.DOMAIN_SKILL, "%d s" % ceili(farm.domain_cooldown))
 	stage.transfer(0)
 
 func _check_migration() -> void:

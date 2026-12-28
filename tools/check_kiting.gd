@@ -465,12 +465,21 @@ func check_auto() -> void:
 	var stage := arena([Vector2(300, -100)])
 	stage.toggle_auto()
 	var slid := 0
+	var returns := 0
+	var astray := 0
 	for i in roundi(3.0 / tick):
 		var before: Vector2 = stage.hero.position
 		var throwing: bool = stage.arts.action >= 0
+		var hammering: bool = stage.arts.action == stage.arts.FLASH
 		step(stage)
-		if throwing and stage.arts.action >= 0 and stage.hero.position != before: slid += 1
+		# The hammer is the one skill that runs up to its target and back.
+		var dashing: bool = stage.arts.action == stage.arts.FLASH and stage.arts.elapsed > stage.arts.FLASH_FROM
+		if throwing and stage.arts.action >= 0 and stage.hero.position != before and not dashing: slid += 1
+		if hammering and stage.arts.action != stage.arts.FLASH:
+			returns += 1
+			if not stage.hero.position.is_equal_approx(stage.arts.leap_from): astray += 1
 	check(stage.auto_enabled and thrown.size() > 3 and slid == 0, "Auto vẫn đứng ném")
+	check(returns > 0 and astray == 0, "Hắc Thiểm · Búa xong thì Nobara về đúng chỗ cũ: %d lần, %d lần lệch" % [returns, astray])
 	hold(KEY_SPACE)
 	step(stage)
 	check(not stage.auto_enabled, "Space tắt Auto như cũ")

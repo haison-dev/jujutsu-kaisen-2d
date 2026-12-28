@@ -86,11 +86,29 @@ func advance(hero: Hero, movement: Movement, targets: Array, energy: float, cast
 	for i in rotation.size():
 		var slot := rotation[_step]
 		_step = (_step+1)%rotation.size()
-		if _can_cast(hero, slot, energy, lessons):
+		if _can_cast(hero, slot, energy, lessons) and _is_worth(hero, slot, targets):
 			cast.call(slot,true)
 			return
 
+# Skills around the fighter are for a crowd. One enemy costs less energy with the others.
+func _is_worth(hero: Hero, slot: int, targets: Array) -> bool:
+	match slot + 2:
+		hero.KICK: return _crowd(targets, hero.position, hero.KICK_RADIUS) >= 2
+		hero.QUAKE: return _crowd(targets, targets[target].position, hero.QUAKE_RADIUS) >= 2
+	return true
+
+func _crowd(targets: Array, at: Vector2, radius: float) -> int:
+	var count := 0
+	for other: Node2D in targets:
+		if other.hp > 0 and other != focus.spared() and ((other.position - at) / _projection).length() <= radius: count += 1
+	return count
+
+func _saves_for_finale(hero: Hero, lessons: Lessons) -> bool:
+	return lessons.is_learned(_profile.skill_slots[Profile.FINALE]) and hero.cooldown(Profile.FINALE) <= 0.0
+
 func _can_cast(hero: Hero, slot: int, energy: float, lessons: Lessons) -> bool:
 	var rank := lessons.level_for(_profile.skill_slots[slot]) if lessons != null else 1
-	if slot > 0 and rank == 0: return false
-	return hero.cooldown(slot) <= 0 and energy >= _profile.energy_cost(slot, rank)
+	if slot > 0 and lessons != null and not lessons.is_learned(_profile.skill_slots[slot]): return false
+	var cost := _profile.energy_cost(slot, rank)
+	if lessons != null: cost = _profile.auto_cost(slot, lessons, hero.cooldown(Profile.BOOST_SLOT), _saves_for_finale(hero, lessons))
+	return hero.cooldown(slot) <= 0 and energy >= cost

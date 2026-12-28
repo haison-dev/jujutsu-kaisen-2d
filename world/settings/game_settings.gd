@@ -84,7 +84,7 @@ func play_effect(sound: AudioStream = preload("res://world/audio/select.wav")) -
 
 func play_attack(action: int) -> void:
 	wind.pitch_scale = PITCH[action] if action < 3 else 1.0
-	_play(wind, CAST[action])
+	_play(wind, CAST[mini(action, CAST.size() - 1)])
 	match action:
 		3: _shout(SHOUT)
 		4: _shout(preload("res://characters/yuji/audio/yuji_counter.wav"))

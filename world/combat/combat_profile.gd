@@ -1,12 +1,21 @@
 extends Resource
 
 const Growth := preload("res://world/progression/growth_rules.gd")
+const Lessons := preload("res://world/progression/campus_lessons.gd")
+const SKILL_COUNT := 8
+const BOOST_SLOT := 4
+const BOOST_ACTION := BOOST_SLOT + 2
+# The strongest skill. A class that fills this slot by its own rules has none.
+const FINALE := SKILL_COUNT
+# Auto saves energy for the boost once it is this close to returning.
+const BOOST_RESERVE_SECONDS := 10.0
 
 @export var class_id: StringName
 @export var class_name_vi: String
 @export var compatible_characters: Array[StringName] = []
 
-# Slot order matches Space and keys 1–4. Action order matches the player animation.
+# Slot 0 is the basic attack, 1–4 the first skills and 5–8 those that open later. A class may leave the last slots
+# to skills with rules of their own. Actions 0–2 are the basic combo, and slot n is action n + 2.
 @export var skill_slots: Array[StringName] = []
 @export var energy_costs: Dictionary[StringName, int] = {}
 @export var cooldowns: Array[float] = []
@@ -24,8 +33,8 @@ const Growth := preload("res://world/progression/growth_rules.gd")
 
 
 func validation_error() -> String:
-	if skill_slots.size() != 5 or energy_costs.size() != skill_slots.size():
-		return "Expected one energy cost for each of the five input slots."
+	if skill_slots.size() < 5 or skill_slots.size() > SKILL_COUNT + 1 or energy_costs.size() != skill_slots.size():
+		return "Expected five to nine input slots with one energy cost each."
 	if cooldowns.size() != skill_slots.size() or cooldowns[0] != 0:
 		return "Expected one cooldown per slot and a free basic attack."
 	for i in range(1, cooldowns.size()):
@@ -41,8 +50,13 @@ func validation_error() -> String:
 	for id in auto_rotation:
 		if id not in skill_slots:
 			return "Auto combat references an unknown skill ID: %s." % id
-	if action_damage.size() != 6 or action_damage.any(func(damage: int): return damage <= 0):
+	var damaging := action_damage.slice(0, BOOST_ACTION)
+	if damaging.size() != BOOST_ACTION or damaging.any(func(damage: int): return damage <= 0):
 		return "Expected positive damage for each of the six damaging actions."
+	var later := action_damage.slice(BOOST_ACTION)
+	if later.size() != (skill_slots.size() - BOOST_SLOT if skill_slots.size() > BOOST_SLOT + 1 else 0) \
+		or later.any(func(damage: int): return damage < 0) or (not later.is_empty() and later[0] != 0):
+		return "Expected no damage for the boost and one entry for every later skill."
 	if not is_finite(critical_chance) or critical_chance < 0 or critical_chance > 1:
 		return "Invalid critical chance."
 	if echo_damage <= 0 or not is_finite(buff_multiplier) or buff_multiplier < 1.0:
@@ -68,6 +82,22 @@ func energy_cost(slot: int, rank := 1) -> int:
 func cooldown_for(slot: int, rank := 1) -> float:
 	return cooldowns[slot] * (1.0 - rank_cooldown_step * (clampi(rank, 1, Growth.MAX_SKILL_LEVEL) - 1))
 
+
+# Energy that Auto wants to have before it uses a skill. Slots 5–8 leave enough for the boost before it returns.
+# Once the character knows any of them, energy runs short, so the first skills also wait for a boost that is ready
+# and all but the boost wait for the strongest skill.
+func auto_cost(slot: int, lessons: Lessons, boost_left: float, saves_for_finale: bool) -> int:
+	if slot == 0: return 0
+	var cost := energy_cost(slot, lessons.level_for(skill_slots[slot]))
+	var boost := skill_slots[BOOST_SLOT]
+	var waits := boost_left <= BOOST_RESERVE_SECONDS if slot > BOOST_SLOT else boost_left <= 0.0 and slot != BOOST_SLOT and _knows_later_skill(lessons)
+	if waits and lessons.is_learned(boost): cost += energy_cost(BOOST_SLOT, lessons.level_for(boost))
+	if saves_for_finale and slot not in [BOOST_SLOT, FINALE]: cost += energy_cost(FINALE, lessons.level_for(skill_slots[FINALE]))
+	return cost
+
+
+func _knows_later_skill(lessons: Lessons) -> bool:
+	return skill_slots.slice(BOOST_SLOT + 1).any(func(id: StringName) -> bool: return lessons.is_learned(id))
 
 func rotation_slots() -> Array[int]:
 	var slots: Array[int] = []

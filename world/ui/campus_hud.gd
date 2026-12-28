@@ -13,6 +13,7 @@ const GOLD := Color("edbf70")
 const IVORY := Color("fff3ce")
 const SCARLET := Color("ff263c")
 const ClassIcons := preload("res://world/ui/class_icons.gd")
+const SkillBar := preload("res://world/combat/skill_bar.gd")
 const Bindings := preload("res://world/settings/campus_bindings.gd")
 const YUJI_SKILLS := preload("res://characters/yuji/skills.png")
 # Source centers in combat slot order, starting with the basic attack.
@@ -88,39 +89,29 @@ func bound_skill(slot: int) -> int:
 	return g.bindings.skill(slot)
 
 func has_skill(id: int) -> bool:
-	return id == 0 or is_domain_skill(id) or is_ritual_skill(id) or g.bindings.is_skill_available(id)
+	return not g.skills.state(id).id.is_empty()
 
 func is_domain_skill(id: int) -> bool:
-	return g.megumi != null and id == Bindings.DOMAIN_SKILL
+	return g.megumi != null and id == SkillBar.DOMAIN_SLOT
 
 func is_ritual_skill(id: int) -> bool:
-	return g.megumi != null and id == Bindings.RITUAL_SKILL
+	return g.megumi != null and id == SkillBar.RITUAL_SLOT
 
 func learned_skill(id: int) -> bool:
-	if id == 0: return true
-	if is_domain_skill(id): return has_domain()
-	if is_ritual_skill(id): return g.megumi.ritual_unlocked
-	return g.bindings.is_skill_available(id) and g.progress.lessons.is_learned(g.combat.profile.skill_slots[id])
+	return g.skills.state(id).is_learned
 
 func skill_caption(id: int) -> String:
-	if id == 0:
-		if g.class_id == g.Classes.NOBARA: return "Phóng đinh"
-		if g.class_id == g.Classes.PANDA: return "Đấm gấu"
-		return "Thể thuật" if g.megumi else "Đấm"
-	if is_domain_skill(id): return g.progress.domain.title(g.progress)
-	if is_ritual_skill(id): return g.megumi.NAMES[g.megumi.RITUAL]
-	return g.skill_title(id) if has_skill(id) else "Chưa mở"
+	return g.skills.state(id).title
 
-func draw_locked_skill(id: int, at: Vector2, radius: float) -> void:
+func draw_locked_skill(state: SkillBar.State, at: Vector2, radius: float) -> void:
 	var caption := ""
-	if is_domain_skill(id):
+	if state.id == "domain":
 		var domain := g.progress.domain
 		caption = "%d/%d" % [domain.shards, domain.PRICE]
-	elif not is_ritual_skill(id) and g.bindings.is_skill_available(id):
-		var key := g.combat.profile.skill_slots[id]
-		var minimum: int = g.progress.lessons.book[key].min_character_level
-		if g.level < minimum: caption = "Cấp %d" % minimum
-		elif lessons.learnable(key): caption = "Học"
+	elif state.lock_reason.begins_with("Cần cấp "):
+		caption = "Cấp " + state.lock_reason.trim_prefix("Cần cấp ")
+	elif lessons.learnable(state.id):
+		caption = "Học"
 	draw_circle(at, radius, Color("140b07b8"), true, -1, true)
 	if caption.is_empty() or radius < 27:
 		Look.lock(self, at, radius * 0.9)
@@ -544,11 +535,11 @@ func auto_center() -> Vector2:
 	return size_ui() - Vector2(135, 435)
 
 func has_domain() -> bool:
-	return g.megumi != null and g.progress.domain.unlocked
+	return g.megumi != null and learned_skill(SkillBar.DOMAIN_SLOT)
 
 func show_domain_info() -> void:
 	if not lessons.open: lessons.toggle()
-	lessons.selected = Bindings.DOMAIN_SKILL
+	lessons.selected = SkillBar.DOMAIN_SLOT
 
 # The existing skill sheet has a close-up of the hands at the center of the last frame.
 func draw_seal(at: Vector2, radius: float, layer: CanvasItem = self) -> void:
@@ -562,20 +553,37 @@ func draw_seal(at: Vector2, radius: float, layer: CanvasItem = self) -> void:
 	layer.draw_polygon(points, PackedColorArray([Color.WHITE]), uv, sheet)
 	layer.draw_arc(at, radius, 0, TAU, 40, Color("7bfadd"), 2, true)
 
-func _draw_domain(at: Vector2, radius: float) -> void:
-	var farm := g.megumi
-	var active := farm.domain_left > 0.0
-	var left := farm.domain_left if active else farm.domain_cooldown
+# During a lasting skill the inner number counts down its effect. Then it shows the remaining cooldown.
+func _draw_skill_timer(state: SkillBar.State, at: Vector2, radius: float) -> void:
 	var jade := Color("7bfadd")
-	if farm.action != farm.DOMAIN and left <= 0: return
-	draw_circle(at, radius, Color("10242bd9"))
-	if farm.action == farm.DOMAIN:
-		draw_arc(at, radius + 8, -PI/2, TAU * farm.domain_seal - PI/2, 48, jade, 3, true)
+	if state.id == "domain" and g.megumi.action == g.megumi.DOMAIN:
+		draw_circle(at, radius, Color("10242bd9"))
+		draw_arc(at, radius + 8, -PI/2, TAU * g.megumi.domain_seal - PI/2, 48, jade, 3, true)
 		text("Kết ấn", at + Vector2(0, 6), 16, jade, 3)
-	elif left > 0.0:
-		var share := left / (farm.DOMAIN_DURATION if active else farm.DOMAIN_COOLDOWN)
-		draw_arc(at, radius + 8, -PI/2, TAU * share - PI/2, 48, jade if active else GOLD, 3, true)
-		text("%d s" % ceili(left), at + Vector2(0, 6), 17, jade if active else IVORY, 3)
+		return
+	var active := state.active_left > 0.0
+	var left := state.active_left if active else state.cooldown_left
+	if left <= 0.0: return
+	var total := state.active_total if active else state.cooldown_total
+	var share := clampf(left / maxf(total, 0.001), 0.0, 1.0)
+	draw_circle(at, radius - 2, Color("10242bd9") if active else Color("10091ab0"))
+	draw_arc(at, radius + 8, -PI/2, TAU * share - PI/2, 48, jade if active else GOLD, 3, true)
+	var label := "%d s" % ceili(left) if active or state.id == "domain" else str(ceili(left))
+	text(label, at + Vector2(0, 6), 18, jade if active else IVORY, 3)
+
+func _draw_skill_tip(state: SkillBar.State) -> void:
+	var title := state.title
+	if state.id == "domain": title = "Lãnh địa  ·  " + title
+	var rank := g.progress.lessons.level_for(state.id)
+	if rank > 0: title += "  ·  Cấp %d" % rank
+	if state.energy_cost > 0: title += "  ·  %d CE" % state.energy_cost
+	var tip := Rect2(auto_center() - Vector2(482, 25), Vector2(440, 25))
+	shop.centered(title, tip, 18, IVORY)
+	tip.position.y += 23
+	if state.active_left > 0.0:
+		shop.centered("Đang duy trì  ·  %d giây" % ceili(state.active_left), tip, 17, Color("7bfadd"))
+	elif not state.blocked_reason.is_empty():
+		shop.centered(state.blocked_reason, tip, 17, GOLD)
 
 func over_auto(p: Vector2) -> bool:
 	return p.distance_to(auto_center()) <= BUTTON_RADIUS + 2
@@ -813,44 +821,15 @@ func _draw() -> void:
 	draw_auto()
 	var mouse := get_local_mouse_position()
 	draw_buff(mouse)
-	var hover := -1
+	var hover: SkillBar.State
 	for slot in Bindings.SKILL_SLOTS + 1:
-		var i := bound_skill(slot)
+		var state := g.skills.state(bound_skill(slot))
 		var p := skill_center(slot)
 		var r := skill_radius(slot)
-		if over_skill(slot,mouse): hover = i
-		if not learned_skill(i):
-			draw_locked_skill(i, p, r)
-			continue
-		if is_domain_skill(i):
-			_draw_domain(p, r)
-			continue
-		if is_ritual_skill(i): i = g.megumi.RITUAL
-		var delay: float = g.megumi.cooldowns[i] if g.megumi else g.hero.cooldown(i)
-		if delay > 0:
-			var color: Color = g.hero.SkillFX.BLUE if i == 4 else IVORY
-			var fraction: float = g.megumi.cooldown_fraction(i) if g.megumi else minf(1.0, delay / g.combat.cooldown_duration(i, g.progress))
-			draw_arc(p,r+9,-PI/2,TAU*fraction-PI/2,48,color,4,true)
-			draw_circle(p,r-2,Color("10091ab0"))
-			text(str(ceili(delay)),p+Vector2(0,7),22)
-		elif i > 0 and g.arts and g.arts.action == i + 2:
-			var remaining := 1.0 - g.arts.elapsed / g.arts.duration()
-			draw_arc(p,r+9,-PI/2,TAU*remaining-PI/2,48,IVORY,4,true)
-		elif i>0 and g.hero.action==i+2:
-			var remaining: float = 1.0-g.hero.elapsed/g.hero.TIMES[i+2]
-			draw_arc(p,r+9,-PI/2,TAU*remaining-PI/2,48,IVORY,4,true)
-	if hover>=0 and not g.dialogue:
-		var tip := auto_center() - Vector2(84, 44)
-		tip.x = minf(tip.x,sz.x-96)
-		var caption := skill_caption(hover)
-		if is_domain_skill(hover):
-			caption = "Lãnh địa  ·  " + caption
-		elif not has_skill(hover):
-			caption = "Ô kỹ năng chưa mở"
-		elif hover > 0 and not is_ritual_skill(hover):
-			var rank := g.progress.lessons.level_for(g.combat.profile.skill_slots[hover])
-			caption += " · Cấp %d" % rank if rank > 0 else " · Chưa học"
-		text(caption,tip,18)
+		if over_skill(slot, mouse): hover = state
+		if state.is_learned: _draw_skill_timer(state, p, r)
+		else: draw_locked_skill(state, p, r)
+	if hover and not g.dialogue: _draw_skill_tip(hover)
 	if not g.dialogue:
 		if target_hover:
 			text("Đổi mục tiêu", target_center() - Vector2(12, 44), 18)
@@ -915,7 +894,7 @@ func draw_teacher_choices(start: Vector2) -> void:
 	else:
 		var id: StringName = g.progress.tutorial.skills[maxi(g.training - 1, 0)]
 		var slot := g.combat.profile.skill_slots.find(id)
-		var title := g.skill_title(slot)
+		var title := skill_caption(slot)
 		var instruction := "Học %s [%s] rồi dùng lên người rơm." % [title, g.bindings.skill_label(slot)]
 		text("Tốt lắm! Tiếp tục nào." if g.training == 2 else "Luyện tập với dãy người rơm dưới sân nhé.",start+Vector2(393,95),23)
 		text(instruction,start+Vector2(393,134),21,IVORY)

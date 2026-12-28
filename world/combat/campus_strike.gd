@@ -34,6 +34,10 @@ func choose(slot: int, targets: Array, origin: Vector2, facing: float, focus: Ta
 				return i
 	return focus.nearest(targets, origin, {}, origin, RANGE)
 
+# Whether a skill has to find someone before it can start.
+func needs_target(slot: int) -> bool:
+	return slot != BUFF_SLOT
+
 func in_reach(slot: int, origin: Vector2, target: Vector2) -> bool:
 	var gap := target - origin
 	if slot == 1: return (gap / _projection).length() <= RANGE - BLINK_MARGIN
@@ -47,7 +51,8 @@ func landing(origin: Vector2, target: Vector2, bounds: Callable) -> Vector2:
 
 # Close any gap the victim opened during the wind-up, arriving exactly at impact.
 func follow(hero: Hero, targets: Array, focus: Targeting, bounds: Callable) -> void:
-	if hero.action < 0 or hero.action == 3 or hero.action >= Hero.TIMES.size() - 1 or hero.connected: return
+	hero.spared = focus.spared()
+	if hero.action < 0 or hero.action in [3, Hero.BOOST] or not hero.awaits_blow(): return
 	var left := hero.impact_time() - hero.elapsed
 	if left + hero.action_step <= 0.0: return
 	if not _alive(targets, victim): victim = focus.nearest(targets, hero.position, {}, hero.position, RANGE)
