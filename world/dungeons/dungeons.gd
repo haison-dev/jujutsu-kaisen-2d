@@ -4,6 +4,8 @@ extends RefCounted
 const Dungeon := preload("res://world/dungeons/dungeon.gd")
 const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Domain := preload("res://world/progression/player_domain.gd")
+const PointShop := preload("res://world/dungeons/point_shop.gd")
+const ItemInfo := preload("res://world/ui/inventory/campus_item_tooltip.gd")
 const BANDS: Array[Vector2i] = [Vector2i(20, 29), Vector2i(30, 39), Vector2i(40, 49), Vector2i(50, 59), Vector2i(60, 69), Vector2i(70, 80)]
 const PATHS := ["res://world/zones/sewer/dungeon.tres", "res://world/zones/kyoto_depths/dungeon.tres", "res://world/zones/yasohachi/dungeon.tres",
 	"res://world/zones/star_tomb/dungeon.tres", "res://world/zones/shibuya_platform/dungeon.tres", "res://world/zones/crater/dungeon.tres"]
@@ -22,6 +24,10 @@ var band := -1
 # Counts from one, for display.
 var wave := 0
 var waves := 0
+# Times the first wave has come back in this run, and its health now as a multiple of its own.
+var returns := 0
+var health_factor: float:
+	get: return current().health_factor(returns) if active else 1.0
 # Until the run fails, then until the way back.
 var seconds_left := 0.0
 var won := false
@@ -30,6 +36,7 @@ var origin := 0
 var _return_to := Vector2.ZERO
 var _unpaid := false
 var _retry := 0.0
+var _return_in := 0.0
 
 func _init() -> void:
 	for path: String in PATHS + BRACKETS: list.append(load(path))
@@ -85,6 +92,19 @@ func enter(g: CampusGame, index: int) -> bool:
 	_begin(g, index)
 	return true
 
+# Empty when the exchange can go ahead.
+func redeem_blocked(g: CampusGame, id: String, quantity := 1) -> String:
+	if not g.in_npc_range(g.Npc.COORDINATOR): return "Hãy đến gần bảng điều phối"
+	return PointShop.blocked(g.progress, id, quantity)
+
+func redeem(g: CampusGame, id: String, quantity := 1) -> bool:
+	if not redeem_blocked(g, id, quantity).is_empty(): return false
+	if PointShop.redeem(g.progress, id, quantity, g.save.checkpoint) != OK:
+		g.hud.shop.notify_player("Chưa lưu được. Hãy thử lại.")
+		return false
+	g.hud.shop.notify_player("Đã đổi %d %s  ·  −%d điểm" % [quantity, ItemInfo.supply_name(id), PointShop.PRICES[id] * quantity])
+	return true
+
 func tournament_reward() -> int:
 	return Domain.TOURNAMENT_SHARDS
 
@@ -117,6 +137,8 @@ func _begin(g: CampusGame, index: int) -> void:
 	_unpaid = false
 	wave = 1
 	waves = list[index].fight.last_wave + 1
+	returns = 0
+	_return_in = list[index].fight.respawn_seconds
 	seconds_left = list[index].seconds
 	g.jump_to(list[index].area)
 	g.encounters.call_wave(0)
@@ -137,17 +159,39 @@ func tick(g: CampusGame, dt: float) -> void:
 			_retry -= dt
 			if _retry <= 0.0: _pay(g)
 		if seconds_left == 0.0: leave(g)
-	elif g.encounters.wave_left(wave - 1) == 0:
-		if wave < waves:
-			g.encounters.call_wave(wave)
-			wave += 1
-			g.settle_targets()
-			g.hud.shop.notify_player("%s %d / %d" % ["Trận" if tournament else "Đợt", wave, waves])
-		else:
-			_win(g)
+	elif wave == waves and g.encounters.bosses_left() == 0:
+		_win(g)
 	elif seconds_left == 0.0:
 		fail(g)
 		g.hud.shop.notify_player("Hết giờ. Lần sau nhanh tay hơn nhé.")
+	elif wave == waves:
+		if current().health_growth > 0.0: _return_first_wave(g, dt)
+	elif g.encounters.wave_left(wave - 1) == 0:
+		g.encounters.call_wave(wave)
+		wave += 1
+		g.settle_targets()
+		g.hud.shop.notify_player("%s %d / %d" % ["Trận" if tournament else "Ải", wave, waves])
+
+# Clearing the first wave again only makes it tougher. The way out is through the boss.
+func _return_first_wave(g: CampusGame, dt: float) -> void:
+	_steer_auto(g)
+	if g.encounters.wave_left(0) > 0: return
+	_return_in -= dt
+	if _return_in > 0.0: return
+	_return_in = current().fight.respawn_seconds
+	returns += 1
+	g.encounters.return_wave(0, health_factor)
+	g.hud.shop.notify_player("Quái ải 1 hồi sinh  ·  Máu %d%%" % roundi(health_factor * 100.0))
+
+# Auto passes enemies that it has beaten before. It stays with them when its radius leaves out the boss.
+func _steer_auto(g: CampusGame) -> void:
+	var beaten := g.encounters.settled()
+	var idle := g.auto_target < 0
+	if not g.auto_enabled or g.acting or g.auto_combat.focus.manual or not (idle or beaten.has(g.auto_target)): return
+	var next := g.auto_combat.nearest_target(g.targets, g.hero.position, beaten)
+	if next < 0 or (not idle and beaten.has(next)): return
+	g.destination = Vector2.INF
+	g.auto_combat.select_target(next, g.targets)
 
 # Out of time or defeated. Nothing else is lost.
 func fail(g: CampusGame) -> void:
@@ -164,6 +208,7 @@ func _win(g: CampusGame) -> void:
 	seconds_left = LOOT_SECONDS
 	if g.megumi: g.megumi.end_domain()
 	_unpaid = true
+	g.encounters.dismiss()
 	_pay(g)
 
 func _pay(g: CampusGame) -> void:
@@ -174,12 +219,16 @@ func _pay(g: CampusGame) -> void:
 	_retry = 1.0
 	var domain := g.progress.domain
 	var fragments := domain.payout(g.progress, Domain.TOURNAMENT_SHARDS if tournament else Domain.DUNGEON_SHARDS)
+	var purse := g.progress.dungeon_log
+	purse.points += run.points
 	if g.progress.finish_dungeon(run.exp, run.yen, items, g.save.checkpoint, fragments) != OK:
+		purse.points -= run.points
 		g.hud.shop.notify_player("Chưa lưu được phần thưởng. Đang thử lại.")
 		return
 	_unpaid = false
 	g.life += g.progress.max_life - g.max_life
 	g.max_life = g.progress.max_life
 	var result := ("Vô địch giải đấu  ·  " if tournament else "Vượt phó bản  ·  ") + run.reward()
+	if run.points > 0: result += "  ·  %d điểm (đang có %d)" % [run.points, purse.points]
 	if fragments > 0: result += "  ·  %d Mảnh Lãnh địa (%d/%d)" % [fragments, domain.shards, Domain.PRICE]
 	g.hud.shop.notify_player(result)

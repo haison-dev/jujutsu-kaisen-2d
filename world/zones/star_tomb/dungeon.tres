@@ -125,30 +125,6 @@ hp = 20025
 wave = 2
 armor = 0.3
 
-[sub_resource type="Resource" id="run50_2_1"]
-script = ExtResource("spawn")
-id = &"run50_2_1"
-kind = 7
-position = Vector2(1080, 835.8)
-title = "Chú linh canh mộ"
-wave = 2
-
-[sub_resource type="Resource" id="run50_2_2"]
-script = ExtResource("spawn")
-id = &"run50_2_2"
-kind = 7
-position = Vector2(1865, 1324.3)
-title = "Chú linh canh mộ"
-wave = 2
-
-[sub_resource type="Resource" id="run50_2_3"]
-script = ExtResource("spawn")
-id = &"run50_2_3"
-kind = 7
-position = Vector2(2650, 1045.2)
-title = "Chú linh canh mộ"
-wave = 2
-
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
 id = &"run50"
@@ -157,7 +133,7 @@ boss_level = 55
 mob_hp = 1226
 boss_hp = 20025
 power = 5.47
-spawns = Array[ExtResource("spawn")]([SubResource("run50_0_0"), SubResource("run50_0_1"), SubResource("run50_0_2"), SubResource("run50_0_3"), SubResource("run50_0_4"), SubResource("run50_0_5"), SubResource("run50_0_6"), SubResource("run50_1_0"), SubResource("run50_1_1"), SubResource("run50_1_2"), SubResource("run50_1_3"), SubResource("run50_1_4"), SubResource("run50_1_5"), SubResource("run50_1_6"), SubResource("run50_1_7"), SubResource("run50_2_0"), SubResource("run50_2_1"), SubResource("run50_2_2"), SubResource("run50_2_3")])
+spawns = Array[ExtResource("spawn")]([SubResource("run50_0_0"), SubResource("run50_0_1"), SubResource("run50_0_2"), SubResource("run50_0_3"), SubResource("run50_0_4"), SubResource("run50_0_5"), SubResource("run50_0_6"), SubResource("run50_1_0"), SubResource("run50_1_1"), SubResource("run50_1_2"), SubResource("run50_1_3"), SubResource("run50_1_4"), SubResource("run50_1_5"), SubResource("run50_1_6"), SubResource("run50_1_7"), SubResource("run50_2_0")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -168,9 +144,12 @@ boss = "Fushiguro Toji"
 levels = Vector2i(50, 59)
 area = 22
 haven = 19
-seconds = 300.0
+seconds = 1800.0
 exp = 43200000
 yen = 800
 stones = 7
 shards = 12
+points = 25
+health_growth = 0.1
+health_limit = 5.0
 fight = SubResource("fight")

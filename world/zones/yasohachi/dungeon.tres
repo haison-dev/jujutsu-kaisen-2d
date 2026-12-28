@@ -119,27 +119,6 @@ title = "Đặc cấp dưới cầu"
 hp = 16835
 wave = 2
 
-[sub_resource type="Resource" id="run40_2_1"]
-script = ExtResource("spawn")
-id = &"run40_2_1"
-kind = 1
-position = Vector2(1080, 877.7)
-wave = 2
-
-[sub_resource type="Resource" id="run40_2_2"]
-script = ExtResource("spawn")
-id = &"run40_2_2"
-kind = 1
-position = Vector2(1865, 1341.1)
-wave = 2
-
-[sub_resource type="Resource" id="run40_2_3"]
-script = ExtResource("spawn")
-id = &"run40_2_3"
-kind = 1
-position = Vector2(2650, 1076.3)
-wave = 2
-
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
 id = &"run40"
@@ -148,7 +127,7 @@ boss_level = 45
 mob_hp = 962
 boss_hp = 16835
 power = 3.25
-spawns = Array[ExtResource("spawn")]([SubResource("run40_0_0"), SubResource("run40_0_1"), SubResource("run40_0_2"), SubResource("run40_0_3"), SubResource("run40_0_4"), SubResource("run40_0_5"), SubResource("run40_0_6"), SubResource("run40_1_0"), SubResource("run40_1_1"), SubResource("run40_1_2"), SubResource("run40_1_3"), SubResource("run40_1_4"), SubResource("run40_1_5"), SubResource("run40_1_6"), SubResource("run40_1_7"), SubResource("run40_2_0"), SubResource("run40_2_1"), SubResource("run40_2_2"), SubResource("run40_2_3")])
+spawns = Array[ExtResource("spawn")]([SubResource("run40_0_0"), SubResource("run40_0_1"), SubResource("run40_0_2"), SubResource("run40_0_3"), SubResource("run40_0_4"), SubResource("run40_0_5"), SubResource("run40_0_6"), SubResource("run40_1_0"), SubResource("run40_1_1"), SubResource("run40_1_2"), SubResource("run40_1_3"), SubResource("run40_1_4"), SubResource("run40_1_5"), SubResource("run40_1_6"), SubResource("run40_1_7"), SubResource("run40_2_0")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -159,9 +138,12 @@ boss = "Đặc cấp dưới cầu"
 levels = Vector2i(40, 49)
 area = 17
 haven = 15
-seconds = 300.0
+seconds = 1800.0
 exp = 33600000
 yen = 600
 stones = 6
 shards = 10
+points = 20
+health_growth = 0.1
+health_limit = 5.0
 fight = SubResource("fight")

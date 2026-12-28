@@ -118,27 +118,6 @@ hp = 13646
 wave = 2
 armor = 0.3
 
-[sub_resource type="Resource" id="run30_2_1"]
-script = ExtResource("spawn")
-id = &"run30_2_1"
-kind = 0
-position = Vector2(1080, 871.7)
-wave = 2
-
-[sub_resource type="Resource" id="run30_2_2"]
-script = ExtResource("spawn")
-id = &"run30_2_2"
-kind = 0
-position = Vector2(1865, 1338.7)
-wave = 2
-
-[sub_resource type="Resource" id="run30_2_3"]
-script = ExtResource("spawn")
-id = &"run30_2_3"
-kind = 0
-position = Vector2(2650, 1071.9)
-wave = 2
-
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
 id = &"run30"
@@ -147,7 +126,7 @@ boss_level = 35
 mob_hp = 726
 boss_hp = 13646
 power = 2.94
-spawns = Array[ExtResource("spawn")]([SubResource("run30_0_0"), SubResource("run30_0_1"), SubResource("run30_0_2"), SubResource("run30_0_3"), SubResource("run30_0_4"), SubResource("run30_0_5"), SubResource("run30_0_6"), SubResource("run30_1_0"), SubResource("run30_1_1"), SubResource("run30_1_2"), SubResource("run30_1_3"), SubResource("run30_1_4"), SubResource("run30_1_5"), SubResource("run30_1_6"), SubResource("run30_1_7"), SubResource("run30_2_0"), SubResource("run30_2_1"), SubResource("run30_2_2"), SubResource("run30_2_3")])
+spawns = Array[ExtResource("spawn")]([SubResource("run30_0_0"), SubResource("run30_0_1"), SubResource("run30_0_2"), SubResource("run30_0_3"), SubResource("run30_0_4"), SubResource("run30_0_5"), SubResource("run30_0_6"), SubResource("run30_1_0"), SubResource("run30_1_1"), SubResource("run30_1_2"), SubResource("run30_1_3"), SubResource("run30_1_4"), SubResource("run30_1_5"), SubResource("run30_1_6"), SubResource("run30_1_7"), SubResource("run30_2_0")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -158,9 +137,12 @@ boss = "Hanami"
 levels = Vector2i(30, 39)
 area = 14
 haven = 12
-seconds = 300.0
+seconds = 1800.0
 exp = 6720000
 yen = 400
 stones = 5
 shards = 8
+points = 15
+health_growth = 0.1
+health_limit = 5.0
 fight = SubResource("fight")

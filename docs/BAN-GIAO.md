@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Luật phó bản và điểm hạ boss
+
+- Sáu [phó bản](../world/dungeons/dungeons.gd) dùng chung 30 phút cho hai ải quái và một ải boss. Khi boss còn sống, sau 5 giây kể từ lúc sạch quái ải 1, cả nhóm hồi sinh với 110% máu. Mỗi lần sau tăng thêm 10% máu gốc, tối đa 500%. Hạ boss nhận 10, 15, 20, 25, 30 hoặc 40 điểm theo dải cấp. [Đổi thưởng](../world/dungeons/point_shop.gd) hoàn lại cả điểm và vật phẩm khi lưu lỗi.
+- Godot 4.5.1 chạy ngầm đạt `tools/check_dungeons.gd -- --only=rules` và `tools/check_boss_domain.gd -- --only=bosses`. Claude đo Auto trên bản chép từ `e8aad44` thắng 24/24 lượt có bù máu và 11/12 lượt không bù máu. Yuji cấp 75 thua khi tắt tự uống thuốc.
+
 ### Ám Ế Đình Viên và giải đấu sức mạnh
 
 - [Boss giải PvE](../world/campus.gd) không rơi đồ ở nửa máu hoặc khi bị hạ. Đã chạy ngầm [check_tournament_loot()](../check_campus.gd) với Godot 4.5.1, kiểm tra cả ba trận cấp 45, Yên và mảnh Lãnh địa cuối giải, đồ rơi từ boss phó bản thường và Rừng trúc.

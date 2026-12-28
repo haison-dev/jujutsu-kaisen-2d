@@ -134,30 +134,6 @@ hp = 23215
 wave = 2
 armor = 0.3
 
-[sub_resource type="Resource" id="run60_2_1"]
-script = ExtResource("spawn")
-id = &"run60_2_1"
-kind = 5
-position = Vector2(1296, 1024.6)
-title = "Hình nhân sân ga"
-wave = 2
-
-[sub_resource type="Resource" id="run60_2_2"]
-script = ExtResource("spawn")
-id = &"run60_2_2"
-kind = 5
-position = Vector2(2238, 1597.8)
-title = "Hình nhân sân ga"
-wave = 2
-
-[sub_resource type="Resource" id="run60_2_3"]
-script = ExtResource("spawn")
-id = &"run60_2_3"
-kind = 5
-position = Vector2(3180, 1270.2)
-title = "Hình nhân sân ga"
-wave = 2
-
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
 id = &"run60"
@@ -166,7 +142,7 @@ boss_level = 65
 mob_hp = 1516
 boss_hp = 23215
 power = 7.41
-spawns = Array[ExtResource("spawn")]([SubResource("run60_0_0"), SubResource("run60_0_1"), SubResource("run60_0_2"), SubResource("run60_0_3"), SubResource("run60_0_4"), SubResource("run60_0_5"), SubResource("run60_0_6"), SubResource("run60_0_7"), SubResource("run60_1_0"), SubResource("run60_1_1"), SubResource("run60_1_2"), SubResource("run60_1_3"), SubResource("run60_1_4"), SubResource("run60_1_5"), SubResource("run60_1_6"), SubResource("run60_1_7"), SubResource("run60_2_0"), SubResource("run60_2_1"), SubResource("run60_2_2"), SubResource("run60_2_3")])
+spawns = Array[ExtResource("spawn")]([SubResource("run60_0_0"), SubResource("run60_0_1"), SubResource("run60_0_2"), SubResource("run60_0_3"), SubResource("run60_0_4"), SubResource("run60_0_5"), SubResource("run60_0_6"), SubResource("run60_0_7"), SubResource("run60_1_0"), SubResource("run60_1_1"), SubResource("run60_1_2"), SubResource("run60_1_3"), SubResource("run60_1_4"), SubResource("run60_1_5"), SubResource("run60_1_6"), SubResource("run60_1_7"), SubResource("run60_2_0")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -177,9 +153,12 @@ boss = "Chú linh canh ga"
 levels = Vector2i(60, 69)
 area = 25
 haven = 23
-seconds = 300.0
+seconds = 1800.0
 exp = 62400000
 yen = 1000
 stones = 8
 shards = 14
+points = 30
+health_growth = 0.1
+health_limit = 5.0
 fight = SubResource("fight")

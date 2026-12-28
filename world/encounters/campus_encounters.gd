@@ -63,6 +63,8 @@ var _active_definition: Definition
 var _active_targets: Array = []
 var _respawn_elapsed := 0.0
 var _dead_time: Dictionary[int, float] = {}
+# Health of the enemies that return_wave() made tougher, as it was before.
+var _own_health: Dictionary[Target, int] = {}
 var _tally := Tally.new([], 0)
 # The active tally and those of other zones in the same hunt.
 var _hunt_tallies: Array[Tally] = [_tally]
@@ -193,6 +195,8 @@ func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
 func activate(index: int, peaceful := false, keep_hunt := false, event: Definition = null) -> Array:
 	_dead_time.clear()
 	_respawn_elapsed = 0.0
+	for actor in _own_health: actor.max_hp = _own_health[actor]
+	_own_health.clear()
 	if event:
 		_active_definition = event
 		_active_targets = _event_group(event)
@@ -221,6 +225,15 @@ func call_wave(wave: int) -> void:
 		else: actor.hp = 0
 		actor.queue_redraw()
 
+# This wave comes back next to the others, with a multiple of its own health.
+func return_wave(wave: int, health_factor: float) -> void:
+	for i in _active_targets.size():
+		if _active_definition.spawns[i].wave != wave: continue
+		var actor: Target = _active_targets[i]
+		if not _own_health.has(actor): _own_health[actor] = actor.max_hp
+		actor.max_hp = roundi(_own_health[actor] * health_factor)
+		actor.reset()
+
 # Everyone leaves without a kill, EXP or loot.
 func dismiss() -> void:
 	for actor: Target in _active_targets:
@@ -232,6 +245,9 @@ func wave_left(wave: int) -> int:
 	for i in _active_targets.size():
 		if _active_definition.spawns[i].wave == wave and _active_targets[i].hp > 0: count += 1
 	return count
+
+func bosses_left() -> int:
+	return _active_targets.reduce(func(count: int, actor: Target) -> int: return count + int(actor.boss and actor.hp > 0), 0)
 
 func wave_size(wave: int) -> int:
 	return _active_definition.spawns.filter(func(spawn: Spawn) -> bool: return spawn.wave == wave).size()

@@ -286,6 +286,8 @@ func meet(place: String, class_id := &"brawler") -> CampusGame:
 	close_scenes(stage)
 	for actor in stage.targets:
 		if actor != boss: actor.hp = 0
+	# The first wave of a dungeon would come back and hit the player. Only the boss is measured here.
+	stage.dungeons._return_in = INF
 	return stage
 
 func boss_of(stage: CampusGame) -> Enemy:

@@ -133,38 +133,6 @@ hp = 26405
 wave = 2
 armor = 0.4
 
-[sub_resource type="Resource" id="run70_2_1"]
-script = ExtResource("spawn")
-id = &"run70_2_1"
-kind = 7
-position = Vector2(1080, 871.7)
-title = "Dị nhân"
-wave = 2
-
-[sub_resource type="Resource" id="run70_2_2"]
-script = ExtResource("spawn")
-id = &"run70_2_2"
-kind = 7
-position = Vector2(1603.3, 1338.7)
-title = "Dị nhân"
-wave = 2
-
-[sub_resource type="Resource" id="run70_2_3"]
-script = ExtResource("spawn")
-id = &"run70_2_3"
-kind = 7
-position = Vector2(2126.7, 1071.9)
-title = "Dị nhân"
-wave = 2
-
-[sub_resource type="Resource" id="run70_2_4"]
-script = ExtResource("spawn")
-id = &"run70_2_4"
-kind = 7
-position = Vector2(2650, 871.7)
-title = "Dị nhân"
-wave = 2
-
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
 id = &"run70"
@@ -173,7 +141,7 @@ boss_level = 75
 mob_hp = 1832
 boss_hp = 26405
 power = 9.34
-spawns = Array[ExtResource("spawn")]([SubResource("run70_0_0"), SubResource("run70_0_1"), SubResource("run70_0_2"), SubResource("run70_0_3"), SubResource("run70_0_4"), SubResource("run70_0_5"), SubResource("run70_0_6"), SubResource("run70_0_7"), SubResource("run70_1_0"), SubResource("run70_1_1"), SubResource("run70_1_2"), SubResource("run70_1_3"), SubResource("run70_1_4"), SubResource("run70_1_5"), SubResource("run70_1_6"), SubResource("run70_1_7"), SubResource("run70_1_8"), SubResource("run70_2_0"), SubResource("run70_2_1"), SubResource("run70_2_2"), SubResource("run70_2_3"), SubResource("run70_2_4")])
+spawns = Array[ExtResource("spawn")]([SubResource("run70_0_0"), SubResource("run70_0_1"), SubResource("run70_0_2"), SubResource("run70_0_3"), SubResource("run70_0_4"), SubResource("run70_0_5"), SubResource("run70_0_6"), SubResource("run70_0_7"), SubResource("run70_1_0"), SubResource("run70_1_1"), SubResource("run70_1_2"), SubResource("run70_1_3"), SubResource("run70_1_4"), SubResource("run70_1_5"), SubResource("run70_1_6"), SubResource("run70_1_7"), SubResource("run70_1_8"), SubResource("run70_2_0")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -184,9 +152,12 @@ boss = "Khối dị hồn"
 levels = Vector2i(70, 80)
 area = 30
 haven = 27
-seconds = 300.0
+seconds = 1800.0
 exp = 86600000
 yen = 1200
 stones = 10
 shards = 16
+points = 40
+health_growth = 0.1
+health_limit = 5.0
 fight = SubResource("fight")

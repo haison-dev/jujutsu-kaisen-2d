@@ -149,7 +149,8 @@ func _run_text(g: CampusGame) -> String:
 	var clock := "%d:%02d" % [ceili(run.seconds_left) / 60, ceili(run.seconds_left) % 60]
 	if run.won: return "Đã vượt phó bản · Về sau " + clock
 	if run.over: return "Chưa vượt qua · Về sau " + clock
-	return "Đợt %d/%d · Còn %d · %s" % [run.wave, run.waves, g.encounters.wave_left(run.wave - 1), clock]
+	var label := "Trận" if run.tournament else "Ải"
+	return "%s %d/%d · Còn %d · %s" % [label, run.wave, run.waves, g.encounters.wave_left(run.wave - 1), clock]
 
 func _hunt_text(g: CampusGame) -> String:
 	var quests := g.progress.quests

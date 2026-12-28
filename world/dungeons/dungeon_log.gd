@@ -1,10 +1,12 @@
 extends RefCounted
 
-# Runs used today, by level band. A new day fills them up again.
+# Runs used today, by level band. A new day fills them up again. Points stay until they are spent.
 const RUNS_PER_DAY := 3
 const BAND_COUNT := 6
 var day := ""
 var used: Dictionary[int, int] = {}
+# One purse for solo runs and for party runs later.
+var points := 0
 
 static func today() -> String:
 	return Time.get_date_string_from_system()
@@ -24,7 +26,7 @@ func use(band: int) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"day": day, "used": used.duplicate()}
+	return {"day": day, "used": used.duplicate(), "points": points}
 
 func restore(data: Variant) -> bool:
 	if not data is Dictionary or not data.get("day") is String or not data.get("used") is Dictionary: return false
@@ -32,6 +34,10 @@ func restore(data: Variant) -> bool:
 	for band in data.used:
 		if not band is int or band < 0 or band >= BAND_COUNT: return false
 		if not data.used[band] is int or data.used[band] < 1 or data.used[band] > RUNS_PER_DAY: return false
+	# Saves from before the points have no entry.
+	var saved_points = data.get("points", 0)
+	if not saved_points is int or saved_points < 0: return false
 	day = data.day
 	used.assign(data.used)
+	points = saved_points
 	return true
