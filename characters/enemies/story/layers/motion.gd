@@ -1,6 +1,7 @@
 extends Node2D
 
 const Body := preload("res://characters/figure/body.gd")
+const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
 const Skins := preload("res://characters/enemies/story/layers/skins.gd")
 const Stride := preload("res://characters/enemies/story/layers/stride.gd")
@@ -15,6 +16,7 @@ var profile: Dictionary
 var who: StringName
 var size: float
 var time := 0.0
+var cast_phase := -1.0
 
 func _init(id: StringName, factor: float) -> void:
 	who = id
@@ -37,12 +39,24 @@ func advance(dt: float, enemy, on_screen: bool) -> void:
 	var side: float = -enemy.facing
 	gait.advance(dt, enemy.position, enemy.field.projection, side, size, profile)
 	if not on_screen: return
+	var domain: Domain = enemy.boss_domain
+	if domain and domain.running:
+		sample(side, _domain_pose(domain), true, 0.0)
+		return
 	var special: bool = enemy.charging > 0.0 or enemy.recovery > 0.0
 	var distance: float = (enemy.mark.x - enemy.position.x) * side if special else 0.0
 	sample(side, enemy.attack_phase(), special, distance)
 
+func _domain_pose(domain: Domain) -> float:
+	if domain.phase == Domain.Phase.WINDUP: return 0.92 * domain.phase_progress
+	if domain.phase == Domain.Phase.ACTIVE:
+		if is_inf(domain.pulse_age): return 0.92
+		return 1.0 + 0.56 * smoothstep(0.0, 0.36, domain.pulse_age)
+	return lerpf(1.56, 2.0, domain.phase_progress)
+
 # The old combat clock is authoritative. Both kinds of hit connect at phase 1.
 func sample(side: float, phase: float, special: bool, distance: float) -> void:
+	cast_phase = phase if special else -1.0
 	scale = Vector2(side, 1.0) * size
 	var next := release if special and phase >= 0.88 and phase < 1.53 else guard
 	if next != active:

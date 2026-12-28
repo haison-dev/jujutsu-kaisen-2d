@@ -48,6 +48,7 @@ Tra [thư mục theo khu và nhân vật](docs/architecture.md#folders), [kiến
 | Nền, cổng, đích, mốc bản đồ, giới hạn đi lại | `world/zones/*/zone.tres`, `world/zones/{zone,gate,catalog}.gd` |
 | Chuyển động boss theo lớp, khớp và bước chân | `characters/enemies/story/layers/` (cắt tranh trong `source/`), `characters/figure/pieces.gd`, `tools/check_regions.gd` |
 | Boss cốt truyện, đấu tập và lịch hồi Sukuna | `characters/enemies/story/duel_boss.gd`, `world/story/story_director.gd`, `world/story/sukuna_hunt.gd` |
+| Lãnh địa và pha đặc biệt của boss | `characters/enemies/story/boss_domain.gd`, `characters/enemies/story/boss_fx.gd`, `tools/check_boss_domain.gd` |
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/encounters/campus_encounters.gd`, `world/encounters/enemy_field.gd` |
 | Dịch vụ từng vùng và chỉ đường | `characters/npcs/zone_npc.gd`, `characters/npcs/haven_staff.gd`, `world/story/region_guide.gd`, `world/ui/station_panel.gd`, `world/campus.gd` |
 | Phó bản đơn, lượt mỗi ngày và điều phối viên | `world/dungeons/dungeon.gd`, `world/dungeons/dungeons.gd`, `world/zones/*/dungeon.tres`, `world/dungeons/dungeon_log.gd`, `world/ui/dungeon_panel.gd`, `tools/check_dungeons.gd` |
@@ -171,6 +172,8 @@ Invoke-CampusCheck -Options @('--script', 'res://tools/check_detention.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_safe_zone.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_s05.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_regions.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '--', '--only=rules')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '--', '--only=bosses')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeons.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')
@@ -183,6 +186,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 
 4. Kiểm tra thư mục bằng `tools/check_structure.gd`. Ví dụ, `world/zones/forest/background.png` thuộc Rừng trúc. Tệp `world/background.png` đặt sai chỗ sẽ làm bài kiểm tra báo đường dẫn và thoát với mã 1.
 5. Xem cảnh báo, xác nhận test chạy đến cuối. Không kết luận chỉ dựa vào số dòng `OK`. Sửa lỗi rồi chạy lại. Không tắt assert để qua test.
+
+Dùng `check_boss_domain.gd -- --only=auto-bosses` để đo cân bằng Auto ở cấp theo chương khi không trang bị. So sánh cả hai lượt bật và tắt pha, kể cả khi vượt giới hạn thời gian ở lượt đối chứng.
 
 Dùng `--headless --script res://tools/preview_nobara_fx.gd -- --checks-only` để kiểm tra vệt đinh, sát thương lan, đổi khu và số đinh khi bật hoặc tắt hiệu ứng. Khi thay hiệu ứng Nobara, chạy thêm bằng Godot có hình. Lệnh sau ghi 768 khung JPEG ở 60 bước mỗi giây, kiểm tra số mục tiêu trúng từng chiêu ở cả hai hướng. Phát 384 khung đầu ở tốc độ thật và 384 khung sau ở nửa tốc độ.
 

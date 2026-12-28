@@ -5,6 +5,7 @@ signal loot_roll(at: Vector2, is_boss: bool, lethal: bool)
 const Ground := preload("res://world/movement/ground_collision.gd")
 const Layers := preload("res://characters/enemies/story/layers/motion.gd")
 const Motion := preload("res://characters/enemies/enemy_motion.gd")
+const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Effects := preload("res://characters/enemies/enemy_fx.gd")
 const Atlas := preload("res://characters/sprite_atlas.gd")
 const MOTION_START := 9
@@ -79,6 +80,9 @@ const SKIN_START := 1000
 const SKIN_FRAMES := 6
 var skin: Atlas
 var sparring := false
+# Named bosses open a special phase once per fight.
+var boss_domain: Domain
+var _domain_ticked := false
 
 static func resource_validation_error() -> String:
 	var error := POSE_ATLAS.validation_error(9)
@@ -116,6 +120,9 @@ func setup(point: Vector2, species: int) -> void:
 func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 	power = damage_scale
 	armor = spawn.armor
+	if boss and Domain.RULES.has(spawn.skin):
+		boss_domain = Domain.new(spawn.skin)
+		visibility_changed.connect(_on_visibility_changed)
 	if health > 0: max_hp = health
 	if not spawn.title.is_empty(): _rename(spawn.title)
 	if spawn.has_skin():
@@ -164,6 +171,15 @@ func reset() -> void:
 	patrol_wait = 0.0
 	returning = false
 	exposed_left = 0.0
+	if boss_domain: boss_domain.reset()
+
+func _on_visibility_changed() -> void:
+	if not visible: _cancel_domain()
+
+func _cancel_domain() -> void:
+	if not boss_domain or not boss_domain.running: return
+	boss_domain.cancel()
+	ground_fx.queue_redraw()
 
 func take_hit(damage: int, critical := false) -> void:
 	if hp <= 0: return
@@ -173,7 +189,9 @@ func take_hit(damage: int, critical := false) -> void:
 	# One opportunity during combat, and one on defeat (including echo hits).
 	if hp == 0 or (above_half and hp * 2 <= max_hp):
 		loot_roll.emit(position, boss, hp == 0)
-	if boss and hp<=0: ground_fx.queue_redraw()
+	if boss and hp<=0:
+		_cancel_domain()
+		ground_fx.queue_redraw()
 
 func get_target_position() -> Vector2:
 	if _targets_summon:
@@ -203,6 +221,7 @@ func lock_target(spirit: Summon) -> void:
 func pursue(dt: float) -> int:
 	if hp<=0: return 0
 	exposed_left = maxf(0.0, exposed_left - dt)
+	if boss_domain and boss_domain.running: return _hold_domain(dt)
 	if stun_left > 0.0:
 		moving = false
 		return 0
@@ -239,6 +258,12 @@ func pursue(dt: float) -> int:
 			recovery = maxf(0,recovery-dt)
 			ground_fx.queue_redraw()
 			return 0
+		if _can_open_domain():
+			boss_domain.open(position, field.hero.position)
+			windup = 0.0
+			lock_target(null)
+			facing = 1 if field.hero.position.x < position.x else -1
+			return _hold_domain(0.0)
 	if windup>0:
 		if _targets_summon and not attacking_spirit:
 			windup = 0
@@ -281,6 +306,38 @@ func pursue(dt: float) -> int:
 	else:
 		patrol(dt)
 	return 0
+
+func _can_open_domain() -> bool:
+	if not boss_domain or not boss_domain.ready(hp, max_hp) or attack_time > 0.0 or field.hero.vanished(): return false
+	var at: Vector2 = field.hero.position
+	return ((at - position) / field.projection).length() < 495.0 and (at - home).length() < 615.0
+
+# The boss stands still for the whole phase. A stun does not close it.
+func _hold_domain(dt: float) -> int:
+	moving = false
+	_domain_ticked = true
+	var before := boss_domain.phase
+	var cuts := boss_domain.advance(dt)
+	if before == Domain.Phase.WINDUP and boss_domain.phase != before and boss_domain.rules.get("blink", false): _swap_sides()
+	# The guard is down after the last cut, like after a slam.
+	if before == Domain.Phase.ACTIVE and boss_domain.phase != before: exposed_left = 1.2 if sparring else EXPOSED_SECONDS
+	ground_fx.queue_redraw()
+	if not boss_domain.running:
+		cooldown = TIMING.post_slam_attack_cooldown
+		slam_cd = TIMING.slam_cooldown
+	if cuts == 0 or field.hero.vanished() or not boss_domain.contains(field.hero.position, field.projection): return 0
+	hit_curse_weight = boss_domain.rules.curse
+	return roundi(cuts * boss_domain.rules.damage * power)
+
+# Lands across the circle from where the warning began, facing its center.
+func _swap_sides() -> void:
+	var center := boss_domain.center
+	var side := 1.0 if position.x <= center.x else -1.0
+	var goal := field.constrain(center + Vector2(side * 150.0, 0))
+	if absf(goal.x - center.x) < 100.0: goal = field.constrain(center - Vector2(side * 150.0, 0))
+	position = goal
+	facing = 1 if center.x < position.x else -1
+	if layers: layers.reset(position, facing)
 
 func patrol(dt: float) -> void:
 	if hp <= 0 or charging > 0 or recovery > 0 or windup > 0 or attack_time > 0: return
@@ -338,8 +395,14 @@ func draw_slam() -> void:
 	Effects.impact(fx, Vector2(0, -36), t, SLAM_RADIUS * 0.68)
 
 func animate(dt: float, on_screen := true) -> void:
-	if hp <= 0: return
+	if hp <= 0:
+		# A dungeon that runs out of time dismisses the boss without a last blow.
+		_cancel_domain()
+		return
 	clock += dt
+	# The fight paused after a revival. Do not resume the cuts without a new warning.
+	if not _domain_ticked: _cancel_domain()
+	_domain_ticked = false
 	if layers:
 		layers.advance(dt, self, on_screen)
 	else:

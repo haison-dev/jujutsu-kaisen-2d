@@ -7,11 +7,12 @@
 - [Bảng nhiệm vụ và tổ đội](../world/ui/campus_quest_panel.gd) hiện 18% khi che người chơi, 50% khi chỉ che NPC và 100% khi rê chuột hoặc không che ai. Bấm vào hàng có NPC phía sau vẫn chọn NPC.
 - `./play.ps1` vào sân trường, đi ngang hàng NPC, rê chuột, đổi thẻ và thu gọn từng bảng. `godot --headless --script res://check_campus.gd` chứa `check_panel_opacity()` ở 720p và 1080p. Đã chạy riêng ca này và `check_school_services()`, cả hai đạt. [Ảnh trong game](../.codex-attachments/campus-hud-opacity/quest-50-720.png).
 
-### Ưu tiên 2 · Hiệu ứng kỹ năng và Mở rộng Lĩnh vực
+### Ưu tiên 2 · Hiệu ứng kỹ năng và pha đặc biệt của boss
 
-- Làm lại hiệu ứng kỹ năng và thêm **Mở rộng Lĩnh vực** riêng cho Sukuna, Todo, Toji, Hanami và Mahito. Đây là kế hoạch, chưa triển khai.
-- Đề xuất làm mẫu Sukuna trước. Xem rõ lúc lấy đà, vùng nguy hiểm và lúc trúng chiêu ở cả hai hướng. Đồng bộ hiệu ứng với chuyển động hiện có trong `characters/enemies/story/layers/`. Xem `duel_boss.gd` và `story_curse.gd` trong `characters/enemies/story/`.
-- Tra storyboard trước khi thiết kế. Với lĩnh vực sáng tạo riêng cho game, phân biệt rõ với nguyên tác. Điều kiện kích hoạt, thời lượng và tác động chiến đấu chưa chốt. Cho người dùng xem clip, giao Claude kiểm thử.
+- [Cơ chế](../characters/enemies/story/boss_domain.gd) và [hiệu ứng](../characters/enemies/story/boss_fx.gd) dùng chung thời điểm báo đòn và gây sát thương. Ở 50% HP, mỗi boss có một lượt mở pha. Sukuna và Mahito mở Lãnh địa. Todo đổi chỗ rồi đánh một nhịp, Toji dùng chú cụ hai nhịp, Hanami làm rễ trồi bốn đợt. Ba pha này là thiết kế riêng của game.
+- `./play.ps1`. Sau khi trả S17, vào Giao lộ Shibuya, chọn Sukuna và đánh xuống 50% HP. Rời đường viền để tránh nhịp chém. Todo, Hanami, Toji và Mahito lần lượt có ở S07, S08, S11 và S18. Hanami, Toji và Mahito cũng có trong các phó bản hiện hành. [Clip Sukuna](../.codex-attachments/boss-fx-review/sukuna.mp4) và [clip bốn boss còn lại](../.codex-attachments/boss-fx-review/four-bosses.mp4).
+- Đã đạt 17 bài cũ theo mục 09 và hai nhóm `--only=rules` và `--only=bosses` trong [check_boss_domain.gd](../tools/check_boss_domain.gd). Đã kiểm tra vòng báo biến mất khi thua phó bản của Mahito và Hanami. Auto tiếp tục gây sát thương trong 16 ca theo lớp và chương. Phép đo chạy tới 10% HP boss vẫn có ca chạm trần thời gian ở cả lượt đối chứng. Auto hiện chưa tự né vùng pha đặc biệt.
+- **Đề xuất cho người chơi** · Mở ở cấp 40 sau khi trả S09, làm mẫu Ám Ế Đình Viên của Megumi. Thắng phó bản đơn để nhận 8 mảnh mỗi lượt, đủ 40 mảnh thì đổi kỹ năng. Giải đấu sức mạnh PvE cũng thưởng cùng loại mảnh, người chơi có thể kết hợp hai đường kiếm. Đây là hướng thiết kế đang chờ duyệt.
 
 ## Kết quả kiểm thử
 
