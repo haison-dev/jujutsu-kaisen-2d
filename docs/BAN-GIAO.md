@@ -10,6 +10,11 @@
 - Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=rules`, `check_campus.gd`, hai nhóm luật và boss trong `check_boss_domain.gd`, cùng luật phó bản. Đã kiểm tra 720p và 1080p, save cũ, lỗi lưu, thoát trận, đổi khu và hồi chiêu. Chưa mở cửa sổ game. Đã tách kiểm thử khỏi phần cửa hàng điểm và quái hồi sinh đang làm song song.
 - **Claude phụ trách cân bằng Panda theo yêu cầu người dùng.** Đo Auto có bù máu ở cấp 43, 53, 63 và 73 trên `4514595`. Yuji, Megumi và Nobara đều qua bốn giải. Panda mất 255 và 368 giây ở hai giải đầu, hết 480 giây khi đánh boss thứ ba ở cả hai giải sau. Chạy lại bằng `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=guardian`. Codex giữ nguyên thông số.
 
+### Phím mở bảng
+
+- **B/I** mở Túi đồ, **C** mở Nhân vật, **K** mở Kỹ năng. Bấm lại để đóng, đổi trực tiếp giữa Túi đồ và Nhân vật. [Phím đã gán](../world/settings/campus_bindings.gd) giữ nguyên trừ B, C, K. Thuốc CE mặc định dùng **G**, HP dùng **H**.
+- Godot 4.5.1 chạy ngầm đạt [check_panel_keys(), check_bindings(), check_binding_panel() và check_npc_services()](../check_campus.gd) trên bản tách riêng trước khi ghép tám ô. Đã thử phím cũ trùng, G đang dùng, gán lại, lỗi lưu, chặn khi xem bảng khác hoặc nói chuyện.
+
 ### Sát thương lan của bốn lớp
 
 - [Hắc Thiểm và Kích Chấn Chưởng](../world/combat/campus_combat.gd) lan 35% tới ba địch, Cộng Hưởng 25% tới hai địch, mỗi cú cắn Ngọc Khuyển 20% tới một địch. Xem tỉ lệ trong bảng Kỹ năng. [Hiệu ứng](../characters/figure/splash_fx.gd) chỉ hiện khi trúng địch phụ.

@@ -899,15 +899,17 @@ func _unhandled_input(e: InputEvent) -> void:
 			hud.bag.hover(e.position / hud.scale)
 		elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			hud.bag.scroll(e.position / hud.scale, 1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
-		elif e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_I, KEY_ESCAPE]:
-			if e.keycode != KEY_ESCAPE or not hud.bag.close_batch_salvage(): hud.bag.toggle()
+		elif e is InputEventKey and e.pressed and not e.echo:
+			if e.keycode == KEY_ESCAPE:
+				if not hud.bag.close_batch_salvage(): hud.bag.toggle()
+			elif e.keycode in [KEY_B, KEY_I, KEY_C]: _toggle_bag_view(e.keycode)
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			hud.bag.click(e.position / hud.scale)
 		return
 	if hud.forge.open or hud.lessons.open:
 		if hud.forge.open and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			hud.forge.scroll(e.position / hud.scale, -1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
-		if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_ESCAPE or (hud.lessons.open and e.keycode == KEY_K)):
 			if hud.forge.open: hud.forge.toggle()
 			else: hud.lessons.toggle()
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -927,7 +929,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: Key = e.keycode
 		var bound := bindings.find_key(k)
-		if k==KEY_I: hud.bag.toggle()
+		if k in [KEY_B, KEY_I, KEY_C]: _toggle_bag_view(k)
+		elif k == KEY_K: hud.lessons.toggle()
 		elif k==KEY_5 and megumi: cast(5)
 		elif k == KEY_F2 and hud.has_domain(): cast_domain()
 		elif k==KEY_Q: toggle_auto()
@@ -968,6 +971,12 @@ func _unhandled_input(e: InputEvent) -> void:
 					request_gate(exit)
 					return
 			destination = constrain(target)
+
+func _toggle_bag_view(key: Key) -> void:
+	var bag := hud.bag
+	var view := bag.View.CHARACTER if key == KEY_C else bag.View.ITEMS
+	if bag.open and bag.view != view: bag.switch_view(view)
+	else: bag.toggle(bag.Filter.ALL, view)
 
 # Keys and clicks on the skill bar both come here.
 func use_bound_skill(slot: int) -> void:

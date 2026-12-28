@@ -8,10 +8,12 @@ const SKILL_SLOTS := 4
 const ITEM_SLOTS := 2
 const DEFAULT_SKILLS: Array[int] = [1, 2, 3, 4]
 const DEFAULT_ITEMS: Array[String] = [Economy.HP, Economy.CE]
-const DEFAULT_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_H, KEY_C]
+const DEFAULT_KEYS: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_H, KEY_G]
+const PANEL_KEYS := [KEY_B, KEY_C, KEY_K]
 # Letters and digits that already do something else.
 const RESERVED := {
 	KEY_W: "Di chuyển", KEY_A: "Di chuyển", KEY_S: "Di chuyển", KEY_D: "Di chuyển",
+	KEY_B: "Túi đồ", KEY_C: "Nhân vật", KEY_K: "Kỹ năng",
 	KEY_I: "Túi đồ", KEY_M: "Bản đồ", KEY_Q: "Tự đánh", KEY_5: "Ma Hư La",
 }
 
@@ -27,7 +29,26 @@ func setup(settings: Settings) -> void:
 	var saved := settings.read_section("bindings")
 	_skills.assign(_restore(saved.get("skills"), DEFAULT_SKILLS, _is_skill))
 	_items.assign(_restore(saved.get("items"), DEFAULT_ITEMS, is_item))
-	_keys.assign(_restore(saved.get("keys"), DEFAULT_KEYS, is_bindable_key))
+	_keys.assign(_restore_keys(saved.get("keys")))
+
+# Older characters may have put skills or items on the new panel keys.
+func _restore_keys(saved: Variant) -> Array:
+	if not saved is Array or saved.size() != DEFAULT_KEYS.size(): return DEFAULT_KEYS
+	var keys: Array = saved.duplicate()
+	for i in keys.size():
+		if (not is_bindable_key(keys[i]) and not PANEL_KEYS.has(keys[i])) or keys.find(keys[i]) != i:
+			return DEFAULT_KEYS
+	for i in keys.size():
+		if not PANEL_KEYS.has(keys[i]): continue
+		var preferred := KEY_G if i >= SKILL_SLOTS and item(i - SKILL_SLOTS) == Economy.CE else DEFAULT_KEYS[i]
+		if preferred not in keys:
+			keys[i] = preferred
+			continue
+		for spare in [KEY_R, KEY_T, KEY_Y, KEY_U, KEY_J, KEY_L, KEY_N, KEY_V, KEY_X, KEY_Z]:
+			if spare not in keys:
+				keys[i] = spare
+				break
+	return keys
 
 # Slot 0 is the basic attack and never changes.
 func skill(slot: int) -> int:

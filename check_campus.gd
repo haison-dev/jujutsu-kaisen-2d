@@ -446,7 +446,7 @@ func check_bindings() -> void:
 	stage.training = stage.progress.Tutorial.Progress.COMPLETE
 	var bindings: Bindings = stage.bindings
 	var labels := func() -> Array: return range(6).map(bindings.label)
-	assert(labels.call() == ["1", "2", "3", "4", "H", "C"])
+	assert(labels.call() == ["1", "2", "3", "4", "H", "G"])
 	assert(range(5).map(bindings.skill) == [0, 1, 2, 3, 4])
 	assert([bindings.item(0), bindings.item(1)] == [Economy.HP, Economy.CE])
 	for slot in range(1, 5): assert(skill_from_key(stage, KEY_0 + slot) == slot)
@@ -482,17 +482,17 @@ func check_bindings() -> void:
 	assert(skill_from_key(stage, KEY_Z) == 3 and skill_from_key(stage, KEY_1) == 0)
 	assert(bindings.assign_key(4, KEY_1) == OK and bindings.assign_key(4, KEY_1) == OK)
 	assert(bindings.assign_key(1, KEY_Z) == OK)
-	assert(labels.call() == ["2", "Z", "3", "4", "1", "C"])
+	assert(labels.call() == ["2", "Z", "3", "4", "1", "G"])
 	assert(skill_from_key(stage, KEY_2) == 3 and skill_from_key(stage, KEY_Z) == 2)
 	var keys: Array = labels.call()
-	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_I, KEY_M, KEY_Q, KEY_5]:
+	for key in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_I, KEY_M, KEY_Q, KEY_5, KEY_B, KEY_C, KEY_K]:
 		assert(bindings.assign_key(0, key) == ERR_ALREADY_IN_USE and Bindings.RESERVED[key] is String)
 	for key in [KEY_NONE, KEY_SPACE, KEY_ESCAPE, KEY_TAB, KEY_ENTER, KEY_UP, KEY_F6, KEY_F11, KEY_SHIFT, KEY_MINUS, KEY_KP_1]:
 		assert(bindings.assign_key(0, key) == ERR_INVALID_PARAMETER)
 	for index in [-1, 6]: assert(bindings.assign_key(index, KEY_Z) == ERR_INVALID_PARAMETER)
 	assert(labels.call() == keys)
 
-	# Items: the first slot now answers to 1 and the second to C.
+	# Items: the first slot now answers to 1 and the second to G.
 	var imprint: String = Economy.Tools.CATALOG.keys()[0]
 	assert(bindings.assign_item(0, Economy.CE) == OK)
 	assert([bindings.item(0), bindings.item(1)] == [Economy.CE, Economy.HP])
@@ -543,7 +543,7 @@ func check_bindings() -> void:
 	assert([range(5).map(bindings.skill), [bindings.item(0), bindings.item(1)], range(6).map(bindings.label)] == chosen)
 	assert(bindings.assign_key(5, KEY_X) == OK and stage.settings.values.music == 40)
 	var other := create_test_stage(test_dir + "/bindings_other.cfg")
-	assert(range(6).map(other.bindings.label) == ["1", "2", "3", "4", "H", "C"])
+	assert(range(6).map(other.bindings.label) == ["1", "2", "3", "4", "H", "G"])
 	assert(range(5).map(other.bindings.skill) == [0, 1, 2, 3, 4])
 	other.free()
 
@@ -572,6 +572,15 @@ func check_bindings() -> void:
 		assert(range(5).map(loaded.skill) == ([0, 1, 2, 3, 4] if case[0] == "skills" else [0, 4, 3, 2, 1]))
 		assert(loaded.item(0) == (Economy.HP if case[0] == "items" else Economy.CE))
 		assert(loaded.label(0) == ("1" if case[0] == "keys" else "4"))
+	for old_keys in [[KEY_1, KEY_2, KEY_3, KEY_4, KEY_H, KEY_C], [KEY_G, KEY_B, KEY_K, KEY_Z, KEY_X, KEY_C]]:
+		assert(stage.settings.write_section("bindings", {"keys": old_keys}) == OK)
+		var migrated := Bindings.new()
+		migrated.setup(stage.settings)
+		for i in old_keys.size():
+			if old_keys[i] not in Bindings.PANEL_KEYS: assert(migrated.find_key(old_keys[i]) == i)
+			assert(migrated.find_key(OS.find_keycode_from_string(migrated.label(i))) == i)
+		for key in Bindings.PANEL_KEYS: assert(migrated.find_key(key) == -1)
+		if KEY_G not in old_keys: assert(migrated.label(5) == "G")
 	stage.free()
 	for name in ["/bindings.cfg", "/bindings_settings.cfg", "/bindings_other.cfg"]:
 		if FileAccess.file_exists(test_dir + name): DirAccess.remove_absolute(test_dir + name)
@@ -607,8 +616,8 @@ func check_binding_panel() -> void:
 	drag_binding(stage, panel.source(), panel.card(0).get_center())
 	assert(keys.skill(1) == 3 and keys.skill(3) == 1)
 	click_at(stage, panel.key_button(0).get_center())
-	press_in_scene(stage, KEY_M)
-	assert(keys.label(0) == "1" and not hud.atlas.visible)
+	for key in [KEY_M, KEY_B, KEY_I, KEY_C, KEY_K]: press_in_scene(stage, key)
+	assert(keys.label(0) == "1" and panel.open and book.open and not hud.atlas.visible and not bag.open)
 	press_in_scene(stage, KEY_Z)
 	assert(keys.skill_label(3) == "Z" and keys.find_key(KEY_1) == -1)
 	click_at(stage, panel.key_button(1).get_center())
@@ -642,7 +651,7 @@ func check_binding_panel() -> void:
 	assert(keys.item(1) == imprint and stage.progress.inventory[imprint] == 2)
 	click_at(stage, panel.key_button(1).get_center())
 	press_in_scene(stage, KEY_Z)
-	assert(keys.label(5) == "Z" and keys.label(0) == "C")
+	assert(keys.label(5) == "Z" and keys.label(0) == "G")
 	press_in_scene(stage, KEY_ESCAPE)
 	assert(bag.open and not panel.open)
 	click_at(stage, bag.tab(bag.Filter.SUPPLIES).get_center())
@@ -4751,6 +4760,7 @@ func run():
 	check_skill_preview()
 	check_bindings()
 	check_binding_panel()
+	check_panel_keys()
 	check_boss_approach()
 	check_combat_profile()
 	check_animation_resources()
@@ -6134,6 +6144,36 @@ func check_remote_shop() -> void:
 	DirAccess.remove_absolute(path)
 	print("OK: remote shop tabs, quantities, wallet, no movement and equipping the exact purchase after reload")
 
+func check_panel_keys() -> void:
+	var stage := create_test_stage(test_dir + "/panel_keys.cfg")
+	var hud := stage.hud
+	var bag := hud.bag
+	for key in [KEY_B, KEY_I]:
+		press_in_scene(stage, key)
+		assert(bag.open and bag.view == bag.View.ITEMS)
+		press_in_scene(stage, KEY_C)
+		assert(bag.open and bag.view == bag.View.CHARACTER)
+		press_in_scene(stage, key)
+		assert(bag.open and bag.view == bag.View.ITEMS)
+		press_in_scene(stage, key)
+		assert(not bag.open)
+	press_in_scene(stage, KEY_C)
+	assert(bag.open and bag.view == bag.View.CHARACTER)
+	press_in_scene(stage, KEY_C)
+	assert(not bag.open)
+	press_in_scene(stage, KEY_K)
+	assert(hud.lessons.open)
+	press_in_scene(stage, KEY_K)
+	assert(not hud.lessons.open)
+	for toggle in [hud.forge.toggle, hud.shop.toggle, func(): press_in_scene(stage, KEY_M)]:
+		toggle.call()
+		for key in [KEY_C, KEY_B, KEY_K, KEY_I]: press_in_scene(stage, key)
+		assert(not bag.open and not hud.lessons.open)
+		assert(hud.forge.open or stage.shop_open or hud.atlas.visible)
+		toggle.call()
+	stage.free()
+	print("OK: B/I, C and K switch, close and respect the active panel")
+
 func check_shortcuts(stage) -> void:
 	var hud = stage.hud
 	var bar = hud.shortcuts
@@ -6168,7 +6208,7 @@ func check_shortcuts(stage) -> void:
 	click_at(stage, menus[bar.Menu.CHARACTER].get_center())
 	assert(hud.bag.open and hud.bag.filter == hud.bag.Filter.ALL)
 	assert(hud.bag.character.rig.visible and hud.bag.view == hud.bag.View.CHARACTER)
-	press_in_scene(stage, KEY_I)
+	press_in_scene(stage, KEY_C)
 	assert(not stage.near_teacher())
 	click_at(stage, menus[bar.Menu.SKILLS].get_center())
 	assert(hud.lessons.open and not stage.shop_open and not hud.bag.open)
@@ -6230,7 +6270,8 @@ func check_economy(stage) -> void:
 	stage.hero.position = stage.MAKI + Vector2(150, 0)
 	press_in_scene(stage, KEY_F)
 	press_in_scene(stage, KEY_B)
-	assert(not stage.shop_open and not stage.dialogue)
+	assert(stage.hud.bag.open and not stage.shop_open and not stage.dialogue)
+	press_in_scene(stage, KEY_B)
 	click_maki_service(stage, shop.Service.BUY)
 	assert(not shop.quest_open and not shop.exchanging)
 	assert(stage.shop_open and not stage.dialogue and stage.near_vendor())
@@ -6327,7 +6368,7 @@ func check_economy(stage) -> void:
 	assert(stage.energy == 10 and items[Economy.CE] == 1)
 	for tick in 181: stage.advance(1.0/60)
 	stage.energy = 10
-	press_in_scene(stage, KEY_C)
+	press_in_scene(stage, KEY_G)
 	assert(stage.energy == 45 and not items.has(Economy.CE))
 	assert(HuntSave.new(stage.save_path).progress.inventory == items)
 	print("OK: potion cap, shared cooldown, HP and CE consumption persisted")
@@ -6690,10 +6731,11 @@ func check_npc_services() -> void:
 	stage.hero.position = stage.GOJO - Vector2(150,0)
 	press_in_scene(stage, KEY_F)
 	press_in_scene(stage, KEY_B)
-	assert(not stage.dialogue and not stage.shop_open)
+	assert(stage.hud.bag.open and not stage.dialogue and not stage.shop_open)
+	press_in_scene(stage, KEY_B)
 	click_npc(stage, stage.GOJO)
-	for k in [KEY_F, KEY_B, KEY_K]: press_in_scene(stage,k)
-	assert(stage.dialogue and stage.speaker == stage.Npc.TEACHER and not panel.open)
+	for k in [KEY_F, KEY_B, KEY_C, KEY_K]: press_in_scene(stage,k)
+	assert(stage.dialogue and stage.speaker == stage.Npc.TEACHER and not panel.open and not stage.hud.bag.open)
 	click_at(stage,panel.entry().get_center())
 	assert(panel.open)
 	progress.lessons.levels.clear()
