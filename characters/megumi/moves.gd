@@ -163,10 +163,14 @@ func keys(action: int, rest: Body) -> Array:
 				[0.45, then(gather, Vector2(11, -8)), "seal", ""],
 				[row.time, idle(0.0), "guard", "", 0.32]]
 		ELEPHANT:
-			var lift := _sign(Vector2(-12, 0), -0.06, 0.19)
-			var drop := _sign(Vector2(27, 74), 0.25, -0.64)
+			var lift := _sign(Vector2(-12, 0), -0.06, 0.39)
+			var drop := _sign(Vector2(27, 65), 0.23, -0.51)
+			drop.head = 0.16
+			var brace := then(drop, Vector2(8, 16), 0.03)
+			brace.hood += 0.10
 			return [[0.0, rest, "guard", ""], [0.10, draw, "guard", "out"],
-				[0.18, lift, "seal", "", 0.54], [0.40, then(lift, Vector2(0, -8)), "seal", ""],
-				[row.impact, drop, "seal", "in"], [0.70, then(drop, Vector2(12, 14)), "seal", "out"],
+				[0.18, lift, "seal", "", 0.54], [0.40, settle(then(lift, Vector2(-8, -8)), "seal"), "seal", ""],
+				[row.impact, drop, "seal", "in"], [0.67, brace, "seal", "out"],
+				[0.79, then(drop, Vector2(-16, -21), -0.11), "seal", ""],
 				[row.time, idle(0.0), "guard", "", 0.32]]
 	return surge(rest, action, "power", draw, on("power", 0))

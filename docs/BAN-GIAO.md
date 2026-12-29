@@ -11,6 +11,7 @@
 
 ### Megumi · 29/12/2026
 
+- [Ô 6 Mãn Tượng](../.codex-attachments/tam-ky-nang/megumi/megumi-6.gif) dùng [chín mảnh](../characters/megumi/elephant_pose.gd), hạ tay ở 0,40 giây, bám mục tiêu đến 0,60 rồi ghìm chân. [Nước](../characters/megumi/max_elephant.gd) ra từ vòi, sóng và bọt theo điểm trúng. Dựng lại bằng `source/cut_elephant.gd` rồi `tools/figure/pack.gd -- res://characters/megumi/source/art/elephant res://characters/megumi/elephant`. Đã thử khi bật ô 4. CPU cập nhật dáng và ánh sáng 1,0–4,4 ms cả lượt, chưa đo GPU.
 - [Ô 5 Thoát Thố](../.codex-attachments/tam-ky-nang/megumi/megumi-5.gif) dùng [dáng riêng](../characters/megumi/moves.gd) ở giây 0,20. Tại 0,30, [đàn thỏ](../characters/megumi/rabbit_escape.gd) bật khỏi bóng, đổi tai và chân qua bốn dáng. Hai bóng nhỏ theo chân tới khi hết né. Vẽ lại bằng [source/rabbits.gd](../characters/megumi/source/rabbits.gd).
 - Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_megumi_fx.gd` hai hướng ở 30/60/120 Hz, `check_stand.gd`, `check_eight_skills.gd -- --class=summoner`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF CPU so dáng đứng và thức thần. Chưa xem hiệu ứng trong cửa sổ game.
 
