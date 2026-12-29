@@ -100,9 +100,9 @@ static func sample(keys: Array, t: float) -> Array:
 		if travel > 24.0:
 			pose.ankle[side].y -= 46.0 * smoothstep(24.0, 200.0, travel) * sin(PI * u)
 	var look: String = b[2] if b.size() < 5 or u >= b[4] else a[2]
-	if a[2] == "stand" and b[2] != "stand":
+	if a[2] == "stand" and b[2] not in ["stand", "flurry"]:
 		align_collar(pose, b[2], u, look == "stand")
-	elif b[2] == "stand" and a[2] != "stand":
+	elif b[2] == "stand" and a[2] not in ["stand", "flurry"]:
 		align_collar(pose, a[2], 1.0 - u, look == "stand")
 	return [pose, look]
 
@@ -339,6 +339,57 @@ static func _smash(rest: Body, d: float, hit: float) -> Array:
 const FLURRY_BEATS := [Vector2(0.07, 0.12), Vector2(0.21, 0.26), Vector2(0.35, 0.40), Vector2(0.49, 0.54), Vector2(0.68, 0.76)]
 const FLASH_BEATS := [Vector2(0.19, 0.26), Vector2(0.52, 0.60), Vector2(0.86, 0.94), Vector2(1.22, 1.32)]
 
+static func flurry_beat(elapsed: float) -> int:
+	for i in FLURRY_BEATS.size() - 1:
+		if elapsed < FLURRY_BEATS[i].y + 0.04: return i
+	return FLURRY_BEATS.size() - 1
+
+# Both feet stay in the standing painting. The shoulder on the near side rolls
+# across the chest as the far elbow withdraws. The second pair aims lower.
+static func _flurry(rest: Body, duration: float) -> Array:
+	var stand := Stand.pose("yuji", 0.0)
+	var keys := [[0.0, rest, "stand", ""]]
+	for i in FLURRY_BEATS.size():
+		var timing: Vector2 = FLURRY_BEATS[i]
+		var side := i % 2
+		var final := i == FLURRY_BEATS.size() - 1
+		var lower := i == 2 or i == 3
+		var turn := then(stand, Vector2(-22 if final else 16, 89 if final else 49), -0.07 if final else 0.10)
+		turn.bounce = 0.8
+		turn.head = 0.05
+		_arm(turn, 0, 0.16 if side == 0 else 0.47, 2.45, Vector2(-42, 14) if side == 0 else Vector2.ZERO)
+		_arm(turn, 1, 0.42 if side == 0 else -0.53, 2.33 if side == 0 else 1.83)
+		var drive := Vector2(106 if final else 86, 81 if lower else 49)
+		var strike := then(stand, drive, 0.34 if side == 0 else 0.46)
+		strike.bounce = -1.23
+		strike.head = -0.086 if final else -0.03
+		var line := 1.48 if lower else 1.67
+		if side == 0:
+			_arm(strike, 0, line - 0.06, line + 0.04, Vector2(19, -17), 0.04)
+			_arm(strike, 1, -0.21, 2.11, Vector2(0, -17), -0.14)
+			if final:
+				_arm(turn, 0, -0.38, 1.85)
+				_arm(strike, 0, 1.32, 2.08, Vector2(6, 8), -0.13)
+				strike.head -= 0.04
+		else:
+			_arm(strike, 0, 0.05, 2.64, Vector2(-30, 11), -0.12)
+			_arm(strike, 1, line - 0.10, line + 0.08, Vector2(166, 20), 0.06)
+		var follow := then(strike, Vector2(9, 2), 0.014)
+		follow.wrist[side] -= 0.08
+		if final:
+			follow.lower[side] += 0.16
+			follow.upper[side] += 0.08
+		follow.bounce = 1.0
+		keys.append([timing.x, turn, "flurry", "", 0.4])
+		keys.append([timing.y, strike, "flurry", "in"])
+		keys.append([timing.y + (0.055 if final else 0.032), follow, "flurry", "out"])
+	var cover := then(stand, Vector2(19, 45), 0.085)
+	_arm(cover, 0, 0.64, 2.42)
+	_arm(cover, 1, 0.32, 2.23)
+	keys.append([0.90, cover, "flurry", ""])
+	keys.append([duration, stand, "stand", "", 0.79])
+	return keys
+
 static func _chain(rest: Body, d: float, heavy: bool) -> Array:
 	var beats := FLASH_BEATS if heavy else FLURRY_BEATS
 	var force := 1.42 if heavy else 0.88
@@ -385,7 +436,7 @@ static func keys_for(action: int, rest: Body, d: float, hit: float) -> Array:
 		UPPERCUT: return uppercut(rest, d, hit)
 		FLASH: return jab(rest, d, hit, 1.7, 0.10)
 		SWEEP: return _sweep(rest, d, hit)
-		FLURRY: return _chain(rest, d, false)
+		FLURRY: return _flurry(rest, d)
 		SMASH: return _smash(rest, d, hit)
 		FLASH_CHAIN: return _chain(rest, d, true)
 	return power(rest, d)

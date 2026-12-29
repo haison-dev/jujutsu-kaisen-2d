@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Yuji · 29/12/2026
+
+- [Ô 6 Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/yuji-6.gif) đổi tay năm lần, hạ thấp hai đòn giữa rồi móc lên. [Khớp tay](../characters/yuji/moves.gd) dẫn vệt xanh. [Điểm lóe](../characters/yuji/painted_skills.gd) theo mục tiêu trúng, ẩn khi hụt, chuyển khu, hủy hoặc gục.
+- Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_yuji_fx.gd`, `check_stand.gd` hai hướng ở 30/60/120 Hz, `check_eight_skills.gd -- --class=brawler`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF so khớp và dáng đứng bằng CPU, chưa xem hiệu ứng trong cửa sổ game.
+
 ### Phản công boss · 29/12/2026
 
 - [Todo](../world/zones/kyoto_woods/s07.tres) cần ba lần phản công trong ba sơ hở riêng. Hanami ở S08 và Mahito ở S18 còn 1 HP cho tới khi [đòn kết trúng lúc lộ sơ hở](../characters/enemies/forest_curse.gd). Mahito đang dùng nhịp chung 2,5 giây, chưa yêu cầu riêng Hắc Thiểm như storyboard.

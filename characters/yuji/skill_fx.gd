@@ -28,6 +28,25 @@ static func wrap_fist(layer: Node2D, fist: Vector2, u: float) -> void:
 	_paint(layer, 0, at, Vector2(94, 134), smoothstep(0.0, 0.65, u) * 0.85)
 	_paint(layer, 4, at, Vector2(64, 88), u, -0.42)
 
+# Follow the current forearm, including the rising arc of the last punch.
+# The sweep is visible on a miss. Contact is drawn only for a reported hit.
+static func rapid_fist(layer: Node2D, fist: Vector2, elbow: Vector2, elapsed: float, timing: Vector2, beat: int) -> void:
+	var finish := beat == 4
+	var age := elapsed - timing.y
+	var fade := smoothstep(timing.x - 0.05, timing.x, elapsed) * (1.0 - smoothstep(0.0, 0.09 if finish else 0.04, age))
+	if fade <= 0.0: return
+	var push := smoothstep(timing.x, timing.y, elapsed)
+	var axis := elbow.direction_to(fist)
+	var normal := axis.orthogonal()
+	var length := (35.0 + push * 49.0) * (1.24 if finish else 1.0)
+	var tint := BLUE if beat % 2 == 0 else Color("0c98d2")
+	_paint(layer, 0, fist + axis * 7, Vector2(length, 79), fade, axis.angle())
+	for i: int in [-1, 1]:
+		var tip := fist + normal * i * 7
+		var tail := tip - axis * length + normal * i * 6
+		layer.draw_line(tail.lerp(tip, 0.24), tip, Color(tint, fade * 0.85), 3.4, true)
+		layer.draw_line(tail, tip, Color(ICE, fade * 0.92), 1.4, true)
+
 static func contact(layer: Node2D, fist: Vector2, phase: float) -> void:
 	var fade := 1.0 - smoothstep(0.17, 0.73, phase)
 	var point := fist + Vector2(7 + 32 * phase, 0)

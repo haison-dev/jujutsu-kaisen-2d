@@ -25,6 +25,7 @@ var phase := 0.0
 var run_weight := 0.0
 var axis := Vector2.RIGHT
 var action := -1
+var _striking_side := 0
 var _stride := Stride.new()
 var _sets := {}
 var _canvas := Node2D.new()
@@ -49,11 +50,16 @@ func display(next: Body, id: String) -> void:
 		if not _sets.has(id):
 			match id:
 				"stand": _sets[id] = Stand.skin("yuji")
+				"flurry":
+					# The back arm turns broadside on the two crosses. Keep the idle atlas unchanged.
+					_sets[id] = Runner.new(Stand.of("yuji").duplicate(true), Stand.parts)
 				"kick": _sets[id] = Runner.new(Skins.of(id), parts)
 				_: _sets[id] = Pieces.new(Skins.of(id), parts)
 			_canvas.add_child(_sets[id])
 		_sets[id].show()
 		look = id
+	if id == "flurry":
+		_sets[id].set_arm_length(1, lerpf(0.98, 1.18, smoothstep(0.6, 1.48, pose.upper[1])))
 	_sets[id].show_pose(pose)
 
 # Without dt the figure stands at once. With dt it settles out of the run.
@@ -85,12 +91,14 @@ func attack(id: int, duration: float, impact: float) -> void:
 	var rest := Body.new()
 	rest.copy(pose)
 	action = id
+	_striking_side = Moves.SIDES[id]
 	run_weight = 0.0
 	_keys = Moves.keys_for(id, rest, duration, impact)
 	Stand.connect_keys(_keys, look, "yuji")
 	clear_trails()
 
 func strike(elapsed: float) -> void:
+	if action == Moves.FLURRY: _striking_side = Moves.flurry_beat(elapsed) % 2
 	var shot := Moves.sample(_keys, elapsed)
 	display(shot[0], shot[1])
 
@@ -101,7 +109,7 @@ func rest(seconds: float) -> void:
 
 # 0: striking fist, 1: guarding fist, 2: striking elbow. Global positions.
 func mark(index: int) -> Vector2:
-	var side: int = Moves.SIDES[maxi(action, 0)]
+	var side := _striking_side if action >= 0 else 0
 	var skin: Pieces = _sets[look]
 	if index == 2: return _canvas.to_global(skin.elbow(pose, side))
 	return _canvas.to_global(skin.fist(pose, side if index == 0 else 1 - side))
