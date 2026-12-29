@@ -384,6 +384,8 @@ func check_boss(place: String) -> void:
 	stage = meet(place)
 	boss = boss_of(stage)
 	check(rearm(stage, boss) and reach(stage, boss, Phase.ACTIVE), note + "không mở trước khi hạ boss")
+	# Todo only falls once his openings are used up.
+	boss.counters_left = 0
 	boss.exposed_left = 1.0
 	boss.take_hit(boss.max_hp)
 	check(boss.hp == 0 and not boss.boss_domain.running, note + "chết còn vùng nguy hiểm")

@@ -61,6 +61,7 @@ skin_title = "Mahito"
 hp = 30906
 wave = 1
 armor = 0.6
+finish_exposed = true
 
 [sub_resource type="Resource" id="s18_2_0"]
 script = ExtResource("spawn")

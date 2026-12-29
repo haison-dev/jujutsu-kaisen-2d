@@ -97,6 +97,7 @@ skin_title = "Hanami"
 hp = 11223
 wave = 2
 armor = 0.5
+finish_exposed = true
 
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")

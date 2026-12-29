@@ -51,6 +51,7 @@ skin_title = "Todo Aoi"
 hp = 9970
 wave = 1
 armor = 0.5
+counters = 3
 
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
@@ -82,6 +83,6 @@ encounter = PackedStringArray("Todo Aoi chặn đường và thách em đấu t�
 turning_point = PackedStringArray("Todo dừng tay và hỏi em thích mẫu người thế nào.", "Câu trả lời của em khiến cậu ấy bật khóc và nhận em là bạn tri kỷ.")
 aftermath = PackedStringArray("Ở các ngả khác, Maki đấu Miwa rồi Mai, Nobara đấu Nishimiya.", "Bỗng nhiên, một màn chắn lạ phủ xuống khu rừng.")
 search = "Thanh tẩy chú linh nhỏ trong rừng"
-objective = "Đấu tập với Todo Aoi"
+objective = "Phản công Todo ba lần"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")

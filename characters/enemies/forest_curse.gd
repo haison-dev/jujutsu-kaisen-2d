@@ -78,6 +78,11 @@ var power := 1.0
 var armor := 0.0
 # Armored enemies take full damage for this long after a slam.
 var exposed_left := 0.0
+# Openings that still have to be used, out of this many. The enemy keeps 1 HP until then.
+var counters := 0
+var counters_left := 0
+var finish_exposed := false
+var _opening_used := false
 const EXPOSED_SECONDS := 2.5
 # Named opponents bring one sheet: stand, step, other step, wind up, strike, recover.
 const SKIN_START := 1000
@@ -122,6 +127,8 @@ func setup(point: Vector2, species: int) -> void:
 func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 	power = damage_scale
 	armor = spawn.armor
+	counters = spawn.counters
+	finish_exposed = spawn.finish_exposed
 	if boss and Domain.RULES.has(spawn.skin):
 		boss_domain = Domain.new(spawn.skin)
 		visibility_changed.connect(_on_visibility_changed)
@@ -176,7 +183,21 @@ func reset() -> void:
 	patrol_wait = 0.0
 	returning = false
 	exposed_left = 0.0
+	counters_left = counters
+	_opening_used = false
 	if boss_domain: boss_domain.reset()
+
+# Off balance after a blow. A new opening never cuts a longer one short.
+func open_guard() -> void:
+	if exposed_left <= 0.0: _opening_used = false
+	exposed_left = maxf(exposed_left, 1.2 if sparring else EXPOSED_SECONDS)
+
+func opening_label() -> String:
+	var parts := PackedStringArray()
+	if counters_left > 0: parts.append("PHẢN CÔNG %d/%d" % [counters - counters_left, counters])
+	if exposed_left > 0.0 and armor > 0.0: parts.append("LỘ SƠ HỞ")
+	elif finish_exposed and hp == 1: parts.append("CHỜ SƠ HỞ")
+	return "  ·  ".join(parts)
 
 func _on_visibility_changed() -> void:
 	if not visible: _cancel_domain()
@@ -188,7 +209,14 @@ func _cancel_domain() -> void:
 
 func take_hit(damage: int, critical := false) -> void:
 	if hp <= 0: return
-	if armor > 0.0 and exposed_left <= 0.0: damage = maxi(1, roundi(damage * (1.0 - armor)))
+	var open := exposed_left > 0.0
+	if armor > 0.0 and not open: damage = maxi(1, roundi(damage * (1.0 - armor)))
+	if open and counters_left > 0 and not _opening_used:
+		_opening_used = true
+		counters_left -= 1
+		queue_redraw()
+	if counters_left > 0 or (finish_exposed and not open): damage = mini(damage, hp - 1)
+	if damage <= 0: return
 	var above_half := hp * 2 > max_hp
 	super(damage, critical)
 	# One opportunity during combat, and one on defeat (including echo hits).
@@ -254,7 +282,7 @@ func pursue(dt: float) -> int:
 				recovery = TIMING.slam_recovery_duration
 				cooldown = TIMING.post_slam_attack_cooldown
 				slam_cd = TIMING.slam_cooldown
-				exposed_left = 1.2 if sparring else EXPOSED_SECONDS
+				open_guard()
 				if ((field.hero.position-mark)/field.projection).length()<=SLAM_RADIUS:
 					hit_curse_weight = 1.0
 					return roundi(SLAM_DAMAGE * power)
@@ -278,7 +306,7 @@ func pursue(dt: float) -> int:
 		windup = maxf(0, windup - dt)
 		if windup>0: return 0
 		attack_time = TIMING.attack_pose_duration
-		if sparring: exposed_left = 1.2
+		if sparring: open_guard()
 		cooldown = TIMING.boss_attack_cooldown if boss else TIMING.curse_attack_cooldown
 		var spirit := summon_target if _targets_summon else null
 		_targets_summon = false
@@ -325,7 +353,7 @@ func _hold_domain(dt: float) -> int:
 	var cuts := boss_domain.advance(dt)
 	if before == Domain.Phase.WINDUP and boss_domain.phase != before and boss_domain.rules.get("blink", false): _swap_sides()
 	# The guard is down after the last cut, like after a slam.
-	if before == Domain.Phase.ACTIVE and boss_domain.phase != before: exposed_left = 1.2 if sparring else EXPOSED_SECONDS
+	if before == Domain.Phase.ACTIVE and boss_domain.phase != before: open_guard()
 	_redraw_cast()
 	if not boss_domain.running:
 		cooldown = TIMING.post_slam_attack_cooldown
@@ -532,6 +560,6 @@ func _draw() -> void:
 	var accent := Color("f64781") if boss else Color("ee5444")
 	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
 	var label := "TINH ANH" if elite else ""
-	if exposed_left > 0.0 and armor > 0.0: label = "LỘ SƠ HỞ"
+	if not opening_label().is_empty(): label = opening_label()
 	draw_name(field.font, y, "BOSS • " + boss_name + ("  ·  " + label if not label.is_empty() else "") if boss else label)
 	if selected: draw_target_arrow(y - (48 if boss else 38))

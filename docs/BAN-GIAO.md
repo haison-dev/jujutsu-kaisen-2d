@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Phản công boss · 29/12/2026
+
+- [Todo](../world/zones/kyoto_woods/s07.tres) cần ba lần phản công trong ba sơ hở riêng. Hanami ở S08 và Mahito ở S18 còn 1 HP cho tới khi [đòn kết trúng lúc lộ sơ hở](../characters/enemies/forest_curse.gd). Mahito đang dùng nhịp chung 2,5 giây, chưa yêu cầu riêng Hắc Thiểm như storyboard.
+- Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_openings.gd](../tools/check_openings.gd), `tools/check_boss_domain.gd -- --only=bosses` và toàn bộ [check_regions.gd](../tools/check_regions.gd). Đã thử đòn nhiều lần, đấu lại và tuyến S05–S19 của Yuji, Megumi. Ca dọn đợt quân mô phỏng từng sơ hở. Auto của mỗi lớp thử sáu chương S06, S09, S12, S14, S17, S19.
+
 ### Bản đồ · 29/12/2026
 
 - [Khu hiện tại và Lộ trình](../world/map/campus_map.gd) dùng chung [khung bản đồ thế giới](../world/map/atlas_panel.gd), [thanh thu phóng và vùng bấm](../world/map/region_atlas.gd). Bấm bản đồ nhỏ để xem khu và các nút đi tới mục tiêu hoặc cổng ở hàng dưới. Nhấn M để xem thế giới và Esc để đóng.
