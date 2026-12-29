@@ -200,12 +200,18 @@ func _kick_path(hero: Hero, face: int, label: String) -> void:
 		if tick == 16:
 			reach = far.x
 			guard = near.y
+			_check(knee.y < ankle.y and ankle.y < hip.y, frame + " low chamber")
 		if time < 0.24:
 			chamber = maxf(chamber, bend)
 		elif time > 0.28:
 			recoil = maxf(recoil, bend)
 		else:
 			_check(_standing_kick(hero.rig) and hero.rig.foot(0).x * face > 0.0, frame + " impact")
+			var rise := rad_to_deg(atan2(hip.y - ankle.y, absf(ankle.x - hip.x)))
+			_check(rise >= 28.0, frame + " low kick %.2f degrees" % rise)
+			var elbow := skin.elbow(pose, 0)
+			var flex := (elbow - pose.shoulder[0]).angle_to(skin.fist(pose, 0) - elbow)
+			_check(flex > -PI / 2.0 and flex < 0.0, frame + " lead arm folded or reversed")
 			_check(far.x < reach - 100.0 and far.y < guard, frame + " far fist did not return to guard")
 			_check(near.y > guard + 100.0 and skin.elbow(pose, 1).x < pose.shoulder[1].x, frame + " elbow did not pull back")
 			_check(bend <= 5.0, frame + " bent knee %.2f degrees" % bend)

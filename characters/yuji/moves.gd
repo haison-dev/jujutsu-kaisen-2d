@@ -241,39 +241,39 @@ static func power(rest: Body, d: float) -> Array:
 # span just below the standing rig's 472 px limit through contact.
 static func _sweep(rest: Body, d: float, hit: float) -> Array:
 	var ready := Stand.pose("yuji", 0.0)
-	var wind := then(ready, Vector2(-56, 40), 0.10)
-	_arm(wind, 0, 0.53, 2.20, Vector2(6, -7), -0.06)
+	var wind := then(ready, Vector2(-63, 60), 0.16)
+	_arm(wind, 0, 0.64, 2.20, Vector2(6, -7), -0.28)
 	_arm(wind, 1, 0.08, 2.10, Vector2(-5, 0), -0.05)
-	var knee := then(ready, Vector2(-54, 8), -0.14)
+	var knee := then(ready, Vector2(-36, 6), -0.18)
 	# Tuck the far thigh under the jacket as the pelvis turns side-on.
-	knee.hip[0] += Vector2(-46, -39)
-	knee.ankle[0] = knee.hip[0] + Vector2(192, 86)
-	knee.pitch[0] = -0.22
-	_arm(knee, 0, 1.16, 2.16, Vector2(14, -16), -0.06)
-	_arm(knee, 1, 0.28, 2.48, Vector2(10, -16), -0.09)
-	var strike := then(ready, Vector2(28, 3), -0.37)
-	strike.hip[0] += Vector2(-78, -61)
-	strike.ankle[0] = strike.hip[0] + Vector2(439, -172)
-	strike.pitch[0] = -1.69
-	strike.head = 0.035
-	# Guard the chin with the far fist and draw the near elbow back past the ribs.
-	_arm(strike, 0, 0.48, 2.80, Vector2(-24, -28), -0.07)
-	_arm(strike, 1, -0.52, 1.62, Vector2(16, 15), -0.04)
-	var follow := then(strike, Vector2(13, 6), -0.02)
-	follow.ankle[0] = follow.hip[0] + Vector2(445, -155)
-	follow.pitch[0] = -1.67
-	_arm(follow, 0, 0.37, 2.85, Vector2(-4, -2), -0.05)
-	_arm(follow, 1, -0.60, 1.53, Vector2(0, 5), -0.08)
-	var fold := then(knee, Vector2(27, 6), -0.045)
-	fold.ankle[0] = fold.hip[0] + Vector2(225, 75)
-	fold.pitch[0] = -0.35
-	_arm(fold, 0, 1.16, 2.35, Vector2(-26, -5), -0.07)
+	knee.hip[0] += Vector2(-54, -56)
+	knee.ankle[0] = knee.hip[0] + Vector2(198, -57)
+	knee.pitch[0] = -0.38
+	_arm(knee, 0, 1.54, 1.96, Vector2(30, -32), -0.31)
+	_arm(knee, 1, 0.37, 2.47, Vector2(14, -13), -0.09)
+	var strike := then(ready, Vector2(57, 12), -0.42)
+	strike.hip[0] += Vector2(-74, -71)
+	strike.ankle[0] = strike.hip[0] + Vector2(405, -241)
+	strike.pitch[0] = -1.67
+	strike.head = -0.045
+	# Keep the lead elbow clear of the thigh and align the fist with the forearm.
+	_arm(strike, 0, 1.47, 2.41, Vector2(-61, -34), -0.33)
+	_arm(strike, 1, -1.02, 1.34, Vector2(25, 11), 0.03)
+	var follow := then(strike, Vector2(16, 4), -0.02)
+	follow.ankle[0] = follow.hip[0] + Vector2(412, -229)
+	follow.pitch[0] = -1.65
+	_arm(follow, 0, 1.45, 2.47, Vector2(-4, 0), -0.33)
+	_arm(follow, 1, -1.12, 1.28, Vector2(6, 3), 0.06)
+	var fold := then(knee, Vector2(39, 6), -0.045)
+	fold.ankle[0] = fold.hip[0] + Vector2(218, 28)
+	fold.pitch[0] = -0.43
+	_arm(fold, 0, 1.42, 2.29, Vector2(-42, -4), -0.31)
 	_arm(fold, 1, -0.04, 2.15, Vector2(-18, 23), -0.05)
-	var settle := then(wind, Vector2.ZERO)
-	_arm(settle, 0, 0.53, 1.99, Vector2(0, 7), -0.05)
-	_arm(settle, 1, -0.16, 1.55, Vector2(-3, 2), -0.05)
+	var settle := then(ready, Vector2(-28, 30), 0.07)
+	_arm(settle, 0, 0.53, 1.99, Vector2(6, 0), -0.21)
+	_arm(settle, 1, -0.16, 1.55, Vector2(-8, 2), -0.05)
 	return [[0.0, rest, "stand", ""], [0.08, wind, "stand", ""], [0.16, knee, "stand", ""],
-		[hit, strike, "stand", ""], [0.28, follow, "stand", ""], [0.39, fold, "stand", ""],
+		[hit, strike, "stand", ""], [0.28, follow, "stand", ""], [0.37, fold, "stand", ""],
 		[0.51, settle, "stand", ""], [d, ready, "stand", ""]]
 
 static func _smash(rest: Body, d: float, hit: float) -> Array:
