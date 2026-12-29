@@ -10,12 +10,17 @@ const LIME := Color("aeef56")
 static func _text(view, layer: CanvasItem, caption: String, center: Vector2, pixels: int, color: Color, edge := 0) -> void:
 	view.hud.text(caption, center + Vector2(0, pixels * 0.34), pixels, color, edge, layer)
 
+static func fitted_size(view, caption: String, width: float, pixels: int) -> int:
+	while pixels > 12 and view.hud.font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > width:
+		pixels -= 1
+	return pixels
+
 static func _button(view, rect: Rect2, caption: String, active := false) -> void:
 	if active:
 		Look.plate(view, rect, 7, Color("ffe391"), Color("ee9c21"), Look.LIGHT)
 	else:
 		Look.plate(view, rect, 7, Color("704726"), Color("382012"), Look.TAN)
-	_text(view, view, caption, rect.get_center(), 18, Look.INK if active else Look.LIGHT)
+	_text(view, view, caption, rect.get_center(), fitted_size(view, caption, rect.size.x - 20, 18), Look.INK if active else Look.LIGHT)
 
 static func _pin(layer: CanvasItem, at: Vector2) -> void:
 	Look.arrow(layer, at + Vector2(0, 12), 21, false, Look.INK)
@@ -73,25 +78,51 @@ static func _header(view) -> void:
 	Look.shaded(view, title, Look.LIGHT, Color("dda044"))
 	view.draw_line(Vector2(179,-10), Vector2(139,48), Look.LIGHT, 3, true)
 	_text(view, view, "BẢN ĐỒ", Vector2(53,19), 29, Color.WHITE, 8)
-	_pin(view, Vector2(217, 22))
-	_text(view, view, "Vị trí", Vector2(261,22), 18, Look.LIGHT)
-	_badge(view, view, Vector2(340,22), false)
-	_badge(view, view, Vector2(412,22), true)
-	_quest(view, view, Vector2(486,22), false)
-	_text(view, view, "Nhiệm vụ", Vector2(554,22), 18, Look.LIGHT)
-	_quest(view, view, Vector2(653,22), true)
-	_text(view, view, "Trả nhiệm vụ", Vector2(734,22), 18, Look.LIGHT)
+	if view.world:
+		_pin(view, Vector2(217, 22))
+		_text(view, view, "Vị trí", Vector2(261,22), 18, Look.LIGHT)
+		_badge(view, view, Vector2(340,22), false)
+		_badge(view, view, Vector2(412,22), true)
+		_quest(view, view, Vector2(486,22), false)
+		_text(view, view, "Nhiệm vụ", Vector2(554,22), 18, Look.LIGHT)
+		_quest(view, view, Vector2(653,22), true)
+		_text(view, view, "Trả nhiệm vụ", Vector2(734,22), 18, Look.LIGHT)
+	else:
+		_local_legend(view)
 	Look.cross(view, regions.CLOSE)
 	var heading := "BẢY VÙNG"
-	if not regions.overview:
+	if not view.world:
+		heading = view.g.zone.title
+		if not view.g.zone.is_side_area and not view.g.dungeons.active:
+			heading += "   ·   Khu %d" % (view.g.map_index + 1)
+	elif view.is_route:
+		heading = "LỘ TRÌNH"
+	elif not regions.overview:
 		var levels: Vector2i = Zone.REGION_LEVELS[regions.selected]
 		heading = "%s    ·    Cấp %d–%d" % [Zone.REGION_TITLES[regions.selected], levels.x, levels.y]
 	Look.plate(view, Rect2(38,68,321,48), 13, Color("712437"), Color("381620"), Look.AMBER)
-	_text(view, view, heading, Vector2(198,92), 21, Look.LIGHT, 3)
-	_button(view, regions.LOCAL, "Khu hiện tại")
-	_button(view, view.CAMPUS, "Lộ trình")
-	_button(view, regions.LOCATE, "Vị trí của tôi", not regions.overview)
+	_text(view, view, heading, Vector2(198,92), fitted_size(view, heading, 284, 21), Look.LIGHT, 3)
+	if view.is_route:
+		_button(view, view.OVERVIEW, "Toàn cảnh", view.zoom == 1.0)
+		_button(view, view.CAMPUS, Zone.REGION_TITLES[Zone.Region.TOKYO], view.zoom == view.CAMPUS_ZOOM)
+		_button(view, view.EAST, Zone.REGION_TITLES[Zone.Region.KAWASAKI])
+		_button(view, view.ROUTE_LOCAL, "Khu hiện tại")
+	else:
+		_button(view, view.TABS[0], "Khu hiện tại", not view.world)
+		_button(view, view.CAMPUS, "Lộ trình")
+		_button(view, view.TABS[1], "Vị trí của tôi" if view.world else "Thế giới", view.world and not regions.overview)
 	_button(view, regions.TAB, "Bảy vùng", regions.overview)
+
+static func _local_legend(view) -> void:
+	var step := minf(147.0, 684.0 / view.symbols.size())
+	var x := 210.0
+	for kind: int in view.symbols:
+		var title: String = view.MARK_NAMES[kind]
+		var pixels := fitted_size(view, title, step - 38, 18)
+		var width: float = view.hud.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x
+		view.mark(view, Vector2(x, 22), kind, 9)
+		_text(view, view, title, Vector2(x + 19 + width * 0.5, 22), pixels, Look.LIGHT)
+		x += step
 
 static func _tabs(view) -> void:
 	var regions = view.regions
@@ -115,7 +146,7 @@ static func _tabs(view) -> void:
 static func _slider(view) -> void:
 	var regions = view.regions
 	var rect: Rect2 = regions.TRACK
-	var ratio: float = (view.zoom - 1.0) / (view.WORLD_MAX_ZOOM - 1.0)
+	var ratio: float = (view.zoom - 1.0) / (view.max_zoom - 1.0)
 	var x := rect.get_center().x
 	var thumb := Vector2(x, rect.end.y - ratio * rect.size.y)
 	var bar := Rect2(x - 4, rect.position.y, 8, rect.size.y)
@@ -132,13 +163,24 @@ static func _slider(view) -> void:
 	_text(view, view, "−", regions.MINUS, 25, Look.LIGHT)
 	_text(view, view, "%d%%" % roundi(view.zoom * 100), Vector2(x,575), 16, Look.LIGHT)
 
+static func _thumbnail(view, zone: Zone) -> void:
+	var picture := Rect2(38, 598, 110, 65)
+	view.draw_rect(picture.grow(2), Look.TAN)
+	view.draw_texture_rect(zone.background, picture, false)
+
+static func _local_preview(view) -> void:
+	_thumbnail(view, view.g.zone)
+	var player: Vector2 = view.g.hero.position
+	view.hud.text("X %d   Y %d" % [player.x, player.y], Vector2(233, 618), 18, Look.LIGHT, 2, view)
+	view.hud.text("Bấm để di chuyển", Vector2(233, 646), 17, Look.CREAM, 0, view)
+	for i: int in view.link_indices():
+		_button(view, view.link(i), view.action_label(i), i == 0)
+
 static func _preview(view) -> void:
 	var regions = view.regions
 	var area: int = regions.preview_area(view)
 	var zone: Zone = view.g.zones[area]
-	var picture := Rect2(38, 598, 110, 65)
-	view.draw_rect(picture.grow(2), Look.TAN)
-	view.draw_texture_rect(zone.background, picture, false)
+	_thumbnail(view, zone)
 	var title := zone.title
 	if area == view.g.map_index: title += "    ·    Bạn đang ở đây"
 	var status: String = view.route_requirement(area)
@@ -183,12 +225,46 @@ static func _preview(view) -> void:
 	else:
 		_text(view, view, "M / Esc   ·   Đóng", regions.CHAPTER.get_center(), 17, Look.CREAM)
 
+static func _route_tabs(view) -> void:
+	for region: int in view.ROUTE_REGIONS:
+		var box: Rect2 = view.region_header(region)
+		var levels: Vector2i = Zone.REGION_LEVELS[region]
+		var title := "%s   ·   Cấp %d–%d" % [Zone.REGION_TITLES[region], levels.x, levels.y]
+		Look.plate(view, box, 8, Color("712437"), Color("381620"), Look.AMBER)
+		_text(view, view, title, box.get_center(), 17, Look.LIGHT)
+	for i: int in view.world_areas:
+		var active: bool = view.hovered == i or view.selected_stop == i or view.g.map_index == i
+		_button(view, view.link(i).grow(-3), view.zone_title(i), active)
+
+static func _route_preview(view) -> void:
+	var index: int = view.selected_stop if view.selected_stop > 0 else view.hovered_stop
+	if index <= 0:
+		_text(view, view, "Chọn mốc để xem đường đi   ·   Cuộn để thu phóng   ·   M / Esc đóng", Vector2(485, 630), 17, Look.CREAM)
+		return
+	var target: int = view.g.zone.destination if index == view.g.map_index else index
+	var destination: Zone = view.g.zones[target]
+	_thumbnail(view, destination)
+	var caption: String = view.g.zones[index].stop_name + "   →   " + destination.title
+	var requirement: String = view.route_requirement(target)
+	var action := "Đi tiếp"
+	if not requirement.is_empty():
+		action = "Chưa mở"
+	elif target == view.g.progress.story.current.area and view.g.progress.story.step == view.g.Story.Step.REPORT:
+		action = "Trả nhiệm vụ"
+	view.hud.text(caption, Vector2(431, 618), fitted_size(view, caption, 540, 19), Look.LIGHT, 2, view)
+	var note := requirement if not requirement.is_empty() else "Bấm vào mốc để chọn đường đi"
+	view.hud.text(note, Vector2(431, 646), fitted_size(view, note, 540, 17), Look.CREAM, 0, view)
+	if view.selected_stop > 0: _button(view, view.CONTINUE_BUTTON, action, requirement.is_empty())
+
 static func draw(view) -> void:
 	Look.panel(view, BODY)
 	view.draw_rect(BODY, Look.TAN, false, 2)
 	_header(view)
-	_tabs(view)
+	if view.is_route: _route_tabs(view)
+	else: _tabs(view)
 	view.draw_rect(view.AREA.grow(4), Look.INK)
 	view.draw_rect(view.AREA.grow(2), Look.CREAM)
 	if not view.regions.overview: _slider(view)
-	_preview(view)
+	if not view.world: _local_preview(view)
+	elif view.is_route: _route_preview(view)
+	else: _preview(view)

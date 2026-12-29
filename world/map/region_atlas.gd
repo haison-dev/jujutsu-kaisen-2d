@@ -59,7 +59,7 @@ func tab_rect(index: int) -> Rect2:
 
 func slide(view, y: float) -> void:
 	var amount := clampf((TRACK.end.y - y) / TRACK.size.y, 0.0, 1.0)
-	view.magnify(lerpf(1.0, view.WORLD_MAX_ZOOM, amount) - view.zoom, view.AREA.size * 0.5)
+	view.magnify(lerpf(1.0, view.max_zoom, amount) - view.zoom, view.AREA.size * 0.5)
 
 func press(view, cursor: Vector2) -> void:
 	if cursor.distance_to(CLOSE) < 30:
@@ -71,7 +71,7 @@ func press(view, cursor: Vector2) -> void:
 	elif LOCATE.has_point(cursor):
 		select(view, view.g.zone.region)
 		view.selected_stop = view.g.map_index
-	elif CHAPTER.has_point(cursor):
+	elif active and CHAPTER.has_point(cursor):
 		locate_chapter(view)
 	elif view.AREA.has_point(cursor):
 		if overview:
@@ -85,7 +85,7 @@ func press(view, cursor: Vector2) -> void:
 		slide(view, cursor.y)
 	elif not overview and (cursor.distance_to(PLUS) <= 24 or cursor.distance_to(MINUS) <= 24):
 		view.magnify(view.ZOOM_STEP if cursor.y < TRACK.position.y else -view.ZOOM_STEP, view.AREA.size * 0.5)
-	else:
+	elif not view.is_route:
 		for i in ISLANDS.size():
 			var tab := tab_rect(i)
 			var cut := 20.0 * (cursor.y - tab.position.y) / tab.size.y
@@ -178,6 +178,7 @@ func suggest(view) -> void:
 		select(view, g.zones[g.progress.story.current.giver_area].region)
 
 func select(view, index: int) -> void:
+	view.prepare_world()
 	selected = index
 	active = true
 	sliding = false

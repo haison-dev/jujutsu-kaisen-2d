@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Bản đồ · 29/12/2026
+
+- [Khu hiện tại và Lộ trình](../world/map/campus_map.gd) dùng chung [khung bản đồ thế giới](../world/map/atlas_panel.gd), [thanh thu phóng và vùng bấm](../world/map/region_atlas.gd). Bấm bản đồ nhỏ để xem khu và các nút đi tới mục tiêu hoặc cổng ở hàng dưới. Nhấn M để xem thế giới và Esc để đóng.
+- Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/verify_region_ui.gd` đạt cả bốn lớp. Đã thử kéo, thu phóng, chuyển thẻ ở 720p và 1080p, đo 2.905 nhãn khung mỗi độ phân giải tại 31 khu. Các ca bấm sàn, quái, cổng, mốc đi bộ trong `check_campus.gd` và `check_structure.gd` đạt. Chưa xem trong cửa sổ game.
+
 ### Kiểm thử học chiêu và Auto · 29/12/2026
 
 - Đã chạy ngầm ba ca [học kỹ năng, nạp save cũ và Auto sân tập](../check_campus.gd) với Godot 4.5.1 `--headless --audio-driver Dummy`. Cả ba đạt khi kiểm tra cả cấp nhân vật, giữ bốn ô mới chưa học ở save cũ và đặt lại hồi chiêu ô 4 trước khi chạy Auto.

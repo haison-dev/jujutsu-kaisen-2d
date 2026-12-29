@@ -163,6 +163,88 @@ func check_controls(stage: CampusGame) -> void:
 	show_world(stage)
 	print("OK: seven side tabs, zoom slider bounds, locate, markers and area map")
 
+func check_local_controls(stage: CampusGame) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var old_size := root.size
+	var old_content := root.content_scale_size
+	for size in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = size
+		root.content_scale_size = size
+		stage.layout()
+		var screen := Rect2(Vector2.ZERO, stage.hud.size_ui())
+		show_world(stage)
+		var origin := atlas.position
+		var map_frame := Rect2(atlas.art.position, atlas.art.size)
+		click(stage, origin + regions.LOCAL.get_center())
+		await process_frame
+		assert(not atlas.world and atlas.visible and atlas.position == origin)
+		assert(map_frame == atlas.AREA and Rect2(atlas.art.position, atlas.art.size) == map_frame)
+		for tab in regions.ISLANDS.size():
+			var tab_box := regions.tab_rect(tab)
+			tab_box.position += origin
+			assert(screen.encloses(tab_box) and not tab_box.intersects(Rect2(origin + atlas.AREA.position, atlas.AREA.size)))
+		for index in atlas.link_indices():
+			var box := atlas.link(index)
+			assert(not box.intersects(atlas.AREA))
+			assert(not box.intersects(regions.TRACK) and not box.intersects(regions.LOCAL))
+			for other in index: assert(not box.intersects(atlas.link(other)))
+			var pixels := regions.AtlasPanel.fitted_size(atlas, atlas.action_label(index), box.size.x - 20, 18)
+			assert(stage.hud.font.get_string_size(atlas.action_label(index), HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x < box.size.x - 16)
+		click(stage, origin + regions.PLUS)
+		assert(atlas.zoom == 1.0 + atlas.ZOOM_STEP and atlas.pan != Vector2.ZERO)
+		click(stage, origin + regions.MINUS)
+		assert(atlas.zoom == 1.0 and atlas.pan == Vector2.ZERO)
+		click(stage, origin + regions.TRACK.get_center())
+		assert(is_equal_approx(atlas.zoom, (1.0 + atlas.LOCAL_MAX_ZOOM) * 0.5))
+		var button := InputEventMouseButton.new()
+		button.button_index = MOUSE_BUTTON_LEFT
+		button.position = (origin + regions.TRACK.position) * stage.hud.scale
+		button.pressed = true
+		stage._unhandled_input(button)
+		assert(regions.sliding and atlas.zoom == atlas.LOCAL_MAX_ZOOM)
+		button.pressed = false
+		button.position = (origin + atlas.AREA.get_center()) * stage.hud.scale
+		stage._unhandled_input(button)
+		assert(not regions.sliding and not stage.destination.is_finite() and atlas.visible)
+		var pan := atlas.pan
+		button.pressed = true
+		stage._unhandled_input(button)
+		var drag := InputEventMouseMotion.new()
+		drag.relative = Vector2(-17, 12) * stage.hud.scale
+		drag.position = button.position + drag.relative
+		stage._unhandled_input(drag)
+		assert(atlas.dragging and atlas.pan.is_equal_approx(pan + Vector2(-17, 12)))
+		button.position = drag.position
+		button.pressed = false
+		stage._unhandled_input(button)
+		assert(not atlas.dragging and not stage.destination.is_finite())
+		click(stage, origin + atlas.TABS[1].get_center())
+		assert(atlas.world and regions.active and regions.selected == stage.zone.region and atlas.zoom == 1.0)
+		click(stage, origin + regions.LOCAL.get_center())
+		click(stage, origin + regions.tab_rect(2).get_center())
+		assert(atlas.world and regions.active and regions.selected == 2 and atlas.position == origin)
+		click(stage, origin + regions.LOCAL.get_center())
+		click(stage, origin + atlas.CAMPUS.get_center())
+		assert(atlas.is_route and atlas.position == origin)
+		await process_frame
+		click(stage, origin + atlas.ROUTE_LOCAL.get_center())
+		assert(not atlas.world and atlas.visible and atlas.position == origin)
+		click(stage, origin + regions.CLOSE)
+		assert(not atlas.visible)
+		atlas.open_map(false)
+		show_world(stage)
+		assert(atlas.world and atlas.position == origin)
+		var escape := InputEventKey.new()
+		escape.keycode = KEY_ESCAPE
+		escape.pressed = true
+		stage._unhandled_input(escape)
+		assert(not atlas.visible)
+		print("OK: shared area and world controls, bounds, drag, zoom, tabs and close at %dp" % size.y)
+	root.size = old_size
+	root.content_scale_size = old_content
+	stage.layout()
+
 func check_regions(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
@@ -512,6 +594,7 @@ func run() -> void:
 		check_dungeons(stage)
 		check_art(stage)
 		check_growth(stage)
+		if id == CampusGame.Classes.YUJI: await check_local_controls(stage)
 		check_regions(stage)
 		check_hint(stage)
 		check_havens(stage)
