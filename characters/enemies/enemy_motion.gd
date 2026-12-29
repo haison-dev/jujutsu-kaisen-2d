@@ -1,6 +1,8 @@
 extends RefCounted
 
 enum Gait { WALK, HOP, CRAWL, KNUCKLE }
+const Target := preload("res://world/combat/combat_target.gd")
+const BREATH_SECONDS := 1.35
 const CELLS := 10
 const ROW := CELLS + 1
 static var _triangles := _build_triangles()
@@ -45,7 +47,8 @@ func advance(dt: float, next: int, time: float, stride: float, walking: bool, dr
 	_phase = TAU * stride
 	var swing := sin(_phase)
 	var lift := swing * swing * gait
-	var breath := sin(time * 3.6) * (1.0 - gait)
+	var cycle := TAU * time / BREATH_SECONDS
+	var breath := (0.78 * sin(2 * cycle) + 0.22 * sin(cycle)) * (1.0 - gait)
 	var weight := 1.0 - exp(-dt * 32.0)
 	var bob := 5.0 * lift
 	if style == Gait.HOP:
@@ -88,10 +91,16 @@ func _map_region(sheet: Texture2D, src: Rect2) -> void:
 		for column in ROW:
 			_uvs[row * ROW + column] = region.position + region.size * Vector2(column, row) / CELLS
 
-func draw_pose(node: Node2D, sheet: Texture2D, src: Rect2, dest: Rect2, color: Color,
+func draw_pose(node: Target, sheet: Texture2D, src: Rect2, dest: Rect2, color: Color,
 		head := Vector2.ZERO, paw := Vector2.ZERO) -> void:
 	_map_region(sheet, src)
 	var hip := 0.64 if style == Gait.KNUCKLE else 0.48
+	# Damage already owns a 100 ms flash. Lift the shoulders on contact, keeping each sole fixed.
+	var recoil := Vector2.ZERO
+	if node.flash > 0.0:
+		var phase := clampf(1.0 - node.flash / 0.11, 0, 1)
+		var power := sin(PI * sqrt(phase))
+		recoil = Vector2(0.115, -0.064) * minf(173, dest.size.y) * power * (0.26 if node.boss else 1.0)
 	for column in ROW:
 		var x := float(column) / CELLS
 		var foot := foot_delta(x) - offset
@@ -104,6 +113,7 @@ func draw_pose(node: Node2D, sheet: Texture2D, src: Rect2, dest: Rect2, color: C
 			var unit := Vector2(x, y)
 			var leg := smoothstep(hip, 0.95, y)
 			var delta := foot * leg + neck * (1.0 - smoothstep(0.5, 0.96, y))
+			delta += recoil * (1.0 - smoothstep(0.18, 0.94, y)) * (1.0 - 0.58 * x)
 			if style == Gait.WALK:
 				delta.x += arm * maxf(0.0, 1.0 - absf(y - 0.5) * 4.0)
 				delta.x -= absf(foot.y + offset.y) * leg * (1.0 - leg) * 1.8

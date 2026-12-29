@@ -18,6 +18,7 @@
 
 ### Đối thủ S06, S09, S12, S14 · 29/12/2026
 
+- [Quái và boss dùng chung chuyển động](../characters/enemies/enemy_motion.gd) thở hai nhịp trong 1,35 giây. Khi trúng đòn, vai giật theo 0,10 giây chớp đỏ, hai chân giữ vị trí. Đạt [check_enemy_motion.gd](../tools/check_enemy_motion.gd) và `check_new_boss_art.gd` ở 30/60/120 Hz. Boss tách khớp riêng giữ chuyển động cũ.
 - [Đợt đánh](../world/encounters/encounter_spawn.gd) chia máu boss theo `health_share`. [Cảnh xen](../world/story/story_director.gd) ở đợt cuối. [S06](../world/zones/satozakura/s06.tres) có [sáu dáng Moon Dregs](../characters/enemies/skins/moon_dregs.png) từ mẫu người dùng, loại 2, giữ hai xúc tu WARD.
 - [Nguồn vẽ](../characters/enemies/story/paint/source/) tạo sáu dáng riêng cho từng đối thủ. Giữ mã trận và dùng tạo hình nguyên bản cho [bọ cạp sứ](../characters/enemies/skins/eso.png) và [cóc ngọc](../characters/enemies/skins/kechizu.png) S09, [châu chấu bốn tay](../characters/enemies/skins/grasshopper.png) S12, [bọ giáp đảo](../characters/enemies/skins/awasaka.png) và [chuồn chuồn đỏ](../characters/enemies/skins/choso.png) S14. Chạy lại `check_new_boss_art.gd` và `check_structure.gd` đạt đủ sáu bộ hình, hai xúc tu và ba tần số sau khi nhập hình.
 - Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_new_boss_art.gd` ở 30/60/120 Hz, `check_regions.gd -- --only=` lần lượt `saves`, `brawler`, `summoner`, `caster`, `guardian`, `check_dungeons.gd -- --only=rules`, `check_structure.gd`. Chưa chạy lại Auto không bù máu.
