@@ -4,8 +4,8 @@
 
 ### Hào quang chiêu 4 · 29/12/2026
 
-- [Hào quang](../characters/figure/energy_aura.gd) chọn [hiệu ứng](../characters/figure/energy_aura.gdshader) theo lớp. Yuji có tia điện xanh, Megumi có bóng đen cuộn xanh ngọc, Nobara có tinh thể hồng đỏ, Panda có sóng vàng. Lửa ở sau người, vệt sáng ở trước chân. Giữ thời lượng và hồi chiêu.
-- Godot 4.5.1 chạy ngầm với `--headless --audio-driver Dummy` đạt `check_energy_cloak()`, `check_aura_palette()` và `check_megumi_practice()` trong `check_campus.gd` cùng `--script res://tools/check_structure.gd`. [GIF thử trên máy](../.codex-attachments/aura-four/aura-four.gif) dựng bằng WebGL từ shader và khung nhân vật, lặp sau 1,35 giây. Chưa mở cửa sổ game hoặc đo FPS.
+- [Hào quang](../characters/figure/energy_aura.gd) cao hơn 36% khi duy trì, ôm hai bên người, nối trên đầu và có dải sáng vòng qua trước chân. [Ngọn lửa](../characters/figure/energy_aura.gdshader) thay đổi theo lớp. Yuji có tia điện xanh, Megumi có bóng đen cuộn xanh ngọc, Nobara có tinh thể hồng đỏ, Panda có sóng vàng. Giữ thời lượng và hồi chiêu.
+- Godot 4.5.1 chạy ngầm với `--headless --audio-driver Dummy` đạt `check_energy_cloak()`, `check_aura_palette()` và `check_megumi_practice()` trong `check_campus.gd` cùng `--script res://tools/check_structure.gd`. [GIF mới](../.codex-attachments/aura-four/aura-tall.gif) dựng bằng WebGL từ shader và khung nhân vật. Khung đầu khớp sau 1,35 và 2,70 giây. Chưa mở cửa sổ game hoặc đo FPS.
 
 ### Dáng đá và chạy của Yuji · 29/12/2026
 

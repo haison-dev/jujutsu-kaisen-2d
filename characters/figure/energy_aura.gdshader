@@ -72,6 +72,28 @@ vec3 accent(float r, float h, float t, float side) {
 	return vec3(1.0 - smoothstep(.10, .15, dist), halo(dist * 25.0), halo(dist * 6.0)) * span * weight;
 }
 
+// Signed distance below the moving tips, continuous across the centreline.
+float crown_height(vec2 p, float t) {
+	float sway = sin(19.0 * p.y - t * 3.0 + p.x * 6.0);
+	float x = p.x + .052 * sway;
+	float arch = .77 - .51 * x * x;
+	float ripple = sin(24.0 * x + t * 2.0);
+	if (style_id == MEGUMI) {
+		float curl = sin(17.0 * x - t + .85 * sin(32.0 * p.y - t * 4.0));
+		return arch - .064 + .11 * curl + .045 * ripple - p.y;
+	}
+	if (style_id == PANDA) {
+		float wave = abs(fract(3.2 * x + .09 * sway) - .5);
+		return arch + .04 * ripple - .48 * wave * wave - p.y;
+	}
+	if (style_id == NOBARA) {
+		float thorn = abs(fract(4.6 * x + .5) - .5);
+		return arch + .056 * ripple - .41 * thorn - p.y;
+	}
+	float bolt = abs(fract(x * 5.5 + p.y * 1.8 + .12 * sway) - .5);
+	return arch + .06 * ripple - .33 * bolt - p.y;
+}
+
 // p.x spans -1..1. p.y measures height from the soles in atlas-cell units.
 vec4 plume(vec2 p, float t, float z, float drift, vec4 ink) {
 	float side = sign(p.x);
@@ -82,10 +104,9 @@ vec4 plume(vec2 p, float t, float z, float drift, vec4 ink) {
 	float veil = lift * cap;
 	float contour = .40 + .25 * sin(h * 4.8) - .17 * h + .052 * drift;
 	float channel = abs(z - contour);
-	// Split the high side flames into tapered jets. Keep a dark hollow behind the head.
-	float blade = abs(fract(z * 4.5 + drift * .14 - h * 1.54) - .5);
-	float crown = .61 + .14 * sin(z * 29.0 + side + t * 2.0) - .14 * z;
-	float height = crown - h - blade * .43;
+	// The two rising currents bend inward and meet above the hair.
+	float peak = smoothstep(.43, .66, h);
+	float height = crown_height(p, t);
 	float lance = smoothstep(-.012, .012, height) * smoothstep(.07,.32,h) * (1.0 - smoothstep(.49,.78,z));
 	float cut = halo(height * 45.0) * smoothstep(.15,.38,h) * (1.0 - smoothstep(.40,.755,z));
 	float trail = sin(h * 24.0 - t * 4.0 + 4.0 * p.x);
@@ -97,6 +118,7 @@ vec4 plume(vec2 p, float t, float z, float drift, vec4 ink) {
 	vec3 detail = accent(r, h, t, side) * veil;
 	float jet = smoothstep(.24, .68, ink.a + flare * .32) * veil;
 	float value = .16 * inside + .28 * flare * veil + .18 * tongues + .56 * stroke + .085 * jet + .2 * lance + .4 * cut;
+	value += peak * (.26 * lance + .62 * cut);
 	value += detail.x * .48 + detail.y * .96 + detail.z * .23;
 	float alpha = .28 * inside + .44 * glow + tongues * .70 + .26 * jet + .72 * detail.x + .48 * detail.z + .3 * lance + .27 * cut;
 	vec3 color = heat(value);
@@ -116,13 +138,26 @@ vec4 plume(vec2 p, float t, float z, float drift, vec4 ink) {
 	float foot = halo(h * 43.0) * (1.0 - smoothstep(.2, .74, r));
 	color = mix(color, heat(1.16), foot);
 	alpha += foot;
-	// Keep highlights below the name and taper to zero before the sprite bounds.
+	// Fade before the sprite bounds.
 	float falloff = smoothstep(-.115, -.02, h) * (1.0 - smoothstep(.75, .96, r));
-	falloff *= 1.0 - smoothstep(.66, .855, h);
+	falloff *= 1.0 - smoothstep(.74, .855, h);
 	return vec4(color, clamp(alpha, 0.0, 1.0) * falloff);
 }
 
-// A split brush stroke wraps around the ankles, leaving the centre of the boots readable.
+// The near side of a rising spiral crosses the legs and turns behind the arms.
+vec2 spiral(vec2 p, float t) {
+	float r = abs(p.x);
+	float phase = t * 2.0 + p.x * 2.7 + float(style_id) * 1.57;
+	float bend = .105 + .31 * r * r + .045 * sin(phase) + .052 * p.x;
+	float d = p.y - bend;
+	float weight = .5 + .5 * cos(phase - 1.2);
+	float width = .003 + weight * .013;
+	float crest = 1.0 - smoothstep(width * .27, width, abs(d));
+	float trail = halo((d - width) * 43.0);
+	float mask = (1.0 - smoothstep(.45, .68, r)) * (.25 + .75 * weight);
+	return vec2(crest + .46 * trail, .72 * crest + .38 * trail) * mask;
+}
+
 vec4 sweep(vec2 p, float cycle) {
 	float t = cycle * 6.2831853;
 	float r = abs(p.x);
@@ -147,7 +182,9 @@ vec4 sweep(vec2 p, float cycle) {
 	float alpha = clamp(.5 * spill + .8 * core + .8 * flash + .55 * brush, 0.0, 1.0);
 	float crest = abs(p.y + .01 - .17 * r * r - .020 * sin(t * 2.0 + p.x * 4.0));
 	float arc = halo(crest * 198.0) * (.5 + .5 * cos(w)) * smoothstep(.15,.47,r);
-	return vec4(heat(value + arc), clamp(alpha + arc, 0.0, 1.0) * taper * smoothstep(-.12, -.068, p.y));
+	vec2 ribbon = spiral(p, t);
+	float fade = smoothstep(-.12, -.068, p.y) * (1.0 - smoothstep(.32, .37, p.y));
+	return vec4(heat(value + arc + ribbon.x), clamp(alpha + arc + ribbon.y, 0.0, 1.0) * taper * fade);
 }
 
 void fragment() {

@@ -53,7 +53,7 @@ func sync(age: float, left: float, rim: ShaderMaterial) -> void:
 	visible = left > 0
 	if not visible: return
 	var burst := 1.0 - smoothstep(0.10, 0.68, age)
-	scale = Vector2(.65 + .12 * burst, .69 + .035 * burst)
+	scale = Vector2(.65 + .12 * burst, .94 + .035 * burst)
 	self_modulate.a = smoothstep(0.0, .36, left)
 	front.self_modulate.a = self_modulate.a
 	# Speed up only the moving light. The burst and fade follow the skill timer.
