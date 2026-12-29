@@ -8,6 +8,7 @@ const NobaraMotion := preload("res://characters/nobara/motion.gd")
 var motion: NobaraMotion
 const NobaraFX := preload("res://characters/nobara/fx.gd")
 var spells: NobaraFX
+var techniques := preload("res://characters/nobara/techniques.gd").new()
 var impacts: Array[Dictionary] = []
 var origin := Vector2.ZERO
 var shot := false
@@ -27,9 +28,12 @@ func attach(stage: CampusGame) -> void:
 	spells.motion = motion
 	game.arts.started.connect(spells.prepare)
 	add_child(spells)
+	add_child(techniques)
+	techniques.attach(motion)
 
 func reset() -> void:
 	if spells: spells.clear()
+	techniques.clear()
 	impacts.clear()
 	shot = false
 	area = game.map_index
@@ -38,6 +42,7 @@ func _process(_dt: float) -> void:
 	if area != game.map_index or game.revival.waiting: reset()
 	while impacts and game.clock - impacts.front().time > 0.46: impacts.pop_front()
 	if spells: spells.tick()
+	techniques.tick()
 	queue_redraw()
 
 func _release(index: int) -> void:

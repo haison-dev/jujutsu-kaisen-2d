@@ -87,6 +87,9 @@ func _pose(action: int) -> void:
 		var shot := course.sample(fighter._keys, game.arts.elapsed)
 		upper = shot[0]
 		look = shot[1]
+		if action == game.arts.SHOCK and game.arts.elapsed >= course.actions[action].launch and game.arts.elapsed <= game.arts.impact_time():
+			# The guard and the squat have different soles. Keep the heel-side foot planted through the change.
+			course._foot(upper, look, 1, course.ball(fighter._keys[2][1], "guard", 1).x)
 		if game.arts.feet_free(): _aim(upper, game.arts.elapsed)
 	else:
 		if fighter.action >= 0: fighter.rest(game.clock)
@@ -123,6 +126,18 @@ func _aim(upper: Body, t: float) -> float:
 func doll() -> Vector2:
 	var hand := fighter.skin().fist(fighter.pose, 0)
 	return game.hero.position + (hand + Vector2(30, -55)) * Fighter.UNIT * Vector2(face, 1) * absf(game.hero.scale.x)
+
+# The striking face of the hammer, measured on the source paintings. Follow the wrist through the swing.
+func hammer_head(seconds: float) -> Vector2:
+	var shot := course.sample(fighter._keys, seconds)
+	var pose: Body = shot[0]
+	var data := course.of(shot[1])
+	var tip := Vector2(88, 776) if shot[1] == "guard" else Vector2(1167, 880)
+	var bone: Vector2 = data.wrist[1] - data.elbow[1]
+	var angle := Runner.down(bone) - pose.lower[1]
+	var wrist: Vector2 = Runner.elbow_at(data, pose, 1) + bone.rotated(angle) * data.arm[1] * data.scale
+	var head: Vector2 = wrist + (tip - data.wrist[1]).rotated(angle + pose.wrist[1]) * data.fist[1] * data.scale
+	return head * Fighter.UNIT * absf(game.hero.scale.x)
 
 func hammer() -> Vector2:
 	# The release event comes before the frame is painted. Sample the instant of contact, not the previous wrist.
