@@ -5,6 +5,9 @@ extends "res://characters/yuji/yuji.gd"
 var active_slot := 0
 var blow := -1
 var targets: Array[Vector2] = []
+var ground_contact := Vector2.ZERO
+var center := Vector2.ZERO
+var extent := Vector2.ZERO
 
 func _ready() -> void:
 	super._ready()
@@ -18,25 +21,34 @@ func _ready() -> void:
 		owner.combat.skill_ended.connect(_end_skill)
 
 func _begin_skill(slot: int, _at: Vector2, _radius: float) -> void:
-	if slot != 6: return
+	if slot not in [6, 7]: return
 	active_slot = slot
 	blow = -1
 	targets.clear()
 
-func _strike_skill(slot: int, index: int, _at: Vector2, _radius: float, points: Array[Vector2]) -> void:
+func _strike_skill(slot: int, index: int, at: Vector2, radius: float, points: Array[Vector2]) -> void:
 	if slot != active_slot: return
 	blow = index
 	targets.assign(points)
+	if slot == 7:
+		ground_contact = Vector2(rig.mark(0).x, position.y)
+		center = at
+		extent = CampusGame.PROJECT * radius
 
 func _end_skill(slot: int) -> void:
 	if slot != active_slot: return
 	active_slot = 0
 	blow = -1
 	targets.clear()
+	ground_contact = Vector2.ZERO
+	center = Vector2.ZERO
+	extent = Vector2.ZERO
 	if foreground: foreground.hide()
 
 func _draw() -> void:
 	super._draw()
+	if active_slot == 7 and blow >= 0 and extent.x > 0 and not is_respawning():
+		SkillFX.fracture(self, to_local(ground_contact), to_local(center), extent / scale.abs(), elapsed - impact_time())
 	if not foreground: return
 	foreground.visible = (action in [3, 4, 5] or active_slot > 0) and not is_respawning()
 	if foreground.visible:
@@ -60,6 +72,14 @@ func _draw_contact() -> void:
 			SkillFX.contact(foreground, Vector2(125, -113), (age - ECHO_DELAY) / duration)
 	elif action == 5 and connected:
 		SkillFX.flash_core(foreground, CONTACT, _flash_phase(elapsed - impact_time()))
+	elif action == QUAKE and active_slot == 7:
+		if blow < 0:
+			SkillFX.downstroke(foreground, fist_position(), to_local(rig.mark(2)), elapsed)
+		else:
+			var age := elapsed - impact_time()
+			if age < 0.11:
+				for target in targets:
+					SkillFX.ground_spark(foreground, to_local(target), age / 0.11)
 	elif action == FISTS and active_slot == 6:
 		var index := Figure.Moves.flurry_beat(elapsed)
 		var timing: Vector2 = Figure.Moves.FLURRY_BEATS[index]

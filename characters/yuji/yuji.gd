@@ -28,7 +28,7 @@ const FLASHES := 10
 # Moment of every blow of the later skills.
 const BEATS: Dictionary[int, Array] = {KICK: [0.24], FISTS: [0.12, 0.26, 0.40, 0.54, 0.76], QUAKE: [0.34], FLASHES: [0.26, 0.60, 0.94, 1.32]}
 # Poses of older actions that stand in for each blow until these skills have their own.
-const LOOKS: Dictionary[int, Array] = {QUAKE: [4], FLASHES: [5, 4, 5, 4]}
+const LOOKS: Dictionary[int, Array] = {FLASHES: [5, 4, 5, 4]}
 # The next pose starts this long after a blow.
 const FOLLOW_THROUGH := 0.05
 const KICK_RADIUS := 215.0

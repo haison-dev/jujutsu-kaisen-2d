@@ -53,6 +53,10 @@ func display(next: Body, id: String) -> void:
 				"flurry":
 					# The back arm turns broadside on the two crosses. Keep the idle atlas unchanged.
 					_sets[id] = Runner.new(Stand.of("yuji").duplicate(true), Stand.parts)
+				"smash":
+					var crouch := Stand.of("yuji").duplicate(true)
+					crouch.heading = Vector2(0.93, -0.49)
+					_sets[id] = Runner.new(crouch, Stand.parts)
 				"kick": _sets[id] = Runner.new(Skins.of(id), parts)
 				_: _sets[id] = Pieces.new(Skins.of(id), parts)
 			_canvas.add_child(_sets[id])

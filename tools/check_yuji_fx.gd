@@ -7,7 +7,9 @@ func run() -> void:
 	for face: int in [-1, 1]:
 		for hz: int in [30, 60, 120]:
 			await _flurry(face, hz)
+			await _smash(face, hz)
 		await _interrupted(6, face, 0.16)
+		await _interrupted(7, face, 0.39)
 		print("OK: Yuji strikes and interruptions at 30/60/120 Hz facing ", face)
 	finish()
 
@@ -48,8 +50,46 @@ func _flurry(face: int, hz: int) -> void:
 	_clean(hero)
 	stage.free()
 
+func _smash(face: int, hz: int) -> void:
+	var stage := _field(face)
+	var hero := stage.hero as Painted
+	var rig := hero.rig
+	var feet := [rig.foot(0), rig.foot(1)]
+	var wide := hz == 120
+	if wide: stage.progress.skill_branches.assign({"ground_breaker": "a"})
+	var contact := Vector2.INF
+	stage.cast(7)
+	check(hero.action == hero.QUAKE and rig.action == hero.QUAKE, "Đúng Phá Địa Quyền")
+	for frame in ceili(0.90 * hz):
+		hold(stage)
+		stage.advance(1.0 / hz)
+		if not stage.acting: break
+		var now := hero.elapsed
+		if now >= 0.20 and now < 0.26: check(hero.fist_position().y < -175, "Đưa tay lên cao")
+		if now < 0.34:
+			check(hero.blow == -1 and hero.extent == Vector2.ZERO, "Mặt đất không vỡ sớm")
+		elif not contact.is_finite():
+			check(rig.look == "smash" and hero.blow == 0 and hero.targets.size() == 2, "Nện đất trúng hai mục tiêu")
+			contact = hero.ground_contact
+			var local := hero.to_local(contact)
+			check(local.x > 70 and absf(local.y) < 0.01, "Điểm chạm ngay trên sàn")
+			check(hero.fist_position().distance_to(local) < 9, "Nắm đấm chạm sàn")
+			check(hero.center == hero.targets[0], "Tâm vết nứt bám theo đích")
+			var radius: float = hero.QUAKE_RADIUS * (1.0 + float(stage.progress.branch("ground_breaker").get("radius_bonus", 0.0)))
+			check(hero.extent.is_equal_approx(stage.PROJECT * radius), "Bán kính theo đúng nhánh")
+			if wide: check(radius > hero.QUAKE_RADIUS, "Nhánh mở rộng mặt đất")
+			await process_frame
+		else:
+			check(hero.ground_contact == contact, "Vết nứt không đi theo tay khi thu đòn")
+			if frame % 4 == 0: await process_frame
+		for side in 2: check(feet[side].distance_to(rig.foot(side)) < 0.001, "Không trượt chân khi nện đất")
+	check(contact.is_finite() and rig.look == "stand", "Phá Địa Quyền chạm và trở về đứng")
+	_clean(hero)
+	stage.free()
+
 func _clean(hero: Painted) -> void:
 	check(hero.active_slot == 0 and hero.blow == -1 and hero.targets.is_empty() and not hero.foreground.visible, "Không giữ hiệu ứng cũ")
+	check(hero.ground_contact == Vector2.ZERO and hero.center == Vector2.ZERO and hero.extent == Vector2.ZERO, "Không giữ vết nứt")
 
 func _interrupted(slot: int, face: int, cutoff: float) -> void:
 	for stop in ["cancel", "zone", "fall", "miss"]:

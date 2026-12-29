@@ -53,6 +53,54 @@ static func contact(layer: Node2D, fist: Vector2, phase: float) -> void:
 	_paint(layer, 0, point, Vector2(124, 150), fade * 0.92)
 	_paint(layer, 4 if phase < 0.2 else 5, point, Vector2(100, 166) * (0.69 + phase), fade * 0.83, -0.28)
 
+static func downstroke(layer: Node2D, fist: Vector2, elbow: Vector2, elapsed: float) -> void:
+	var power := smoothstep(0.13, 0.24, elapsed)
+	var angle := (fist - elbow).angle()
+	var length := 58.0 + 89.0 * smoothstep(0.24, 0.34, elapsed)
+	_paint(layer, 0, fist, Vector2(length, 112), power, angle)
+	_paint(layer, 4, fist, Vector2(73, 82), power * 0.73, angle)
+
+static func ground_spark(layer: Node2D, at: Vector2, t: float) -> void:
+	_paint(layer, 12 if t < 0.46 else 13, at, Vector2(85, 58) * (0.65 + t), 1.0 - t)
+
+# Start at the knuckles. The broken ground ends at the projected area around the victim.
+static func fracture(layer: Node2D, fist: Vector2, center: Vector2, extent: Vector2, age: float) -> void:
+	var growth := 1.0 - pow(1.0 - clampf(age / 0.18, 0.0, 1.0), 3.0)
+	var fade := 1.0 - smoothstep(0.29, 0.49, age)
+	if fade <= 0: return
+	var fissure := PackedVector2Array()
+	fissure.resize(7)
+	for i in 11:
+		var axis := Vector2.from_angle(i * TAU / 11.0 + sin(i * 5.2) * 0.11)
+		var end := center + axis * extent * (0.89 + 0.10 * sin(i * 2.7))
+		var side := axis.orthogonal() * extent * 0.053
+		for step in fissure.size():
+			var u := minf(float(step) / 6.0, growth)
+			fissure[step] = fist.lerp(end, u) + side * sin(u * PI) * sin(17.0 * u + i)
+		if growth > 0.0:
+			layer.draw_polyline(fissure, Color("23132a", fade), 5.0, true)
+			layer.draw_polyline(fissure, Color(ICE, fade * 0.8), 1.35, true)
+			var fork := fissure[3] + (axis + axis.orthogonal()) * extent * maxf(0.0, growth - 0.5) * 0.34
+			layer.draw_line(fissure[3], fork, Color(INK, fade), 2.5, true)
+		var flight := clampf((age - 0.014 * (i % 3)) / (0.29 + 0.085 * sin(i * 1.60)), 0.0, 1.0)
+		var at := fist.lerp(end, 0.1 + flight * (0.45 + 0.17 * sin(i)))
+		_stone(layer, at, flight, i, fade)
+	_paint(layer, 12 + mini(3, int(age * 15.0)), fist, Vector2(157, 101) * (0.5 + growth), 1.0 - smoothstep(0.08, 0.24, age))
+
+static func _stone(layer: Node2D, ground: Vector2, flight: float, index: int, fade: float) -> void:
+	if flight <= 0.0: return
+	var lift := (53.0 + 22.0 * cos(index * 1.98)) * 4.0 * flight * (1.0 - flight)
+	var radius := 4.3 + 2.4 * sin(index * 2.09)
+	layer.draw_set_transform(ground, 0.0, Vector2(1.0, 0.32))
+	layer.draw_circle(Vector2.ZERO, radius * 1.08, Color(INK, fade * 0.36))
+	layer.draw_set_transform(ground - Vector2(0, lift + radius), index + flight * 4.2, Vector2.ONE * radius)
+	var a := Vector2(-1, -0.32)
+	var b := Vector2(0.26, -1)
+	var c := Vector2(1.16, 0.34)
+	layer.draw_colored_polygon([a, b, c, Vector2(-0.36, 1.0)], Color("43313c", fade))
+	layer.draw_colored_polygon([a, b, c], Color("d6ba94", fade))
+	layer.draw_set_transform(Vector2.ZERO)
+
 static func flash_core(layer: Node2D, fist: Vector2, phase: float) -> void:
 	var fade := 1.0 - smoothstep(0.18, 0.65, phase)
 	_paint(layer, 8, fist, Vector2(235, 209) * (0.8 + phase), fade, 0.15)

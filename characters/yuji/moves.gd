@@ -100,9 +100,9 @@ static func sample(keys: Array, t: float) -> Array:
 		if travel > 24.0:
 			pose.ankle[side].y -= 46.0 * smoothstep(24.0, 200.0, travel) * sin(PI * u)
 	var look: String = b[2] if b.size() < 5 or u >= b[4] else a[2]
-	if a[2] == "stand" and b[2] not in ["stand", "flurry"]:
+	if a[2] == "stand" and b[2] not in ["stand", "flurry", "smash"]:
 		align_collar(pose, b[2], u, look == "stand")
-	elif b[2] == "stand" and a[2] not in ["stand", "flurry"]:
+	elif b[2] == "stand" and a[2] not in ["stand", "flurry", "smash"]:
 		align_collar(pose, a[2], 1.0 - u, look == "stand")
 	return [pose, look]
 
@@ -315,24 +315,41 @@ static func _sweep(rest: Body, d: float, hit: float) -> Array:
 		[0.47, _kick_turn(lower, strike), "kick", ""],
 		[0.47, lower, "stand", ""], [d, ready, "stand", ""]]
 
+# Turn from the high guard through the shoulder, then bend both knees until
+# the knuckles touch the floor. The ankle targets never leave the ground.
 static func _smash(rest: Body, d: float, hit: float) -> Array:
-	var chamber := _chamber(1, 1.0)
-	chamber.shift(Vector2(-18, -32), -0.15)
-	_arm(chamber, 1, -2.06, -2.95)
-	var plant := stance("power", Vector2(86, 163), 252, -277)
-	plant.shift(Vector2.ZERO, 0.92)
-	plant.head = 0.57
-	plant.hood = 0.65
-	_arm(plant, 0, 0.52, 0.28, Vector2(39, 22))
-	_arm(plant, 1, -0.92, -0.25)
-	plant.bounce = -1.6
-	var recoil_pose := then(plant, Vector2(-18, -33), -0.08)
-	recoil_pose.head -= 0.07
-	recoil_pose.lower[0] += 0.21
-	recoil_pose.bounce = 1.25
-	return [[0.0, rest, "guard", ""], [0.24, chamber, "guard", ""],
-		[hit, plant, "power", "in", 0.46], [lerpf(hit, d, 0.28), recoil_pose, "power", "out"],
-		[d, idle(0.0), "guard", "", 0.43]]
+	var stand := Stand.pose("yuji", 0.0)
+	var draw := then(stand, Vector2(-40, 56), 0.13)
+	_arm(draw, 0, 0.54, 2.10)
+	_arm(draw, 1, -0.68, 1.37)
+	var raised := then(stand, Vector2(-44, 11), -0.22)
+	_arm(raised, 0, 2.12, 3.24, Vector2(35, -8), 0.11)
+	_arm(raised, 1, 0.36, 2.16)
+	raised.head = 0.12
+	var swing := then(stand, Vector2(24, 87), 0.33)
+	_arm(swing, 0, 1.53, 1.79, Vector2(32, 5))
+	_arm(swing, 1, -0.95, 0.55)
+	swing.head = 0.29
+	var plant := then(stand, Vector2(68, 0), 1.15)
+	_arm(plant, 0, 0.30, 0.44, Vector2(27, 18), -0.06)
+	_arm(plant, 1, -1.94, -1.11, Vector2(-33, 6), 0.13)
+	var fist := Pieces.fist_at(Stand.of("yuji"), plant, 0)
+	plant.shift(Vector2(0, -51 - fist.y))
+	plant.head = 0.66
+	plant.bounce = -1.25
+	var lift := then(plant, Vector2(-12, -45), -0.07)
+	lift.head -= 0.09
+	lift.lower[0] += 0.13
+	lift.upper[1] += 0.14
+	lift.bounce = 0.94
+	var settle := then(stand, Vector2(19, 88), 0.29)
+	_arm(settle, 0, 0.43, 1.42)
+	_arm(settle, 1, -0.47, 0.47)
+	return [[0.0, rest, "stand", ""], [0.10, draw, "smash", "", 0.50],
+		[0.24, raised, "smash", ""], [0.30, swing, "smash", "in"],
+		[hit, plant, "smash", ""], [hit + 0.043, plant, "smash", ""],
+		[0.48, lift, "smash", "out"], [0.67, settle, "smash", ""],
+		[d, stand, "stand", "", 0.74]]
 
 # Each beat is a separate shoulder drive. Return through the opposite chamber
 # so the off hand is already coming forward while the previous fist recoils.
