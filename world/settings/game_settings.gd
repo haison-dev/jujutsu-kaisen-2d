@@ -1,7 +1,7 @@
 extends Node
 
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
-const DEFAULTS := {"effects": 60, "music": 25, "screen": 0, "radius": 0, "hp": 0, "ce": 0, "yen": true, "gear": true, "materials": true,
+const DEFAULTS := {"effects": 60, "music": 25, "screen": 0, "radius": 0, "hp": 50, "ce": 30, "yen": true, "gear": true, "materials": true,
 	"salvage_tier": -1, "salvage_keep": 0}
 const SIZES := [Vector2i.ZERO, Vector2i(960,540), Vector2i(1280,720), Vector2i(1600,900), Vector2i(1920,1080)]
 const SCREENS := ["Toàn màn hình", "960 × 540", "1280 × 720", "1600 × 900", "1920 × 1080"]

@@ -4,6 +4,10 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Tự uống thuốc · 29/12/2026
+
+- [Cài đặt mới](../world/settings/game_settings.gd) dùng thuốc khi bật Auto và HP còn tối đa 50% hoặc CE còn tối đa 30%. Giữ ngưỡng cũ đã lưu, kể cả 0 để tắt. Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_gameplay_settings](../check_campus.gd) và [ca kiểm tra ngưỡng và ba bản lưu cũ](../.codex-attachments/npc-services/check-potions.gd). Đã thử 55/110 HP và 30/100 CE, thứ tự ưu tiên, hồi chung và lỗi lưu.
+
 ### Đối thủ S06, S09, S12, S14 · 29/12/2026
 
 - [Đợt đánh](../world/encounters/encounter_spawn.gd) chia máu boss theo `health_share`. [Cảnh xen](../world/story/story_director.gd) ở đợt cuối. [S06](../world/zones/satozakura/s06.tres) đã có [sáu dáng Moon Dregs](../characters/enemies/skins/moon_dregs.png) từ mẫu người dùng, loại 2, giữ hai xúc tu WARD. [S09](../world/zones/yasohachi/s09.tres) có Eso và Kechizu, [S12](../world/zones/underpass/s12.tres) có chú linh châu chấu, [S14](../world/zones/shibuya_tower/s14.tres) có Awasaka và Choso. Năm đối thủ này còn dùng hình chung.

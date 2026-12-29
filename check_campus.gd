@@ -7856,6 +7856,9 @@ func check_auto_potions(stage, anchor: Vector2) -> void:
 	stage.economy.cooldown = 0
 	stage.life = 1
 	stage.energy = 1
+	# Zero turns the potions off.
+	values.hp = 0
+	values.ce = 0
 	stage.toggle_auto()
 	stage.auto_potion()
 	assert(items[Economy.HP] == 3 and items[Economy.CE] == 3)
@@ -7995,7 +7998,7 @@ func check_gameplay_settings() -> void:
 	var stage = create_test_stage(test_dir + "/gameplay.cfg")
 	var values: Dictionary = stage.settings.values
 	assert(values.has_all(["hp", "ce", "radius", "yen", "gear", "materials"]))
-	assert(values.hp == 0 and values.ce == 0)
+	assert(values.hp == 50 and values.ce == 30)
 	for kind in ["yen", "gear", "materials"]: assert(values[kind] is bool)
 	stage.transfer()
 	stage.safe_time = 60.0
