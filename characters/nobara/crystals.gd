@@ -52,3 +52,46 @@ func shock(at: Vector2, radius: float, project: Vector2, t: float) -> void:
 		var tip := dir * radius * (0.72 + 0.28 * sin(i * 2.6) ** 2)
 		trace([ZERO, tip * 0.33, bend * tip.length() * 0.57, tip], PLUM, ICE, 5 * fade + 1, fade)
 		if i % 2: glint(tip, 23 * fade, ICE, fade, 2 * t)
+
+# Red corona, black core, and a short, white-hot split that travels along the channel.
+func lightning(start: Vector2, end: Vector2, width: float, alpha: float, seed: float) -> void:
+	if alpha <= 0.01 or start.distance_squared_to(end) < 9.0: return
+	var normal := start.direction_to(end).orthogonal()
+	var span := start.distance_to(end) * 0.115
+	var path := PackedVector2Array([start])
+	for i in range(1, 7):
+		var t := i / 7.0
+		var side := 1.0 if i % 2 else -1.0
+		var bend := span * (side * 0.24 + sin(i * 4.75 + seed) * 1.06) * sin(PI * t)
+		path.append(start.lerp(end, t) + normal * bend)
+	path.append(end)
+	draw_polyline(path, Color(FIRE, 0.22 * alpha), width * 2.1, true)
+	for i in 7:
+		var strength := width * (1.0 - i * 0.11)
+		var blade := path[i].lerp(path[i + 1], 1.38)
+		spike(path[i], blade, strength, Color(PINK, alpha))
+		spike(path[i], blade, strength * 0.58, Color("10051b", alpha))
+		draw_line(path[i], path[i + 1], Color(INK, alpha), 1.9, true)
+	var index := 1 + floori(fposmod(seed, 4.0))
+	var joint := path[index]
+	var fork := joint.lerp(end, 0.43) + normal * span * 1.8
+	spike(joint, fork, width * 0.30, Color(FIRE, alpha))
+	draw_line(joint, path[index + 1], Color(LIGHT, alpha), width * 0.13, true)
+
+func black_flash(at: Vector2, face: float, t: float) -> void:
+	if t >= 1.0: return
+	draw_set_transform(at, 0.0, Vector2(face, 1))
+	var fade := 1.0 - t
+	var burst := 1.0 - fade ** 7
+	halo(ZERO, 223, FIRE, 0.84 * fade)
+	halo(ZERO, 130, INK, fade)
+	for i in 12:
+		var ray := Vector2.from_angle(-PI * (i + 0.30) / 12.0 + sin(i * 1.8) * 0.21)
+		var tip := ray * (195 + 134 * sin(i * 3.8) ** 2) * burst
+		if i % 2 == 0:
+			halo(tip * 0.62, 93, PINK, 0.7 * fade)
+			spike(tip * 0.27, tip * 1.16, 13 * fade, Color(FIRE, 0.75 * fade))
+			spike(tip * 0.34, tip * 1.06, 4 * fade, Color(LIGHT, fade))
+		lightning(tip * t * t, tip, fade * 16 + 2, fade, 11 * t + i * 2.4)
+		var splinter := tip + ray.orthogonal() * 17.0 * sin(i * 9.8)
+		shard(tip.lerp(ZERO, 0.48 * fade), splinter, 7 * fade, INK, FIRE, fade)

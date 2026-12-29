@@ -90,6 +90,7 @@ func _pose(action: int) -> void:
 		if action == game.arts.SHOCK and game.arts.elapsed >= course.actions[action].launch and game.arts.elapsed <= game.arts.impact_time():
 			# The guard and the squat have different soles. Keep the heel-side foot planted through the change.
 			course._foot(upper, look, 1, course.ball(fighter._keys[2][1], "guard", 1).x)
+		if action == game.arts.FLASH: _jump(upper, game.arts.elapsed)
 		if game.arts.feet_free(): _aim(upper, game.arts.elapsed)
 	else:
 		if fighter.action >= 0: fighter.rest(game.clock)
@@ -127,10 +128,21 @@ func doll() -> Vector2:
 	var hand := fighter.skin().fist(fighter.pose, 0)
 	return game.hero.position + (hand + Vector2(30, -55)) * Fighter.UNIT * Vector2(face, 1) * absf(game.hero.scale.x)
 
+# One airborne arc on approach and another on retreat. The controller supplies all horizontal motion.
+func _jump(pose: Body, seconds: float) -> void:
+	var row := course.actions[game.arts.FLASH]
+	var outbound: bool = seconds <= row.impact
+	var u := inverse_lerp(game.arts.FLASH_FROM, row.impact, seconds) if outbound else inverse_lerp(row.impact, row.time, seconds)
+	if u <= 0.0 or u >= 1.0: return
+	var rise := Vector2.UP * 4.0 * u * (1.0 - u) * (117.0 if outbound else 168.0)
+	pose.shift(rise)
+	for side in 2: pose.ankle[side] += rise
+
 # The striking face of the hammer, measured on the source paintings. Follow the wrist through the swing.
 func hammer_head(seconds: float) -> Vector2:
 	var shot := course.sample(fighter._keys, seconds)
 	var pose: Body = shot[0]
+	if game.arts.action == game.arts.FLASH: _jump(pose, seconds)
 	var data := course.of(shot[1])
 	var tip := Vector2(88, 776) if shot[1] == "guard" else Vector2(1167, 880)
 	var bone: Vector2 = data.wrist[1] - data.elbow[1]

@@ -7,7 +7,8 @@ func run() -> void:
 	for face in [-1, 1]:
 		for hz in [30, 60, 120]:
 			await _shock(face, hz)
-		_interrupt(face)
+			await _flash(face, hz)
+		for slot in [5, 6]: _interrupt(face, slot)
 	if failures == 0: print("OK: hammer contacts, planted foot, aura, cleanup at 30/60/120 Hz in both directions")
 	finish()
 
@@ -66,15 +67,52 @@ func _shock(face: int, hz: int) -> void:
 	check(fx.motion.fighter.look == "stand", "Không về dáng đứng")
 	stage.free()
 
-func _interrupt(face: int) -> void:
+func _flash(face: int, hz: int) -> void:
+	var stage := _prepare(face, 420, [Vector2.ZERO, Vector2(0, 50)])
+	var fx := _effects(stage)
+	var skills := fx.techniques
+	var start := stage.hero.position
+	var target: Target = stage.targets[0]
+	target.pin(2)
+	stage.cast(6)
+	check(skills.casts.has(6) and fx.motion.fighter.action == 8, "Thiếu đòn nhảy búa")
+	var dt := 1.0 / hz
+	var seen := false
+	for frame in ceili(1.04 * hz):
+		if frame == floori(hz * 0.25): target.home += Vector2(30 * face, 33)
+		_step(stage, fx, dt)
+		if frame % 4 == 0: await process_frame
+		if not skills.casts.has(6): continue
+		var cast := skills.casts[6]
+		var t := stage.arts.elapsed
+		if t < 0.12: check(stage.hero.position == start, "Lao trước bước đà")
+		if cast.beat < 0:
+			if t > 0.18 and t < 0.45:
+				check(fx.motion.fighter.skin().feet[1].y < -25, "Chân trụ còn chạm đất trong lúc lao")
+			continue
+		if seen: continue
+		seen = true
+		near(t, 0.46, "Thời điểm Hắc Thiểm", dt + 0.0001)
+		check(cast.points == [cast.at] and cast.radius == 0, "Hắc Thiểm chỉ trúng một người")
+		check(fx.motion.fighter.look == "volley" and cast.face == face, "Dáng nhảy nện")
+		near(cast.tip.distance_to(cast.at + skills.CHEST), 0.0, "Búa trượt khỏi thân")
+		near(stage.hero.position.distance_to(cast.at), 130.0, "Khoảng cách hạ búa")
+	check(seen and target.nails == 2 and stage.targets[1].hp == HUGE, "Búa làm mất đinh hoặc lan")
+	check(skills.casts.is_empty() and fx.motion.fighter.look == "stand", "Hắc Thiểm chưa thu đòn")
+	near(stage.hero.position.distance_to(start), 0.0, "Nhảy về chỗ cũ")
+	stage.free()
+
+func _interrupt(face: int, slot: int) -> void:
 	var stage := _prepare(face, 130, [Vector2.ZERO])
 	var fx := _effects(stage)
 	for mode in ["clear", "reload", "down", "miss"]:
 		stage.hero.cooldowns.fill(0.0)
 		stage.energy = stage.progress.max_energy
-		stage.cast(5)
+		stage.auto_combat.select_target(0, stage.targets, true)
+		stage.hero.position = stage.targets[0].position - Vector2(130 * face, 0)
+		stage.cast(slot)
 		_step(stage, fx, TICK)
-		check(fx.techniques.casts.has(5), mode + " không mở lượt")
+		check(fx.techniques.casts.has(slot), mode + " không mở lượt")
 		match mode:
 			"clear": stage.arts.clear()
 			"reload": stage.load_ground()
@@ -84,9 +122,11 @@ func _interrupt(face: int) -> void:
 				stage.revival.waiting = false
 				stage.arts.clear()
 			"miss":
-				for target: Target in stage.targets: target.home = stage.hero.position + Vector2(700, 0)
-				for i in 21: _step(stage, fx, TICK)
-				check(fx.techniques.casts[5].points.is_empty(), "Nện hụt tạo điểm trúng giả")
+				for target: Target in stage.targets:
+					target.home = stage.hero.position + Vector2(700, 0)
+					if slot == 6: target.hp = 0
+				for i in 34: _step(stage, fx, TICK)
+				check(fx.techniques.casts[slot].points.is_empty(), "Nện hụt tạo điểm trúng giả")
 				stage.arts.clear()
 		check(fx.techniques.casts.is_empty(), "Không dọn hiệu ứng " + mode)
 	stage.free()

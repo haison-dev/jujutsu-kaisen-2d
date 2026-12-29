@@ -55,7 +55,7 @@ func _init() -> void:
 		{"time": 0.90, "impact": 0.46},
 		{"time": 0.72, "impact": 0.29},
 		{"time": 0.70, "impact": 0.30, "radius": SHOCK_RADIUS, "around": true, "area": true},
-		{"time": 0.95, "impact": 0.46, "look": 5},
+		{"time": 0.95, "impact": 0.46},
 		{"time": 0.80, "impact": 0.36, "look": 4, "radius": FOREST_RADIUS, "area": true},
 		{"time": 1.10, "impact": 0.50, "look": 5, "area": true},
 	]
