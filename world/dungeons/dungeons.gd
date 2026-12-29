@@ -101,7 +101,7 @@ func enter(g: CampusGame, index: int) -> bool:
 
 # Empty when the exchange can go ahead.
 func redeem_blocked(g: CampusGame, id: String, quantity := 1) -> String:
-	if not g.in_npc_range(g.Npc.COORDINATOR): return "Hãy đến gần bảng điều phối"
+	if not g.in_npc_range(g.Npc.COORDINATOR): return "Hãy đến gần Ijichi"
 	return PointShop.blocked(g.progress, id, quantity)
 
 func redeem(g: CampusGame, id: String, quantity := 1) -> bool:

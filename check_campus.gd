@@ -1389,12 +1389,28 @@ func check_npc_art(stage: CampusGame) -> void:
 		check_npc_frame(npc, sheet, source, i, player_height)
 	var roles := [stage.Npc.NANAMI, stage.Npc.DOCTOR, stage.Npc.PRINCIPAL]
 	var people := staff.texture.get_image()
+	var field := stage.FIELD_STAFF
+	assert(field.validation_error(6).is_empty())
+	var assistants := field.texture.get_image()
+	var groups: Dictionary[int, Array] = {}
 	for npc in stage.residents:
+		var frame: AtlasTexture = npc.sprite.texture
+		var key := [frame.atlas, frame.region]
+		if not groups.has(npc.area): groups[npc.area] = []
+		assert(key not in groups[npc.area] and npc.turns and not npc.title.is_empty(), npc.title)
+		groups[npc.area].append(key)
 		if npc.id in roles:
 			check_npc_frame(npc, staff, people, roles.find(npc.id), player_height)
-		elif npc.id in [stage.Npc.NITTA, stage.Npc.MEI_MEI]:
-			assert(npc.sprite.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
-	print("OK: campus NPCs and Nanami, mipmap filtering, proportions, foot anchors and facing")
+		elif npc.id == stage.Npc.MEDIC:
+			check_npc_frame(npc, staff, people, 1, player_height)
+		elif npc.id == stage.Npc.COORDINATOR:
+			check_npc_frame(npc, sheet, source, stage.Npc.COORDINATOR, player_height)
+		elif npc.area != 0:
+			var index := stage.HavenStaff.NAMES.find(npc.title)
+			assert(index >= 0, npc.title)
+			check_npc_frame(npc, field, assistants, index, player_height)
+	assert(groups.size() == 7)
+	print("OK: unique staff per area, mipmap filtering, proportions, foot anchors and facing")
 
 func check_school_services() -> void:
 	var old_size := root.size
@@ -1561,9 +1577,11 @@ func check_npc_frame(npc: CampusGame.ZoneNpc, sheet: Resource, source: Image, in
 	var original_z := sprite.z_index
 	for side in [-1, 1]:
 		npc.face_player(npc.feet + Vector2(side * 300, 60))
-		assert(sprite.flip_h == ((side > 0) == npc.faces_left))
+		assert(sprite.flip_h == ((side > 0) == npc.faces_left) and sprite.z_index == -1)
 		var sole := sprite.to_global(sprite.offset + Vector2(rect.size.x - center if sprite.flip_h else center, visible.y))
 		assert(sole.distance_to(npc.shadow.global_position) < 4.0)
+	npc.face_player(npc.feet + Vector2(0, -70))
+	assert(sprite.z_index == 1)
 	sprite.flip_h = original_flip
 	sprite.z_index = original_z
 
@@ -1975,9 +1993,9 @@ func check_station() -> void:
 	var q := stage.progress.quests
 	var board := stage.npcs[n.NITTA]
 	var desk := stage.npcs[n.COORDINATOR]
-	assert(desk.sprite.texture.atlas != board.sprite.texture.atlas and not desk.turns)
+	assert(desk.sprite.texture.atlas != board.sprite.texture.atlas and desk.turns and board.turns)
 	assert(stage.npc_at(desk.feet - Vector2(0, 80)) == n.COORDINATOR)
-	assert(hud.service_label(board) == "Nitta Akari")
+	assert(board.title == "Kudo Aya" and hud.service_label(board) == "Việc săn")
 	assert(stage.npc_at(board.feet - Vector2(0, 80)) == n.NITTA)
 	hud.atlas.open_map(false)
 	assert(hud.atlas.select_campus_point(board.feet, 100) and stage.approaching)
@@ -7097,7 +7115,7 @@ func check_instructors() -> void:
 	stage.transfer(0)
 	for id in stage.INSTRUCTORS: assert(not stage.npcs.has(id))
 	stage.free()
-	print("OK: three Kawasaki boards, near and distant clicks, S04 lock, cancellation and walk from Tokyo")
+	print("OK: three Kawasaki instructors, near and distant clicks, S04 lock, cancellation and walk from Tokyo")
 
 func check_haven_services() -> void:
 	var stage := create_test_stage(test_dir + "/haven_services.cfg")

@@ -436,10 +436,11 @@ func check_absences() -> void:
 			continue
 		var teacher := stage.npcs[stage.Npc.TEACHER]
 		var vendor := stage.npcs[stage.Npc.VENDOR]
-		check(stage.gojo_gone == case[2] and teacher.title == ("Bảng liên lạc" if case[2] else "Gojo Satoru") and teacher.turns != case[2], note + "sai người ở chỗ Gojo")
-		check(stage.maki_gone == case[3] and vendor.title == ("Tủ tiếp tế" if case[3] else "Maki Zenin") and vendor.turns != case[3], note + "sai người ở chỗ Maki")
+		check(stage.gojo_gone == case[2] and teacher.title == ("Takeda Ryo" if case[2] else "Gojo Satoru") and teacher.turns, note + "sai người ở chỗ Gojo")
+		check(stage.maki_gone == case[3] and vendor.title == ("Arai Chiyo" if case[3] else "Maki Zenin") and vendor.turns, note + "sai người ở chỗ Maki")
+		check(stage.npcs[stage.Npc.PRINCIPAL].title == ("Kudo Aya" if case[2] else "Yaga Masamichi"), note + "sai người giữ hồ sơ")
 		check(teacher.feet == stage.GOJO and vendor.feet == stage.MAKI and teacher.sprite.visible and vendor.sprite.visible, note + "đổi chỗ hoặc bị ẩn")
-		check("".join(stage.progress.story.teacher_lines()).contains("ghim") or not case[2] or case[1] == 4, note + "bảng vẫn nói lời của Gojo")
+		check("".join(stage.progress.story.teacher_lines()).contains("tin mới") or not case[2] or case[1] == 4, note + "Takeda chưa nhận báo cáo")
 		# The forest quest is paid, the shop trades and the old lesson can be fought again.
 		stand_by(stage, stage.Npc.TEACHER)
 		var yen := stage.progress.yen
@@ -462,7 +463,7 @@ func stage_story(id: String, step: int) -> Dictionary:
 func check_reading(stage: CampusGame, at: Vector2, box: Rect2) -> void:
 	var note := "Sổ tay ở %s: " % stage.progress.story.snapshot()
 	var book := stage.npcs[stage.Npc.NANAMI]
-	check(stage.nanami_gone and book.title == "Sổ tay của Nanami" and not book.turns, note + "Nanami vẫn còn")
+	check(stage.nanami_gone and book.title == "Takeda Ryo" and book.role == "Sổ tay Nanami" and book.turns, note + "thiếu người giữ sổ")
 	check(book.feet == at and book.hitbox == box and book.sprite.visible, note + "đổi chỗ hoặc bị ẩn")
 	check(stage.guide.goals(stage)[4] == "Đọc sổ tay · Nanami", note + "bảng nhiệm vụ vẫn mời nói chuyện")
 	stage.guide.follow(stage, 4)

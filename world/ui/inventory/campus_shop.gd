@@ -190,7 +190,7 @@ func draw_quest(nearby: bool) -> void:
 	centered(message if remaining > 0 else hint,Rect2(p+Vector2(0,562),Vector2(PANEL.x,40)),18,CREAM)
 
 func vendor_name() -> String:
-	return "Tủ tiếp tế" if stage.maki_gone else "Maki Zenin"
+	return stage.HavenStaff.NAMES[stage.HavenStaff.Person.ARAI] if stage.maki_gone else "Maki Zenin"
 
 func draw_maki(center: Vector2, extent := 246.0) -> void:
 	var portrait: Texture2D = stage.vendor_portrait

@@ -217,11 +217,13 @@ func objectives(g: CampusGame) -> Array[String]:
 		if g.dungeons.active and not g.dungeons.over and Time.get_ticks_msec() < g.hud.dungeons.confirm_until:
 			rows[1] = "Xác nhận rời phó bản"
 		return rows
-	var school := "Về bảng liên lạc" if g.gojo_gone else "Về trường gặp Gojo"
+	var teacher := "Takeda" if g.gojo_gone else "Gojo"
+	var vendor := "Arai" if g.maki_gone else "Maki"
+	var school := "Về trường gặp " + teacher
 	var quests := g.progress.quests
-	var hunt := "Nhận việc săn · Nitta"
+	var hunt := "Nhận việc săn · Kudo"
 	if quests.paid(quests.HUNT): hunt = "Đã xong việc săn"
-	elif quests.ready(quests.HUNT): hunt = "Nhận thưởng · Nitta"
+	elif quests.ready(quests.HUNT): hunt = "Nhận thưởng · Kudo"
 	elif quests.accepted(quests.HUNT): hunt = "Việc săn · " + quests.tally(quests.HUNT)
 	if g.director.passing:
 		var next := g.onward_area()
@@ -274,21 +276,19 @@ func objectives(g: CampusGame) -> Array[String]:
 		if not g.progress.forest_complete: return [objective, "Dọn Rừng trúc"]
 		var rows: Array[String] = [objective]
 		for quest in q.ALL:
-			var npc := "Gojo" if quest.boss else "Maki"
-			if quest.boss and g.gojo_gone: npc = "Bảng liên lạc"
-			if not quest.boss and g.maki_gone: npc = "Tủ tiếp tế"
+			var npc := teacher if quest.boss else vendor
 			if q.paid(quest): rows.append("Đã hoàn thành · " + quest.title)
 			elif q.ready(quest): rows.append("Trả nhiệm vụ · " + npc)
 			elif q.accepted(quest): rows.append(quest.title + " · " + q.tally(quest))
 			else: rows.append(npc + " · " + quest.title)
 		return rows
-	var main := "Bảng liên lạc · Nhận việc ở đền" if g.gojo_gone else "Gặp Gojo nhận việc ở đền"
+	var main := "Gặp %s nhận việc ở đền" % teacher
 	if q.paid(q.MAIN): main = "Đã hoàn thành  ·  " + q.MAIN.title
-	elif q.ready(q.MAIN): main = "Trả việc tại bảng liên lạc" if g.gojo_gone else "Trả nhiệm vụ cho Gojo"
+	elif q.ready(q.MAIN): main = "Trả nhiệm vụ cho " + teacher
 	elif q.accepted(q.MAIN):
 		main = "Hạ %s  %s" % [q.MAIN.title, q.tally(q.MAIN)]
-	var side := "Việc phụ · Tủ tiếp tế" if g.maki_gone else "Nhiệm vụ phụ  ·  Gặp Maki"
+	var side := "Nhiệm vụ phụ  ·  Gặp " + vendor
 	if q.paid(q.SIDE): side = "Đã hoàn thành  ·  " + q.SIDE.title
-	elif q.ready(q.SIDE): side = "Nhận thưởng tại tủ tiếp tế" if g.maki_gone else "Nhận thưởng tại Maki"
+	elif q.ready(q.SIDE): side = "Nhận thưởng tại " + vendor
 	elif q.accepted(q.SIDE): side = "Phụ  ·  Quái thường ở đền  " + q.tally(q.SIDE)
 	return [main, side]

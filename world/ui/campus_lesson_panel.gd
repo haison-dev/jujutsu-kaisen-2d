@@ -183,7 +183,7 @@ func _draw_special() -> void:
 	hud.Look.bar(hud, bar, float(domain.shards) / domain.PRICE, hud.Look.CE)
 	hud.text("Mảnh Lãnh địa   %d/%d" % [domain.shards, domain.PRICE], bar.get_center() + Vector2(0, 7), 19)
 	hud.text("Thắng phó bản cá nhân hoặc giải đấu PvE để nhận mảnh.", middle + Vector2(0, 72), 20, SOFT)
-	hud.text("Đổi %d mảnh tại thẻ Lãnh địa của bảng điều phối." % domain.PRICE, middle + Vector2(0, 116), 21, shop.GOLD)
+	hud.text("Đổi %d mảnh ở thẻ Lãnh địa khi gặp Ijichi." % domain.PRICE, middle + Vector2(0, 116), 21, shop.GOLD)
 
 func _draw_mastery(id: String, box: Rect2, size: int) -> void:
 	var lessons := hud.g.progress.lessons

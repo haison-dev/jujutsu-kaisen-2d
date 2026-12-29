@@ -514,11 +514,17 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 		var stairs := r.position + way_out * pixels_per_unit
 		mark(node, stairs, 8, 6 if mini else 12)
 		if not mini: label(node, "Lối thoát", stairs + Vector2(0, 47), 18, GOLD, 5)
+	var previous_label := Rect2()
 	for id in g.npcs:
 		var resident := g.npcs[id]
 		var spot := r.position + resident.feet * pixels_per_unit
 		mark(node, spot, 1, 6 if mini else 13)
-		if not mini: label(node, resident.title, spot - Vector2(0,33), 18, Color.WHITE, 5)
+		if mini: continue
+		var size := hud.font.get_string_size(resident.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 18) + Vector2(12, 6)
+		var box := Rect2(spot - Vector2(0, 33) - size * 0.5, size)
+		if box.intersects(previous_label): box.position.y -= size.y
+		label(node, resident.title, box.get_center(), 18, Color.WHITE, 5)
+		previous_label = box
 	for exit in g.zone.gates:
 		if g.dungeons.active: break
 		var at := r.position + exit.at * pixels_per_unit
@@ -750,7 +756,7 @@ func _draw() -> void:
 	panel(Rect2(949,251,207,333),PAPER,INK)
 	var actor := g.npcs[g.Npc.TEACHER].title if g.map_index == 0 else "quái gần nhất"
 	if g.map_index == g.FOREST_BOSS: actor = g.forest_boss_name()
-	if g.map_index == g.KAWASAKI: actor = "bảng việc săn"
+	if g.map_index == g.KAWASAKI: actor = g.npcs[g.Npc.NITTA].title
 	if g.director.passing: actor = g.zones[g.onward_area()].title
 	if world:
 		for region in REGION_COLORS.size(): draw_region(region)

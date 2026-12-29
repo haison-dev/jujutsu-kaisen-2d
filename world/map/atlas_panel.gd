@@ -142,13 +142,20 @@ static func _preview(view) -> void:
 	var title := zone.title
 	if area == view.g.map_index: title += "    ·    Bạn đang ở đây"
 	var status: String = view.route_requirement(area)
+	var second_line := ""
 	var locked := not status.is_empty()
 	if regions.overview:
 		status = "Chọn một đảo hoặc bấm tên vùng bên phải"
 	elif status.is_empty():
 		if area == regions.chapter_target(view.g) and regions.needs_level(view.g):
 			status = "Đạt cấp %d để nhận nhiệm vụ" % view.g.progress.story.current.min_level
-		elif area in regions.residents: status = "NPC    ·    " + "  •  ".join(regions.residents[area])
+		elif area in regions.residents:
+			var names: PackedStringArray = regions.residents[area]
+			status = "NPC    ·    " + "  •  ".join(names)
+			if view.hud.font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > 540:
+				var split := ceili(names.size() * 0.5)
+				status = "NPC    ·    " + "  •  ".join(names.slice(0, split))
+				second_line = "  •  ".join(names.slice(split))
 		elif area in regions.bosses:
 			var replay: bool = view.g.progress.story.completed(area) and view.g.progress.story.fight_at(area) == null
 			var kind := "Đấu lại" if replay else "Boss"
@@ -167,8 +174,10 @@ static func _preview(view) -> void:
 	var jobs: PackedStringArray = regions.side_jobs(view.g, area)
 	if not regions.overview and not jobs.is_empty(): title += "    ·    " + "   /   ".join(jobs)
 	elif not locked and not regions.overview and area != view.g.map_index: title += "    ·    Bấm mốc để đi"
-	view.hud.text(title, Vector2(431,618), 19, Look.LIGHT, 2, view)
-	view.hud.text(status, Vector2(431,646), 17, Look.CREAM, 0, view)
+	var two_rows := not second_line.is_empty()
+	view.hud.text(title, Vector2(431, 611 if two_rows else 618), 19, Look.LIGHT, 2, view)
+	view.hud.text(status, Vector2(431, 635 if two_rows else 646), 17, Look.CREAM, 0, view)
+	if two_rows: view.hud.text(second_line, Vector2(431, 657), 17, Look.CREAM, 0, view)
 	if regions.chapter_target(view.g) >= 0:
 		_button(view, regions.CHAPTER, "Tìm nhiệm vụ", true)
 	else:

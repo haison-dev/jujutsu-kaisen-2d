@@ -108,7 +108,7 @@ func _click_points(hud: CampusHUD, local: Vector2) -> void:
 			feedback = hud.shop.message
 
 func _blocked(stage: CampusGame) -> String:
-	if not stage.in_npc_range(stage.Npc.COORDINATOR): return "Hãy đến gần bảng điều phối"
+	if not stage.in_npc_range(stage.Npc.COORDINATOR): return "Hãy đến gần Ijichi"
 	if tab == Tab.DUNGEON: return stage.dungeons.blocked(stage, selected)
 	if tab == Tab.TOURNAMENT: return stage.dungeons.tournament_blocked(stage)
 	return stage.progress.domain.exchange_blocked(stage.progress)

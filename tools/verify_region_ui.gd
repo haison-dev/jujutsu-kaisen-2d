@@ -337,10 +337,8 @@ func check_hint(stage: CampusGame) -> void:
 	print("OK: farm hint at level gap 11, hidden at gap 10 and cap")
 
 func check_art(stage: CampusGame) -> void:
-	var atlas: Resource = load("res://characters/npcs/envoys.tres")
-	assert(atlas.validation_error(4).is_empty())
-	atlas = load("res://characters/npcs/notebook.tres")
-	assert(atlas.validation_error(1).is_empty())
+	var atlas: Resource = stage.FIELD_STAFF
+	assert(atlas.validation_error(6).is_empty())
 	var images := {}
 	for area in range(stage.FOREST_BOSS + 1, stage.zones.size()):
 		var bg := stage.zones[area].background
@@ -455,12 +453,12 @@ func check_school(stage: CampusGame) -> void:
 	p.forest_complete = true
 	p.inventory[stage.Economy.SHARD] = 8
 	stage.transfer(0)
-	assert(stage.gojo_gone and stage.maki_gone and shop.vendor_name() == "Tủ tiếp tế")
+	assert(stage.gojo_gone and stage.maki_gone and shop.vendor_name() == "Arai Chiyo")
 	var atlas := hud.atlas
 	show_world(stage)
-	assert(atlas.regions.residents[0] == PackedStringArray(["Ijichi Kiyotaka", "Ieiri Shoko"]))
+	assert(atlas.regions.residents[0] == PackedStringArray(["Takeda Ryo", "Arai Chiyo", "Ijichi Kiyotaka", "Ieiri Shoko", "Kudo Aya"]))
 	click(stage, atlas.position + atlas.regions.tab_rect(1).get_center())
-	assert(stage.KAWASAKI not in atlas.regions.residents)
+	assert(atlas.regions.residents[stage.KAWASAKI] == PackedStringArray(["Kudo Aya", "Ijichi Kiyotaka", "Arai Chiyo", "Takeda Ryo", "Mori Ren", "Fujii Kaede", "Ono Gaku"]))
 	click(stage, atlas.position + atlas.regions.tab_rect(6).get_center())
 	assert(30 not in atlas.regions.bosses)
 	var ending := p.story.chapter
@@ -479,7 +477,7 @@ func check_school(stage: CampusGame) -> void:
 		stage.hero.position = stage.constrain(stage.npcs[npc].feet + Vector2(-120, 60))
 		stage.open_npc(npc)
 		stage.layout()
-		assert(stage.dialogue and not stage.npcs[npc].turns)
+		assert(stage.dialogue and stage.npcs[npc].turns)
 		if npc == stage.Npc.TEACHER:
 			click(stage, hud.lessons.entry().get_center())
 			assert(hud.lessons.open)

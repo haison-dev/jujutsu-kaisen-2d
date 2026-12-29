@@ -1,6 +1,6 @@
 # Bàn giao
 
-**29/12/2026** · Ba bảng hoạt động đã rời [sân trường](../.codex-attachments/kawasaki-boards/campus.png). Tìm ở [Phố ga Kawasaki](../.codex-attachments/kawasaki-boards/station.png), sát mặt tiền ga, bên phải Nanami. Xem [cách đi và kiểm thử](#khu-giao-vien).
+**29/12/2026** · Nhân viên trực tiếp phụ trách dịch vụ tại [trường](../.codex-attachments/npc-services/preview-0.png), [Phố ga Kawasaki](../.codex-attachments/npc-services/preview-7.png) và năm khu an toàn. Xem [cách đi và kiểm thử](#khu-giao-vien).
 
 ## Kế hoạch ngày 28/12/2026
 
@@ -59,13 +59,13 @@
 
 ### Ijichi · Phó bản cá nhân và đổi điểm
 
-- Bấm [Ijichi](../world/ui/dungeon_panel.gd) hoặc bàn điều phối. **Cá nhân** chọn sẵn dải cấp. Hai ải quái và một ải boss dùng chung 30 phút. Khi boss còn sống, HUD hiện số lần quái ải đầu hồi sinh và mức tăng HP. Hạ boss rồi chọn **Đổi điểm** để chọn món và số lượng theo [bảng giá](../world/dungeons/point_shop.gd). **Tổ đội** chưa mở.
+- Bấm [Ijichi](../world/ui/dungeon_panel.gd). **Cá nhân** chọn sẵn dải cấp. Hai ải quái và một ải boss dùng chung 30 phút. Khi boss còn sống, HUD hiện số lần quái ải đầu hồi sinh và mức tăng HP. Hạ boss rồi chọn **Đổi điểm** để chọn món và số lượng theo [bảng giá](../world/dungeons/point_shop.gd). **Tổ đội** chưa mở.
 - Godot 4.5.1 đã qua `godot --headless --audio-driver Dummy --script res://tools/check_dungeon_panel.gd` ở 720p và 1080p. Đã bấm năm thẻ, kiểm tra chữ trên HUD, thiếu điểm, lỗi lưu, nạp lại, chuyển ải, hết giờ, trả điểm một lần và về trường. Chưa xem trong cửa sổ game.
 
 ### Ám Ế Đình Viên và giải đấu sức mạnh
 
 - [Boss giải PvE](../world/campus.gd) không rơi đồ ở nửa máu hoặc khi bị hạ. Đã chạy ngầm [check_tournament_loot()](../check_campus.gd) với Godot 4.5.1, kiểm tra cả ba trận cấp 45, Yên và mảnh Lãnh địa cuối giải, đồ rơi từ boss phó bản thường và Rừng trúc.
-- Đạt cấp 40 và nhận thưởng S09. Bấm Ijichi hoặc bàn điều phối, thắng phó bản đúng cấp hoặc giải PvE để nhận 8 mảnh mỗi lượt, tích tối đa 40 theo nhân vật. Giải đấu có ba trận trong tám phút, trừ một lượt duy nhất trong ngày khi vào. Bốn lớp được tích mảnh. Riêng Megumi đổi 40 mảnh ở thẻ **Lãnh địa** để học vĩnh viễn.
+- Đạt cấp 40 và nhận thưởng S09. Bấm Ijichi, thắng phó bản đúng cấp hoặc giải PvE để nhận 8 mảnh mỗi lượt, tích tối đa 40 theo nhân vật. Giải đấu có ba trận trong tám phút, trừ một lượt duy nhất trong ngày khi vào. Bốn lớp được tích mảnh. Riêng Megumi đổi 40 mảnh ở thẻ **Lãnh địa** để học vĩnh viễn.
 - Chạm **ô 8** của Megumi trong khu chiến đấu. Khi chưa học, ô này hiển thị điều kiện và số mảnh. Tốn 50 chú lực, kết ấn 1,2 giây, mở 12 giây với sáu nhịp sát thương, hồi 180 giây. Auto dùng khi có boss hoặc ít nhất năm địch trong tầm. [Tiến độ](../world/progression/player_domain.gd) · [Điều phối](../world/ui/dungeon_panel.gd) · [Chiến đấu](../characters/megumi/forest_farm.gd) · [Hiệu ứng](../characters/megumi/domain_fx.gd).
 - Đã qua `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=rules`, `check_campus.gd`, hai nhóm luật và boss trong `check_boss_domain.gd`, cùng luật phó bản. Đã kiểm tra 720p và 1080p, save cũ, lỗi lưu, thoát trận, đổi khu và hồi chiêu. Chưa mở cửa sổ game. Đã tách kiểm thử khỏi phần cửa hàng điểm và quái hồi sinh đang làm song song.
 - **Cân bằng giải PvE** tại `934f2ea`. [Dải 60](../world/dungeons/tournament_60.tres) dùng cấp 61. [Dải 70](../world/dungeons/tournament_70.tres) dùng cấp 70, bỏ giáp nên không hiện “Lộ sơ hở”. Giữ ba trận, 480 giây và thưởng. Claude đo Panda Auto cấp 63 và 73 qua giải trong 385 và 381 giây, trước đó đều hết giờ. Chạy lại bằng `godot --headless --audio-driver Dummy --script res://tools/check_player_domain.gd -- --only=guardian`.
@@ -79,9 +79,9 @@
 <a id="khu-giao-vien"></a>
 ### Khu giáo viên và dịch vụ vùng
 
-- Nhận thưởng S04 từ Gojo để mở Phố ga Kawasaki. Chọn [Hoạt động](../world/ui/activity_panel.gd) → tên hoạt động → **Đến gặp giáo viên**. Nhân vật [đi qua từng cổng](../world/campus.gd) đến đúng bảng. Tại ga, bấm trực tiếp bảng từ xa hoặc gần. Thi diệt quái, Chiến bang hội và Chiến cá nhân vẫn chưa mở đăng ký.
-- Đã kiểm tra ảnh 720p và 1080p, [chọn bảng, đổi bảng, hủy đường và khóa S04](../check_campus.gd), cùng 56 tuyến từ hai cổng đến bảy dịch vụ cho bốn lớp. Godot 4.5.1 chạy ngầm đạt `tools/check_safe_zone.gd`, `tools/verify_region_ui.gd` và `godot --headless --audio-driver Dummy --script res://tools/check_activities.gd -- --only=rules` trên bản làm việc. Ba lỗi trong `check_campus.gd` tại `check_skill_learning`, `check_skill_saves` và `check_auto` cũng tái hiện trên `ab82c53`.
-- Năm [khu an toàn](../characters/npcs/haven_staff.gd) từ Kyoto có trạm y tế và bàn hướng dẫn kỹ năng, Cẩm nang. Các điểm này dùng hình bảng và máy sẵn có trong lúc chờ hình nhân viên.
+- Nhận thưởng S04 từ Gojo để mở Phố ga Kawasaki. Chọn [Hoạt động](../world/ui/activity_panel.gd) → tên hoạt động → **Đến gặp giáo viên**. Nhân vật đi qua từng cổng đến Mori Ren, Fujii Kaede hoặc Ono Gaku. Bấm từ xa để đi tới đúng người và mở hội thoại.
+- [Sáu nhân viên](../characters/npcs/field_staff.png) dùng [hình gốc mới](../.codex-attachments/npc-services/PROMPT.md). Kudo Aya giao việc săn, Arai Chiyo bán đồ, Ijichi lo phó bản. Sau S13, Takeda Ryo và Kudo nhận báo cáo và giữ hồ sơ. Arai thay Maki sau S16. Takeda giữ sổ tay của Nanami từ S18. Giữ mã dịch vụ cũ trong [từng vùng](../characters/npcs/haven_staff.gd).
+- Godot 4.5.1 chạy ngầm đạt [kiểm tra hình, hướng, lối đi, khóa S04, bấm gần và xa, phó bản](../check_campus.gd), `tools/check_regions.gd -- --only=saves`, `tools/check_dungeons.gd -- --only=rules`, `tools/verify_region_ui.gd` cho bốn lớp và `tools/check_structure.gd`. Ảnh mẫu dựng từ dữ liệu vị trí, chưa mở game.
 
 ### Pha boss và Cẩm nang trang bị
 
@@ -237,9 +237,9 @@
 
 - 27/12/2026 · Godot 4.5.1 nhập tài nguyên và chạy đạt 10/10 bộ headless mục 09, gồm 154 mục trong `check_campus.gd`, `tools/check_regions.gd`, `tools/check_dungeons.gd` và `tools/verify_region_ui.gd`. Đã chạy lại `check_regions.gd` sau khi bổ sung ca kiểm tra. `git diff --cached --check` đạt. Mô hình 27 quái/phút, chỉ tính EXP săn quái đúng bãi, ước tính 71,43 ngày liên tục tới cấp 80.
 - [Cách chơi](../README.md#từ-kawasaki-đến-shibuya) · Nhận thưởng S04 từ Gojo rồi gặp Nanami cấp 20 ở Phố ga. **M → Bảy vùng → Tìm nhiệm vụ** định vị khu. Bấm tên để đi, bấm bản đồ nhỏ để xem khu hiện tại. [31 khu](../world/zones/catalog.gd) gồm 22 nền mới và 10 bãi mới có 24 quái thường mỗi bãi. Từ cấp 40 mỗi vùng có hai bãi. Không đổi bảng EXP.
-- [S05](../world/story/s05/) và [S06–S19](../world/zones/) dùng [tiến độ](../world/story/main_story.gd), [diễn biến](../world/story/story_director.gd) và [hướng dẫn](../world/story/region_guide.gd). Bản lưu đã trả S04 mở tiếp S05. Từ lúc nhận S18, [sổ tay](../characters/npcs/notebook.tres) thay Nanami ở Phố ga, vẫn đọc được hai trang chiến thuật.
+- [S05](../world/story/s05/) và [S06–S19](../world/zones/) dùng [tiến độ](../world/story/main_story.gd), [diễn biến](../world/story/story_director.gd) và [hướng dẫn](../world/story/region_guide.gd). Bản lưu đã trả S04 mở tiếp S05. Từ lúc nhận S18, Takeda Ryo giữ sổ tay của Nanami ở Phố ga, vẫn đọc được hai trang chiến thuật.
 - Sau trận S13 và S16, [sân trường](../world/campus.gd) thay Gojo bằng Bảng liên lạc và Maki bằng Tủ tiếp tế, kể cả lúc chờ nhận thưởng. Dùng tiến độ có sẵn trong bản lưu. Đã kiểm tra cả hai lớp mở bài học, đổi ấn và nhận thưởng phụ qua giao diện.
-- [Sáu phó bản](../world/dungeons/dungeons.gd) từ cấp 20, ba lượt mỗi dải mỗi ngày cho từng nhân vật. Vào ở Ijichi hoặc bảng phó bản. Các điểm giao việc mới dùng bảng và máy liên lạc. [Hình trận](../characters/enemies/skins/) gồm Mahito theo mẫu đã gửi và các vật thể cần phá. Một số trận dùng quái sẵn có, các nhân vật khác xuất hiện qua lời kể.
+- [Sáu phó bản](../world/dungeons/dungeons.gd) từ cấp 20, ba lượt mỗi dải mỗi ngày cho từng nhân vật. Vào ở Ijichi. Nhân viên tại từng khu giao việc trực tiếp. [Hình trận](../characters/enemies/skins/) gồm Mahito theo mẫu đã gửi và các vật thể cần phá. Một số trận dùng quái sẵn có, các nhân vật khác xuất hiện qua lời kể.
 - Kiểm tra hai lớp ở mọi ngưỡng cấp bằng cách cộng gộp EXP và đánh đòn cuối, lưu cấp 80 rồi tải lại. Ba ô cùng tài khoản giữ độc lập cuối S19, một dấu S05 và chưa tập. Đã xem ảnh màu và xám trên 22 nền. Thử Auto ở cấp 23, 33, 43, 53, 63, 73 với chiêu cấp 5, 40 Thể lực, còn lại Sức mạnh hoặc Tinh thần. Không đồ thắng 9/12 lượt, có đồ tối đa bậc 3 cường hóa +4 thắng 12/12. Mỗi trường hợp chỉ một lượt. Chưa thử nhiều người hay treo toàn bộ 1–80 theo thời gian thật.
 - Ảnh và nhật ký thử ở `.codex-attachments/roster-20261227/`. Công cụ riêng `auto80.gd` có một lần báo signal 11 khi thoát sau 10 bãi của Triệu hồi sư. Chạy lại ngắn hơn bằng `stable80.gd` nạp sẵn cảnh đã thoát bình thường.
 
@@ -330,7 +330,6 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 
 ## Việc còn lại
 
-- **Nitta và Mei Mei ở Phố ga Kawasaki** · Bảng việc săn hiện tiến độ và báo nhận thưởng. Bàn điều phối dùng khung 3 trong `envoys.tres` để phân biệt với bảng bên cạnh. Máy tiếp tế giữ dịch vụ mua bán. Cần ảnh nhân vật do người dùng cung cấp để thay bảng và máy. Thư mục `.codex-attachments/mau-kawasaki/` chỉ chứa ảnh tham khảo từ web.
 - **Hình đối thủ** · Một số chương dùng lại quái trong game. Đối chiếu mẫu trước khi thêm atlas riêng theo `world/encounters/encounter_spawn.gd`.
 - **Cân bằng Megumi** · Ở Dãy giam cũ, Megumi hạ quái chậm hơn Yuji khoảng 15% dù dự kiến treo máy nhanh nhất. Đo lại bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
 - **Hiệu ứng Yuji** · Chưa đo riêng lần tải hiệu ứng đầu tiên.

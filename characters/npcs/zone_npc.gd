@@ -43,16 +43,14 @@ func _show_frame(sheet: Sheet, index: int) -> void:
 	sprite.scale = Vector2.ONE * sheet.frame_scale(index)
 	sprite.offset = frame.region.position - sheet.foot_anchors[index]
 
-# The person is gone for good. An object with the same key takes over the spot.
-func leave_behind(object: String, service: String, sheet: Sheet, index: int) -> void:
-	title = object
+# The replacement keeps the same service, hitbox and position after a story event.
+func replace_with(full_name: String, service: String, sheet: Sheet, index: int) -> void:
+	if title == full_name: return
+	title = full_name
 	role = service
-	turns = false
+	faces_left = true
 	sprite.flip_h = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_show_frame(sheet, index)
-	var width := sheet.frame_rects[index].size.x * sprite.scale.x
-	shadow.scale = Vector2(1, 0.18) * minf(1.0, width / (SHADOW_RADIUS * 2.0))
 
 func _draw_shadow() -> void:
 	shadow.draw_circle(Vector2.ZERO, SHADOW_RADIUS, Color("100c2e75"))

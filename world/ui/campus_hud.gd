@@ -379,8 +379,8 @@ func service_label(resident: CampusGame.ZoneNpc) -> String:
 		if g.level >= domain.MIN_LEVEL: return "Phó bản · Giải đấu"
 	if resident.area == g.KAWASAKI and resident.id == g.Npc.NITTA:
 		var q := g.progress.quests
-		if q.ready(q.HUNT): return "Nitta · Nhận thưởng"
-		if q.accepted(q.HUNT) and not q.paid(q.HUNT): return "Nitta · " + q.tally(q.HUNT)
+		if q.ready(q.HUNT): return "Nhận thưởng"
+		if q.accepted(q.HUNT) and not q.paid(q.HUNT): return resident.role + " · " + q.tally(q.HUNT)
 	return resident.role
 
 func draw_names(layer: Node2D) -> void:
@@ -722,7 +722,7 @@ func draw_nearby_npc(mid: float) -> void:
 		var near := g.near_teacher() if teacher else g.in_npc_range(id)
 		if not (g.approaching and g.npc_target == id) and not near: continue
 		var resident := g.npcs[id]
-		if teacher and resident.turns:
+		if teacher and not g.gojo_gone:
 			var at := target_frame().position
 			var bar := Rect2(at + Vector2(50, 8), Vector2(282, 25))
 			Look.strip(self, Rect2(at + Vector2(44, 37), Vector2(292, 28)), Color("1c0d0ac8"), 0, 110)
@@ -893,7 +893,7 @@ func draw_vendor_choices(start: Vector2) -> void:
 func draw_teacher_choices(start: Vector2) -> void:
 	var teacher := g.npcs[g.Npc.TEACHER]
 	dialog_title(teacher.title, start)
-	if teacher.turns:
+	if not g.gojo_gone:
 		icon(1,start+Vector2(9,89),91)
 	else:
 		var art := teacher.sprite.texture

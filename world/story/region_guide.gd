@@ -24,12 +24,12 @@ func farm_area(g: CampusGame) -> int:
 		if zone.encounter.mob_level > g.zones[best].encounter.mob_level: best = zone.area
 	return best
 
-# Nobody talks at the notebook. It only holds the two pages on tactics.
+# Takeda shares Nanami's notes without reopening his missions.
 func _reading(g: CampusGame) -> bool:
 	return g.speaker == g.Npc.NANAMI and g.nanami_gone
 
 func lines(g: CampusGame) -> PackedStringArray:
-	if _reading(g): return PackedStringArray(["Cuốn sổ ghi cách nhận ra từng đòn của chú linh.", "Góc trang đã sờn, nhưng nét chữ vẫn ngay ngắn."])
+	if _reading(g): return PackedStringArray(["Nanami để lại cách nhận ra từng đòn của chú linh.", "Cậu muốn xem trang nào trong sổ tay của anh ấy?"])
 	var story := g.progress.story
 	var mission := story.current
 	if story.step == Step.COMPLETE:
@@ -156,9 +156,9 @@ func _hunt_text(g: CampusGame) -> String:
 	var quests := g.progress.quests
 	var hunt := g.local_hunt()
 	if quests.paid(hunt): return "Đã xong việc săn"
-	if quests.ready(hunt): return "Nhận thưởng · Bảng việc săn"
+	if quests.ready(hunt): return "Nhận thưởng · Kudo"
 	if quests.accepted(hunt): return "Việc săn · " + quests.tally(hunt)
-	return "Nhận việc săn · Bảng việc săn"
+	return "Nhận việc săn · Kudo"
 
 func _giver(g: CampusGame) -> int:
 	return g.Npc.NANAMI if g.map_index == g.KAWASAKI else g.Npc.ENVOY

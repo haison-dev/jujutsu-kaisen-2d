@@ -103,7 +103,7 @@ func report() -> void:
 
 func teacher_lines() -> PackedStringArray:
 	if fought("s13"):
-		var news := "Hồ sơ Shibuya đã khép lại." if step == Step.COMPLETE else "Tin mới nhất ghim trên bảng. Mở bản đồ để xem đường đi."
+		var news := "Hồ sơ Shibuya đã khép lại." if step == Step.COMPLETE else "Tôi đã nhận được tin mới. Mở bản đồ để xem đường đi."
 		return PackedStringArray([news, "Bài ôn với Jogo vẫn còn trong hồ sơ."])
 	if current.giver_area != 0:
 		var next := "Mọi hồ sơ đã khép lại. Em làm tốt lắm." if step == Step.COMPLETE else "Việc tiếp theo ở xa trường. Mở bản đồ để xem đường đi."

@@ -382,7 +382,7 @@ func check_redeem() -> void:
 	refused.call(stone, 100, "Mỗi lần đổi từ 1 đến 99 món")
 	refused.call(stone, 3, "Còn thiếu 1 điểm")
 	stage.hero.position = stage.zone.gates[0].arrival
-	refused.call(stone, 1, "Hãy đến gần bảng điều phối")
+	refused.call(stone, 1, "Hãy đến gần Ijichi")
 	stand_by_board(stage)
 	stage.save.load_error = ERR_CANT_CREATE
 	refused.call(stone, 1, "")

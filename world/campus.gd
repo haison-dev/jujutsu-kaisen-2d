@@ -11,6 +11,8 @@ const MAKI_SIZE := Vector2(214,198)
 const NPC_POSITIONS: Array[Vector2] = [GOJO, MAKI, IJICHI]
 const NPC_ART := preload("res://characters/npcs/campus_npcs.tres")
 const STAFF := preload("res://characters/npcs/staff.tres")
+const FIELD_STAFF := preload("res://characters/npcs/field_staff.tres")
+const HavenStaff := preload("res://characters/npcs/haven_staff.gd")
 const SHOKO := Vector2(630, 540)
 const YAGA := Vector2(1080, NPC_ROW_Y)
 const ZoneNpc := preload("res://characters/npcs/zone_npc.gd")
@@ -78,14 +80,13 @@ var loot := preload("res://world/equipment/ground_loot.gd").new(PROJECT)
 var revival := preload("res://world/combat/campus_revival.gd").new()
 var shop_open := false
 var speaker := Npc.TEACHER
-const NOTEBOOK_PATH := "res://characters/npcs/notebook.tres"
-# From the moment S18 is accepted only the notebook of Nanami is left in Kawasaki.
+# From S18 on the instructor can share Nanami's notes but cannot offer his missions.
 var nanami_gone: bool:
 	get: return progress.story.accepted("s18")
-# Sealed at the end of S13. A notice board takes the reports from then on.
+# Sealed at the end of S13.
 var gojo_gone: bool:
 	get: return progress.story.fought("s13")
-# Hurt in S16. A supply cabinet keeps every trade open.
+# Hurt in S16.
 var maki_gone: bool:
 	get: return progress.story.fought("s16")
 var npc_target := Npc.TEACHER
@@ -467,7 +468,8 @@ func sell_from_bag(id: String) -> String:
 	if not hud.bag.open or shop_open or hud.bag.selected != id:
 		return ""
 	if not near_vendor():
-		return "Đến gần Mei Mei để bán vật phẩm." if npcs.has(Npc.MEI_MEI) else "Đến gần %s để bán vật phẩm." % ("tủ tiếp tế" if maki_gone else "Maki")
+		var merchant := HavenStaff.NAMES[HavenStaff.Person.ARAI] if npcs.has(Npc.MEI_MEI) or maki_gone else "Maki"
+		return "Đến gần %s để bán vật phẩm." % merchant
 	return economy.trade(save, id, false)
 
 func exchange(id: String) -> void:
@@ -530,6 +532,7 @@ func _ready() -> void:
 	if animation_error.is_empty():
 		animation_error = NPC_ART.validation_error(NPC_POSITIONS.size())
 	if animation_error.is_empty(): animation_error = STAFF.validation_error(3)
+	if animation_error.is_empty(): animation_error = FIELD_STAFF.validation_error(HavenStaff.NAMES.size())
 	if not animation_error.is_empty():
 		push_error("Invalid character art: " + animation_error)
 		get_tree().quit(1)
@@ -596,16 +599,7 @@ func _ready() -> void:
 	residents.assign([teacher, vendor, coordinator])
 	add_service(0, Npc.DOCTOR, "Ieiri Shoko", "Phòng y tế", SHOKO, STAFF, 1)
 	add_service(0, Npc.PRINCIPAL, "Yaga Masamichi", "Hồ sơ", YAGA, STAFF, 2)
-	var services := preload("res://characters/npcs/station_services.tres")
-	const STATION_START := Vector2(885, 945)
-	const STATION_STEP := Vector2(290, 0)
-	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", STATION_START, services, 0)
-	add_service(KAWASAKI, Npc.COORDINATOR, "Bàn điều phối", "Phó bản · Giải đấu", STATION_START + STATION_STEP, preload("res://characters/npcs/envoys.tres"), 3)
-	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", STATION_START + STATION_STEP * 2, services, 1)
-	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", STATION_START + STATION_STEP * 3, STAFF, 0)
-	for index in INSTRUCTORS.size():
-		add_service(INSTRUCTOR_AREA, INSTRUCTORS[index], "Khu giáo viên", EVENTS[index], STATION_START + STATION_STEP * (4 + index), services, 0)
-	preload("res://characters/npcs/haven_staff.gd").add_to(self, services)
+	HavenStaff.add_to(self)
 	load_ground()
 	$Overlay.draw.connect(draw_teacher)
 	max_life = progress.max_life
@@ -623,9 +617,7 @@ func add_service(area: int, id: Npc, title: String, role: String, at: Vector2, s
 	add_child(shadow)
 	add_child(body)
 	resident.bind(body, shadow, sheet, frame)
-	# Boards and machines stay put.
-	resident.turns = sheet == STAFF or (id == Npc.ENVOY and frame < 3)
-	resident.faces_left = id not in [Npc.DOCTOR, Npc.PRINCIPAL]
+	resident.faces_left = id not in [Npc.DOCTOR, Npc.PRINCIPAL, Npc.MEDIC]
 	residents.append(resident)
 
 func load_residents() -> void:
@@ -635,7 +627,8 @@ func load_residents() -> void:
 		var present := resident.area == map_index
 		if present and resident.id == Npc.NANAMI:
 			present = progress.story.completed(Story.JOGO)
-		if present and resident.turns: _replace_missing(resident)
+		# The world map also lists staff outside the current area.
+		_replace_missing(resident)
 		resident.sprite.visible = present
 		resident.shadow.visible = present
 		if present:
@@ -643,16 +636,22 @@ func load_residents() -> void:
 			movement.ground.fixed.append(resident.feet)
 
 func _replace_missing(resident: ZoneNpc) -> void:
-	var services: ZoneNpc.Sheet = preload("res://characters/npcs/station_services.tres")
+	var person: HavenStaff.Person
+	var role := resident.role
 	match resident.id:
-		Npc.PRINCIPAL:
-			if gojo_gone: resident.leave_behind("Tủ hồ sơ", "Hồi ức", preload("res://characters/npcs/envoys.tres"), 3)
-		Npc.TEACHER:
-			if gojo_gone: resident.leave_behind("Bảng liên lạc", "Tin và báo cáo", services, 0)
-		Npc.VENDOR:
-			if maki_gone: resident.leave_behind("Tủ tiếp tế", resident.role, services, 1)
-		Npc.NANAMI:
-			if nanami_gone: resident.leave_behind("Sổ tay của Nanami", "Chiến thuật", load(NOTEBOOK_PATH), 0)
+		Npc.PRINCIPAL when gojo_gone:
+			person = HavenStaff.Person.KUDO
+		Npc.TEACHER when gojo_gone:
+			person = HavenStaff.Person.TAKEDA
+			role = "Tin và báo cáo"
+		Npc.VENDOR when maki_gone:
+			person = HavenStaff.Person.ARAI
+		Npc.NANAMI when nanami_gone:
+			person = HavenStaff.Person.TAKEDA
+			role = "Sổ tay Nanami"
+		_:
+			return
+	resident.replace_with(HavenStaff.NAMES[person], role, FIELD_STAFF, person)
 
 func npc_at(point: Vector2, radius := 0.0) -> int:
 	for id in npcs:

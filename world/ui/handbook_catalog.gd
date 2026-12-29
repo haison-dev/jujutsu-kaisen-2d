@@ -111,7 +111,7 @@ func _bosses(stage: CampusGame) -> void:
 		var reward := "Hoàn thành Rừng trúc lần đầu  ·  %d Mảnh bùa trúc" % progress.CHARM_COUNT
 		if area == stage.SHRINE:
 			condition = "Nhận việc Đền hoang hoặc nhận nhiệm vụ Roppongi."
-			reward = "Trả nhiệm vụ tại Gojo  ·  " + progress.quests.MAIN.reward()
+			reward = "Trả nhiệm vụ cho %s  ·  " % ("Takeda" if stage.gojo_gone else "Gojo") + progress.quests.MAIN.reward()
 		elif area == hunt.AREA:
 			condition = "Nhận thưởng S17. Boss hồi sau %d phút." % (hunt.DELAY / 60)
 			reward = "Một lần khi gây đủ %d sát thương  ·  %d Yên" % [hunt.DAMAGE_GOAL, hunt.YEN]
@@ -179,7 +179,7 @@ func _guides(stage: CampusGame) -> void:
 		"Mở Thiết lập để chọn phạm vi săn, ngưỡng uống thuốc và loại đồ cần nhặt.",
 		"Chạm Auto để bắt đầu hoặc dừng. Chạm mục tiêu để chọn địch. Auto không đi qua cổng."]))
 	var run := stage.dungeons.list[0]
-	guides.append(Entry.new("Phó bản cá nhân", "Hoạt động", "Gặp Ijichi hoặc chạm bàn điều phối", [
+	guides.append(Entry.new("Phó bản cá nhân", "Hoạt động", "Gặp Ijichi ở trường hoặc khu an toàn", [
 		"Chọn Cá nhân theo đúng cấp. Mỗi dải có %d lượt mỗi ngày, trừ khi vào. Ba ải dùng chung %d phút." % [progress.dungeon_log.RUNS_PER_DAY, run.seconds / 60],
 		"Dọn hai ải quái rồi hạ boss. Khi boss còn sống, quái ải đầu hồi sinh và tăng máu.",
 		"Hạ boss để nhận điểm. Chọn Đổi điểm tại Ijichi, chọn món và số lượng. Tổ đội chưa mở."]))
