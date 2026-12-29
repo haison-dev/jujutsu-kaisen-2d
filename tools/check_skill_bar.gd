@@ -156,7 +156,7 @@ func _check_slots() -> void:
 			_wait_for_aura()
 			check(stage.skills.state(buff).active_left == 60.0, "Ô %d thiếu hào quang khi %s" % [slot, "chạm" if touch else "bấm phím"])
 			if touch and slot == Bindings.SKILL_SLOTS:
-				await _check_timer(slot, "60 s")
+				await _check_effect(slot, "60 s")
 
 func _wait_for_aura() -> void:
 	for frame in 10:
@@ -182,7 +182,7 @@ func _check_aura(rank: int, cooldown: float) -> void:
 	check(last.cooldown_left == cooldown, "Đã trừ thời gian hồi chiêu 4 khi hào quang còn sáng")
 	var flames := stage.megumi.flames if stage.megumi else stage.hero.flames
 	check(flames.visible, "Đổi khu làm mất hào quang")
-	await _check_timer(4, "1 s")
+	await _check_effect(4, "1 s")
 	_check_aura_blocked()
 	# A frame straddling expiry spends only its remainder on cooldown.
 	stage.move_player(1.25)
@@ -194,6 +194,7 @@ func _check_aura(rank: int, cooldown: float) -> void:
 	if stage.megumi:
 		check(stage.megumi.expected(stage.megumi.posts[0], 100, 1) == damage, "Thức thần vẫn tăng sát thương khi hồi chiêu")
 	await _check_timer(4, str(int(cooldown)))
+	check(not hud.captions.values().has("1 s"), "Hào quang hết hạn vẫn hiện trên HUD")
 	stage.move_player(cooldown - 1.25)
 	check(stage.skills.state(4).cooldown_left == 1.0, "Sai giây cuối hồi chiêu 4")
 	_check_aura_blocked()
@@ -265,6 +266,23 @@ func _check_timer(slot: int, label: String) -> void:
 	var baseline := Vector2i((hud.skill_center(slot) + Vector2(0, 6)).round())
 	check(hud.captions.get(baseline) == label, "Sai đồng hồ ở ô %d, cần thấy %s" % [slot, label])
 
+func _check_effect(slot: int, label: String) -> void:
+	await check_labels([label])
+	var index := int(stage.progress.tools.remaining() > 0)
+	for previous in range(1, slot):
+		if stage.skills.state(hud.bound_skill(previous)).active_left > 0.0: index += 1
+	var baseline := Vector2i((hud.skill_center(slot) + Vector2(0, 6)).round())
+	check(not hud.captions.has(baseline), "Ô %d hiện hồi khi còn hiệu lực" % slot)
+	_check_buff_rect(index, label)
+
+func _check_buff_rect(index: int, label: String) -> void:
+	var box := hud.buff_rect(index)
+	check(box.position.y > hud.NAME_BAR.end.y and box.end.y < hud.quest_panel.ICON.position.y, "Hiệu lực chạm tên hoặc nhiệm vụ")
+	check(not hud.shortcuts.covers(hud, box) and box.end.x <= hud.NAME_BAR.end.x + 4, "Hiệu lực vượt quá HUD nhân vật")
+	if index > 0: check(not box.intersects(hud.buff_rect(index - 1)), "Hiệu lực đè nhau")
+	var baseline := Vector2i((box.get_center() + Vector2(0, 25)).round())
+	check(hud.captions.get(baseline) == label, "Sai hiệu lực dưới tên, cần thấy " + label)
+
 func _reset_cast() -> void:
 	stage.energy = stage.progress.max_energy
 	stage.hero.action = -1
@@ -293,10 +311,46 @@ func _check_megumi() -> void:
 	await _check_timer(Bindings.DOMAIN_SKILL, "Kết ấn")
 	for frame in 90: stage.advance(1.0 / 60.0)
 	check(farm.domain_left > 0, "Chưa mở Lãnh địa")
-	await _check_timer(Bindings.DOMAIN_SKILL, "%d s" % ceili(farm.domain_left))
+	await _check_effect(Bindings.DOMAIN_SKILL, "%d s" % ceili(farm.domain_left))
+	await _check_stacked_effects()
 	farm.end_domain()
 	await _check_timer(Bindings.DOMAIN_SKILL, "%d s" % ceili(farm.domain_cooldown))
 	stage.transfer(0)
+
+func _check_stacked_effects() -> void:
+	var farm := stage.megumi
+	var tools := stage.progress.tools
+	var imprint := "cloud_imprint"
+	var previous_level := stage.progress.level
+	var previous_levels := stage.progress.lessons.levels.duplicate()
+	var previous_item := stage.bindings.item(0)
+	check(stage.bindings.assign_item(0, imprint) == OK, "Không gán được ấn")
+	check(tools.restore(imprint, int(Time.get_unix_time_from_system()) + tools.DURATION + 2), "Không bật được ấn")
+	stage.progress.lessons.levels[stage.skills.state(4).id] = 1
+	stage.progress.lessons.levels[stage.skills.state(5).id] = 1
+	set_level(80)
+	stage.combat.tick(0.0, stage.progress)
+	farm.buff = 48.5
+	farm.ritual_left = 7.5
+	stage.combat.begin_skill(5, farm.player, 320.0)
+	stage.combat.last(5, 2.1)
+	await _check_effect(8, "%d s" % ceili(farm.domain_left))
+	_check_buff_rect(0, tools.countdown())
+	_check_buff_rect(1, "49 s")
+	_check_buff_rect(2, "3 s")
+	_check_buff_rect(3, "8 s")
+	var quick := hud.shortcuts.potion(hud, 0).get_center() + Vector2(0, 6)
+	check(not hud.captions.has(Vector2i(quick.round())), "Thời gian ấn bị lặp ở ô dùng nhanh")
+	tools.expires = 1
+	stage.combat.end_skill(5)
+	farm.buff = 0.0
+	farm.ritual_left = 0.0
+	await _check_effect(8, "%d s" % ceili(farm.domain_left))
+	check(not hud.captions.has(Vector2i(hud.buff_rect(1).get_center() + Vector2(0, 25))), "Hiệu lực cũ chưa ẩn")
+	check(stage.bindings.assign_item(0, previous_item) == OK, "Không trả được ô vật phẩm")
+	stage.progress.lessons.levels = previous_levels
+	set_level(previous_level)
+	stage.combat.tick(0.0, stage.progress)
 
 func _check_migration() -> void:
 	var old := {"skills": [4, 3, 1, 2], "items": [stage.Economy.CE, stage.Economy.HP], "keys": [KEY_X, KEY_7, KEY_Z, KEY_3, KEY_C, KEY_H]}

@@ -4,9 +4,14 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Đồng hồ hiệu lực · 29/12/2026
+
+- Bật chiêu 4 và dùng ấn để xem biểu tượng kèm thời gian dưới [HUD nhân vật](../world/ui/campus_hud.gd). Rê chuột để xem tên. Khi hết hiệu lực, biểu tượng tự ẩn và ô chiêu hiện số hồi còn lại. [Ô dùng nhanh](../world/ui/campus_shortcuts.gd) vẫn đếm hồi thuốc. Đã bỏ vòng tiến độ.
+- `godot --headless --audio-driver Dummy --script res://tools/check_skill_bar.gd` đạt cả bốn lớp ở 720p và 1080p, gồm đổi phím, hiệu lực và hồi chiêu, năm hiệu ứng đồng thời, vị trí so với nhiệm vụ và nút. Chưa xem trong cửa sổ game.
+
 ### Hào quang chiêu 4 · 29/12/2026
 
-- [Chiêu 4](../world/combat/combat_profile.gd) của bốn lớp duy trì 60 giây rồi mới bắt đầu [hồi 50–60 giây](../world/combat/campus_combat.gd) tùy cấp kỹ năng và chỉ số giảm hồi. Hiệu ứng bỏ qua hồi chiêu không áp dụng cho ô 4. Chí mạng chỉ rút ngắn thời gian hồi của ô này sau khi hào quang tắt. [Thanh kỹ năng](../world/combat/skill_bar.gd) hiện thời gian duy trì rồi chuyển sang thời gian hồi. Đổi khu giữ cả hai đồng hồ.
+- [Chiêu 4](../world/combat/combat_profile.gd) của bốn lớp duy trì 60 giây rồi mới bắt đầu [hồi 50–60 giây](../world/combat/campus_combat.gd) tùy cấp kỹ năng và chỉ số giảm hồi. Hiệu ứng bỏ qua hồi chiêu không áp dụng cho ô 4. Chí mạng chỉ rút ngắn thời gian hồi của ô này sau khi hào quang tắt. Đổi khu giữ cả hai [đồng hồ](../world/combat/skill_bar.gd).
 - [Hào quang](../characters/figure/energy_aura.gd) cao hơn 36% khi duy trì, ôm hai bên người, nối trên đầu và có dải sáng vòng qua trước chân. [Ngọn lửa](../characters/figure/energy_aura.gdshader) thay đổi theo lớp. Yuji có tia điện xanh, Megumi có bóng đen cuộn xanh ngọc, Nobara có tinh thể hồng đỏ, Panda có sóng vàng.
 - Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_skill_bar.gd` ở 720p và 1080p, `check_eight_skills.gd` (Auto 130 giây mỗi lớp), `check_builds.gd`, `check_structure.gd` và các ca hồi chiêu, hào quang, Megumi, bảng kỹ năng, thành thục và sát thương trong `check_campus.gd`. Chưa thử lại các trận boss dài với nhịp hồi mới.
 - [GIF thử](../.codex-attachments/aura-four/aura-tall.gif) dựng bằng WebGL từ shader và khung nhân vật. Khung đầu khớp sau 1,35 và 2,70 giây. Chưa mở cửa sổ game hoặc đo FPS.

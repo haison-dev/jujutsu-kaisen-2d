@@ -12,6 +12,7 @@ const COPPER := Color("835037")
 const GOLD := Color("edbf70")
 const IVORY := Color("fff3ce")
 const SCARLET := Color("ff263c")
+const JADE := Color("7bfadd")
 const ClassIcons := preload("res://world/ui/class_icons.gd")
 const SkillBar := preload("res://world/combat/skill_bar.gd")
 const Bindings := preload("res://world/settings/campus_bindings.gd")
@@ -553,23 +554,22 @@ func draw_seal(at: Vector2, radius: float, layer: CanvasItem = self) -> void:
 	layer.draw_polygon(points, PackedColorArray([Color.WHITE]), uv, sheet)
 	layer.draw_arc(at, radius, 0, TAU, 40, Color("7bfadd"), 2, true)
 
-# During a lasting skill the inner number counts down its effect. Then it shows the remaining cooldown.
-func _draw_skill_timer(state: SkillBar.State, at: Vector2, radius: float) -> void:
-	var jade := Color("7bfadd")
-	if state.id == "domain" and g.megumi.action == g.megumi.DOMAIN:
+func _effect_seconds(state: SkillBar.State) -> float:
+	if state.id == "black_flash": return g.combat.black_flash_crit_left
+	return state.active_left
+
+func _draw_skill_cooldown(state: SkillBar.State, at: Vector2, radius: float) -> void:
+	if state.id == "domain" and g.megumi and g.megumi.action == g.megumi.DOMAIN:
 		draw_circle(at, radius, Color("10242bd9"))
-		draw_arc(at, radius + 8, -PI/2, TAU * g.megumi.domain_seal - PI/2, 48, jade, 3, true)
-		text("Kết ấn", at + Vector2(0, 6), 16, jade, 3)
+		text("Kết ấn", at + Vector2(0, 6), 16, JADE, 3)
 		return
-	var active := state.active_left > 0.0
-	var left := state.active_left if active else state.cooldown_left
-	if left <= 0.0: return
-	var total := state.active_total if active else state.cooldown_total
-	var share := clampf(left / maxf(total, 0.001), 0.0, 1.0)
-	draw_circle(at, radius - 2, Color("10242bd9") if active else Color("10091ab0"))
-	draw_arc(at, radius + 8, -PI/2, TAU * share - PI/2, 48, jade if active else GOLD, 3, true)
-	var label := "%d s" % ceili(left) if active or state.id == "domain" else str(ceili(left))
-	text(label, at + Vector2(0, 6), 18, jade if active else IVORY, 3)
+	if state.cooldown_left <= 0.0: return
+	# The recovery clock is reserved as soon as the aura starts charging.
+	if state.id == g.combat.boost_skill and (g.hero.action == g.hero.BOOST or (g.arts and g.arts.action == g.arts.BOOST)):
+		return
+	draw_circle(at, radius - 2, Color("10091ab0"))
+	var left := ceili(state.cooldown_left)
+	text("%d s" % left if state.id == "domain" else str(left), at + Vector2(0, 6), 18, IVORY, 3)
 
 func _draw_skill_tip(state: SkillBar.State) -> void:
 	var title := state.title
@@ -580,8 +580,9 @@ func _draw_skill_tip(state: SkillBar.State) -> void:
 	var tip := Rect2(auto_center() - Vector2(482, 25), Vector2(440, 25))
 	shop.centered(title, tip, 18, IVORY)
 	tip.position.y += 23
-	if state.active_left > 0.0:
-		shop.centered("Đang duy trì  ·  %d giây" % ceili(state.active_left), tip, 17, Color("7bfadd"))
+	var left := _effect_seconds(state)
+	if left > 0.0:
+		shop.centered("Đang duy trì  ·  %d giây" % ceili(left), tip, 17, JADE)
 	elif not state.blocked_reason.is_empty():
 		shop.centered(state.blocked_reason, tip, 17, GOLD)
 
@@ -606,23 +607,35 @@ func draw_auto() -> void:
 			note = ("Chờ quái hồi sinh" if g.map_index!=0 else "Chờ người rơm hồi phục") + "  ·  Q để tắt"
 		text(note, center - Vector2(30, 44), 18)
 
-func buff_rect() -> Rect2:
-	return Rect2(122, 97, 44, 62)
+func buff_rect(index := 0) -> Rect2:
+	return Rect2(122 + 48 * index, NAME_BAR.end.y + 9, 44, 62)
 
-func draw_buff(mouse: Vector2) -> void:
-	var tools = g.progress.tools
-	var timer: String = tools.countdown()
-	if timer.is_empty(): return
+func _draw_buff_tip(title: String, detail: String) -> void:
+	var tip := Rect2(NAME_BAR.end.x + 16, buff_rect().position.y, 204, 62)
+	paper(tip, Color("321c26f5"), 8)
+	text(title, tip.get_center() - Vector2(0, 7), 18, GOLD, 0)
+	text(detail, tip.get_center() + Vector2(0, 18), 17, IVORY, 0)
+
+func _draw_item_buff(mouse: Vector2) -> int:
+	var tools := g.progress.tools
+	var timer := tools.countdown()
+	if timer.is_empty(): return 0
 	var box := buff_rect()
-	var at := box.position + Vector2(box.size.x * 0.5, 22)
+	var at := box.get_center() - Vector2(0, 9)
 	paper(Rect2(at - Vector2.ONE * 20, Vector2.ONE * 40), Look.DISC, 5, Look.CREAM)
 	shop.Art.item(self, tools.active, at, 36)
-	text(timer, at + Vector2(0,34), 17, Color.WHITE, 5)
-	if g.dialogue or atlas.visible or not box.has_point(mouse): return
-	var tip := Rect2(box.position + Vector2(56,0), Vector2(180,65))
-	paper(tip, Color("321c26f5"), 8)
-	text(tools.CATALOG[tools.active].name, tip.get_center() - Vector2(0,7), 18, GOLD, 0)
-	text(tools.effect(tools.active), tip.get_center() + Vector2(0,19), 17, IVORY, 0)
+	text(timer, at + Vector2(0, 34), 17, Color.WHITE, 5)
+	if not g.dialogue and not atlas.visible and box.has_point(mouse):
+		_draw_buff_tip(tools.CATALOG[tools.active].name, tools.effect(tools.active))
+	return 1
+
+func _draw_skill_buff(index: int, id: int, title: String, left: float, mouse: Vector2) -> void:
+	var box := buff_rect(index)
+	var at := box.get_center() - Vector2(0, 9)
+	icon(id + 2, at, 14)
+	text("%d s" % ceili(left), at + Vector2(0, 34), 17, JADE, 5)
+	if not g.dialogue and not atlas.visible and box.has_point(mouse):
+		_draw_buff_tip(title, "Đang duy trì  ·  %d giây" % ceili(left))
 
 func click(p: Vector2) -> bool:
 	if forge.open:
@@ -820,15 +833,23 @@ func _draw() -> void:
 	draw_minimap()
 	draw_auto()
 	var mouse := get_local_mouse_position()
-	draw_buff(mouse)
+	var effect_count := _draw_item_buff(mouse)
 	var hover: SkillBar.State
 	for slot in Bindings.SKILL_SLOTS + 1:
-		var state := g.skills.state(bound_skill(slot))
+		var id := bound_skill(slot)
+		var state := g.skills.state(id)
 		var p := skill_center(slot)
 		var r := skill_radius(slot)
 		if over_skill(slot, mouse): hover = state
-		if state.is_learned: _draw_skill_timer(state, p, r)
-		else: draw_locked_skill(state, p, r)
+		if not state.is_learned:
+			draw_locked_skill(state, p, r)
+			continue
+		var left := _effect_seconds(state)
+		if left > 0.0:
+			_draw_skill_buff(effect_count, id, state.title, left, mouse)
+			effect_count += 1
+		else:
+			_draw_skill_cooldown(state, p, r)
 	if hover and not g.dialogue: _draw_skill_tip(hover)
 	if not g.dialogue:
 		if target_hover:

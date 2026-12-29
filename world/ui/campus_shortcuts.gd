@@ -113,7 +113,7 @@ static func item_name(id: String) -> String:
 func draw_counts(hud: CampusHUD, selected: int) -> void:
 	if hud.lessons.has_news(): hud.Look.dot(hud, menu(hud, Menu.SKILLS).position + Vector2(12, 8))
 	if HINTS.has(selected):
-		var box := Rect2(178, 99, 282, 34)
+		var box := Rect2(hud.NAME_BAR.end.x + 16, 99, 282, 34)
 		if selected == Menu.BAG: box = Rect2(hud.minimap_frame().position.x - 186, 99, 174, 34)
 		hud.paper(box, Color("24140ff0"), 7, hud.Look.TAN)
 		hud.shop.centered(HINTS[selected], box, 17, hud.IVORY)
@@ -123,13 +123,9 @@ func draw_counts(hud: CampusHUD, selected: int) -> void:
 		var at := box.get_center()
 		var hover := selected == Menu.size() + i
 		var count: int = hud.g.progress.inventory.get(id, 0)
-		var potion_item := id in Economy.POTIONS
-		var cooldown: float = hud.g.economy.cooldown if potion_item else hud.g.progress.tools.remaining()
-		if cooldown > 0:
+		if id in Economy.POTIONS and hud.g.economy.cooldown > 0:
 			hud.draw_circle(at, 27, Color("1d0c1ac8"), true, -1, true)
-			var duration := Economy.POTION_DELAY if potion_item else float(Economy.Tools.DURATION)
-			hud.draw_arc(at, 27, -PI/2, TAU * cooldown / duration - PI/2, 48, hud.IVORY, 3, true)
-			hud.text("%.1f" % cooldown if potion_item else hud.g.progress.tools.countdown(), at + Vector2(0, 6), 18)
+			hud.text("%.1f" % hud.g.economy.cooldown, at + Vector2(0, 6), 18)
 		hud.text("x99+" if count > 99 else "x%d" % count, at + Vector2(20, 30), 18, Color.WHITE, 6)
 		if hover:
 			hud.text(item_name(id), at - Vector2(0, 46), 18)
