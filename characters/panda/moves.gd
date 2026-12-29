@@ -48,7 +48,8 @@ func _init() -> void:
 		{"name": "vận lực", "time": 0.80, "impact": 0.32},
 		{"name": "thủ thế", "time": 0.70, "impact": 0.28},
 		{"name": "húc sừng", "time": 0.82, "impact": 0.34},
-		{"name": "địa chấn", "time": 1.20, "impact": 0.42, "beats": [0.42, 0.82], "air": true, "fists": true}]
+		{"name": "địa chấn", "time": 1.20, "impact": 0.42, "beats": [0.42, 0.82], "air": true, "fists": true},
+		{"name": "tam lõi hợp kích", "time": 1.60, "impact": 0.34, "beats": [0.34, 0.74, 1.18]}]
 
 func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
 	if id != "block": return super(id, sheet)
@@ -138,6 +139,36 @@ func _quake(rest: Body, row: Dictionary) -> Array:
 		[row.beats[1], heave, "slam", "in"], [0.92, impact, "slam", ""],
 		[1.07, rise, "stand", "", 0.57], [row.time, upright, "stand", ""]]
 
+func _triple(rest: Body, row: Dictionary) -> Array:
+	var upright := Stand.pose(who, 0.0)
+	var coil := then(upright, Vector2(-40, 101), -0.10)
+	coil.ankle[0].x += 146
+	arm(coil, 0, 0.68, 2.16)
+	arm(coil, 1, -1.25, 0.03)
+	var punch := _fit(on("punch", 1, Vector2(42, 16), 0.06), "punch")
+	arm(punch, 1, 1.48, 1.36, Vector2(12, -6))
+	punch.head = -0.06
+	var open := _fit(wind(Vector2(-20, 42), -0.08, Vector2(-0.28, 1.72), Vector2(0.06, 1.59)), "guard")
+	var palm := _fit(on("power", 1, Vector2(89, 18), 0.21), "power")
+	arm(palm, 0, 1.49, 1.67, Vector2(14, 0), 0.22)
+	arm(palm, 1, -1.12, -0.48)
+	palm.head = 0.03
+	var load := _fit(wind(Vector2(-32, 72), 0.38, Vector2(-0.03, 1.06), Vector2(-1.36, -0.71)), "guard")
+	load.head = 0.33
+	var horn := _horn_contact()
+	arm(horn, 1, -1.04, -0.72)
+	var push := press(horn, "rush", Vector2(22, -12), -0.08)
+	push.head = -0.15
+	var recover := then(upright, Vector2(-22, 92), 0.17)
+	arm(recover, 0, -0.48, -1.55)
+	arm(recover, 1, 0.45, 1.68)
+	return [[0.0, rest, "stand", ""], [0.24, coil, "stand", ""],
+		[row.beats[0], punch, "punch", "in", 0.30], [0.41, press(punch, "punch", Vector2(8, 6)), "punch", "out"],
+		[0.64, open, "guard", "", 0.52], [row.beats[1], palm, "power", "in", 0.28],
+		[0.81, press(palm, "power", Vector2(8, 8)), "power", "out"], [1.06, load, "guard", "", 0.54],
+		[row.beats[2], horn, "rush", "in", 0.28], [1.29, push, "rush", "out"],
+		[1.45, recover, "block", "", 0.63], [row.time, upright, "stand", "", 0.58]]
+
 # Both arms over the head before they come down.
 func _overhead(offset: Vector2, hop: float) -> Body:
 	var pose := on("lift", 1, offset, -0.10)
@@ -154,9 +185,11 @@ func _full(id: String) -> Dictionary:
 	return row
 
 func keys(action: int, rest: Body) -> Array:
-	if action == 7: return _block(rest, actions[action])
-	if action == 8: return _charge(rest, actions[action])
-	if action == 9: return _quake(rest, actions[action])
+	match action:
+		7: return _block(rest, actions[action])
+		8: return _charge(rest, actions[action])
+		9: return _quake(rest, actions[action])
+		10: return _triple(rest, actions[action])
 	var course := _painted_keys(action, rest)
 	for index in range(1, course.size() - 1):
 		var key: Array = course[index]

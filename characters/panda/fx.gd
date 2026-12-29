@@ -10,12 +10,14 @@ const CORE := 6
 const ECHO := 11
 const CHEST := Vector2(0, -88)
 const LIFE := {0: 0.22, 1: 0.24, 2: 0.32, RUSH: 0.36, SLAM: 0.64, PALM: 0.38, CORE: 0.72,
-	Arts.GUARD: 0.48, Arts.HORN: 0.36, Arts.QUAKE: 0.58, ECHO: 0.27}
+	Arts.GUARD: 0.48, Arts.HORN: 0.36, Arts.QUAKE: 0.58, Arts.CORES: 0.42, ECHO: 0.27}
+const CORE_LOAD := [0.24, 0.64, 1.06]
 
 var game: CampusGame
 var motion := Motion.new()
 var floor_fx := preload("res://characters/panda/impact.gd").new()
 var emblem := Sprite2D.new()
+var core_shadows: Array[Sprite2D] = []
 var hits: Array[Dictionary] = []
 var starts: Dictionary[int, Vector2] = {}
 var pending: Target
@@ -40,6 +42,11 @@ func attach(stage: CampusGame) -> void:
 	emblem.material.shader = preload("res://characters/panda/core.gdshader")
 	emblem.hide()
 	floor_fx.add_child(emblem)
+	for frame in [2, 5]:
+		var shadow := emblem.duplicate() as Sprite2D
+		shadow.frame = frame
+		core_shadows.append(shadow)
+		floor_fx.add_child(shadow)
 	game.arts.landed.connect(_land)
 	game.arts.stopped.connect(reset)
 	game.combat.skill_started.connect(_start_skill)
@@ -50,6 +57,7 @@ func reset() -> void:
 	starts.clear()
 	hits.clear()
 	emblem.hide()
+	for shadow in core_shadows: shadow.hide()
 	_cancel_echo()
 	armor = 0
 	guard_flash = 0.0
@@ -60,7 +68,7 @@ func reset() -> void:
 
 func _start_skill(slot: int, _at: Vector2, _radius: float) -> void:
 	var id := slot + 2
-	if id in [Arts.GUARD, Arts.HORN, Arts.QUAKE]: starts[id] = game.hero.position
+	if id >= Arts.GUARD and id <= Arts.CORES: starts[id] = game.hero.position
 
 func _strike_skill(slot: int, beat: int, at: Vector2, radius: float, points: Array[Vector2]) -> void:
 	var id := slot + 2
@@ -70,11 +78,15 @@ func _strike_skill(slot: int, beat: int, at: Vector2, radius: float, points: Arr
 	if id == Arts.QUAKE and beat == 1:
 		for first in hits:
 			if first.id == Arts.QUAKE: hit.inner = first.radius
+	elif id == Arts.CORES:
+		hit.shielded = beat == 2 and game.arts.connected and game.combat.shield > 0
 	hits.append(hit)
 
 func _end_skill(slot: int) -> void:
 	var id := slot + 2
 	if not starts.erase(id): return
+	if id == Arts.CORES:
+		for shadow in core_shadows: shadow.hide()
 	for i in range(hits.size() - 1, -1, -1):
 		if hits[i].id == id: hits.remove_at(i)
 
@@ -121,6 +133,7 @@ func _process(dt: float) -> void:
 		armor = game.combat.shield
 		guard_flash = 1.0
 	emblem.hide()
+	if starts.has(Arts.CORES) and game.arts.action == Arts.CORES: _move_shadows()
 	for hit in hits:
 		if hit.id != CORE: continue
 		var t := _age(hit)
@@ -130,6 +143,20 @@ func _process(dt: float) -> void:
 		emblem.modulate.a = 1.0 - smoothstep(0.4, 1.0, t)
 	floor_fx.queue_redraw()
 	queue_redraw()
+
+func _move_shadows() -> void:
+	var a := game.arts
+	var times: Array = a.moves[Arts.CORES].beats
+	for i in core_shadows.size():
+		var shadow := core_shadows[i]
+		var attack := smoothstep(CORE_LOAD[i] - 0.14, times[i], a.elapsed)
+		var fade := smoothstep(times[i], times[i] + 0.48, a.elapsed)
+		shadow.visible = attack > 0.0 and fade < 1.0
+		if not shadow.visible: continue
+		var travel := -128.0 + 82.0 * attack + 98.0 * fade
+		shadow.position = game.hero.position + Vector2(a.facing * travel, -139.0 - 46.0 * attack - 35.0 * i)
+		shadow.scale = Vector2(a.facing, 1) * (0.30 + 0.21 * attack + 0.09 * fade)
+		shadow.modulate.a = attack * (1.0 - fade) * 0.84
 
 func _age(hit: Dictionary) -> float:
 	return clampf((game.clock - hit.start) / LIFE[hit.id], 0, 1)
@@ -152,6 +179,10 @@ func _ground() -> void:
 			Arts.QUAKE:
 				if hit.beat == 0: floor_fx.fracture(hit.at, t, hit.radius, game.PROJECT)
 				else: floor_fx.aftershock(hit.at, minf(1.0, t * 1.65), hit.get("inner", 0.0), hit.radius, game.PROJECT)
+			Arts.CORES:
+				var reach: Vector2 = game.PROJECT * hit.radius * (1.0 - pow(1.0 - t, 5.0))
+				for i in 3:
+					floor_fx.crescent(hit.at, reach, i * TAU / 3 + hit.beat + t, 2.3, 10 + 5 * hit.beat, ICE if hit.beat == 0 else SUN, 1.0 - t)
 			CORE:
 				for i in 3:
 					floor_fx.crescent(hit.at, Vector2(1, .4) * (68 + sqrt(t) * 140), i * TAU / 3 + 2 * t, 2.28, 20 * (1 - t), SUN, 1 - t)
@@ -162,6 +193,7 @@ func _draw() -> void:
 	var a := game.arts
 	if starts.has(Arts.GUARD): _draw_brace()
 	_draw_crest(false)
+	if a.action == Arts.CORES and starts.has(Arts.CORES): _draw_combo()
 	if a.action == Arts.QUAKE and starts.has(Arts.QUAKE):
 		var charge := smoothstep(0.10, 0.30, a.elapsed) * (1.0 - smoothstep(0.42, 0.53, a.elapsed))
 		for side in 2:
@@ -187,7 +219,9 @@ func _draw() -> void:
 	for hit in hits:
 		var t := _age(hit)
 		if hit.id == Arts.GUARD: continue
-		if hit.id == Arts.QUAKE and hit.beat == 0 and t < 0.26:
+		if hit.id == Arts.CORES:
+			_strike_core(hit, t)
+		elif hit.id == Arts.QUAKE and hit.beat == 0 and t < 0.26:
 			for side in 2: flare(motion.fist(side) + Vector2.DOWN * 11, -1.3 + side, 26, SUN, t / 0.26)
 		elif hit.id == Arts.HORN and not hit.points.is_empty() and motion.fighter.look == "rush":
 			glow(crest_transform() * (HORN_ROOTS[1] + HORN_AXES[1]), Vector2.ONE * 33, SUN, 1.0 - smoothstep(0.0, 0.32, t))
@@ -206,7 +240,7 @@ func _draw() -> void:
 			pierce(hit.points[0] + CHEST, hit.axis, t, hit.id == ECHO)
 		for point in hit.points:
 			var reach := 22.0 if hit.id < 2 else 37.0
-			var tint := ICE if hit.id <= RUSH else SUN
+			var tint := ICE if hit.id <= RUSH or (hit.id == Arts.CORES and hit.beat == 0) else SUN
 			var center: Vector2 = point + CHEST
 			if hit.id <= CORE or hit.id == ECHO: center += hit.axis * 9
 			flare(center, hit.axis.angle() + 0.33 * hit.id, reach, tint, t)
@@ -217,14 +251,48 @@ func crest_transform() -> Transform2D:
 
 func _draw_crest(behind: bool) -> void:
 	var a := game.arts
-	if not starts.has(Arts.HORN) or motion.fighter.look != "rush" or a.action != Arts.HORN: return
-	var weight := crest_weight(a.elapsed, Arts.HORN_FROM, a.impact_time(), 0.59)
+	if motion.fighter.look != "rush" or not starts.has(a.action): return
+	var weight := 0.0
+	if a.action == Arts.HORN: weight = crest_weight(a.elapsed, Arts.HORN_FROM, a.impact_time(), 0.59)
+	elif a.action == Arts.CORES: weight = crest_weight(a.elapsed, CORE_LOAD[2], a.moves[Arts.CORES].beats[2], 1.38)
 	if weight < 0.03: return
-	var layer := floor_fx if behind else self
-	layer.draw_set_transform_matrix(crest_transform())
-	if behind: floor_fx.draw_frill(weight)
-	else: draw_horns(weight)
-	layer.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var crest := crest_transform()
+	if behind:
+		floor_fx.draw_set_transform_matrix(crest)
+		floor_fx.draw_frill(weight)
+		floor_fx.draw_set_transform_matrix(crest.translated_local(Vector2(-574, -540) * weight))
+		floor_fx.draw_horn_shadow(weight)
+		floor_fx.draw_set_transform_matrix(Transform2D.IDENTITY)
+	else:
+		draw_set_transform_matrix(crest)
+		draw_horns(weight)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _draw_combo() -> void:
+	var a := game.arts
+	if a.beat >= 2: return
+	var charge := smoothstep(CORE_LOAD[a.beat] - 0.12, a.impact_time(), a.elapsed)
+	var tint := ICE if a.beat == 0 else SUN
+	var hand := motion.fist(1 - a.beat)
+	glow(hand, Vector2.ONE * 45, tint, charge * 0.58)
+	streak(motion.shoulder(1 - a.beat), hand, 12 * a.facing, 15, tint, charge)
+	crescent(hand, Vector2.ONE * 25, a.elapsed * 14, 4.3, 13, tint, charge)
+
+func _strike_core(hit: Dictionary, t: float) -> void:
+	var facing := signf(hit.axis.x)
+	match hit.beat:
+		0: swing(hit.at + Vector2(97 * facing, -91), hit.axis, 2, t)
+		1: pierce(hit.at + Vector2(82 * facing, -98), hit.axis, t, true)
+		2:
+			if not hit.shielded: return
+			var chest := motion.shoulder(0).lerp(motion.shoulder(1), 0.5) + Vector2.DOWN * 18
+			var pull := smoothstep(0.0, 0.68, t)
+			for i in 3:
+				var angle := i * TAU / 3 + t
+				var point: Vector2 = hit.at + game.PROJECT * hit.radius * Vector2.from_angle(angle)
+				streak(point.lerp(chest, t * t), point.lerp(chest, pull), 32 * (1.0 - t), 13, SUN, 1.0 - t)
+			glow(chest, Vector2.ONE * 58, SUN, sin(PI * t) * 0.72)
+			crescent(chest, Vector2.ONE * (76 - 42 * pull), PI - t * TAU, 5.6, 10, SUN, sin(PI * t))
 
 func _draw_brace() -> void:
 	var left := game.combat.lasting_left(Arts.GUARD - 2)

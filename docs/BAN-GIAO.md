@@ -20,6 +20,7 @@
 
 ### Panda · 29/12/2026
 
+- [Ô 8 Tam Lõi Hợp Kích](../.codex-attachments/tam-ky-nang/panda/panda-8.gif) đánh tay gần lúc 0,34 giây, chuyển sang tay xa lúc 0,74 giây và húc sừng lúc 1,18 giây. [Ba bóng lõi](../characters/panda/fx.gd) dùng hình tại chỗ. Ánh khiên thu về ngực theo kết quả nhịp cuối. Đã thử cả ngắt giữa chuỗi và dùng lại.
 - [Ô 7 Địa Chấn](../.codex-attachments/tam-ky-nang/panda/panda-7.gif) nện hai tay lúc 0,42 giây. Dư chấn lúc 0,82 giây nối 11 vết nứt của vòng đầu, bán kính gốc tăng từ 240 lên 340. Đã kiểm tra cả mục tiêu chỉ trúng vòng ngoài và chạy thêm `check_classes.gd -- --only=moves` đạt.
 - [Ô 6 Húc Sừng](../.codex-attachments/tam-ky-nang/panda/panda-6.gif) lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. [Cặp sừng](../characters/panda/impact.gd) xoay theo cằm, vệt vàng kéo từ điểm xuất phát. [Bài thử](../tools/check_panda_fx.gd) kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.
 

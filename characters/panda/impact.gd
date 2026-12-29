@@ -12,6 +12,13 @@ static var _horn_side := PackedVector2Array([Vector2(-0.03,-0.76), Vector2(0.14,
 	Vector2(0.64,-0.17), Vector2(0.35,0.19), Vector2(0.06,0.86), Vector2(-0.01,0.40)])
 static var _horn_shine := PackedVector2Array([Vector2(-0.02,-0.7), Vector2(0.17,-0.87), Vector2(0.47,-0.84),
 	Vector2(0.94,-0.07), Vector2(0.54,-0.47), Vector2(0.26,-0.2), Vector2(0.035,0.48)])
+static var _crest_profile := PackedVector2Array([Vector2(870, 486), Vector2(1004, 419), Vector2(842, 337),
+	Vector2(928, 304), Vector2(776, 131), Vector2(932, 170), Vector2(865, 24), Vector2(1053, 90),
+	Vector2(1086, -6), Vector2(1204, 125), Vector2(1250, 65), Vector2(1325, 185), Vector2(1448, 231),
+	Vector2(1531, 376), Vector2(1580, 406), Vector2(1557, 500), Vector2(1518, 446), Vector2(1370, 442),
+	Vector2(1500, 498), Vector2(1455, 539), Vector2(1308, 483), Vector2(1206, 497), Vector2(987, 607),
+	Vector2(1069, 474)])
+static var _crest_eye := PackedVector2Array([Vector2(1284, 286), Vector2(1401, 330), Vector2(1346, 355), Vector2(1318, 340)])
 
 func _ready() -> void:
 	super()
@@ -40,6 +47,16 @@ func draw_horns(weight: float) -> void:
 		draw_colored_polygon(basis * _horn_edge, INK)
 		draw_colored_polygon(basis * _horn_side, Color("c69565") if i == 0 else Color("f3cb95"))
 		draw_colored_polygon(basis * _horn_shine, Color("fff2cf") if i == 0 else HOT)
+
+func draw_horn_shadow(weight: float) -> void:
+	draw_colored_polygon(_crest_profile, Color(INK, weight * 0.83))
+	draw_polyline(_crest_profile, Color(SUN, weight), 16, true)
+	for i in 4:
+		streak(_crest_profile[4 + 2 * i], Vector2(1227, 362), -47, 30, SUN, weight)
+	draw_colored_polygon(_crest_eye, Color(HOT, weight))
+	streak(Vector2(1295, 292), Vector2(1468, 334), 3, 17, SUN, weight)
+	streak(Vector2(1143, 448), Vector2(1498, 479), -32, 31, SUN, weight)
+	draw_horns(weight)
 
 func draw_pull(at: Vector2, t: float, radius: float, projection: Vector2, points: Array[Vector2], gap: float) -> void:
 	var fade := 1.0 - smoothstep(0.42, 1.0, t)

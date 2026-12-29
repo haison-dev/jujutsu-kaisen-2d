@@ -9,6 +9,7 @@ func run() -> void:
 		await _check_guard(face)
 		await _check_horn(face)
 		await _check_quake(face)
+		await _check_cores(face)
 		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(45, 40), Vector2(710, 0)])
 		var fx := _effects(stage)
 		if not check(fx != null, "Thiếu hiệu ứng Hộ vệ"):
@@ -88,6 +89,51 @@ func _prepare_cast(face: int, distance: float, offsets: Array) -> CampusGame:
 	stage.hero.position = stage.targets[0].home - Vector2(distance * face, 0)
 	stage.combat.tick(0.0, stage.progress)
 	return stage
+
+func _check_cores(face: int) -> void:
+	var times := [0.34, 0.74, 1.18]
+	var looks := ["punch", "power", "rush"]
+	for hz: int in [30, 60, 120]:
+		var stage := _prepare_cast(face, 130, [Vector2.ZERO, Vector2(43 * face, 22), Vector2(300 * face, 0)])
+		var fx := _effects(stage)
+		var body := fx.motion.fighter
+		var dt := 1.0 / hz
+		var beats := 0
+		var foot := Vector2.INF
+		stage.cast(8)
+		for frame in ceili(1.64 * hz):
+			hold(stage)
+			_tick_pose(stage, fx, dt)
+			if not stage.acting: break
+			var elapsed := stage.arts.elapsed
+			if beats < 3 and elapsed >= times[beats]:
+				check(body.action == Effects.Arts.CORES and body.look == looks[beats], "Lõi %d ra đòn" % beats)
+				var hit := fx.hits.back() as Dictionary
+				check(hit.beat == beats and hit.id == Effects.Arts.CORES and hit.points.size() == 2, "Tam Lõi trúng hai quái")
+				near(hit.radius, 230.0, "Tầm của mỗi lõi")
+				check(hit.shielded == (beats == 2), "Khiên chỉ về ở cú cuối")
+				if beats < 2:
+					var hand := fx.motion.fist(1 - beats)
+					check((hand.x - stage.hero.position.x) * face > 80.0, "Hai lõi đầu đánh đổi tay")
+					check(fx.core_shadows[beats].visible, "Bóng lõi theo nhịp")
+				else:
+					check(fx.crest_transform().is_finite(), "Cặp sừng cuối lệch khớp")
+				foot = body.skin().feet[1]
+				beats += 1
+				await process_frame
+			check(stage.arts.beat == beats, "Đòn Tam Lõi không sớm hoặc trễ")
+			if beats > 0 and elapsed - times[beats - 1] < 0.07:
+				check(body.skin().feet[1].distance_to(foot) < 0.001, "Không trượt chân khi trúng")
+		check(beats == 3 and body.look == "stand" and fx.hits.is_empty() and fx.starts.is_empty(), "Hết Tam Lõi")
+		stage.hero.cooldowns.fill(0.0)
+		stage.energy = stage.progress.max_energy
+		stage.cast(8)
+		for frame in ceili(0.36 * hz): _tick_pose(stage, fx, dt)
+		check(fx.core_shadows[0].visible, "Hiện lại bóng khi dùng lần sau")
+		stage.arts.clear()
+		for shadow in fx.core_shadows: check(not shadow.visible, "Hủy đòn dọn bóng lõi")
+		check(fx.hits.is_empty() and fx.starts.is_empty() and body.action == -1, "Hủy đòn giữa chuỗi")
+		stage.free()
 
 func _check_quake(face: int) -> void:
 	for hz: int in [30, 60, 120]:
