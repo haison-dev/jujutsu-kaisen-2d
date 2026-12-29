@@ -9,7 +9,7 @@ const EXPECTED := {
 	"s12": {&"grasshopper": Spawn.Kind.FOREST_BOSS},
 	"s14": {&"awasaka": Spawn.Kind.FOREST_BOSS, &"choso": Spawn.Kind.FINGER_BEARER},
 }
-const PAINTED: Array[StringName] = [&"moon_dregs"]
+const PAINTED: Array[StringName] = [&"moon_dregs", &"eso", &"kechizu", &"grasshopper", &"awasaka", &"choso"]
 
 func run() -> void:
 	started = true

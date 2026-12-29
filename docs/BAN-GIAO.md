@@ -10,7 +10,8 @@
 
 ### Đối thủ S06, S09, S12, S14 · 29/12/2026
 
-- [Đợt đánh](../world/encounters/encounter_spawn.gd) chia máu boss theo `health_share`. [Cảnh xen](../world/story/story_director.gd) ở đợt cuối. [S06](../world/zones/satozakura/s06.tres) đã có [sáu dáng Moon Dregs](../characters/enemies/skins/moon_dregs.png) từ mẫu người dùng, loại 2, giữ hai xúc tu WARD. [S09](../world/zones/yasohachi/s09.tres) có Eso và Kechizu, [S12](../world/zones/underpass/s12.tres) có chú linh châu chấu, [S14](../world/zones/shibuya_tower/s14.tres) có Awasaka và Choso. Năm đối thủ này còn dùng hình chung.
+- [Đợt đánh](../world/encounters/encounter_spawn.gd) chia máu boss theo `health_share`. [Cảnh xen](../world/story/story_director.gd) ở đợt cuối. [S06](../world/zones/satozakura/s06.tres) có [sáu dáng Moon Dregs](../characters/enemies/skins/moon_dregs.png) từ mẫu người dùng, loại 2, giữ hai xúc tu WARD.
+- [Nguồn vẽ](../characters/enemies/story/paint/source/) tạo sáu dáng riêng cho từng đối thủ. Giữ mã trận và dùng tạo hình nguyên bản cho [bọ cạp sứ](../characters/enemies/skins/eso.png) và [cóc ngọc](../characters/enemies/skins/kechizu.png) S09, [châu chấu bốn tay](../characters/enemies/skins/grasshopper.png) S12, [bọ giáp đảo](../characters/enemies/skins/awasaka.png) và [chuồn chuồn đỏ](../characters/enemies/skins/choso.png) S14. Chạy lại `check_new_boss_art.gd` và `check_structure.gd` đạt đủ sáu bộ hình, hai xúc tu và ba tần số sau khi nhập hình.
 - Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_new_boss_art.gd` ở 30/60/120 Hz, `check_regions.gd -- --only=` lần lượt `saves`, `brawler`, `summoner`, `caster`, `guardian`, `check_dungeons.gd -- --only=rules`, `check_structure.gd`. Chưa chạy lại Auto không bù máu.
 
 ### Nobara · 29/12/2026
