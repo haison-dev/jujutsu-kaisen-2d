@@ -15,7 +15,7 @@
 
 ### Dáng đứng nghỉ của bốn lớp
 
-- [Dáng đứng ba phần tư](../characters/figure/stand.gd) của Yuji nhún mỗi 0,675 giây, ba lớp còn lại giữ 0,75 giây. Giữ nguyên biên độ và vị trí bàn chân. Nhịp mới đã qua `tools/check_stand.gd` và các ca chuyển động của `check_campus.gd` chạy ngầm. Bốn tranh gốc ở [source](../characters/figure/source/) dùng chung một atlas 33 mảnh. Panda cao khoảng 103% Yuji. Màn chọn lớp, bảng nhân vật và hồn hồi sinh dùng cùng tạo hình.
+- [Dáng đứng ba phần tư](../characters/figure/stand.gd) của cả bốn lớp dùng chung chu kỳ 1,35 giây, nhún mỗi 0,675 giây. Mỗi lớp giữ biên độ riêng và hai bàn chân đứng yên. Nhịp mới đã qua `tools/check_stand.gd` và các ca chuyển động của Yuji, Megumi trong `check_campus.gd` chạy ngầm. [GIF thử trên máy](../.codex-attachments/idle-stand/yuji-side/four-idle-135.gif) có 45 khung. Bốn tranh gốc ở [source](../characters/figure/source/) dùng chung một atlas 33 mảnh. Panda cao khoảng 103% Yuji. Màn chọn lớp, bảng nhân vật và hồn hồi sinh dùng cùng tạo hình.
 - Thử chạy rồi thả phím, đánh khi đứng hoặc đang chạy và chờ nhân vật thu về. Godot 4.5.1 chạy ngầm đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd` ở hai hướng, 30/60/120 Hz, cùng `check_campus.gd` và ba bài `check_classes`, `check_entrance`, `check_structure` trong `tools/`. Chưa mở cửa sổ game. Các đòn mới và hào quang vẫn đang làm riêng.
 
 ### Trang bị khi thử Auto với boss

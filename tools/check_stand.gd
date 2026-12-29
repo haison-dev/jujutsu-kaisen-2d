@@ -80,7 +80,7 @@ func _cycle(actor: Node2D, fighter: Node2D, skin: Runner, i: int, hz: int) -> vo
 	var direction := signf(actor.transform.x.x)
 	var gap := skin.to_global(skin.feet[0]) - skin.to_global(skin.feet[1])
 	_check(signf(gap.x) == direction, HEROES[i] + " facing did not flip")
-	var cycle := 1.35 if CLASSES[i] == Preview.Classes.YUJI else 1.5
+	var cycle := Stand.CYCLE
 	# End on the loop boundary even when it falls between two frames.
 	for tick in range(1, ceili(hz * cycle) + 1):
 		Preview.idle(actor, minf(float(tick) / hz, cycle))

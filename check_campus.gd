@@ -3761,16 +3761,16 @@ func check_megumi_motion() -> void:
 		var feet := rig.skin().feet.duplicate()
 		var hips := rig.pose.hips
 		var amplitude: float = rig.Stand.BENDS.megumi.x
-		# At 60 Hz each crest falls between two frames. Tick 45 is back at rest.
-		var cycle: float = rig.moves.RunMoves.IDLE_CYCLE
-		assert(is_equal_approx(cycle, 1.5))
-		var beat_ticks := roundi(cycle * 60 / 2)
+		# A beat spans 40.5 frames at 60 Hz. Round each boundary separately to avoid drift.
+		var cycle: float = rig.Stand.CYCLE
+		assert(is_equal_approx(cycle, 1.35))
+		var beat_ticks := cycle * 60.0 / 2.0
 		for beat in 4:
 			var peak := 0.0
 			var previous := 0.0
 			var rises := 0
-			for tick in range(1, beat_ticks + 1):
-				skin.sample(1.0 / 60, (beat * beat_ticks + tick) / 60.0, Vector2.ZERO, side, -1, 0)
+			for tick in range(roundi(beat * beat_ticks) + 1, roundi((beat + 1) * beat_ticks) + 1):
+				skin.sample(1.0 / 60, tick / 60.0, Vector2.ZERO, side, -1, 0)
 				for leg in 2: assert(rig.skin().feet[leg].distance_to(feet[leg]) < 0.1)
 				var lift := hips.y - rig.pose.hips.y
 				if previous < amplitude * 0.5 and lift >= amplitude * 0.5: rises += 1
