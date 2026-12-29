@@ -46,7 +46,8 @@ func _init() -> void:
 	actions = [{"name": "đấm thẳng", "time": 0.40, "impact": 0.16}, {"name": "móc tay trước", "time": 0.44, "impact": 0.18}, {"name": "đấm nặng", "time": 0.56, "impact": 0.24},
 		{"name": "lao húc", "time": 0.70, "impact": 0.30}, {"name": "đập đất", "time": 0.74, "impact": 0.34, "air": true, "fists": true}, {"name": "xuyên giáp", "time": 0.88, "impact": 0.42},
 		{"name": "vận lực", "time": 0.80, "impact": 0.32},
-		{"name": "thủ thế", "time": 0.70, "impact": 0.28}]
+		{"name": "thủ thế", "time": 0.70, "impact": 0.28},
+		{"name": "húc sừng", "time": 0.82, "impact": 0.34}]
 
 func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
 	if id != "block": return super(id, sheet)
@@ -72,6 +73,40 @@ func _block(rest: Body, row: Dictionary) -> Array:
 		[row.impact, crossed, "block", "in", 0.55], [0.33, then(crossed, Vector2(0, 13)), "block", "out"],
 		[0.49, crossed, "block", ""], [0.60, release, "stand", "", 0.35], [row.time, upright, "stand", ""]]
 
+static func crest_frame(joints: Dictionary, pose: Body) -> Transform2D:
+	var chin := Pieces.head_at(joints, pose)
+	return Transform2D(pose.head, chin).scaled_local(Vector2.ONE * joints.head_size).translated_local(-joints.chin)
+
+func _horn_contact() -> Body:
+	var rush := _fit(on("rush", 1, Vector2.ZERO, 0.0, 40.0), "rush")
+	# Keep the long horns at the landing gap, with the hind leg driving from behind.
+	rush.shift(Vector2(-334, 0), -0.04)
+	for side in 2: rush.ankle[side].x -= 334
+	rush.head = 0.14
+	arm(rush, 0, -1.20, -1.41)
+	arm(rush, 1, -0.91, -0.25, Vector2(-35, 12))
+	return settle(rush, "rush")
+
+func _charge(rest: Body, row: Dictionary) -> Array:
+	var upright := Stand.pose(who, 0.0)
+	var brace := then(upright, Vector2(-15, 114), 0.31)
+	brace.ankle[0].x += 92
+	arm(brace, 0, 0.19, 1.40)
+	arm(brace, 1, -1.11, -0.34)
+	var thrust := _horn_contact()
+	var leap := then(thrust, Vector2(-42, -81), -0.08)
+	leap.head = 0.31
+	for side in 2: leap.ankle[side].y -= 105
+	var rebound := press(thrust, "rush", Vector2(-18, -15), -0.08)
+	rebound.head = -0.01
+	var recover := then(upright, Vector2(-40, 103), 0.21)
+	recover.ankle[1].x -= 128
+	arm(recover, 1, -0.69, 0.21)
+	return [[0.0, rest, "stand", ""], [0.12, brace, "stand", ""],
+		[0.23, leap, "rush", "out", 0.37], [row.impact, thrust, "rush", "in"],
+		[0.39, press(thrust, "rush", Vector2(8, 13)), "rush", "out"], [0.54, rebound, "rush", ""],
+		[0.70, recover, "stand", "", 0.63], [row.time, upright, "stand", ""]]
+
 # Both arms over the head before they come down.
 func _overhead(offset: Vector2, hop: float) -> Body:
 	var pose := on("lift", 1, offset, -0.10)
@@ -89,6 +124,7 @@ func _full(id: String) -> Dictionary:
 
 func keys(action: int, rest: Body) -> Array:
 	if action == 7: return _block(rest, actions[action])
+	if action == 8: return _charge(rest, actions[action])
 	var course := _painted_keys(action, rest)
 	for index in range(1, course.size() - 1):
 		var key: Array = course[index]

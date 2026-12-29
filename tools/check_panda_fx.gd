@@ -6,7 +6,8 @@ const LOOKS := ["punch", "power", "punch", "rush", "slam", "punch", "power"]
 func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
 	for face in [-1, 1]:
-		_check_guard(face)
+		await _check_guard(face)
+		await _check_horn(face)
 		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(45, 40), Vector2(710, 0)])
 		var fx := _effects(stage)
 		if not check(fx != null, "Thiếu hiệu ứng Hộ vệ"):
@@ -80,6 +81,39 @@ func _tick_pose(stage: CampusGame, fx: Effects, dt: float) -> void:
 	fx.motion.update_pose()
 	fx._process(dt)
 
+func _check_horn(face: int) -> void:
+	for hz: int in [30, 60, 120]:
+		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(-150 * face, 0), Vector2(-150 * face, 160)])
+		var fx := _effects(stage)
+		var body := fx.motion.fighter
+		var dt := 1.0 / hz
+		var start: Vector2 = stage.targets[0].home - Vector2(420 * face, 0)
+		stage.hero.position = start
+		stage.combat.tick(0.0, stage.progress)
+		stage.cast(6)
+		var struck := false
+		var foot := Vector2.INF
+		for frame in ceili(0.86 * hz):
+			if hz == 120: stage.targets[0].home.x += face * 18 * dt
+			hold(stage)
+			_tick_pose(stage, fx, dt)
+			if not stage.acting: break
+			if stage.arts.elapsed < 0.34:
+				check(fx.hits.is_empty(), "Sừng không lóe trước khi húc trúng")
+				continue
+			if not struck:
+				struck = true
+				check(body.look == "rush" and body.action == Effects.Arts.HORN and body.pose.lower[1] < 0.0, "Cúi đầu thu tay khi Húc Sừng")
+				check(fx.hits.size() == 1 and fx.hits[0].from == start and fx.hits[0].points.size() == 2 and fx.hits[0].radius == 0.0, "Húc trúng hai mục tiêu trên đường và không lan tròn")
+				var tip := fx.crest_transform() * (Effects.HORN_ROOTS[0] + Effects.HORN_AXES[0])
+				check(tip.distance_to(fx.hits[0].at + Effects.CHEST) < 12.0, "Sừng chạm thân mục tiêu")
+				foot = body.skin().feet[0]
+				await process_frame
+			if stage.arts.elapsed <= 0.54:
+				check(body.skin().feet[0].distance_to(foot) < 0.001, "Chân trước hãm đà không trượt")
+		check(struck and body.look == "stand" and fx.starts.is_empty() and fx.hits.is_empty(), "Hết Húc Sừng, dọn cả vệt lao")
+		stage.free()
+
 func _check_guard(face: int) -> void:
 	for hz: int in [30, 60, 120]:
 		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(800 * face, 0)])
@@ -106,6 +140,7 @@ func _check_guard(face: int) -> void:
 				check((fx.motion.fist(1).x - fx.motion.fist(0).x) * face > 30, "Hai tay bắt chéo")
 				check(fx.hits.size() == 1 and fx.hits[0].points.size() == int(hz != 120), "Chỉ kéo các đích thật")
 				near(fx.hits[0].radius, 420.0, "Vòng kéo")
+				await process_frame
 		check(struck and body.look == "stand" and fx.starts.has(Effects.Arts.GUARD), "Trả dáng trước khi hết giảm sát thương")
 		if hz == 30:
 			stage.load_ground()

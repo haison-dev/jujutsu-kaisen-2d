@@ -3,11 +3,43 @@ extends "res://characters/figure/energy_stroke.gd"
 const ICE := Color("28dfff")
 const SUN := Color("ffbe25")
 const INK := Color("362038")
+const HORN_ROOTS := [Vector2(1480, 274), Vector2(1436, 234), Vector2(1519, 367)]
+const HORN_AXES := [Vector2(201, -102), Vector2(209, -187), Vector2(75, -86)]
+const HORN_WIDTHS := [34.0, 49.0, 24.0]
+static var _horn_edge := PackedVector2Array([Vector2(-0.06,-0.9), Vector2(0.19,-1.1), Vector2(0.45,-1.06), Vector2(0.76,-0.6),
+	Vector2(1.08,0.07), Vector2(0.65,-0.01), Vector2(0.37,0.33), Vector2(0.05,1.06), Vector2(-0.04,0.62)])
+static var _horn_side := PackedVector2Array([Vector2(-0.03,-0.76), Vector2(0.14,-0.9), Vector2(0.49,-0.87), Vector2(0.95,-0.06),
+	Vector2(0.64,-0.17), Vector2(0.35,0.19), Vector2(0.06,0.86), Vector2(-0.01,0.40)])
+static var _horn_shine := PackedVector2Array([Vector2(-0.02,-0.7), Vector2(0.17,-0.87), Vector2(0.47,-0.84),
+	Vector2(0.94,-0.07), Vector2(0.54,-0.47), Vector2(0.26,-0.2), Vector2(0.035,0.48)])
 
 func _ready() -> void:
 	super()
 	prepare_stroke(ICE, Color("3156ea"))
 	prepare_stroke(SUN, Color("ff4b12"))
+
+static func crest_weight(elapsed: float, start: float, impact: float, end: float) -> float:
+	return smoothstep(start, impact - 0.04, elapsed) * (1.0 - smoothstep(impact + 0.04, end, elapsed))
+
+# Coordinates on the charge painting, relative to the moving chin.
+func draw_frill(weight: float) -> void:
+	var center := Vector2(1230, 310)
+	var size := Vector2(410, 375) * weight
+	glow(center, size * 1.15, SUN, weight * 0.52)
+	for i in 7:
+		var angle := 2.62 + i * 0.44
+		var rim := center + Vector2.from_angle(angle) * size
+		streak(center, rim + Vector2(-165, -80) * weight, 32, 64, SUN, weight * 0.8)
+		crescent(center, size, angle, 0.58, 34, SUN, weight)
+
+func draw_horns(weight: float) -> void:
+	for i in 3:
+		var axis: Vector2 = HORN_AXES[i]
+		var basis := Transform2D(axis.angle(), HORN_ROOTS[i]).scaled_local(Vector2(axis.length(), HORN_WIDTHS[i]) * weight)
+		draw_colored_polygon(basis.scaled_local(Vector2(1.05, 1.19)) * _horn_edge, SUN)
+		draw_colored_polygon(basis * _horn_edge, INK)
+		draw_colored_polygon(basis * _horn_side, Color("c69565") if i == 0 else Color("f3cb95"))
+		draw_colored_polygon(basis * _horn_shine, Color("fff2cf") if i == 0 else HOT)
 
 func draw_pull(at: Vector2, t: float, radius: float, projection: Vector2, points: Array[Vector2], gap: float) -> void:
 	var fade := 1.0 - smoothstep(0.42, 1.0, t)
@@ -51,21 +83,21 @@ func fracture(at: Vector2, t: float, radius: float, projection: Vector2) -> void
 		crescent(at, reach * projection, phase, 1.38, 26 * (1 - t), SUN, fade)
 		crescent(at, reach * projection * .84, phase + .33, .96, 8, SUN, fade * .83)
 
-func rush(from: Vector2, at: Vector2, fade: float) -> void:
+func rush(from: Vector2, at: Vector2, fade: float, tint := ICE) -> void:
 	var path := at - from
 	if path.length_squared() < 16.0 or fade <= 0.01: return
 	var n := path.normalized().orthogonal()
 	var shoulder := at + Vector2.UP * 87
 	var length := minf(path.length(), 390) * sqrt(fade)
 	var back := -path.normalized() * length
-	glow(shoulder + back * .33, Vector2(154, 88), ICE, fade * .66)
-	streak(shoulder + back, shoulder, 10, 46, ICE, fade)
+	glow(shoulder + back * .33, Vector2(154, 88), tint, fade * .66)
+	streak(shoulder + back, shoulder, 10, 46, tint, fade)
 	for i: int in [-1, 1]:
 		var side := n * i
 		var start := shoulder + back * (.82 + i * .12)
-		streak(start + side * 11, shoulder + side * 20, i * 44, 23, ICE, fade)
-		streak(start + side * 43, shoulder + side * 27, i * 29, 8, ICE, fade)
-		streak(start - side * 22, shoulder + side * 47, i * 5, 9, ICE, fade * .82)
+		streak(start + side * 11, shoulder + side * 20, i * 44, 23, tint, fade)
+		streak(start + side * 43, shoulder + side * 27, i * 29, 8, tint, fade)
+		streak(start - side * 22, shoulder + side * 47, i * 5, 9, tint, fade * .82)
 
 func pierce(at: Vector2, axis: Vector2, t: float, echo: bool) -> void:
 	var fade := 1.0 - t

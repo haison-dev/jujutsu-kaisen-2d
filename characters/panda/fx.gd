@@ -10,7 +10,7 @@ const CORE := 6
 const ECHO := 11
 const CHEST := Vector2(0, -88)
 const LIFE := {0: 0.22, 1: 0.24, 2: 0.32, RUSH: 0.36, SLAM: 0.64, PALM: 0.38, CORE: 0.72,
-	Arts.GUARD: 0.48, ECHO: 0.27}
+	Arts.GUARD: 0.48, Arts.HORN: 0.36, ECHO: 0.27}
 
 var game: CampusGame
 var motion := Motion.new()
@@ -60,13 +60,13 @@ func reset() -> void:
 
 func _start_skill(slot: int, _at: Vector2, _radius: float) -> void:
 	var id := slot + 2
-	if id == Arts.GUARD: starts[id] = game.hero.position
+	if id in [Arts.GUARD, Arts.HORN]: starts[id] = game.hero.position
 
 func _strike_skill(slot: int, beat: int, at: Vector2, radius: float, points: Array[Vector2]) -> void:
 	var id := slot + 2
 	if not starts.has(id): return
 	hits.append({"id": id, "beat": beat, "at": at, "radius": radius, "points": points.duplicate(),
-		"from": starts[id], "axis": game.arts.shot_direction, "start": game.clock})
+		"from": starts[id], "stop": game.hero.position, "axis": game.arts.shot_direction, "start": game.clock})
 
 func _end_skill(slot: int) -> void:
 	var id := slot + 2
@@ -133,14 +133,18 @@ func _age(hit: Dictionary) -> float:
 func _ground() -> void:
 	var hero := game.hero.position
 	var a := game.arts
+	_draw_crest(true)
 	if a.action == RUSH and a.elapsed >= Arts.RUSH_FROM and a.elapsed < a.impact_time():
 		floor_fx.rush(a.leap_from, hero, 1.0)
+	if starts.has(Arts.HORN) and a.action == Arts.HORN and a.elapsed < a.impact_time():
+		floor_fx.rush(starts[Arts.HORN], hero, smoothstep(Arts.HORN_FROM, 0.19, a.elapsed), SUN)
 	for hit in hits:
 		var t := _age(hit)
 		match hit.id:
 			RUSH: floor_fx.rush(hit.from, hit.at, maxf(0.0, 1.0 - 1.85 * t))
 			SLAM: floor_fx.fracture(hit.at, t, hit.radius, game.PROJECT)
 			Arts.GUARD: floor_fx.draw_pull(hit.at, t, hit.radius, game.PROJECT, hit.points, Arts.GUARD_GAP)
+			Arts.HORN: floor_fx.rush(hit.from, hit.stop, 1.0 - t, SUN)
 			CORE:
 				for i in 3:
 					floor_fx.crescent(hit.at, Vector2(1, .4) * (68 + sqrt(t) * 140), i * TAU / 3 + 2 * t, 2.28, 20 * (1 - t), SUN, 1 - t)
@@ -150,6 +154,7 @@ func _draw() -> void:
 	if armor > 0 or guard_flash > 0: _guard()
 	var a := game.arts
 	if starts.has(Arts.GUARD): _draw_brace()
+	_draw_crest(false)
 	if a.action >= 0 and a.action <= CORE and a.elapsed < a.impact_time():
 		var charge := a.elapsed / a.impact_time()
 		if a.action == RUSH:
@@ -169,7 +174,9 @@ func _draw() -> void:
 	for hit in hits:
 		var t := _age(hit)
 		if hit.id == Arts.GUARD: continue
-		if hit.id < RUSH:
+		if hit.id == Arts.HORN and not hit.points.is_empty() and motion.fighter.look == "rush":
+			glow(crest_transform() * (HORN_ROOTS[1] + HORN_AXES[1]), Vector2.ONE * 33, SUN, 1.0 - smoothstep(0.0, 0.32, t))
+		elif hit.id < RUSH:
 			swing(hit.points[0] + CHEST, hit.axis, hit.id, t)
 		elif hit.id == CORE:
 			crescent(hit.at + Vector2.UP * (23 + 120 * t), Vector2(1, .35) * (117 - 46 * t), 1.5 - 1.8 * t, 3.2, 12, SUN, 1 - t)
@@ -185,7 +192,24 @@ func _draw() -> void:
 		for point in hit.points:
 			var reach := 22.0 if hit.id < 2 else 37.0
 			var tint := ICE if hit.id <= RUSH else SUN
-			flare(point + CHEST + hit.axis * 9, hit.axis.angle() + 0.33 * hit.id, reach, tint, t)
+			var center: Vector2 = point + CHEST
+			if hit.id <= CORE or hit.id == ECHO: center += hit.axis * 9
+			flare(center, hit.axis.angle() + 0.33 * hit.id, reach, tint, t)
+
+func crest_transform() -> Transform2D:
+	var body := Transform2D(0.0, game.hero.position).scaled_local(game.hero.scale * Motion.UNIT)
+	return body * Motion.Moves.crest_frame(motion.fighter.skin().set_data, motion.fighter.pose)
+
+func _draw_crest(behind: bool) -> void:
+	var a := game.arts
+	if not starts.has(Arts.HORN) or motion.fighter.look != "rush" or a.action != Arts.HORN: return
+	var weight := crest_weight(a.elapsed, Arts.HORN_FROM, a.impact_time(), 0.59)
+	if weight < 0.03: return
+	var layer := floor_fx if behind else self
+	layer.draw_set_transform_matrix(crest_transform())
+	if behind: floor_fx.draw_frill(weight)
+	else: draw_horns(weight)
+	layer.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw_brace() -> void:
 	var left := game.combat.lasting_left(Arts.GUARD - 2)
