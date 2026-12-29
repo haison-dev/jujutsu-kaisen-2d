@@ -242,30 +242,39 @@ static func power(rest: Body, d: float) -> Array:
 static func _sweep(rest: Body, d: float, hit: float) -> Array:
 	var ready := Stand.pose("yuji", 0.0)
 	var wind := then(ready, Vector2(-56, 40), 0.10)
-	_arm(wind, 0, 0.48, 2.52)
-	_arm(wind, 1, -0.16, 2.12)
+	_arm(wind, 0, 0.53, 2.20, Vector2(6, -7), -0.06)
+	_arm(wind, 1, 0.08, 2.10, Vector2(-5, 0), -0.05)
 	var knee := then(ready, Vector2(-54, 8), -0.14)
-	knee.hip[0] += Vector2(-12, -29)
+	# Tuck the far thigh under the jacket as the pelvis turns side-on.
+	knee.hip[0] += Vector2(-46, -39)
 	knee.ankle[0] = knee.hip[0] + Vector2(192, 86)
 	knee.pitch[0] = -0.22
-	_arm(knee, 0, 0.22, 2.65)
-	_arm(knee, 1, -0.04, 2.41)
+	_arm(knee, 0, 1.16, 2.16, Vector2(14, -16), -0.06)
+	_arm(knee, 1, 0.28, 2.48, Vector2(10, -16), -0.09)
 	var strike := then(ready, Vector2(28, 3), -0.37)
-	strike.hip[0] += Vector2(-26, -55)
+	strike.hip[0] += Vector2(-78, -61)
 	strike.ankle[0] = strike.hip[0] + Vector2(439, -172)
 	strike.pitch[0] = -1.69
 	strike.head = 0.035
-	_arm(strike, 0, 0.74, 2.43, Vector2(-20, -5))
-	_arm(strike, 1, 0.22, 2.77, Vector2(22, -16))
+	# Guard the chin with the far fist and draw the near elbow back past the ribs.
+	_arm(strike, 0, 0.48, 2.80, Vector2(-24, -28), -0.07)
+	_arm(strike, 1, -0.52, 1.62, Vector2(16, 15), -0.04)
 	var follow := then(strike, Vector2(13, 6), -0.02)
 	follow.ankle[0] = follow.hip[0] + Vector2(445, -155)
 	follow.pitch[0] = -1.67
+	_arm(follow, 0, 0.37, 2.85, Vector2(-4, -2), -0.05)
+	_arm(follow, 1, -0.60, 1.53, Vector2(0, 5), -0.08)
 	var fold := then(knee, Vector2(27, 6), -0.045)
 	fold.ankle[0] = fold.hip[0] + Vector2(225, 75)
 	fold.pitch[0] = -0.35
+	_arm(fold, 0, 1.16, 2.35, Vector2(-26, -5), -0.07)
+	_arm(fold, 1, -0.04, 2.15, Vector2(-18, 23), -0.05)
+	var settle := then(wind, Vector2.ZERO)
+	_arm(settle, 0, 0.53, 1.99, Vector2(0, 7), -0.05)
+	_arm(settle, 1, -0.16, 1.55, Vector2(-3, 2), -0.05)
 	return [[0.0, rest, "stand", ""], [0.08, wind, "stand", ""], [0.16, knee, "stand", ""],
 		[hit, strike, "stand", ""], [0.28, follow, "stand", ""], [0.39, fold, "stand", ""],
-		[0.51, wind, "stand", ""], [d, ready, "stand", ""]]
+		[0.51, settle, "stand", ""], [d, ready, "stand", ""]]
 
 static func _smash(rest: Body, d: float, hit: float) -> Array:
 	var chamber := _chamber(1, 1.0)

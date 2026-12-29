@@ -179,6 +179,8 @@ func _kick_path(hero: Hero, face: int, label: String) -> void:
 	var support := hero.rig.foot(1)
 	var chamber := 0.0
 	var recoil := 0.0
+	var reach := 0.0
+	var guard := 0.0
 	for tick in range(1, 61):
 		var time := tick / 100.0
 		hero.pose(time - hero.elapsed, 0.0, false)
@@ -191,12 +193,21 @@ func _kick_path(hero: Hero, face: int, label: String) -> void:
 		var shin := ankle - knee
 		var bend := rad_to_deg((knee - hip).angle_to(shin)) * face
 		_check(bend >= 0.0, frame + " reversed knee %.2f degrees" % bend)
+		# Measure against the collar so leaning back alone cannot pass for arm motion.
+		var pose: Stand.Body = hero.rig.pose
+		var far := skin.fist(pose, 0) - pose.collar
+		var near := skin.fist(pose, 1) - pose.collar
+		if tick == 16:
+			reach = far.x
+			guard = near.y
 		if time < 0.24:
 			chamber = maxf(chamber, bend)
 		elif time > 0.28:
 			recoil = maxf(recoil, bend)
 		else:
 			_check(_standing_kick(hero.rig) and hero.rig.foot(0).x * face > 0.0, frame + " impact")
+			_check(far.x < reach - 100.0 and far.y < guard, frame + " far fist did not return to guard")
+			_check(near.y > guard + 100.0 and skin.elbow(pose, 1).x < pose.shoulder[1].x, frame + " elbow did not pull back")
 			_check(bend <= 5.0, frame + " bent knee %.2f degrees" % bend)
 			var turn: Vector2 = shoe.get_shader_parameter("turn")
 			var sole := skin.global_transform.basis_xform(Vector2.from_angle(turn.x + skin.set_data.sole[0]))

@@ -4,8 +4,8 @@
 
 ### Động tác chiến đấu đang chỉnh
 
-- [Mãn Tự Cước của Yuji](../characters/yuji/moves.gd) ở ô 5 giữ chân trụ cố định, ngả thân ra sau và đá bằng gót. Chân duỗi từ lúc chạm ở 0,24 giây đến 0,28 giây, về tư thế đứng lúc 0,60 giây. Bán kính vẫn là 215. Ô 6–8 còn dùng động tác tạm.
-- [Bài thử dáng đứng](../tools/check_stand.gd) gọi `hero.cast(5)` theo hai hướng, đo góc gối, góc giày và độ trượt chân trụ mỗi 0,01 giây. Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd`, `check_structure.gd` và `check_eight_skills.gd -- --class=brawler`. Chưa mở cửa sổ game.
+- [Mãn Tự Cước của Yuji](../characters/yuji/moves.gd) ở ô 5 đã khép khe giữa vạt áo và đùi. Khi đá, một tay thu về giữ cằm, khuỷu tay kia kéo về sườn. Chân duỗi từ 0,24 đến 0,28 giây, trở về dáng đứng lúc 0,60 giây. Bán kính vẫn là 215. Ô 6–8 còn dùng động tác tạm.
+- [Bài thử dáng đứng](../tools/check_stand.gd) kiểm tra tay so với cổ áo, góc gối, giày và chân trụ ở cả hai hướng. Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd`, `check_structure.gd` và `check_eight_skills.gd -- --class=brawler`. Đã kiểm tra vùng hông trên 31 khung dựng ngầm, chưa mở cửa sổ game.
 
 ### Tám ô kỹ năng
 
