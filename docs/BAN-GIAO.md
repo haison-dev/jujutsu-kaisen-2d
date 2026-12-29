@@ -4,6 +4,10 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Kiểm thử học chiêu và Auto · 29/12/2026
+
+- Đã chạy ngầm ba ca [học kỹ năng, nạp save cũ và Auto sân tập](../check_campus.gd) với Godot 4.5.1 `--headless --audio-driver Dummy`. Cả ba đạt khi kiểm tra cả cấp nhân vật, giữ bốn ô mới chưa học ở save cũ và đặt lại hồi chiêu ô 4 trước khi chạy Auto.
+
 ### Panda · 29/12/2026
 
 - [Ô 6 Húc Sừng](../.codex-attachments/tam-ky-nang/panda/panda-6.gif) lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. [Cặp sừng](../characters/panda/impact.gd) xoay theo cằm, vệt vàng kéo từ điểm xuất phát. [Bài thử](../tools/check_panda_fx.gd) kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.

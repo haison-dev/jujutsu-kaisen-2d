@@ -6551,16 +6551,18 @@ func check_skill_learning() -> void:
 	for id: String in Lessons.LESSONS:
 		var lessons := Lessons.new()
 		var step: int = Lessons.LESSONS[id].step
+		var level: int = maxi(1, Lessons.LESSONS[id].min_character_level)
 		var count: int = saves[0]
 		assert(not lessons.is_learned(id) and lessons.level_for(id) == 0)
-		assert(not lessons.can_learn(step - 1, id) and lessons.learn(step - 1, id, good) == ERR_UNAVAILABLE)
+		assert(not lessons.can_learn(step - 1, id, level) and lessons.learn(step - 1, id, good, level) == ERR_UNAVAILABLE)
+		if level > 1: assert(not lessons.can_learn(step, id, level - 1) and lessons.learn(step, id, good, level - 1) == ERR_UNAVAILABLE)
 		assert(lessons.levels.is_empty() and saves[0] == count)
-		assert(lessons.can_learn(step, id) and lessons.learn(step, id, fail) == ERR_CANT_CREATE)
+		assert(lessons.can_learn(step, id, level) and lessons.learn(step, id, fail, level) == ERR_CANT_CREATE)
 		assert(lessons.levels.is_empty())
-		assert(lessons.learn(step, id, good) == OK and lessons.level_for(id) == 1 and saves[0] == count + 1)
-		assert(lessons.learn(step, id, good) == ERR_UNAVAILABLE and saves[0] == count + 1)
+		assert(lessons.learn(step, id, good, level) == OK and lessons.level_for(id) == 1 and saves[0] == count + 1)
+		assert(lessons.learn(step, id, good, level) == ERR_UNAVAILABLE and saves[0] == count + 1)
 	assert(Lessons.new().learn(4, "domain", good) == ERR_UNAVAILABLE)
-	print("OK: four skills learned once, quest gates, unknown skill and failed save")
+	print("OK: eight skills learned once, quest and level gates, unknown skill and failed save")
 
 func check_mastery_in_combat() -> void:
 	var stage := create_test_stage(test_dir + "/mastery.cfg")
@@ -6686,7 +6688,8 @@ func check_skill_saves() -> void:
 	assert(kept.restore({"earned": 0, "levels": {}}, 1, 0) and kept.levels.is_empty())
 	assert(kept.restore({"earned": 0, "levels": {}}, 1, 2) and kept.levels == {"flash_cut": 1, "black_flash": 1})
 	assert(kept.restore({"earned": 500, "levels": {}}, 80, 4) and kept.mastery.is_empty())
-	for id: String in Lessons.LESSONS: assert(kept.level_for(id) == 10)
+	# The old formats only knew the first four skills. The later ones are learned in the game.
+	for id: String in Lessons.LESSONS: assert(kept.level_for(id) == (0 if Lessons.LESSONS[id].min_character_level > 0 else 10))
 	# A bar that a later version makes shorter stays just below full.
 	assert(kept.restore({"levels": {"black_flash": 1}, "mastery": {"black_flash": 999}}, 12, 4))
 	assert(kept.mastery == {"black_flash": kept.mastery_needed("black_flash") - 1})
@@ -8126,6 +8129,8 @@ func check_auto(stage):
 	assert(stage.targets.size()==6)
 	stage.energy = 100
 	stage.hero.buff = 0
+	# The aura of an earlier test leaves up to a minute of recovery on slot 4.
+	stage.hero.cooldowns[4] = 0.0
 	# Replay training with a fresh profile to exercise the automatic route.
 	DirAccess.remove_absolute(stage.save_path)
 	stage.save = HuntSave.new(stage.save_path)
