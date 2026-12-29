@@ -4,8 +4,8 @@
 
 ### Động tác chiến đấu đang chỉnh
 
-- Chốt bản hiện tại của `moves.gd` ở bốn lớp và `motion.gd` của Megumi, Nobara. [Đá đứng của Yuji](../characters/yuji/moves.gd) đã có trong bộ khớp. Ô 5 khi chơi vẫn dùng động tác tạm do [LOOKS](../characters/yuji/yuji.gd) ánh xạ `KICK` sang đòn số 2. Còn nối dáng và rà lại hình các chiêu sau.
-- Bản ghép đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd` từ đứng và chạy ở hai hướng, 30/60/120 Hz, cùng `tools/check_structure.gd` và `check_combat_profile()`. Bài thử gọi trực tiếp động tác đá ở giây 0,24, kiểm tra chân trụ, độ vươn của chân đá và hai tay. Chưa mở cửa sổ game.
+- [Yuji](../characters/yuji/yuji.gd) dùng [đá đứng](../characters/yuji/moves.gd) khi bấm ô 5 Mãn Tự Cước. Chân trụ giữ nguyên, hai tay thủ, chân đá chạm lúc 0,24 giây và thu về lúc 0,60 giây. Bán kính vẫn là 215. Ô 6–8 của Yuji còn dùng động tác tạm.
+- [Bài thử dáng đứng](../tools/check_stand.gd) kiểm tra cả `hero.cast(5)` ở hai hướng để phát hiện ô 5 gọi nhầm đòn. Kiểm thử ngầm bằng `godot --headless --audio-driver Dummy --script res://tools/check_eight_skills.gd -- --class=brawler` đã đạt, cùng `check_skill_bar.gd` và `check_structure.gd`. Chưa mở cửa sổ game.
 
 ### Tám ô kỹ năng
 

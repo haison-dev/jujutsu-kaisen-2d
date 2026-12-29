@@ -40,6 +40,7 @@ func _run() -> void:
 				_cycle(actor, fighter, skin, i, hz)
 				_transitions(fighter, i, hz, face)
 		actor.free()
+	_cast_kick()
 	if failures == 0: print("OK: stand, foot lock, knee paths, run, attacks and return at 30/60/120 Hz in both directions")
 	quit(int(failures != 0))
 
@@ -152,6 +153,24 @@ func _attack(fighter: Node2D, action: int, hz: int, label: String) -> void:
 	var finish := _points(fighter)
 	fighter.rest(duration)
 	_same(fighter, finish, label + " return")
+
+# Casting a slot can select a different move than attacking with the rig directly.
+func _cast_kick() -> void:
+	var hero := Hero.new()
+	root.add_child(hero)
+	for face: int in [-1, 1]:
+		hero.transform = Transform2D(Vector2.RIGHT * face, Vector2.DOWN, Vector2.ZERO)
+		var label := "Yuji slot 5 facing %d" % face
+		var start := _points(hero.rig)
+		hero.cast(5)
+		_check(hero.action == Hero.KICK and hero.rig.action == Hero.KICK, label + " wrong move")
+		_check(is_equal_approx(hero.impact_time(), 0.24) and is_equal_approx(hero.rig._keys.back()[0], 0.60), label + " timing")
+		hero.pose(0.24, 0.0, false)
+		_check(_standing_kick(hero.rig) and hero.rig.foot(0).x * face > 0.0, label + " impact")
+		hero.pose(0.60 - 0.24, 0.0, false)
+		_check(hero.action == -1 and hero.rig.action == -1 and hero.rig.look == "stand", label + " recovery")
+		_same(hero.rig, start, label + " return")
+	hero.free()
 
 # This kick keeps the standing painting. At impact the forward leg must reach
 # above the hip, the support foot must stay down and neither hand may touch the floor.

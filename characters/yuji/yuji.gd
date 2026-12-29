@@ -27,7 +27,7 @@ const FLASHES := 10
 # Moment of every blow of the later skills.
 const BEATS: Dictionary[int, Array] = {KICK: [0.24], FISTS: [0.12, 0.26, 0.40, 0.54, 0.76], QUAKE: [0.34], FLASHES: [0.26, 0.60, 0.94, 1.32]}
 # Poses of older actions that stand in for each blow until these skills have their own.
-const LOOKS: Dictionary[int, Array] = {KICK: [2], FISTS: [0, 1, 0, 1, 2], QUAKE: [4], FLASHES: [5, 4, 5, 4]}
+const LOOKS: Dictionary[int, Array] = {FISTS: [0, 1, 0, 1, 2], QUAKE: [4], FLASHES: [5, 4, 5, 4]}
 # The next pose starts this long after a blow.
 const FOLLOW_THROUGH := 0.05
 const KICK_RADIUS := 215.0
@@ -124,7 +124,7 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
-		if action > BOOST: _show_look()
+		if LOOKS.has(action): _show_look()
 		else: rig.attack(action, TIMES[action], _strike_time())
 		queue_redraw()
 	if action > BOOST: skill_begun.emit(self)
@@ -216,7 +216,7 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 		rig.position = Vector2.ZERO
 		rig.clear_trails()
 		if action >= 0:
-			if action > BOOST: _strike_look()
+			if LOOKS.has(action): _strike_look()
 			else: rig.strike(elapsed)
 			lunge()
 		else:
