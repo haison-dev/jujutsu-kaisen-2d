@@ -237,27 +237,32 @@ static func power(rest: Body, d: float) -> Array:
 	keys.append([d, idle(0.0), "guard", "", 0.42])
 	return keys
 
-# Raise the knee over a fixed support foot, snap the shin across and fold
-# the leg back in before setting the toe down. Keep the standing painting.
+# Pivot over the planted foot and lead with the heel. Keep the hip-to-ankle
+# span just below the standing rig's 472 px limit through contact.
 static func _sweep(rest: Body, d: float, hit: float) -> Array:
 	var ready := Stand.pose("yuji", 0.0)
-	var wind := then(ready, Vector2(-51, 26), 0.035)
-	_arm(wind, 0, 0.32, 2.48)
-	_arm(wind, 1, -0.23, 2.04)
-	var knee := then(wind, Vector2(-18, -20), -0.05)
-	knee.ankle[0] = knee.hip[0] + Vector2(186, 135)
-	knee.pitch[0] = 0.15
-	var strike := then(knee, Vector2(42, -12), -0.042)
-	strike.ankle[0] = strike.hip[0] + Vector2(455, -99)
-	strike.pitch[0] = -1.07
-	_arm(strike, 0, 0.15, 2.71, Vector2(-29, -20))
-	_arm(strike, 1, 0.03, 2.23, Vector2(24, -16))
-	var follow := then(strike, Vector2(12, 5), 0.025)
-	follow.ankle[0] = follow.hip[0] + Vector2(450, -86)
-	follow.pitch[0] = -1.15
-	var fold := then(knee, Vector2(20, 8))
-	fold.ankle[0] = fold.hip[0] + Vector2(212, 110)
-	fold.pitch[0] = -0.18
+	var wind := then(ready, Vector2(-56, 40), 0.10)
+	_arm(wind, 0, 0.48, 2.52)
+	_arm(wind, 1, -0.16, 2.12)
+	var knee := then(ready, Vector2(-54, 8), -0.14)
+	knee.hip[0] += Vector2(-12, -29)
+	knee.ankle[0] = knee.hip[0] + Vector2(192, 86)
+	knee.pitch[0] = -0.22
+	_arm(knee, 0, 0.22, 2.65)
+	_arm(knee, 1, -0.04, 2.41)
+	var strike := then(ready, Vector2(28, 3), -0.37)
+	strike.hip[0] += Vector2(-26, -55)
+	strike.ankle[0] = strike.hip[0] + Vector2(439, -172)
+	strike.pitch[0] = -1.69
+	strike.head = 0.035
+	_arm(strike, 0, 0.74, 2.43, Vector2(-20, -5))
+	_arm(strike, 1, 0.22, 2.77, Vector2(22, -16))
+	var follow := then(strike, Vector2(13, 6), -0.02)
+	follow.ankle[0] = follow.hip[0] + Vector2(445, -155)
+	follow.pitch[0] = -1.67
+	var fold := then(knee, Vector2(27, 6), -0.045)
+	fold.ankle[0] = fold.hip[0] + Vector2(225, 75)
+	fold.pitch[0] = -0.35
 	return [[0.0, rest, "stand", ""], [0.08, wind, "stand", ""], [0.16, knee, "stand", ""],
 		[hit, strike, "stand", ""], [0.28, follow, "stand", ""], [0.39, fold, "stand", ""],
 		[0.51, wind, "stand", ""], [d, ready, "stand", ""]]

@@ -165,12 +165,44 @@ func _cast_kick() -> void:
 		hero.cast(5)
 		_check(hero.action == Hero.KICK and hero.rig.action == Hero.KICK, label + " wrong move")
 		_check(is_equal_approx(hero.impact_time(), 0.24) and is_equal_approx(hero.rig._keys.back()[0], 0.60), label + " timing")
-		hero.pose(0.24, 0.0, false)
-		_check(_standing_kick(hero.rig) and hero.rig.foot(0).x * face > 0.0, label + " impact")
-		hero.pose(0.60 - 0.24, 0.0, false)
+		_kick_path(hero, face, label)
 		_check(hero.action == -1 and hero.rig.action == -1 and hero.rig.look == "stand", label + " recovery")
 		_same(hero.rig, start, label + " return")
 	hero.free()
+
+# Sample every 10 ms so both ends of the 0.24–0.28 s extension are included.
+# Use the projected joints sent to the shader, including the mirrored facing.
+func _kick_path(hero: Hero, face: int, label: String) -> void:
+	var skin: Pieces = hero.rig._sets.stand
+	var leg: ShaderMaterial = skin.parts.leg0.material
+	var shoe: ShaderMaterial = skin.parts.shoe0.material
+	var support := hero.rig.foot(1)
+	var chamber := 0.0
+	var recoil := 0.0
+	for tick in range(1, 61):
+		var time := tick / 100.0
+		hero.pose(time - hero.elapsed, 0.0, false)
+		var frame := "%s at %.2fs" % [label, time]
+		_check(hero.rig.look == "stand", frame + " changed painting")
+		_check(hero.rig.foot(1).distance_to(support) < 0.001, frame + " support foot slipped")
+		var hip := skin.to_global(leg.get_shader_parameter("root_at"))
+		var knee := skin.to_global(leg.get_shader_parameter("at"))
+		var ankle := skin.to_global(shoe.get_shader_parameter("at"))
+		var shin := ankle - knee
+		var bend := rad_to_deg((knee - hip).angle_to(shin)) * face
+		_check(bend >= 0.0, frame + " reversed knee %.2f degrees" % bend)
+		if time < 0.24:
+			chamber = maxf(chamber, bend)
+		elif time > 0.28:
+			recoil = maxf(recoil, bend)
+		else:
+			_check(_standing_kick(hero.rig) and hero.rig.foot(0).x * face > 0.0, frame + " impact")
+			_check(bend <= 5.0, frame + " bent knee %.2f degrees" % bend)
+			var turn: Vector2 = shoe.get_shader_parameter("turn")
+			var sole := skin.global_transform.basis_xform(Vector2.from_angle(turn.x + skin.set_data.sole[0]))
+			var pitch := rad_to_deg(shin.angle_to(sole)) * face
+			_check(pitch >= -100.0 and pitch <= -60.0, frame + " sole relative to shin %.2f degrees" % pitch)
+	_check(chamber > 45.0 and recoil > 45.0, label + " missing knee lift or recoil")
 
 # This kick keeps the standing painting. At impact the forward leg must reach
 # above the hip, the support foot must stay down and neither hand may touch the floor.
@@ -180,7 +212,7 @@ func _standing_kick(fighter: Node2D) -> bool:
 	var idle := Stand.pose("yuji", 0.0)
 	var skin: Pieces = fighter._sets.stand
 	var forward := pose.ankle[0] - pose.hip[0]
-	if forward.x < 400.0 or forward.y >= 0.0 or absf(pose.lean) > 0.2: return false
+	if forward.x < 400.0 or forward.y >= 0.0 or pose.lean < -0.45 or pose.lean > 0.2: return false
 	if pose.ankle[1].distance_to(idle.ankle[1]) > 0.001 or absf(skin.feet[1].y) > 0.01: return false
 	for arm in 2:
 		if skin.fist(pose, arm).y >= pose.hips.y: return false
