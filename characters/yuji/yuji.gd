@@ -27,10 +27,6 @@ const QUAKE := 9
 const FLASHES := 10
 # Moment of every blow of the later skills.
 const BEATS: Dictionary[int, Array] = {KICK: [0.24], FISTS: [0.12, 0.26, 0.40, 0.54, 0.76], QUAKE: [0.34], FLASHES: [0.26, 0.60, 0.94, 1.32]}
-# Poses of older actions that stand in for each blow until these skills have their own.
-const LOOKS: Dictionary[int, Array] = {FLASHES: [5, 4, 5, 4]}
-# The next pose starts this long after a blow.
-const FOLLOW_THROUGH := 0.05
 const KICK_RADIUS := 215.0
 const QUAKE_RADIUS := 260.0
 const RADII: Dictionary[int, float] = {KICK: KICK_RADIUS, QUAKE: QUAKE_RADIUS}
@@ -49,10 +45,8 @@ var action := -1:
 		var over := action if action > BOOST and value != action else -1
 		action = value
 		if over >= 0: skill_over.emit(over - 2)
-# Blows of a later skill already dealt, and where the pose of the next one started.
+# Blows of a later skill already dealt.
 var beat := 0
-var _look_beat := 0
-var _look_from := 0.0
 # The optional world boss while Auto must leave it alone.
 var spared: Node2D
 var combo := 0
@@ -111,8 +105,6 @@ func cast(slot: int) -> void:
 	if elapsed>0.48: combo = 0
 	action = -1
 	beat = 0
-	_look_beat = 0
-	_look_from = 0.0
 	action = combo if slot==0 else slot+2
 	combo = (combo+1)%COMBO_LENGTH if slot==0 else 0
 	elapsed = 0
@@ -125,23 +117,9 @@ func cast(slot: int) -> void:
 	if rig:
 		rig.position = Vector2.ZERO
 		rig.show()
-		if LOOKS.has(action): _show_look()
-		else: rig.attack(action, TIMES[action], _strike_time())
+		rig.attack(action, TIMES[action], _strike_time())
 		queue_redraw()
 	if action > BOOST: skill_begun.emit(self)
-
-func _show_look() -> void:
-	var hit: float = BEATS[action][_look_beat] - _look_from
-	# Every pose keeps room for its follow-through. The next blow cuts it short.
-	rig.attack(LOOKS[action][_look_beat], maxf(hit + 0.4, TIMES[action] - _look_from), hit)
-
-func _strike_look() -> void:
-	var beats := BEATS[action]
-	if _look_beat < beats.size() - 1 and elapsed >= beats[_look_beat] + FOLLOW_THROUGH:
-		_look_from = beats[_look_beat] + FOLLOW_THROUGH
-		_look_beat += 1
-		_show_look()
-	rig.strike(elapsed - _look_from)
 
 const VANISH := 0.08
 const RETURN_AT := 0.60
@@ -220,8 +198,7 @@ func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RI
 		rig.position = Vector2.ZERO
 		rig.clear_trails()
 		if action >= 0:
-			if LOOKS.has(action): _strike_look()
-			else: rig.strike(elapsed)
+			rig.strike(elapsed)
 			lunge()
 		else:
 			if moving:

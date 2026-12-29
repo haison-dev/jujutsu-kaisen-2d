@@ -8,6 +8,7 @@ var targets: Array[Vector2] = []
 var ground_contact := Vector2.ZERO
 var center := Vector2.ZERO
 var extent := Vector2.ZERO
+var charge := preload("res://characters/yuji/charged_fx.gd").new()
 
 func _ready() -> void:
 	super._ready()
@@ -21,7 +22,7 @@ func _ready() -> void:
 		owner.combat.skill_ended.connect(_end_skill)
 
 func _begin_skill(slot: int, _at: Vector2, _radius: float) -> void:
-	if slot not in [6, 7]: return
+	if slot not in [6, 7, 8]: return
 	active_slot = slot
 	blow = -1
 	targets.clear()
@@ -34,6 +35,8 @@ func _strike_skill(slot: int, index: int, at: Vector2, radius: float, points: Ar
 		ground_contact = Vector2(rig.mark(0).x, position.y)
 		center = at
 		extent = CampusGame.PROJECT * radius
+	elif slot == 8 and not targets.is_empty():
+		center = at + Vector2(0.0, rig.mark(0).y - position.y)
 
 func _end_skill(slot: int) -> void:
 	if slot != active_slot: return
@@ -49,6 +52,10 @@ func _draw() -> void:
 	super._draw()
 	if active_slot == 7 and blow >= 0 and extent.x > 0 and not is_respawning():
 		SkillFX.fracture(self, to_local(ground_contact), to_local(center), extent / scale.abs(), elapsed - impact_time())
+	elif active_slot == 8 and action == FLASHES and not is_respawning():
+		charge.black_chain(self, elapsed, Figure.Moves.strike_index(action, elapsed), fist_position())
+		if blow >= 0 and not targets.is_empty():
+			charge.black_impact(self, to_local(center), elapsed - BEATS[FLASHES][blow], blow)
 	if not foreground: return
 	foreground.visible = (action in [3, 4, 5] or active_slot > 0) and not is_respawning()
 	if foreground.visible:
@@ -72,6 +79,11 @@ func _draw_contact() -> void:
 			SkillFX.contact(foreground, Vector2(125, -113), (age - ECHO_DELAY) / duration)
 	elif action == 5 and connected:
 		SkillFX.flash_core(foreground, CONTACT, _flash_phase(elapsed - impact_time()))
+	elif action == FLASHES and active_slot == 8:
+		charge.flash_hand(foreground, fist_position(), to_local(rig.mark(2)), elapsed, Figure.Moves.strike_index(action, elapsed))
+		if blow >= 0 and not targets.is_empty():
+			var age: float = elapsed - BEATS[FLASHES][blow]
+			if age < 0.13: SkillFX.flash_core(foreground, to_local(center), age / 0.13)
 	elif action == QUAKE and active_slot == 7:
 		if blow < 0:
 			SkillFX.downstroke(foreground, fist_position(), to_local(rig.mark(2)), elapsed)
@@ -81,7 +93,7 @@ func _draw_contact() -> void:
 				for target in targets:
 					SkillFX.ground_spark(foreground, to_local(target), age / 0.11)
 	elif action == FISTS and active_slot == 6:
-		var index := Figure.Moves.flurry_beat(elapsed)
+		var index := Figure.Moves.strike_index(action, elapsed)
 		var timing: Vector2 = Figure.Moves.FLURRY_BEATS[index]
 		var elbow := to_local(rig.mark(2))
 		SkillFX.rapid_fist(foreground, fist_position(), elbow, elapsed, timing, index)

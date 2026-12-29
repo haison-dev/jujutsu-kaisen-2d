@@ -28,6 +28,7 @@
 
 ### Yuji · 29/12/2026
 
+- [Ô 8 Hắc Thiểm Liên Kích](../.codex-attachments/tam-ky-nang/yuji/yuji-8.gif) hạ thấp người, đấm chéo, móc lên rồi dồn vai vào đòn cuối ở 1,32 giây. [Tia đen viền đỏ](../characters/yuji/charged_fx.gd) dày dần quanh tay. Đã thử cùng hào quang ô 4, chỉ lan một lần ở nhịp cuối khi có địch ở gần. [Bản xem trước bằng CPU](../.codex-attachments/tam-ky-nang/yuji/skill-8.png).
 - [Ô 7 Phá Địa Quyền](../.codex-attachments/tam-ky-nang/yuji/yuji-7.gif) giơ tay đến 0,24 giây, nện đất lúc 0,34 giây và đứng lại lúc 0,84 giây. [Vết nứt và đá bật](../characters/yuji/skill_fx.gd) từ nắm đấm tới rìa vùng quanh mục tiêu, theo bán kính gốc 260 hoặc nhánh mở rộng.
 - [Ô 6 Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/yuji-6.gif) đổi tay năm lần, hạ thấp hai đòn giữa rồi móc lên. [Khớp tay](../characters/yuji/moves.gd) dẫn vệt xanh. [Điểm lóe](../characters/yuji/painted_skills.gd) theo mục tiêu trúng, ẩn khi hụt, chuyển khu, hủy hoặc gục.
 - Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_yuji_fx.gd`, `check_stand.gd` hai hướng ở 30/60/120 Hz, `check_eight_skills.gd -- --class=brawler`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF so khớp và dáng đứng bằng CPU, chưa xem hiệu ứng trong cửa sổ game.

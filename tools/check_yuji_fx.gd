@@ -8,8 +8,10 @@ func run() -> void:
 		for hz: int in [30, 60, 120]:
 			await _flurry(face, hz)
 			await _smash(face, hz)
+			await _black_chain(face, hz)
 		await _interrupted(6, face, 0.16)
 		await _interrupted(7, face, 0.39)
+		await _interrupted(8, face, 0.31)
 		print("OK: Yuji strikes and interruptions at 30/60/120 Hz facing ", face)
 	finish()
 
@@ -84,6 +86,41 @@ func _smash(face: int, hz: int) -> void:
 			if frame % 4 == 0: await process_frame
 		for side in 2: check(feet[side].distance_to(rig.foot(side)) < 0.001, "Không trượt chân khi nện đất")
 	check(contact.is_finite() and rig.look == "stand", "Phá Địa Quyền chạm và trở về đứng")
+	_clean(hero)
+	stage.free()
+
+func _black_chain(face: int, hz: int) -> void:
+	var stage := _field(face)
+	var hero := stage.hero as Painted
+	var rig := hero.rig
+	var feet := [rig.foot(0), rig.foot(1)]
+	var times := [0.26, 0.60, 0.94, 1.32]
+	var count := 0
+	hero.buff = 12.0
+	stage.cast(8)
+	check(hero.action == hero.FLASHES and rig.action == hero.FLASHES, "Hắc Thiểm Liên Kích không mượn đòn cũ")
+	for frame in ceili(1.80 * hz):
+		hold(stage)
+		stage.advance(1.0 / hz)
+		if not stage.acting: break
+		var now := hero.elapsed
+		if count < times.size() and now >= times[count]:
+			var skin: Node2D = rig._sets[rig.look]
+			var fist: Vector2 = skin.to_global(skin.fist(rig.pose, count % 2))
+			check(rig.look == "black_chain" and signf(hero.scale.x) == face, "Đúng tay, đúng hướng Hắc Thiểm")
+			check(fist.distance_to(rig.mark(0)) < 0.001 and hero.fist_position().x > 90, "Nắm đấm chạm ở nhịp %d" % count)
+			check(hero.targets.size() == 1 and is_equal_approx(hero.center.x, hero.targets[0].x), "Tia chớp bám đúng đích")
+			check(hero.flames.visible, "Giữ hào quang ô 4 trong chuỗi đòn")
+			count += 1
+			if count == 4:
+				var hits := stage.splash_fx._impacts
+				check(hits.size() == 1 and hits[0].origin == hero.targets[0], "Một lần lan ở nhịp cuối")
+				if hits.size() == 1: check(hits[0].extent == stage.PROJECT * 170, "Đúng tầm lan cuối")
+		if count < 4: check(stage.splash_fx._impacts.is_empty(), "Không lan trước nhịp cuối")
+		if frame % 2 == 0: await process_frame
+		check(hero.beat == count and hero.blow == count - 1, "Bốn lần trúng đồng bộ với hiệu ứng")
+		for side in 2: check(feet[side].distance_to(rig.foot(side)) < 0.001, "Không trượt chân khi liên kích")
+	check(count == 4 and rig.look == "stand" and stage.splash_fx._impacts.is_empty(), "Hết liên kích, trở về đứng")
 	_clean(hero)
 	stage.free()
 

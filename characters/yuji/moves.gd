@@ -8,6 +8,7 @@ const Stand := preload("res://characters/figure/stand.gd")
 enum { JAB, CROSS, UPPERCUT, RUSH, DOUBLE, FLASH, POWER, SWEEP, FLURRY, SMASH, FLASH_CHAIN }
 # The arm that strikes: 0 is the far one, 1 the near one.
 const SIDES: Array[int] = [0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0]
+const STANDING_LOOKS := ["stand", "flurry", "smash", "black_chain"]
 
 # The pose exactly as painted.
 static func painted(id: String) -> Body:
@@ -100,9 +101,9 @@ static func sample(keys: Array, t: float) -> Array:
 		if travel > 24.0:
 			pose.ankle[side].y -= 46.0 * smoothstep(24.0, 200.0, travel) * sin(PI * u)
 	var look: String = b[2] if b.size() < 5 or u >= b[4] else a[2]
-	if a[2] == "stand" and b[2] not in ["stand", "flurry", "smash"]:
+	if a[2] == "stand" and b[2] not in STANDING_LOOKS:
 		align_collar(pose, b[2], u, look == "stand")
-	elif b[2] == "stand" and a[2] not in ["stand", "flurry", "smash"]:
+	elif b[2] == "stand" and a[2] not in STANDING_LOOKS:
 		align_collar(pose, a[2], 1.0 - u, look == "stand")
 	return [pose, look]
 
@@ -356,10 +357,12 @@ static func _smash(rest: Body, d: float, hit: float) -> Array:
 const FLURRY_BEATS := [Vector2(0.07, 0.12), Vector2(0.21, 0.26), Vector2(0.35, 0.40), Vector2(0.49, 0.54), Vector2(0.68, 0.76)]
 const FLASH_BEATS := [Vector2(0.19, 0.26), Vector2(0.52, 0.60), Vector2(0.86, 0.94), Vector2(1.22, 1.32)]
 
-static func flurry_beat(elapsed: float) -> int:
-	for i in FLURRY_BEATS.size() - 1:
-		if elapsed < FLURRY_BEATS[i].y + 0.04: return i
-	return FLURRY_BEATS.size() - 1
+static func strike_index(action: int, elapsed: float) -> int:
+	var beats := FLASH_BEATS if action == FLASH_CHAIN else FLURRY_BEATS
+	var follow := 0.102 if action == FLASH_CHAIN else 0.04
+	for i in beats.size() - 1:
+		if elapsed < beats[i].y + follow: return i
+	return beats.size() - 1
 
 # Both feet stay in the standing painting. The shoulder on the near side rolls
 # across the chest as the far elbow withdraws. The second pair aims lower.
@@ -407,26 +410,43 @@ static func _flurry(rest: Body, duration: float) -> Array:
 	keys.append([duration, stand, "stand", "", 0.79])
 	return keys
 
-static func _chain(rest: Body, d: float, heavy: bool) -> Array:
-	var beats := FLASH_BEATS if heavy else FLURRY_BEATS
-	var force := 1.42 if heavy else 0.88
-	var keys := [[0.0, rest, "guard", ""]]
-	for beat in beats.size():
-		var side := beat % 2
-		var timing: Vector2 = beats[beat]
-		var chamber := _chamber(side, force)
-		if beat > 0:
-			chamber.shift(Vector2(58 if beat == beats.size() - 1 else 88, 4), 0.05)
-			chamber.ankle[0].x = 414
-			chamber.ankle[1].x = -250
-		keys.append([timing.x, chamber, "guard", "", 0.40])
-		var look := "jab" if side == 0 else "cross"
-		var strike := _straight(side)
-		strike.head = -0.04 if side == 0 else 0.03
-		strike.bounce = -force
-		keys.append([float(timing.y), strike, look, "in", 0.36])
-		keys.append([timing.y + (0.064 if heavy else 0.028), _follow(strike, side, force), look, "out"])
-	keys.append([d, idle(0.0), "guard", "", 0.42])
+# Four deliberate weight transfers: low body blow, overhand, rising hook and full cross.
+static func _chain(rest: Body, duration: float) -> Array:
+	var stand := Stand.pose("yuji", 0.0)
+	var keys := [[0.0, rest, "stand", ""]]
+	for i in FLASH_BEATS.size():
+		var timing: Vector2 = FLASH_BEATS[i]
+		var side := i % 2
+		var load: Vector2 = [Vector2(-33, 93), Vector2(5, 41), Vector2(-22, 154), Vector2(-65, 76)][i]
+		var thrust: Vector2 = [Vector2(93, 120), Vector2(110, 93), Vector2(97, 31), Vector2(143, 84)][i]
+		var wind := then(stand, load, [0.13, -0.09, 0.39, -0.19][i])
+		var hit := then(stand, thrust, [0.40, 0.48, 0.22, 0.57][i])
+		wind.head = 0.03 if i != 2 else 0.17
+		wind.bounce = 1.2
+		hit.head = -0.09 if i == 2 else 0.045
+		hit.bounce = -1.75
+		if side == 0:
+			_arm(wind, 0, -0.52, 1.67, Vector2(-42, 16))
+			_arm(wind, 1, 0.72, 2.31, Vector2(64, -6))
+			_arm(hit, 0, 1.42 if i == 0 else 1.36, 1.51 if i == 0 else 2.21, Vector2(25, 9), -0.10)
+			_arm(hit, 1, -0.92, 1.32, Vector2(0, 10))
+		else:
+			_arm(wind, 0, 0.81, 2.26)
+			_arm(wind, 1, -1.10 if i == 1 else -1.42, 1.08, Vector2(0, 12))
+			_arm(hit, 0, -0.26, 2.24, Vector2(-63, 16))
+			_arm(hit, 1, 1.52, 1.24 if i == 1 else 1.58, Vector2(178, 36), 0.05)
+		var through := then(hit, Vector2(11, 3), 0.018)
+		through.lower[side] += 0.13 if i == 2 else -0.044
+		through.wrist[side] += 0.06
+		through.bounce = 1.03
+		keys.append([timing.x, wind, "black_chain", "", 0.34])
+		keys.append([timing.y, hit, "black_chain", "in"])
+		keys.append([timing.y + (0.116 if i == 3 else 0.061), through, "black_chain", "out"])
+	var tuck := then(stand, Vector2(42, 111), 0.28)
+	_arm(tuck, 0, 0.46, 1.81)
+	_arm(tuck, 1, 0.41, 1.27)
+	keys.append([1.57, tuck, "black_chain", ""])
+	keys.append([duration, stand, "stand", "", 0.80])
 	return keys
 
 # How a hit throws the body back, then how it braces. side is 1 when the blow comes from the front.
@@ -455,5 +475,5 @@ static func keys_for(action: int, rest: Body, d: float, hit: float) -> Array:
 		SWEEP: return _sweep(rest, d, hit)
 		FLURRY: return _flurry(rest, d)
 		SMASH: return _smash(rest, d, hit)
-		FLASH_CHAIN: return _chain(rest, d, true)
+		FLASH_CHAIN: return _chain(rest, d)
 	return power(rest, d)

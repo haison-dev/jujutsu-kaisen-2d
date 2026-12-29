@@ -50,19 +50,18 @@ func display(next: Body, id: String) -> void:
 		if not _sets.has(id):
 			match id:
 				"stand": _sets[id] = Stand.skin("yuji")
-				"flurry":
+				"flurry", "smash", "black_chain":
 					# The back arm turns broadside on the two crosses. Keep the idle atlas unchanged.
-					_sets[id] = Runner.new(Stand.of("yuji").duplicate(true), Stand.parts)
-				"smash":
 					var crouch := Stand.of("yuji").duplicate(true)
-					crouch.heading = Vector2(0.93, -0.49)
+					if id == "smash": crouch.heading = Vector2(0.93, -0.49)
+					if id == "black_chain": crouch.heading = Vector2(0.74, -0.25)
 					_sets[id] = Runner.new(crouch, Stand.parts)
 				"kick": _sets[id] = Runner.new(Skins.of(id), parts)
 				_: _sets[id] = Pieces.new(Skins.of(id), parts)
 			_canvas.add_child(_sets[id])
 		_sets[id].show()
 		look = id
-	if id == "flurry":
+	if id == "flurry" or id == "black_chain":
 		_sets[id].set_arm_length(1, lerpf(0.98, 1.18, smoothstep(0.6, 1.48, pose.upper[1])))
 	_sets[id].show_pose(pose)
 
@@ -102,7 +101,8 @@ func attack(id: int, duration: float, impact: float) -> void:
 	clear_trails()
 
 func strike(elapsed: float) -> void:
-	if action == Moves.FLURRY: _striking_side = Moves.flurry_beat(elapsed) % 2
+	if action == Moves.FLURRY or action == Moves.FLASH_CHAIN:
+		_striking_side = Moves.strike_index(action, elapsed) % 2
 	var shot := Moves.sample(_keys, elapsed)
 	display(shot[0], shot[1])
 
