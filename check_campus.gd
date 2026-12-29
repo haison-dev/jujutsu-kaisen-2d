@@ -2934,31 +2934,73 @@ func check_skill_cooldowns() -> void:
 	stage.free()
 	print("OK: repeated skills blocked during cast and recovery")
 
-func check_aura_clock(flames, rim: ShaderMaterial, age: float) -> void:
+const EnergyAura := preload("res://characters/figure/energy_aura.gd")
+
+func check_aura_clock(flames: EnergyAura, rim: ShaderMaterial, age: float) -> void:
 	for layer: ShaderMaterial in [flames.flow, flames.wrap, rim]:
 		assert(is_equal_approx(layer.get_shader_parameter("seconds"), 1.5 * age))
 
+func check_aura_layers(flames: EnergyAura, id: StringName, style: int) -> void:
+	var front := flames.front
+	assert(flames.material == flames.flow and front.material == flames.wrap)
+	assert(flames.flow.shader == flames.wrap.shader and flames.flow != flames.wrap)
+	assert(not flames.flow.get_shader_parameter("foreground") and flames.wrap.get_shader_parameter("foreground"))
+	assert(flames.hframes == 4 and flames.vframes == 2 and front.texture == flames.texture)
+	var cell := flames.texture.get_size() / Vector2(flames.hframes, flames.vframes)
+	assert(front.region_enabled and front.region_rect == Rect2(0, cell.y * 0.5, cell.x, cell.y * 0.5))
+	var palette: Array = EnergyAura.PALETTES[id]
+	assert(flames.edge == palette[0] and flames.light == palette[1])
+	for layer: ShaderMaterial in [flames.flow, flames.wrap]:
+		assert(layer.get_shader_parameter("style_id") == style, "Wrong aura for " + id)
+		assert(layer.get_shader_parameter("edge") == palette[0] and layer.get_shader_parameter("light_color") == palette[1])
+
 func check_aura_palette() -> void:
 	const Classes := HuntSave.Progress.Classes
-	for id: StringName in [Classes.PANDA, Classes.NOBARA]:
+	const ORDER := [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA, Classes.PANDA]
+	for style in ORDER.size():
+		var id: StringName = ORDER[style]
 		var stage := create_test_stage(test_dir + "/" + id + "_aura.cfg", id)
 		var hero := stage.hero
-		hero.buff = hero.buff_seconds - 2.0
-		stage.layout()
-		var flames := hero.flames
-		assert(flames.visible)
-		check_aura_clock(flames, stage.energy_cloak, 2.0)
-		var tint: Color = flames.light
-		assert(tint.r > 0.9 and (tint.g > 0.8 and tint.b < 0.4 if id == Classes.PANDA else tint.b > tint.g))
-		assert(stage.energy_cloak.get_shader_parameter("rim_base") == Color(flames.edge, 1.0))
-		hero.buff = 0.1
-		stage.layout()
-		assert(flames.self_modulate.a > 0 and flames.self_modulate.a < 1)
-		hero.buff = 0
-		stage.layout()
-		assert(not flames.visible and stage.get_node("Sprite").material == null)
+		var farm := stage.megumi
+		assert((farm != null) == (id == Classes.MEGUMI))
+		var flames: EnergyAura = farm.flames if farm else hero.flames
+		var actor: Sprite2D = farm.actor if farm else stage.get_node("Sprite")
+		var rim: ShaderMaterial = farm.aura if farm else stage.energy_cloak
+		var duration: float = farm.delays[4] if farm else hero.buff_seconds
+		assert(not flames.visible and not flames.front.is_visible_in_tree())
+		check_aura_layers(flames, id, style)
+		if farm:
+			# Megumi's sweep follows the actor into the same depth layer during a seal.
+			assert(flames.front.get_parent() == farm and flames.front.z_index == actor.z_index)
+			assert(flames.get_index() < actor.get_index() and flames.front.get_index() == actor.get_index() + 1)
+		else:
+			var body: Node = hero.class_fighter.get_parent() if hero.class_fighter else hero.rig
+			assert(flames.get_index() < body.get_index() and flames.front.get_parent() == flames and flames.front.z_index > 0)
+		var tint := flames.light
+		match id:
+			Classes.YUJI: assert(tint.b > tint.g and tint.g > tint.r)
+			Classes.MEGUMI: assert(tint.g > tint.b and tint.b > tint.r)
+			Classes.NOBARA: assert(tint.r > 0.9 and tint.b > tint.g)
+			Classes.PANDA: assert(tint.r > 0.9 and tint.g > 0.8 and tint.b < 0.4)
+		for left: float in [duration, duration - 2.0, 0.18, 0.0]:
+			if farm:
+				farm.cooldowns[4] = left
+				farm.update_actor()
+			else:
+				hero.buff = left
+				stage.layout()
+			if left == 0.0:
+				assert(not flames.visible and not flames.front.is_visible_in_tree() and actor.material == null)
+				continue
+			assert(flames.visible and flames.front.is_visible_in_tree() and actor.material == rim)
+			assert(flames.front.global_transform.is_equal_approx(flames.global_transform))
+			check_aura_clock(flames, rim, duration - left)
+			var fade := 0.5 if left == 0.18 else 1.0
+			assert(is_equal_approx(flames.self_modulate.a, fade) and is_equal_approx(flames.front.self_modulate.a, fade))
+			assert(rim.get_shader_parameter("rim_base").is_equal_approx(Color(flames.edge, fade)))
+			assert(rim.get_shader_parameter("rim_light") == flames.light.lerp(Color.WHITE, 0.32))
 		stage.free()
-	print("OK: Panda and Nobara aura colours, rim, fade and expiry")
+	print("OK: four skill 4 aura styles, palettes, layers, clocks, rim, fade and expiry")
 
 
 func check_energy_cloak() -> void:

@@ -2,6 +2,7 @@ extends Sprite2D
 
 const Classes := preload("res://characters/character_classes.gd")
 const FLOW_RATE := 1.5
+const STYLES := {Classes.YUJI: 0, Classes.MEGUMI: 1, Classes.NOBARA: 2, Classes.PANDA: 3}
 # Outer glow, luminous centre. The same pair lights the character's silhouette.
 const PALETTES := {
 	Classes.YUJI: [Color("1454ef"), Color("4ae6ff")],
@@ -43,6 +44,7 @@ func palette(who: StringName) -> void:
 	edge = PALETTES[who][0]
 	light = PALETTES[who][1]
 	for layer: ShaderMaterial in [flow, wrap]:
+		layer.set_shader_parameter("style_id", STYLES[who])
 		layer.set_shader_parameter("edge", edge)
 		layer.set_shader_parameter("light_color", light)
 

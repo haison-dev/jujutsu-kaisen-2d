@@ -2,6 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Hào quang chiêu 4 · 29/12/2026
+
+- [Hào quang](../characters/figure/energy_aura.gd) chọn [hiệu ứng](../characters/figure/energy_aura.gdshader) theo lớp. Yuji có tia điện xanh, Megumi có bóng đen cuộn xanh ngọc, Nobara có tinh thể hồng đỏ, Panda có sóng vàng. Lửa ở sau người, vệt sáng ở trước chân. Giữ thời lượng và hồi chiêu.
+- Godot 4.5.1 chạy ngầm với `--headless --audio-driver Dummy` đạt `check_energy_cloak()`, `check_aura_palette()` và `check_megumi_practice()` trong `check_campus.gd` cùng `--script res://tools/check_structure.gd`. [GIF thử trên máy](../.codex-attachments/aura-four/aura-four.gif) dựng bằng WebGL từ shader và khung nhân vật, lặp sau 1,35 giây. Chưa mở cửa sổ game hoặc đo FPS.
+
 ### Dáng đá và chạy của Yuji · 29/12/2026
 
 - [Mãn Tự Cước ô 5](../characters/yuji/moves.gd) dùng [tranh nghiêng riêng](../characters/yuji/source/kick.png) cắt thành chín mảnh bằng `cut_kick.gd`. Chân gần đá chếch 18,4°, chân xa trụ, một tay thủ cằm và một tay thu về hông. Chạm lúc 0,24 giây, về đứng lúc 0,60 giây, bán kính 215. Ô 6–8 còn dùng động tác tạm.
@@ -16,7 +21,7 @@
 ### Dáng đứng nghỉ của bốn lớp
 
 - [Dáng đứng ba phần tư](../characters/figure/stand.gd) của cả bốn lớp dùng chung chu kỳ 1,35 giây, nhún mỗi 0,675 giây. Mỗi lớp giữ biên độ riêng và hai bàn chân đứng yên. Nhịp mới đã qua `tools/check_stand.gd` và các ca chuyển động của Yuji, Megumi trong `check_campus.gd` chạy ngầm. [GIF thử trên máy](../.codex-attachments/idle-stand/yuji-side/four-idle-135.gif) có 45 khung. Bốn tranh gốc ở [source](../characters/figure/source/) dùng chung một atlas 33 mảnh. Panda cao khoảng 103% Yuji. Màn chọn lớp, bảng nhân vật và hồn hồi sinh dùng cùng tạo hình.
-- Thử chạy rồi thả phím, đánh khi đứng hoặc đang chạy và chờ nhân vật thu về. Godot 4.5.1 chạy ngầm đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd` ở hai hướng, 30/60/120 Hz, cùng `check_campus.gd` và ba bài `check_classes`, `check_entrance`, `check_structure` trong `tools/`. Chưa mở cửa sổ game. Các đòn mới và hào quang vẫn đang làm riêng.
+- Thử chạy rồi thả phím, đánh khi đứng hoặc đang chạy và chờ nhân vật thu về. Godot 4.5.1 chạy ngầm đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd` ở hai hướng, 30/60/120 Hz, cùng `check_campus.gd` và ba bài `check_classes`, `check_entrance`, `check_structure` trong `tools/`. Chưa mở cửa sổ game. Các đòn mới vẫn đang làm riêng.
 
 ### Trang bị khi thử Auto với boss
 

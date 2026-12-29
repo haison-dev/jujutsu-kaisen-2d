@@ -3,10 +3,15 @@ render_mode unshaded;
 
 uniform float seconds;
 uniform bool foreground = false;
+uniform int style_id = 0;
 uniform vec3 edge : source_color;
 uniform vec3 light_color : source_color;
 
-// Read the sprite fade before Godot multiplies COLOR by the first cel's alpha.
+const int YUJI = 0;
+const int MEGUMI = 1;
+const int NOBARA = 2;
+const int PANDA = 3;
+
 varying float fade_out;
 void vertex() {
 	fade_out = COLOR.a;
@@ -17,92 +22,172 @@ vec2 cell_uv(vec2 p, float frame) {
 	return (cell + clamp(p, vec2(.003), vec2(.997))) / vec2(4.0, 2.0);
 }
 
-// The upper wisps turn in over the head. Leave a gap below the player name.
-float crest(float x, float h) {
-	float turn = 9.0 * x - seconds * 4.1;
-	float top = .652 - .36 * x * x - .64 * pow(abs(x), 4.0);
-	top += .019 * sin(turn) + .011 * sin(turn * 2.1 + .6);
-	float inside = top - h;
-	float wisps = .054 * pow(.5 + .5 * sin(2.8 * turn + 6.0 * h), 4.0);
-	float flame = smoothstep(-.02, .006, inside + wisps) * (1.0 - smoothstep(.02, .14, inside));
-	float glint = exp(-abs(inside - .013) * 115.0) * (.65 + .35 * cos(turn));
-	return (flame + glint) * smoothstep(.26, .49, h);
+float halo(float d) {
+	return 1.0 / (1.0 + d * d);
 }
 
-vec4 plume(vec4 ink, float h, float x, float wave) {
-	float y = clamp(h / .865, 0.0, 1.0);
-	float taper = sqrt(max(0.0, sin(3.14159 * pow(y, .76))));
-	float curl = .056 * sin(wave) + .031 * sin(1.83 * wave + x * 8.0);
-	float radius = abs(x + .036 * y * sin(seconds * 6.0 + y * 3.0));
-	float d = (.77 + curl) * taper - radius;
-	float fade = smoothstep(-.035, .07, h) * (1.0 - smoothstep(.52, .79, h));
-	float flame = smoothstep(-.07, .04, d) * fade;
-	// Narrow jets break up the outline and drift upwards at different rates.
-	float jets = abs(fract(x * 5.1 + .2 * sin(wave + 3.0 * x) + seconds * .37) - .5);
-	float tongue = smoothstep(.0, .035, d + .18 - jets * .64) * fade;
-	flame = max(flame, .86 * tongue);
-	float gleam = smoothstep(.33, .84, ink.g) + .24 * sin(wave * 1.6) * ink.a;
-	float strand = exp(-abs(d - .03) * 55.0) * fade * (.58 + .42 * sin(wave + x));
-	float intensity = .45 * ink.a + .33 * flame + .51 * gleam + strand;
-	vec3 color = mix(edge, light_color, smoothstep(.08, .56, intensity));
-	color = mix(color, vec3(1.0), smoothstep(1.02, 1.37, intensity));
-
-	vec2 center = vec2(x, (h - .36) * 2.1);
-	float glow = pow(max(0.0, 1.0 - dot(center,center)), 1.5);
-	float foot = exp(-abs(h) * 65.0 - x*x * 3.8);
-	float alpha = .28 * glow + .83 * ink.a + .21 * flame + .65 * strand + foot;
-	// Fade above the shoulders, especially near the centre where the name is drawn.
-	alpha *= 1.0 - smoothstep(.58 + .10 * radius, .78 + .07 * radius, h);
-	color = mix(color, light_color, .23 * (1.0 - flame));
-	color = mix(color, mix(light_color, vec3(1.0), .76), foot);
-	float crown = crest(x, h);
-	color = mix(color, light_color, smoothstep(.0, 1.0, crown));
-	color = mix(color, vec3(1.0), smoothstep(1.04, 1.76, crown));
-	alpha = max(alpha, .86 * crown);
-	return vec4(color, clamp(alpha, 0.0, 1.0));
+// From outside in: deep coloured penumbra, saturated paint, then a white-hot cut.
+vec3 heat(float value) {
+	vec3 base = mix(edge * .43, edge, smoothstep(.0, .30, value));
+	base = mix(base, light_color, smoothstep(.28, .74, value));
+	return mix(base, vec3(1.0), smoothstep(.78, 1.24, value));
 }
 
-// A low crescent passes the ankles, then turns up into the painted side flames.
-vec4 sweep(vec2 uv) {
-	float x = (uv.x - .5) * 2.0;
-	float h = .877 - uv.y;
-	float phase = x * 4.5 - seconds * 5.4;
-	float radius = abs(x + .018 * sin(phase));
-	float turn = pow(radius, 3.0);
-	float base = -.024 + .22 * turn + .013 * sin(phase);
-	float arch = base + .036 + .15 * turn + .035 * cos(phase * .76);
-	float band = abs(h - base);
-	float tip = abs(h - arch);
-	float ends = 1.0 - smoothstep(.62, .80, radius);
-	float width = .009 + .034 * turn + .005 * sin(phase + .7);
-	float ribbon = 1.0 - smoothstep(width, width + .009, band);
-	float spark = exp(-tip * 120.0) * (.5 + .5 * cos(phase + .25));
-	float glow = exp(-band * 26.0) + .58 * exp(-tip * 38.0);
-	float brush = smoothstep(.3, .64, radius) * smoothstep(base, base + .024, h);
-	brush *= 1.0 - smoothstep(arch, arch + .022, h);
-	float core = exp(-band * 185.0) + spark;
-	vec3 color = mix(edge, light_color, clamp(ribbon + brush + glow * .45, 0.0, 1.0));
-	color = mix(color, vec3(1.0), smoothstep(.27, .94, core));
-	float alpha = .44 * glow + .74 * ribbon + .35 * brush + .8 * spark;
-	return vec4(color, min(alpha, 1.0) * ends * smoothstep(-.12, -.065, h));
+// Each accent returns body, highlight and soft spill. The sides advance out of phase.
+vec3 accent(float r, float h, float t, float side) {
+	float clock = t + side * 1.7;
+	float v = h * 5.1 - clock * .477465;
+	float u = fract(v);
+	float crest = sin(3.141593 * u);
+	float along = .58 + .12 * sin(h * 5.3) - .33 * h;
+	if (style_id == YUJI) {
+		// A broken lightning channel. Change direction at the joints, not at random pixels.
+		float zig = abs(fract(h * 6.8 - clock * .63662 + .24 * sin(h * 33.0 + t * 2.0)) - .5);
+		float tip = abs(r - along - .32 * zig + .05 * sin(19.0 * h - clock * 3.0));
+		float gate = smoothstep(.0, .36, crest) * (.73 + .27 * sin(h * 18.0 - clock * 4.0));
+		return vec3(halo(tip * 24.0), 1.0 - smoothstep(.004, .020, tip), halo(tip * 9.0)) * gate;
+	}
+	if (style_id == MEGUMI) {
+		// Curl the black edges of the shadow back into the rising tide.
+		float turn = h * 16.0 - clock * 3.0;
+		float d = r - along - .14 * sin(turn + .72 * sin(turn)) + h * .09;
+		float width = .035 + .054 * (.5 + .5 * cos(turn));
+		float curl = abs(d + width * .48);
+		float vein = 1.0 - smoothstep(width, width + .018, abs(d));
+		return vec3(vein, halo(curl * 75.0) * (.5 + .5 * sin(turn)), halo(d * 8.0));
+	}
+	if (style_id == NOBARA) {
+		// Slender, pointed facets on opposite sides of the hammer hand.
+		float y = u - .5;
+		float dx = r - along - .13 * sin(clock * 2.0 + floor(v) * 2.094395) - .18 * y;
+		float cut = abs(dx) * 14.0 + abs(y) * 2.7;
+		float shard = 1.0 - smoothstep(.87, 1.05, cut);
+		return vec3(shard, shard * (1.0 - smoothstep(-.015, .014, dx)), halo(cut * .76) * crest);
+	}
+	// Panda's broad concentric pressure waves lift from the shoulders.
+	float y = h * 5.1 - .477465 * t + side * .047;
+	float weight = .77 + .23 * sin(17.0 * h - 3.0 * t);
+	float dist = abs(fract(y + 2.65 * (r - .43) * (r - .43)) - .5);
+	float span = smoothstep(.20, .47, r) * (1.0 - smoothstep(.68, .85, r));
+	return vec3(1.0 - smoothstep(.10, .15, dist), halo(dist * 25.0), halo(dist * 6.0)) * span * weight;
+}
+
+// p.x spans -1..1. p.y measures height from the soles in atlas-cell units.
+vec4 plume(vec2 p, float t, float z, float drift, vec4 ink) {
+	float side = sign(p.x);
+	float r = abs(p.x);
+	float h = p.y;
+	float lift = smoothstep(-.045, .095, h);
+	float cap = 1.0 - smoothstep(.59, .854, h + z * z * .19);
+	float veil = lift * cap;
+	float contour = .40 + .25 * sin(h * 4.8) - .17 * h + .052 * drift;
+	float channel = abs(z - contour);
+	// Split the high side flames into tapered jets. Keep a dark hollow behind the head.
+	float blade = abs(fract(z * 4.5 + drift * .14 - h * 1.54) - .5);
+	float crown = .61 + .14 * sin(z * 29.0 + side + t * 2.0) - .14 * z;
+	float height = crown - h - blade * .43;
+	float lance = smoothstep(-.012, .012, height) * smoothstep(.07,.32,h) * (1.0 - smoothstep(.49,.78,z));
+	float cut = halo(height * 45.0) * smoothstep(.15,.38,h) * (1.0 - smoothstep(.40,.755,z));
+	float trail = sin(h * 24.0 - t * 4.0 + 4.0 * p.x);
+	float flare = halo(channel * 6.0) * (.75 + .25 * trail);
+	float inside = (1.0 - smoothstep(.04, .29, z - contour)) * veil;
+	float glow = halo((z - .37) * 2.2) * halo((h - .335) * 2.6);
+	float tongues = ink.a * (1.0 - smoothstep(.61, .855, h));
+	float stroke = max(ink.g * 1.08, ink.a * .24) * cap;
+	vec3 detail = accent(r, h, t, side) * veil;
+	float jet = smoothstep(.24, .68, ink.a + flare * .32) * veil;
+	float value = .16 * inside + .28 * flare * veil + .18 * tongues + .56 * stroke + .085 * jet + .2 * lance + .4 * cut;
+	value += detail.x * .48 + detail.y * .96 + detail.z * .23;
+	float alpha = .28 * inside + .44 * glow + tongues * .70 + .26 * jet + .72 * detail.x + .48 * detail.z + .3 * lance + .27 * cut;
+	vec3 color = heat(value);
+	if (style_id == NOBARA) {
+		float thorns = smoothstep(.12, .51, tongues - stroke * 1.7 - detail.x);
+		color = mix(color, vec3(.21, .004, .10), .76 * thorns);
+		color += vec3(.1, .01, .19) * jet;
+	}
+	if (style_id == YUJI) color += vec3(.08, .05, .29) * flare;
+	if (style_id == PANDA) color = mix(color, heat(.65 + detail.y * .75), detail.x);
+	if (style_id == MEGUMI) {
+		float shadow = smoothstep(.27, .68, tongues + detail.x * .32 - stroke * 1.5);
+		color = mix(color, vec3(.018, .027, .11), shadow * .94);
+		color += light_color * detail.y * .8;
+	}
+	// Pool of light behind the feet.
+	float foot = halo(h * 43.0) * (1.0 - smoothstep(.2, .74, r));
+	color = mix(color, heat(1.16), foot);
+	alpha += foot;
+	// Keep highlights below the name and taper to zero before the sprite bounds.
+	float falloff = smoothstep(-.115, -.02, h) * (1.0 - smoothstep(.75, .96, r));
+	falloff *= 1.0 - smoothstep(.66, .855, h);
+	return vec4(color, clamp(alpha, 0.0, 1.0) * falloff);
+}
+
+// A split brush stroke wraps around the ankles, leaving the centre of the boots readable.
+vec4 sweep(vec2 p, float cycle) {
+	float t = cycle * 6.2831853;
+	float r = abs(p.x);
+	float side = sign(p.x);
+	float w = 6.0 * p.x - t * 3.0;
+	float curl = r * r * r;
+	float base = -.032 + .24 * curl + .009 * sin(w);
+	if (style_id == YUJI) base += .018 * abs(fract(4.5 * p.x + cycle * 2.0) - .5);
+	if (style_id == MEGUMI) base += .018 * sin(w + side * r);
+	if (style_id == NOBARA) base += .008 * sin(w * 2.0) - .046 * curl;
+	if (style_id == PANDA) base += .055 * curl;
+	float d = abs(p.y - base);
+	float rise = smoothstep(.26, .69, r);
+	float stroke = .003 + rise * (.015 + .012 * sin(w));
+	float core = 1.0 - smoothstep(stroke, stroke + .007, d);
+	float split = base + .012 + rise * (.108 + .053 * sin(w + side));
+	float flash = halo((p.y - split) * 155.0) * rise;
+	float taper = 1.0 - smoothstep(.54, .79, r);
+	float spill = halo(d * 29.0) + .55 * halo((p.y - split) * 32.0) * rise;
+	float brush = smoothstep(base, base + .02, p.y) * (1.0 - smoothstep(split, split + .012, p.y)) * rise;
+	float value = .33 * spill + .75 * core + .91 * flash + .44 * brush + .21 * halo(d * 220.0);
+	float alpha = clamp(.5 * spill + .8 * core + .8 * flash + .55 * brush, 0.0, 1.0);
+	float crest = abs(p.y + .01 - .17 * r * r - .020 * sin(t * 2.0 + p.x * 4.0));
+	float arc = halo(crest * 198.0) * (.5 + .5 * cos(w)) * smoothstep(.15,.47,r);
+	return vec4(heat(value + arc), clamp(alpha + arc, 0.0, 1.0) * taper * smoothstep(-.12, -.068, p.y));
 }
 
 void fragment() {
 	vec2 uv = UV * vec2(4.0, 2.0);
+	vec2 p = vec2(uv.x * 2.0 - 1.0, .877 - uv.y);
+	// The 1.5x clock advances 2.025 units per 1.35 s loop. Each style plays two or three passes.
+	float cycle = fract(seconds / 2.025);
 	if (foreground) {
-		COLOR = sweep(uv);
+		COLOR = sweep(p, cycle);
 	} else {
-		float h = .877 - uv.y;
-		float x = (uv.x - .5) * 2.0;
-		float wave = h * 16.0 - seconds * 7.6 + x * 1.3;
-		vec2 sample_uv = uv;
-		sample_uv.x += h * .025 * sin(wave);
-		float phase = mod(seconds * 12.0, 8.0);
-		float frame = floor(phase);
+		float t = cycle * 6.2831853;
+		float h = p.y;
+		float side = sign(p.x);
+		float r = abs(p.x);
+		float w = h * 17.0 - t * 3.0 + side * 1.5;
+		float drift = sin(w + p.x * 4.0) + .46 * sin(2.0 * w + t);
+		float spread = style_id == PANDA ? .94 : .91;
+		if (style_id == NOBARA) spread -= .14 * h;
+		if (style_id == MEGUMI) spread -= .045 * drift;
+		if (style_id == YUJI) spread += .07 * sin(6.0 * h - .8);
+		float z = r / spread;
+		vec2 sample_uv = vec2(.5 + p.x * .50 / spread + h * .032 * drift, .877 - h);
+		float phase = cycle * 24.0;
+		if (style_id == MEGUMI) {
+			sample_uv.y = .877 - h * 1.06;
+			phase = cycle * 16.0 + 3.0;
+		} else if (style_id == NOBARA) {
+			sample_uv.x = 1.0 - sample_uv.x;
+			sample_uv.y += h * .14;
+			phase += 5.0;
+		} else if (style_id == PANDA) {
+			sample_uv.y -= h * .27;
+			phase = cycle * 16.0 + 1.0;
+		}
+		// Interpolate premultiplied paint so gaps between tongues stay clean.
+		float frame = mod(floor(phase), 8.0);
 		vec4 a = texture(TEXTURE, cell_uv(sample_uv, frame));
 		vec4 b = texture(TEXTURE, cell_uv(sample_uv, mod(frame + 1.0, 8.0)));
 		vec4 ink = mix(vec4(a.rgb * a.a, a.a), vec4(b.rgb * b.a, b.a), smoothstep(0.0, 1.0, fract(phase)));
-		COLOR = plume(ink, h, x, wave);
+		COLOR = plume(p, t, z, drift, ink);
 	}
 	COLOR.a *= fade_out;
 }
