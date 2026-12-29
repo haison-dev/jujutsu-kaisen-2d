@@ -1963,7 +1963,7 @@ func check_station() -> void:
 	wait_for_area(stage, stage.Story.JOGO, 180)
 	assert(stage.director.passing and not stage.trial_layers[0].visible)
 	wait_for_area(stage, station, 550)
-	assert(stage.npcs.size() == 4 and stage.npcs.has(n.NANAMI) and stage.npcs.has(n.COORDINATOR))
+	assert(stage.npcs.size() == 4 + stage.INSTRUCTORS.size() and stage.npcs.has(n.NANAMI) and stage.npcs.has(n.COORDINATOR))
 	hud.atlas.open_map(true)
 	assert(stage.level < 20 and hud.atlas.regions.active and hud.atlas.regions.selected == stage.zone.region)
 	assert(hud.atlas.AREA.encloses(hud.atlas.link(station)))
@@ -7025,42 +7025,76 @@ func check_distant_npc_click(stage: CampusGame, id: CampusGame.Npc) -> void:
 		if not stage.approaching: break
 	assert(not stage.approaching and stage.in_npc_range(id) and stage.speaker == id)
 
+func check_board_arrival(stage: CampusGame, index: int) -> void:
+	var target := stage.INSTRUCTORS[index]
+	assert(stage.approaching and stage.npc_target == target)
+	for tick in 420:
+		stage.advance(1.0 / 60)
+		if stage.dialogue: break
+	assert(stage.dialogue and stage.speaker == target)
+	for id in stage.INSTRUCTORS: assert(stage.in_npc_range(id) == (id == target))
+	press_in_scene(stage, KEY_ESCAPE)
+
 func check_instructors() -> void:
 	var stage := create_test_stage(test_dir + "/instructors.cfg")
 	var hud := stage.hud
 	var menu := hud.activities
+	var station := stage.KAWASAKI
+	assert(stage.map_index == 0 and stage.INSTRUCTOR_AREA == station)
+	for id in stage.INSTRUCTORS: assert(not stage.npcs.has(id))
+	stage.training = stage.progress.Tutorial.Progress.COMPLETE
+	stage.progress.story.chapter = 2
+	stage.progress.story.step = stage.Story.Step.REPORT
+	assert(stage.zone_locked(station))
+	var shortcut := hud.shortcuts.menu(hud, hud.shortcuts.Menu.ACTIVITIES).get_center()
+	click_at(stage, shortcut)
+	click_at(stage, menu.origin() + menu.ACTION.get_center())
+	assert(menu.open and stage.route_target < 0 and not stage.destination.is_finite())
+	click_at(stage, menu.close_button().get_center())
+	assert(not menu.open)
+	stage.approach_instructor(1)
+	assert(stage.route_target < 0 and not stage.approaching and not stage.destination.is_finite())
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	stage.approach_instructor(1)
+	assert(stage.route_target == station)
+	press_in_scene(stage, KEY_ESCAPE)
+	assert(stage.route_target < 0 and not stage.approaching and not stage.destination.is_finite())
+	click_at(stage, shortcut)
+	assert(menu.open)
+	click_at(stage, menu.origin() + menu.row(2).get_center())
+	click_at(stage, menu.origin() + menu.ACTION.get_center())
+	assert(not menu.open and stage.map_index == 0 and stage.route_target == station)
+	assert(stage.destination == stage.zone.gate_to(stage.FOREST).at)
+	check_walk_until_arrival(stage, station, "Activity board from Tokyo to Kawasaki")
+	check_board_arrival(stage, 2)
 	for i in stage.INSTRUCTORS.size():
 		var id := stage.INSTRUCTORS[i]
 		var resident := stage.npcs[id]
-		assert(resident.role == stage.EVENTS[i])
+		assert(resident.area == station and hud.service_label(resident) == stage.EVENTS[i])
+		assert(resident.sprite.visible and resident.shadow.visible and stage.constrain(resident.feet) == resident.feet)
+		assert(resident.feet.y - stage.zone.walk_y.x < resident.hitbox.size.y * 0.5)
+		for gate in stage.zone.gates:
+			assert(resident.feet.distance_to(gate.at) > 320 and resident.feet.distance_to(gate.arrival) > 300)
 		for other in stage.npcs.values():
 			if other != resident: assert(not resident.hitbox.intersects(other.hitbox))
-		for post in stage.targets: assert(resident.feet.distance_to(post.position) > 300.0)
 		check_distant_npc_click(stage, id)
 		assert(stage.dialogue and not menu.open)
+		press_in_scene(stage, KEY_ESCAPE)
+		click_npc(stage, resident.feet)
+		assert(stage.dialogue and stage.speaker == id and not stage.approaching)
 		click_at(stage, hud.choice().get_center())
 		assert(not stage.dialogue and menu.open and menu.selected == i)
 		press_in_scene(stage, KEY_B)
 		assert(menu.open and not hud.bag.open)
-		click_at(stage, menu.close_button().get_center())
+		var next := (i + 1) % stage.INSTRUCTORS.size()
+		click_at(stage, menu.origin() + menu.row(next).get_center())
+		click_at(stage, menu.origin() + menu.ACTION.get_center())
 		assert(not menu.open)
-	stage.training = stage.progress.Tutorial.Progress.COMPLETE
-	stage.transfer(stage.FOREST)
-	assert(stage.map_index == stage.FOREST)
-	stage.approach_instructor(1)
-	assert(stage.route_target == 0)
-	press_in_scene(stage, KEY_ESCAPE)
-	assert(stage.route_target < 0 and not stage.approaching)
-	menu.show_event(2)
-	click_at(stage, menu.origin() + menu.ACTION.get_center())
-	assert(stage.route_target == 0 and not menu.open)
-	wait_for_area(stage, 0, 600)
-	for tick in 360:
-		stage.advance(1.0 / 60)
-		if stage.dialogue: break
-	assert(stage.dialogue and stage.speaker == stage.INSTRUCTORS[2])
+		check_board_arrival(stage, next)
+	stage.transfer(0)
+	for id in stage.INSTRUCTORS: assert(not stage.npcs.has(id))
 	stage.free()
-	print("OK: three instructors, click, activity selection, route cancellation and arrival through the gate")
+	print("OK: three Kawasaki boards, near and distant clicks, S04 lock, cancellation and walk from Tokyo")
 
 func check_haven_services() -> void:
 	var stage := create_test_stage(test_dir + "/haven_services.cfg")

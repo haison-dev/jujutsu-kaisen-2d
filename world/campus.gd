@@ -33,6 +33,7 @@ const FOREST := 1
 const SHRINE := 2
 const DETENTION_WING := 6
 const KAWASAKI := 7
+const INSTRUCTOR_AREA := KAWASAKI
 const FOREST_BOSS := 8
 var portals: Array[Node2D] = []
 var route_target := -1
@@ -287,11 +288,11 @@ func approach_npc(vendor: bool) -> void:
 
 func approach_instructor(index: int) -> void:
 	if index < 0 or index >= INSTRUCTORS.size() or dungeons.active: return
-	if map_index == 0:
+	if map_index == INSTRUCTOR_AREA:
 		approach(INSTRUCTORS[index])
 	else:
-		walk_to_zone(0)
-		if route_target == 0: _route_instructor = index
+		walk_to_zone(INSTRUCTOR_AREA)
+		if route_target == INSTRUCTOR_AREA: _route_instructor = index
 
 func approach(npc: Npc) -> void:
 	if not npcs.has(npc): return
@@ -303,7 +304,10 @@ func approach(npc: Npc) -> void:
 	strike.clear()
 	approaching = true
 	var at := npcs[npc].feet
-	destination = constrain(at + Vector2(-155 if hero.position.x < at.x else 155, 65))
+	# Stand forward of the station row, outside the reach of the next service.
+	var offset := Vector2(100, 120) if map_index == KAWASAKI else Vector2(155, 65)
+	if hero.position.x < at.x: offset.x = -offset.x
+	destination = constrain(at + offset)
 
 func request_shrine() -> void:
 	if map_index != 0: return
@@ -593,12 +597,14 @@ func _ready() -> void:
 	add_service(0, Npc.DOCTOR, "Ieiri Shoko", "Phòng y tế", SHOKO, STAFF, 1)
 	add_service(0, Npc.PRINCIPAL, "Yaga Masamichi", "Hồ sơ", YAGA, STAFF, 2)
 	var services := preload("res://characters/npcs/station_services.tres")
+	const STATION_START := Vector2(885, 945)
+	const STATION_STEP := Vector2(290, 0)
+	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", STATION_START, services, 0)
+	add_service(KAWASAKI, Npc.COORDINATOR, "Bàn điều phối", "Phó bản · Giải đấu", STATION_START + STATION_STEP, preload("res://characters/npcs/envoys.tres"), 3)
+	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", STATION_START + STATION_STEP * 2, services, 1)
+	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", STATION_START + STATION_STEP * 3, STAFF, 0)
 	for index in INSTRUCTORS.size():
-		add_service(0, INSTRUCTORS[index], "Khu giáo viên", EVENTS[index], Vector2(540 + index * 420, 1030), services, 0)
-	add_service(KAWASAKI, Npc.NITTA, "Bảng việc săn", "Nitta Akari", Vector2(1100, 990), services, 0)
-	add_service(KAWASAKI, Npc.COORDINATOR, "Bàn điều phối", "Phó bản · Giải đấu", Vector2(1435, 990), preload("res://characters/npcs/envoys.tres"), 3)
-	add_service(KAWASAKI, Npc.MEI_MEI, "Máy tiếp tế", "Mei Mei", Vector2(1770, 990), services, 1)
-	add_service(KAWASAKI, Npc.NANAMI, "Nanami Kento", "Chiến thuật", Vector2(2440, 990), STAFF, 0)
+		add_service(INSTRUCTOR_AREA, INSTRUCTORS[index], "Khu giáo viên", EVENTS[index], STATION_START + STATION_STEP * (4 + index), services, 0)
 	preload("res://characters/npcs/haven_staff.gd").add_to(self, services)
 	load_ground()
 	$Overlay.draw.connect(draw_teacher)

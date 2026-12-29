@@ -1,5 +1,7 @@
 # Bàn giao
 
+**29/12/2026** · Ba bảng hoạt động đã rời [sân trường](../.codex-attachments/kawasaki-boards/campus.png). Tìm ở [Phố ga Kawasaki](../.codex-attachments/kawasaki-boards/station.png), sát mặt tiền ga, bên phải Nanami. Xem [cách đi và kiểm thử](#khu-giao-vien).
+
 ## Kế hoạch ngày 28/12/2026
 
 ### Hào quang chiêu 4 · 29/12/2026
@@ -53,10 +55,12 @@
 - Godot 4.5.1 chạy ngầm đạt [check_panel_keys(), check_bindings(), check_binding_panel() và check_npc_services()](../check_campus.gd) trên bản tách riêng trước khi ghép tám ô. Đã thử phím cũ trùng, G đang dùng, gán lại, lỗi lưu, chặn khi xem bảng khác hoặc nói chuyện.
 - [Tám ô](../world/settings/campus_bindings.gd) dùng 1–8, đánh thường riêng. Giữ vị trí bốn chiêu và phím vật phẩm cũ. Ma Hư La ở ô 7 của Megumi. Chạy lại ngầm đạt ba bài phím và [check_player_domain_ui()](../check_campus.gd) ở 720p và 1080p với chạm ô 8 và đổi sang phím Z. Các chiêu thiếu dữ liệu chiến đấu vẫn khóa.
 
+<a id="khu-giao-vien"></a>
 ### Khu giáo viên và dịch vụ vùng
 
-- Chọn **Hoạt động** để đi qua cổng về khu giáo viên hoặc chạm một trong ba bảng tại trường. [Thi diệt quái, chiến bang hội, chiến cá nhân](../world/ui/activity_panel.gd) chưa mở đăng ký. Năm [khu an toàn](../characters/npcs/haven_staff.gd) từ Kyoto có thêm trạm y tế và bàn hướng dẫn kỹ năng, Cẩm nang. Các điểm mới dùng hình bảng và máy sẵn có trong lúc chờ hình nhân viên.
-- Godot chạy ngầm đạt [check_instructors(), check_haven_services(), check_shortcuts()](../check_campus.gd). Đã thử chạm từ xa, hủy đường, đi qua cổng, mở đúng hoạt động, hồi đầy HP và CE, mở Cẩm nang. Chưa mở cửa sổ game.
+- Nhận thưởng S04 từ Gojo để mở Phố ga Kawasaki. Chọn [Hoạt động](../world/ui/activity_panel.gd) → tên hoạt động → **Đến gặp giáo viên**. Nhân vật [đi qua từng cổng](../world/campus.gd) đến đúng bảng. Tại ga, bấm trực tiếp bảng từ xa hoặc gần. Thi diệt quái, Chiến bang hội và Chiến cá nhân vẫn chưa mở đăng ký.
+- Đã kiểm tra ảnh 720p và 1080p, [chọn bảng, đổi bảng, hủy đường và khóa S04](../check_campus.gd), cùng 56 tuyến từ hai cổng đến bảy dịch vụ cho bốn lớp. Godot 4.5.1 chạy ngầm đạt `tools/check_safe_zone.gd`, `tools/verify_region_ui.gd` và `godot --headless --audio-driver Dummy --script res://tools/check_activities.gd -- --only=rules` trên bản làm việc. Ba lỗi trong `check_campus.gd` tại `check_skill_learning`, `check_skill_saves` và `check_auto` cũng tái hiện trên `ab82c53`.
+- Năm [khu an toàn](../characters/npcs/haven_staff.gd) từ Kyoto có trạm y tế và bàn hướng dẫn kỹ năng, Cẩm nang. Các điểm này dùng hình bảng và máy sẵn có trong lúc chờ hình nhân viên.
 
 ### Pha boss và Cẩm nang trang bị
 

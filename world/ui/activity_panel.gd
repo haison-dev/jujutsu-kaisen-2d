@@ -46,12 +46,15 @@ func handle(event: InputEvent) -> void:
 			hud.g.approach_instructor(selected)
 
 func _can_walk() -> bool:
-	return not hud.g.dungeons.active and not hud.g.in_npc_range(hud.g.INSTRUCTORS[selected])
+	if hud.g.dungeons.active or hud.g.zone_locked(hud.g.INSTRUCTOR_AREA): return false
+	return not hud.g.in_npc_range(hud.g.INSTRUCTORS[selected])
 
 func draw() -> void:
 	var at := origin()
+	var location := hud.g.zones[hud.g.INSTRUCTOR_AREA].title
+	var requirement := hud.atlas.route_requirement(hud.g.INSTRUCTOR_AREA)
 	hud.Look.window(hud, Rect2(at, SIZE), "HOẠT ĐỘNG", close_button().get_center())
-	hud.text("Cao chuyên Tokyo   ·   Khu giáo viên", at + Vector2(626, 29), 21, hud.IVORY)
+	hud.text(location + "   ·   Khu giáo viên", at + Vector2(626, 29), 21, hud.IVORY)
 	for i in EVENTS.size():
 		var box := row(i)
 		box.position += at
@@ -63,10 +66,13 @@ func draw() -> void:
 	var middle := detail.get_center()
 	hud.Look.glyph(hud, hud.Look.Glyph.ACTIVITIES, middle - Vector2(0, 156), 86)
 	hud.text(EVENTS[selected], middle - Vector2(0, 72), 30, hud.GOLD)
-	hud.text("Khu giáo viên  ·  Cao chuyên Tokyo", middle - Vector2(0, 25), 22)
+	hud.text("Khu giáo viên  ·  " + location, middle - Vector2(0, 25), 22)
 	hud.text("Chưa mở đăng ký", middle + Vector2(0, 38), 21, hud.GOLD)
-	hud.text("Điều kiện và phần thưởng chưa công bố.", middle + Vector2(0, 79), 19)
+	var note := "Điều kiện và phần thưởng chưa công bố." if requirement.is_empty() else requirement + " để mở khu vực."
+	hud.text(note, middle + Vector2(0, 79), 19)
+	var can_walk := _can_walk()
 	var caption := "Đến gặp giáo viên"
 	if hud.g.dungeons.active: caption = "Đang trong phó bản"
-	elif not _can_walk(): caption = "Đã ở cạnh giáo viên"
-	hud.shop.button(Rect2(at + ACTION.position, ACTION.size), caption, true, _can_walk())
+	elif not requirement.is_empty(): caption = "Khu vực chưa mở"
+	elif not can_walk: caption = "Đã ở cạnh giáo viên"
+	hud.shop.button(Rect2(at + ACTION.position, ACTION.size), caption, true, can_walk)
