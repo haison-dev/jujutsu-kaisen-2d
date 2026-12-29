@@ -73,3 +73,21 @@ func bands(radius: float, turn: float, color: Color, alpha: float) -> void:
 		draw_arc(ZERO, radius, start, start + 1.63, 32, Color(color, alpha), 5, true)
 		draw_arc(ZERO, radius, start, start + 1.33, 32, Color(LIGHT, alpha), 2, true)
 		draw_arc(ZERO, radius * 1.09, start + 0.43, start + 1.83, 32, Color(color, alpha), 2, true)
+
+func effigy(alpha: float) -> void:
+	for i in [-1, 1]:
+		_straw(Vector2(0, 4), Vector2(i * 17, 48), alpha)
+		_straw(Vector2(0, -12), Vector2(i * 41, -19), alpha)
+	_straw(Vector2(0, 23), Vector2(0, -25), alpha)
+	draw_circle(Vector2(0, -37), 15, Color(INK, alpha), true, -1, true)
+	draw_circle(Vector2(0, -37), 13, Color(GOLD, alpha), true, -1, true)
+	draw_arc(Vector2(0, -37), 11, 2.7, 5.5, 13, Color(LIGHT, alpha), 3, true)
+
+func _straw(a: Vector2, b: Vector2, alpha: float) -> void:
+	var normal := a.direction_to(b).orthogonal()
+	draw_line(a, b, Color(INK, alpha), 20, true)
+	draw_line(a, b, Color(GOLD, alpha), 15, true)
+	for i in [-1, 1]:
+		draw_line(a + normal * i * 4, b + normal * i * 5, Color(LIGHT, alpha), 2, true)
+	var tie := a.lerp(b, 0.65)
+	draw_line(tie - normal * 8, tie + normal * 8, Color(PINK, alpha), 5, true)

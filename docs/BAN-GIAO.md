@@ -15,6 +15,7 @@
 
 ### Nobara · 29/12/2026
 
+- [Loạt đinh](../.codex-attachments/tam-ky-nang/nobara/nobara-1.gif), [Trâm](../.codex-attachments/tam-ky-nang/nobara/nobara-2.gif) và [Cộng Hưởng](../.codex-attachments/tam-ky-nang/nobara/nobara-3.gif) tách mảnh sáng lớn [ra sau người](../characters/nobara/fx.gd), giữ đinh và lóe nhỏ phía trước. Trâm nhận cả số đinh nhổ từ Rừng Đinh. Đã thử cùng hào quang và đối chiếu sát thương khi tắt hình.
 - [Ô 8 Cộng Hưởng Liên Kết](../.codex-attachments/tam-ky-nang/nobara/nobara-8.gif) đóng búa vào đinh trên búp bê rơm lúc 0,50 giây, sợi hồng tỏa tới từng đích rồi hóa gai. Đã thử mục tiêu di chuyển, ngoài tầm và chưa có đinh. [Đo CPU](../.codex-attachments/tam-ky-nang/nobara/profile.log) khi bật hào quang, hai lớp lệnh vẽ ô 7 và 8 cùng lúc trung bình 1,68 ms/khung trong 65 mẫu với ba đích. Chưa đo GPU.
 - [Ô 7 Rừng Đinh](../.codex-attachments/tam-ky-nang/nobara/nobara-7.gif) cắm ở vị trí đích lúc 0,36 giây. Năm đợt sóng lam bám vùng đã cắm, mỗi giây một đợt. Đã thử quay đi, địch ra khỏi vùng, Trâm kích nổ sớm, đổi khu và ngắt đòn.
 - [Ô 6 Hắc Thiểm · Búa](../.codex-attachments/tam-ky-nang/nobara/nobara-6.gif) bật nhảy từ 0,12 giây, búa chạm ngực ở 0,46 và trở về chỗ cũ lúc 0,95. Tia đen đỏ viền sáng tụ theo cổ tay. Đã thử đích chuyển động, giữ đinh và chỉ đánh một người.

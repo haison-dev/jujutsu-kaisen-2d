@@ -11,6 +11,7 @@ func run() -> void:
 			await _forest(face, hz)
 			await _linked(face, hz)
 		_consume_forest(face)
+		await _first_three(face)
 		for slot in [5, 6, 7, 8]: _interrupt(face, slot)
 	if failures == 0: print("OK: hammer contacts, planted foot, aura, cleanup at 30/60/120 Hz in both directions")
 	finish()
@@ -140,7 +141,7 @@ func _forest(face: int, hz: int) -> void:
 
 func _consume_forest(face: int) -> void:
 	for mode in ["hairpin", "reload", "clear"]:
-		var stage := _prepare(face, 360, [Vector2.ZERO])
+		var stage := _prepare(face, 360, [Vector2.ZERO, Vector2(0, 185)])
 		var fx := _effects(stage)
 		stage.cast(7)
 		for i in 60: _step(stage, fx, TICK)
@@ -150,10 +151,30 @@ func _consume_forest(face: int) -> void:
 				stage.energy = stage.progress.max_energy
 				stage.cast(2)
 				for i in 24: _step(stage, fx, TICK)
+				var stacks: Array = fx.spells.echoes.back().pins.values()
+				stacks.sort()
+				check(stacks == [2, 3], "Trâm phải tính cả đinh vừa rút từ vùng")
 			"reload": stage.load_ground()
 			"clear": stage.arts.clear()
 		check(not fx.techniques.visible and not stage.arts.has_forest(), "Rừng chưa thu sau " + mode)
 		stage.free()
+
+func _first_three(face: int) -> void:
+	var stage := _prepare(face, 300, [Vector2.ZERO, Vector2(0, 120), Vector2(40, -135)])
+	var fx := _effects(stage)
+	for slot in [1, 2, 3]:
+		stage.energy = stage.progress.max_energy
+		stage.cast(slot)
+		# Resonance pauses the combat clock for a tenth of a second on contact.
+		for i in 84:
+			_step(stage, fx, TICK)
+			if i % 5 == 0: await process_frame
+			if i == 10:
+				check(fx.spells.rear.visible and fx.spells.rear.z_index < -fx.z_index, "Vệt sáng phải ở sau người")
+			if i == 28:
+				check(stage.hero.buff > 0 and not fx.spells.echoes.is_empty(), "Mất hiệu ứng khi bật hào quang")
+		check(fx.spells.echoes.is_empty() and not fx.spells.rear.visible, "Chưa thu lớp sáng sau đòn")
+	stage.free()
 
 func _linked(face: int, hz: int) -> void:
 	var stage := _prepare(face, 350, [Vector2.ZERO, Vector2(310 * face, 0), Vector2(0, 120), Vector2(415 * face, 0)])

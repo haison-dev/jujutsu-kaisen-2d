@@ -8,29 +8,50 @@ const RESONANCE := 5
 const BOOST := 6
 const CHEST := Vector2(0, -88)
 const TAIL := [0.49, 0.60, 0.72, 0.84]
+const EDGE := [BLUE, FIRE, PLUM]
+const SHINE := [ICE, GOLD, PINK]
+var rear := preload("res://characters/nobara/crystals.gd").new()
 var motion: Motion
 var launch := Vector2.ZERO
 var echoes: Array[Dictionary] = []
 var pinned: Dictionary[CombatTarget, int] = {}
+var _harvested := false
+
+func _ready() -> void:
+	super()
+	rear.z_index = -3
+	rear.draw.connect(_behind)
+	add_child(rear)
+	motion.game.combat.skill_ended.connect(_check_forest)
 
 func clear() -> void:
 	pinned.clear()
+	_harvested = false
 	echoes.clear()
+	rear.hide()
 	queue_redraw()
 
 func prepare(index: int) -> void:
 	pinned.clear()
+	_harvested = false
 	if index != HAIRPIN: return
 	# Hairpin consumes the pins before the damage event. Follow moving targets by identity.
 	for mob in motion.game.targets:
 		if mob.nails > 0: pinned[mob] = mob.nails
+
+# Hairpin ends the field after driving in the extra nails, before it consumes the stacks.
+func _check_forest(slot: int) -> void:
+	var arts := motion.game.arts
+	if slot != arts.FOREST - 2 or arts.action != HAIRPIN or arts.elapsed < arts.impact_time(): return
+	prepare(HAIRPIN)
+	_harvested = true
 
 func _pins() -> Dictionary[Vector2, int]:
 	var counts: Dictionary[Vector2, int] = {}
 	for mob in pinned:
 		if is_instance_valid(mob): counts[mob.position] = pinned[mob]
 	var aim := motion.game.arts.aim
-	counts[aim] = mini(CombatTarget.MAX_NAILS, counts.get(aim, 0) + 1)
+	if not _harvested: counts[aim] = mini(CombatTarget.MAX_NAILS, counts.get(aim, 0) + 1)
 	pinned.clear()
 	return counts
 
@@ -41,6 +62,7 @@ func tick() -> void:
 	for i in range(echoes.size() - 1, -1, -1):
 		var hit := echoes[i]
 		if motion.game.clock - hit.at >= TAIL[hit.id - VOLLEY]: echoes.remove_at(i)
+	_sync_rear()
 	queue_redraw()
 
 func land(index: int) -> void:
@@ -53,6 +75,35 @@ func land(index: int) -> void:
 		"pins": _pins() if index == HAIRPIN else {},
 		"points": game.arts.points.duplicate(), "aim": game.arts.aim + CHEST,
 	})
+	_sync_rear()
+
+func _sync_rear() -> void:
+	var action := motion.game.arts.action
+	rear.visible = (action >= VOLLEY and action < BOOST) or not echoes.is_empty()
+	if rear.visible: rear.queue_redraw()
+
+# Keep the large blades and the brightest clouds behind the combatants.
+func _behind() -> void:
+	var game := motion.game
+	if game.hero.is_respawning(): return
+	var arts := game.arts
+	if arts.action >= VOLLEY and arts.action < BOOST and arts.elapsed < arts.impact_time():
+		var index := arts.action - VOLLEY
+		var charge := arts.elapsed / arts.impact_time()
+		rear.crown(game.hero.position, charge * 0.56, 368 + 17 * index, EDGE[index], SHINE[index])
+		if arts.action == RESONANCE:
+			rear.braid(motion.doll(), arts.aim + CHEST, (1.0 - charge) * 0.8, PLUM, PINK)
+	for hit in echoes:
+		if hit.id == BOOST: continue
+		var index: int = hit.id - VOLLEY
+		var t: float = (game.clock - hit.at) / TAIL[index]
+		if t >= 1.0: continue
+		rear.crown(hit.feet, 0.56 + 0.44 * t, 368 + 17 * index, EDGE[index], SHINE[index])
+		for point: Vector2 in hit.points:
+			match hit.id:
+				VOLLEY: _pierce(point + CHEST, t)
+				HAIRPIN: _explode(point + CHEST, t, hit.pins.get(point, 0))
+				RESONANCE: _rupture(hit.from, point + CHEST, t)
 
 func _draw() -> void:
 	var game := motion.game
@@ -95,15 +146,21 @@ func _windup() -> void:
 			debris(1.0 - t, 17, 189, LIGHT, t)
 
 func _afterglow(hit: Dictionary, t: float) -> void:
-	match hit.id:
-		VOLLEY:
-			if t < 0.53: _fan(hit.from, hit.aim, hit.points, 1.0, 1.0 - t / 0.53)
-			for point: Vector2 in hit.points: _pierce(point + CHEST, t)
-		HAIRPIN:
-			for point: Vector2 in hit.points: _explode(point + CHEST, t, hit.pins.get(point, 0))
-		RESONANCE:
-			for point: Vector2 in hit.points: _rupture(hit.from, point + CHEST, t)
-		BOOST: _ascend(hit.feet, t)
+	if hit.id == BOOST:
+		_ascend(hit.feet, t)
+		return
+	if hit.id == VOLLEY and t < 0.53: _fan(hit.from, hit.aim, hit.points, 1.0, 1.0 - t / 0.53)
+	var fade := 1.0 - t
+	for point: Vector2 in hit.points:
+		draw_set_transform(point + CHEST, -0.31)
+		if hit.id == HAIRPIN and not hit.pins.has(point):
+			glint(ZERO, 33 * fade, FIRE, fade)
+			continue
+		if hit.id == RESONANCE:
+			nail(Vector2(0, 50 * (1.0 - fade ** 6)), Vector2.DOWN, 1.95, PINK, fade)
+		var tint: Color = SHINE[hit.id - VOLLEY]
+		glint(ZERO, 43 * fade, tint, fade, t + 0.42)
+		debris(t, 12, 108, tint, 0.4)
 
 func _swing(center: Vector2, face: float, t: float) -> void:
 	draw_set_transform(center, 0, Vector2(face, 1))
@@ -154,17 +211,18 @@ func _fan(start: Vector2, aim: Vector2, points: Array[Vector2], progress: float,
 	glint(ZERO, 41, ICE, alpha, progress)
 
 func _pierce(at: Vector2, t: float) -> void:
-	draw_set_transform(at, -0.43 + sin(at.y) * 0.23)
+	rear.draw_set_transform(at, -0.43 + sin(at.y) * 0.23)
 	var fade := 1.0 - t
-	halo(ZERO, 115, BLUE, fade * 0.89)
-	bands(24 + 69 * (1 - fade ** 3), -t * 2.4, ICE, fade)
+	rear.halo(ZERO, 146, BLUE, fade * 0.89)
+	rear.bands(24 + 69 * (1 - fade ** 3), -t * 2.4, ICE, fade)
 	for i in 8:
 		var dir := Vector2.from_angle(i * PI / 4)
-		var tip := dir * (120.0 if i % 2 == 0 else 64.0) * (1 - fade ** 6 * 0.67)
-		spike(tip * t, tip, 14 * fade, Color(ICE, fade))
-		spike(tip * t, tip, 6 * fade, Color(Color.WHITE, fade))
-	glint(ZERO, 54 * fade, ICE, fade)
-	debris(t, 14, 140, ICE, at.y)
+		var tip := dir * (174.0 if i % 2 == 0 else 93.0) * (1 - fade ** 6 * 0.67)
+		rear.shard(tip * t, tip, 14 * fade, BLUE, ICE, fade)
+		if i % 2 == 0: rear.glint(tip, fade * 24, ICE, fade, t)
+		rear.spike(tip * t, tip, 6 * fade, Color(Color.WHITE, fade))
+	rear.glint(ZERO, 54 * fade, ICE, fade)
+	rear.debris(t, 14, 140, ICE, at.y)
 
 func _primary_count() -> int:
 	for mob in pinned:
@@ -185,25 +243,26 @@ func _explode(at: Vector2, t: float, count: int) -> void:
 	var fade := 1.0 - t
 	var burst := 1.0 - fade ** 7
 	if count == 0:
-		draw_set_transform(at, 0.0)
-		glint(ZERO, 42 * fade, FIRE, fade)
-		debris(t, 9, 80, GOLD, at.y)
+		rear.draw_set_transform(at, 0.0)
+		rear.glint(ZERO, 42 * fade, FIRE, fade)
+		rear.debris(t, 9, 80, GOLD, at.y)
 		return
-	draw_set_transform(at, 0.0, Vector2.ONE * (0.74 + 0.13 * count))
-	halo(ZERO, 161, INK, fade)
-	halo(ZERO, 137, FIRE, fade)
-	bands(31 + 86 * burst, 0.1 + t * 2.1, FIRE, fade)
+	rear.draw_set_transform(at, 0.0, Vector2.ONE * (0.83 + 0.15 * count))
+	rear.halo(ZERO, 161, INK, fade)
+	rear.halo(ZERO, 137, FIRE, fade)
+	rear.bands(31 + 86 * burst, 0.1 + t * 2.1, FIRE, fade)
 	for i in 15:
 		var axis := Vector2.from_angle(TAU * i / 15.0 + 0.11 * sin(i * 33.0) + at.x)
 		var ray := axis * (75 + (i * 37) % 86) * (0.32 + 0.68 * burst)
-		ray.y *= 1.31 if ray.y < 0 else 0.7
+		ray.y *= 1.58 if ray.y < 0 else 0.7
 		var base := ray * t * 0.70
-		spike(base, ray, 18 * fade, Color(INK, fade))
-		spike(base, ray * 0.90, 14 * fade, Color(FIRE, fade))
-		spike(base, ray * 0.72, 7 * fade, Color(GOLD, fade))
-	halo(ZERO, 73 * fade, GOLD, fade)
-	glint(ZERO, 62 * fade, LIGHT, fade, t)
-	debris(t, 24, 167, GOLD, at.x)
+		rear.spike(base, ray, 18 * fade, Color(INK, fade))
+		rear.shard(base, ray * 0.95, 14 * fade, PINK, FIRE, fade)
+		if i % 3 == 0: rear.glint(ray, 34 * fade, GOLD, fade, t + i)
+		rear.spike(base, ray * 0.72, 7 * fade, Color(GOLD, fade))
+	rear.halo(ZERO, 73 * fade, GOLD, fade)
+	rear.glint(ZERO, 62 * fade, LIGHT, fade, t)
+	rear.debris(t, 24, 167, GOLD, at.x)
 
 func _thread(start: Vector2, end: Vector2, time: float, alpha: float, width: float) -> void:
 	if start.distance_squared_to(end) < 4: return
@@ -231,45 +290,28 @@ func _seal(at: Vector2, t: float) -> void:
 		spike(dir * (113 - t * 36), dir * (132 - t * 36), 5, Color(LIGHT, t))
 	# A bound straw effigy projected on the target.
 	draw_set_transform(at, -0.22, Vector2.ONE * (0.5 + 0.5 * t))
-	for i in [-1, 1]:
-		_straw(Vector2(0, 4), Vector2(i * 17, 48), t)
-		_straw(Vector2(0, -12), Vector2(i * 41, -19), t)
-	_straw(Vector2(0, 23), Vector2(0, -25), t)
-	draw_circle(Vector2(0, -37), 15, Color(INK, t), true, -1, true)
-	draw_circle(Vector2(0, -37), 13, Color(GOLD, t), true, -1, true)
-	draw_arc(Vector2(0, -37), 11, 2.7, 5.5, 13, Color(LIGHT, t), 3, true)
+	effigy(t)
 	nail(Vector2(0, -150 * (1 - t)), Vector2.DOWN, 1.4, PINK, t)
 	glint(ZERO, 28, PINK, t, t)
-
-func _straw(a: Vector2, b: Vector2, alpha: float) -> void:
-	var normal := a.direction_to(b).orthogonal()
-	draw_line(a, b, Color(INK, alpha), 20, true)
-	draw_line(a, b, Color(GOLD, alpha), 15, true)
-	for i in [-1, 1]:
-		draw_line(a + normal * i * 4, b + normal * i * 5, Color(LIGHT, alpha), 2, true)
-	var tie := a.lerp(b, 0.65)
-	draw_line(tie - normal * 8, tie + normal * 8, Color(PINK, alpha), 5, true)
 
 func _rupture(start: Vector2, at: Vector2, t: float) -> void:
 	var fade := 1.0 - t
 	var blast := 1.0 - fade ** 6
-	if t < 0.66: _thread(start, at, t, 1.0 - t / 0.66, 14 * fade)
-	draw_set_transform(at, -0.31)
-	halo(ZERO, 205, INK, fade)
-	halo(ZERO, 161, PLUM, fade)
-	bands(61 + blast * 100, t * 2.2, PLUM, fade)
-	bands(51 + blast * 72, -t * 2.8, PINK, fade)
+	rear.braid(start, at, t, PINK, GOLD, 1.35)
+	rear.draw_set_transform(at, -0.31)
+	rear.halo(ZERO, 205, INK, fade)
+	rear.halo(ZERO, 161, PLUM, fade)
+	rear.bands(61 + blast * 100, t * 2.2, PLUM, fade)
+	rear.bands(51 + blast * 72, -t * 2.8, PINK, fade)
 	for i in 8:
 		var axis := Vector2.from_angle(i * PI / 4 + 0.33)
 		var ray := axis * (216 if i % 2 else 116) * (0.54 + 0.46 * blast)
 		var base := ray * t * t * 0.84
-		spike(base, ray, 24 * fade, Color(INK, fade))
-		spike(base, ray * 0.95, 17 * fade, Color(PINK, fade))
-		spike(base, ray * 0.86, 8 * fade, Color(Color.WHITE, fade))
-	debris(t, 32, 212, PINK, 0.51)
-	draw_set_transform(at, 0.19)
-	nail(Vector2(0, 50 * blast), Vector2.DOWN, 2.8, PINK, fade)
-	glint(ZERO, 81 * fade, PINK, fade, 0.3)
+		rear.spike(base, ray, 24 * fade, Color(INK, fade))
+		rear.shard(base, ray * 0.95, 17 * fade, PLUM, PINK, fade)
+		rear.glint(ray, fade * 31, GOLD, fade, i + t)
+		rear.spike(base, ray * 0.86, 8 * fade, Color(Color.WHITE, fade))
+	rear.debris(t, 32, 212, PINK, 0.51)
 
 func _orbit(feet: Vector2, time: float, alpha: float) -> void:
 	draw_set_transform(feet, 0, Vector2(1, 0.32))
