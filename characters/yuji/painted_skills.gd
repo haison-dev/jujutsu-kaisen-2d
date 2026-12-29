@@ -22,7 +22,7 @@ func _ready() -> void:
 		owner.combat.skill_ended.connect(_end_skill)
 
 func _begin_skill(slot: int, _at: Vector2, _radius: float) -> void:
-	if slot not in [6, 7, 8]: return
+	if slot not in [5, 6, 7, 8]: return
 	active_slot = slot
 	blow = -1
 	targets.clear()
@@ -49,6 +49,11 @@ func _end_skill(slot: int) -> void:
 	if foreground: foreground.hide()
 
 func _draw() -> void:
+	if rig and not is_respawning() and (action in [3, 4, 5] or active_slot in [5, 6, 7]):
+		var mark := to_local(rig.foot(1)) if action == KICK else fist_position()
+		var index := Figure.Moves.strike_index(action, elapsed) if action == FISTS else 0
+		if action != 3 or elapsed >= VANISH:
+			charge.wake(self, action - 2, elapsed, mark, index, flames.visible)
 	super._draw()
 	if active_slot == 7 and blow >= 0 and extent.x > 0 and not is_respawning():
 		SkillFX.fracture(self, to_local(ground_contact), to_local(center), extent / scale.abs(), elapsed - impact_time())
@@ -79,6 +84,13 @@ func _draw_contact() -> void:
 			SkillFX.contact(foreground, Vector2(125, -113), (age - ECHO_DELAY) / duration)
 	elif action == 5 and connected:
 		SkillFX.flash_core(foreground, CONTACT, _flash_phase(elapsed - impact_time()))
+	elif action == KICK and active_slot == 5:
+		var age := elapsed - impact_time()
+		var fade := smoothstep(-0.10, 0.0, age) * (1.0 - smoothstep(0.0, 0.14, age))
+		SkillFX._paint(foreground, 4, to_local(rig.foot(1)), Vector2(67, 93), fade, elapsed * 5)
+		if blow >= 0 and age < 0.1:
+			for target in targets:
+				SkillFX._paint(foreground, 1, to_local(target) + Vector2.UP * 93, Vector2(86, 76), 1.0 - age * 10.0)
 	elif action == FLASHES and active_slot == 8:
 		charge.flash_hand(foreground, fist_position(), to_local(rig.mark(2)), elapsed, Figure.Moves.strike_index(action, elapsed))
 		if blow >= 0 and not targets.is_empty():

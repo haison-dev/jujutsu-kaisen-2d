@@ -33,6 +33,7 @@
 
 ### Yuji · 29/12/2026
 
+- [So sánh tám ô bằng CPU](../.codex-attachments/tam-ky-nang/yuji/comparison.png). Đã tăng ánh sáng và tia phía sau cho ô 1–3, 5–7. Vệt đá theo giày, chỉ lóe trên địch có trong danh sách trúng. `check_yuji_fx.gd` đạt cả ca hủy đá khi bật ô 4. [Đo lệnh vẽ cả tám chiêu với ô 4](../.codex-attachments/tam-ky-nang/yuji/cpu.log) trong Godot ngầm, trung vị lớp sau 0,09–0,82 ms và lớp trước tối đa 0,09 ms. Có đỉnh 8,36 ms ở phân vị 95 khi chạy nhiều bài thử, chưa đo GPU.
 - [Ô 8 Hắc Thiểm Liên Kích](../.codex-attachments/tam-ky-nang/yuji/yuji-8.gif) hạ thấp người, đấm chéo, móc lên rồi dồn vai vào đòn cuối ở 1,32 giây. [Tia đen viền đỏ](../characters/yuji/charged_fx.gd) dày dần quanh tay. Đã thử cùng hào quang ô 4, chỉ lan một lần ở nhịp cuối khi có địch ở gần. [Bản xem trước bằng CPU](../.codex-attachments/tam-ky-nang/yuji/skill-8.png).
 - [Ô 7 Phá Địa Quyền](../.codex-attachments/tam-ky-nang/yuji/yuji-7.gif) giơ tay đến 0,24 giây, nện đất lúc 0,34 giây và đứng lại lúc 0,84 giây. [Vết nứt và đá bật](../characters/yuji/skill_fx.gd) từ nắm đấm tới rìa vùng quanh mục tiêu, theo bán kính gốc 260 hoặc nhánh mở rộng.
 - [Ô 6 Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/yuji-6.gif) đổi tay năm lần, hạ thấp hai đòn giữa rồi móc lên. [Khớp tay](../characters/yuji/moves.gd) dẫn vệt xanh. [Điểm lóe](../characters/yuji/painted_skills.gd) theo mục tiêu trúng, ẩn khi hụt, chuyển khu, hủy hoặc gục.

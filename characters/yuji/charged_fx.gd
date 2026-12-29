@@ -106,3 +106,109 @@ func flash_hand(layer: Node2D, fist: Vector2, elbow: Vector2, elapsed: float, in
 		var edge := across * side
 		_arc(layer, elbow + edge * 7, fist + edge * 6, 5 * side, 26 * elapsed * side, 3.2 * power, fade, true)
 	Paint._paint(layer, 8, fist, Vector2(95, 89) * power, fade * 0.74, (fist - elbow).angle())
+
+
+# A broad, painted current follows the release. Only the last few pixels
+# cross in front of the hand or the shoe. Keep the floor clear of false rings.
+func wake(hero: Node2D, slot: int, time: float, point: Vector2, beat: int, aura: bool) -> void:
+	var wind := Vector2.ZERO
+	var life := 0.27
+	var echo := false
+	match slot:
+		1: wind = Vector2(hero.VANISH, hero.CUT_IMPACT)
+		2:
+			var first: float = hero.impact_time()
+			echo = time > first + 0.065
+			wind = Vector2(0.13, first)
+			if echo: wind = Vector2(first + 0.055, first + hero.ECHO_DELAY)
+			life = hero.ECHO_DELAY
+		3: wind = Vector2(0.18, hero.impact_time())
+		5: wind = Vector2(0.16, hero.impact_time())
+		6:
+			wind = Moves.FLURRY_BEATS[beat]
+			life = 0.17 if beat == 4 else 0.10
+		7:
+			wind = Vector2(0.24, hero.impact_time())
+			life = 0.40
+		_: return
+	var lead := 0.065 if slot == 6 else 0.16
+	var age := time - wind.y
+	var progress := smoothstep(wind.x, wind.y, time)
+	var opacity := smoothstep(wind.x - lead, wind.y, time) * (1.0 - smoothstep(0.0, life, age))
+	if opacity < 0.012: return
+	var fade := opacity * (0.74 if aura else 1.0)
+	var dark := slot == 3
+	var rim := RED if dark else BLUE
+	var light := HOT if dark else ICE
+	var wave := Vector2(125, -113) if echo else point
+	var clock := time * 27.0
+	var back := Vector2(-41, -119)
+	if slot == 1:
+		back = Vector2(-119, -97)
+	elif slot == 7:
+		back = Vector2(40, -81)
+	hero.glow(back, Vector2(151, 165), Color(rim, 0.87 * fade))
+	hero.glow(back.lerp(wave, 0.46), Vector2(242, 112), Color(light, 0.72 * fade))
+	hero.glow(Vector2(0, -4), Vector2(129, 15), Color(light, 0.86 * fade))
+	if not dark and not aura:
+		Paint._paint(hero, 12 + int(time * 13.0) % 4, Vector2(0, 12), Vector2(302, 315), 0.78 * fade)
+		hero.glow(back, Vector2(180, 184), Color(ICE, 0.68 * fade))
+	match slot:
+		1:
+			for i in 3:
+				var start := Vector2(-254 + i * 44, -224 + 106 * i)
+				_arc(hero, start, wave, -40.0 + i * 43.0, clock + i, 8, fade, false)
+		2:
+			var turn := -1.0 if echo else 1.0
+			for i in 2:
+				var spine := Vector2(-90 + 46 * i, -107 + i * 29)
+				_arc(hero, spine, wave, turn * (135 - 241 * i), clock + i, 9.8, fade, false)
+		3:
+			for i in 4:
+				var end := Vector2(-146 + 71 * i, -262 - 42 * sin(i * 1.09))
+				_arc(hero, wave, end, -56 + 46 * i, clock + i, 8.5, fade, true)
+				hero.glow(end, Vector2(69, 47), Color(RED, fade * 0.67))
+		5:
+			_sweep(hero, point, time, fade)
+		6:
+			var side := 1 if beat % 2 == 0 else -1
+			var y := -103.0 - side * 89.0
+			var arc := 81.0 * side
+			_arc(hero, Vector2(-133, y), wave, arc, clock, 8.2, fade, false)
+			_arc(hero, Vector2(-88, -101 + 89 * side), wave, -arc, clock + 0.6, 5.7, fade, false)
+			Paint._paint(hero, beat % 2, point, Vector2(380, 304), 0.98 * fade, -0.18 * side)
+		7:
+			var arc := Vector2(98, -6)
+			if age < 0.0: arc = point
+			for i in 3:
+				var top := Vector2(-117 + 126 * i, -284 + 48 * sin(clock * 0.34 + i))
+				var path := top.lerp(arc, 0.30 * progress * (1.0 - smoothstep(0.0, 0.1, age)))
+				_arc(hero, arc, path, -41 + 41 * i, clock - i, 7.3, fade, false)
+			if age >= 0.0:
+				Paint._paint(hero, 12 + mini(3, int(age * 10.0)), arc, Vector2(419, 377), fade)
+	var direction := -1 if slot == 7 else 1
+	for i in 17:
+		var u := fposmod(0.672 * i + 2.8 * time, 1.0)
+		var shift := 141.0 * cos(i * 3.11) + (35 + 12 * sin(i)) * sin(8 * time + i)
+		var tip := Vector2(shift - 9 + direction * u * 67, -285 * u)
+		var tail := tip + Vector2(-15 * direction, 19 + 33 * absf(sin(i)))
+		var alpha := fade * sin(PI * u)
+		hero.queue_streak(tail, tip, 4.8, Color(rim, alpha))
+		hero.queue_streak(tail.lerp(tip, 0.35), tip, 2.0, Color(light, alpha))
+	hero.draw_streaks()
+
+func _sweep(hero: Node2D, heel: Vector2, elapsed: float, fade: float) -> void:
+	var phase := smoothstep(0.16, 0.37, elapsed)
+	var spin := (phase - 0.5) * 2.8
+	for ring in 3:
+		var radius := Vector2(175 - ring * 24, 96 - ring * 18)
+		for i in SECTIONS + 1:
+			var u := float(i) / SECTIONS
+			var turn := spin + (u - 1.0) * PI * 1.29
+			var p := Vector2.from_angle(turn) * radius
+			_line[i] = Vector2(3, -106) + p.rotated(-0.29)
+		_ribbon(hero, Vector2.UP, 14.0, Color(BLUE, fade * 0.84), spin)
+		_ribbon(hero, Vector2.UP, 7.7, Color(ICE, fade), spin)
+		_ribbon(hero, Vector2.UP, 3.1, Color(Color.WHITE, fade), spin)
+	Paint._paint(hero, 4 + mini(3, int(phase * 4)), heel, Vector2(203, 298), fade, spin)
+	hero.glow(heel, Vector2(115, 94), Color(ICE, fade))

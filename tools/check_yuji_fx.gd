@@ -9,6 +9,7 @@ func run() -> void:
 			await _flurry(face, hz)
 			await _smash(face, hz)
 			await _black_chain(face, hz)
+		await _interrupted(5, face, 0.28)
 		await _interrupted(6, face, 0.16)
 		await _interrupted(7, face, 0.39)
 		await _interrupted(8, face, 0.31)
@@ -132,6 +133,7 @@ func _interrupted(slot: int, face: int, cutoff: float) -> void:
 	for stop in ["cancel", "zone", "fall", "miss"]:
 		var stage := _field(face)
 		var hero := stage.hero as Painted
+		hero.buff = 4.0
 		stage.cast(slot)
 		if stop == "miss":
 			for target in stage.targets: target.hp = 0
