@@ -863,7 +863,7 @@ func hand(rig: Hero.Figure, index: int) -> Vector2:
 	return rig.to_local(rig.mark(index))
 
 func check_guard(rig: Hero.Figure) -> void:
-	assert(is_equal_approx(rig.CYCLE, 1.5))
+	assert(is_equal_approx(rig.CYCLE, 1.35))
 	var initial := rig.transform
 	var drift := 0.0
 	for facing in [-1.0, 1.0]:

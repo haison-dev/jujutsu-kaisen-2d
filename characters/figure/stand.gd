@@ -6,6 +6,7 @@ const Master := preload("res://characters/yuji/skins.gd")
 const Runs := preload("res://characters/figure/runner_skins.gd")
 const Atlas := preload("res://characters/figure/part_atlas.gd")
 const CYCLE := 1.5
+const YUJI_CYCLE := 1.35
 const PANDA_SCALE := 1.132
 # Hip travel, reserve at the top, screen fractions of the far and near knee swings.
 const BENDS := {
@@ -96,7 +97,7 @@ static func _prepare(who: String) -> Dictionary:
 static func pose(who: String, seconds: float) -> Body:
 	var d := of(who)
 	var result := Body.new()
-	var phase := TAU * seconds / CYCLE
+	var phase := TAU * seconds / (YUJI_CYCLE if who == "yuji" else CYCLE)
 	var bends: Vector4 = BENDS[who]
 	var drop := bends.y + bends.x * (0.5 + 0.5 * cos(2.0 * phase))
 	var swing := 0.041 * sin(phase + 0.5)

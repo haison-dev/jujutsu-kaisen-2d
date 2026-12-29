@@ -12,7 +12,7 @@ const Stride := preload("res://characters/yuji/run_pose.gd")
 static var parts: Atlas = load("res://characters/yuji/parts.tres")
 const HEIGHT := 196.0
 const UNIT := HEIGHT / 1330.0
-const CYCLE := Moves.IDLE_CYCLE
+const CYCLE := Stand.YUJI_CYCLE
 const STRIDE := Stride.STRIDE * UNIT
 # Seconds and distance to change between standing and running.
 const SETTLE := 0.13
