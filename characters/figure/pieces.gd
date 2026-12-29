@@ -12,6 +12,21 @@ var feet: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO] # Balls of the feet as s
 var parts := {}
 var short := 0.0 # How far a foot stayed behind because the leg was too short.
 
+func _enter_tree() -> void:
+	var ancestor := get_parent()
+	while ancestor and not ancestor.has_meta(&"outfit"): ancestor = ancestor.get_parent()
+	if ancestor: wear(ancestor.get_meta(&"outfit"))
+
+func wear(garment: Texture2D) -> void:
+	var d := set_data
+	var spine: float = d.origin.distance_to(d.neck)
+	var chest := 0.45 if d.id == "stand" else 0.385
+	_give("torso", {"garment": garment, "seam": Vector2(chest, spine) if garment else Vector2.ZERO})
+	for side in 2:
+		var elbow_at_rest: Vector2 = d.elbow[side]
+		var lengths := Vector2(elbow_at_rest.distance_to(d.shoulder[side]), elbow_at_rest.distance_to(d.wrist[side]))
+		_give("arm" + str(side), {"garment": garment, "seam": lengths if garment else Vector2.ZERO})
+
 func _init(data: Dictionary, sheet: Atlas) -> void:
 	set_data = data
 	atlas = sheet

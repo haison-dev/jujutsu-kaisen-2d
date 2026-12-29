@@ -24,6 +24,7 @@ uniform vec2 root_at;
 uniform vec2 root_blend;         // Off while both are 0.
 uniform vec4 sway_line;          // From xy to zw the piece follows sway more and more.
 uniform vec2 sway;
+#include "res://characters/figure/outfit.gdshaderinc"
 
 vec2 spin(vec2 v, float a) { float s = sin(a); float c = cos(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
 
@@ -32,6 +33,10 @@ void vertex() {
 	p = ball + spin(p - ball, -toe * smoothstep(-34.0, 34.0, dot(p - ball, toe_axis)));
 	vec2 v = p - joint;
 	float w = smoothstep(blend.x, blend.y, dot(v, along));
+	if (seam.y > 0.0) {
+		garment_uv = cut_cloth(v, w);
+		garment_tint = COLOR.rgb;
+	}
 	// Turning by a blended angle keeps the width of the limb through the bend.
 	v = v * girth + mix(axis_a * dot(v, axis_a) * (stretch.x - girth), axis_b * dot(v, axis_b) * (stretch.y - girth), w);
 	if (hand.x > 0.0) {
@@ -51,4 +56,11 @@ void vertex() {
 		v = mix(root_at + spin(r * size, turn.x * h), v, smoothstep(0.5, 1.0, h));
 	}
 	VERTEX = v + sway * smoothstep(0.0, 1.0, dot(VERTEX - sway_line.xy, line) / max(dot(line, line), 1.0));
+}
+
+void fragment() {
+	if (seam.y > 0.0 && COLOR.a > 0.0) {
+		vec4 fabric = texture(garment, garment_uv.xy);
+		COLOR.rgb = stitch(COLOR.rgb, texture(TEXTURE, UV).rgb, fabric);
+	}
 }

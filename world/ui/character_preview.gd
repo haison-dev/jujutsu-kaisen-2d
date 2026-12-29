@@ -2,6 +2,7 @@ extends RefCounted
 
 # Each screen owns its own idle pose, independent of the fighter in combat.
 const Classes := preload("res://characters/character_classes.gd")
+const Pieces := preload("res://characters/figure/pieces.gd")
 const Fighter := preload("res://characters/figure/fighter.gd")
 const Yuji := preload("res://characters/yuji/figure.gd")
 const Megumi := preload("res://characters/megumi/motion.gd")
@@ -24,3 +25,15 @@ static func create(class_id: StringName, zoom: float) -> Node2D:
 static func idle(rig: Node2D, seconds: float) -> void:
 	if rig is Megumi: rig.breathe(seconds)
 	else: rig.idle(seconds)
+
+# Keep each preview independent. A skin made later for a strike reads the same choice on entry.
+static func outfit(rig: Node2D, id: String) -> void:
+	var current: Texture2D = rig.get_meta(&"outfit") if rig.has_meta(&"outfit") else null
+	var path := "res://world/ui/inventory/wardrobe/%s.png" % id
+	if current and current.resource_path == path: return
+	if not current and id.is_empty(): return
+	var garment: Texture2D
+	if id.begins_with("outfit_") and ResourceLoader.exists(path): garment = load(path)
+	rig.set_meta(&"outfit", garment)
+	for node in rig.find_children("*", "Node2D", true, false):
+		if node is Pieces: node.wear(garment)

@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Hình ngoại trang và danh hiệu · 29/12/2026
+
+- [Sáu áo và 13 biểu tượng danh hiệu](../world/ui/inventory/wardrobe/) dùng chung tên mã với kho đồ. Gọi [CharacterPreview.outfit(rig, id)](../world/ui/character_preview.gd) với nhân vật hoặc hình xem trước. Truyền chuỗi rỗng để cởi hoặc ẩn. [Vải](../characters/figure/outfit.gdshaderinc) theo thân và hai tay, giữ đai, mũ, chân, vũ khí và chỉ số gốc.
+- Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_outfits.gd](../tools/check_outfits.gd), `check_stand.gd` và `check_structure.gd`. Đã xem ảnh dựng bằng CPU của bốn lớp khi [đứng](../.codex-attachments/mau-ngoai-trang/stand.png), [chạy](../.codex-attachments/mau-ngoai-trang/run.png), [ra đòn](../.codex-attachments/mau-ngoai-trang/attack.png). Chưa mở cửa sổ game. Nối kho đồ và HUD ở phần riêng.
+
 ### Yuji · 29/12/2026
 
 - [Ô 6 Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/yuji-6.gif) đổi tay năm lần, hạ thấp hai đòn giữa rồi móc lên. [Khớp tay](../characters/yuji/moves.gd) dẫn vệt xanh. [Điểm lóe](../characters/yuji/painted_skills.gd) theo mục tiêu trúng, ẩn khi hụt, chuyển khu, hủy hoặc gục.
