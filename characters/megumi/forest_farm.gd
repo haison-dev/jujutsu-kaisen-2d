@@ -83,6 +83,7 @@ func _ready() -> void:
 	delays[4] = stage.combat.cooldown_duration(4, stage.progress)
 	stage.combat.cancel_skills()
 	setup_combat_visuals()
+	preload("res://characters/megumi/rabbit_escape.gd").new().attach(stage)
 	for i in 2:
 		spirits[i].rest = stage.hound_rest[i]
 	totality_unlocked = stage.progress.story.completed(stage.Story.EISHU)
@@ -188,10 +189,7 @@ func title(slot: int) -> String:
 	return stage.progress.lessons.book[skill_id(slot)].title if slot in [RABBIT, ELEPHANT] else super(slot)
 
 func pose_of(slot: int) -> int:
-	match slot:
-		RABBIT: return 2
-		ELEPHANT: return 3
-	return super(slot)
+	return 3 if slot == ELEPHANT else super(slot)
 
 func impact_of(slot: int) -> float:
 	match slot:

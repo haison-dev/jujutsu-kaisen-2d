@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Megumi · 29/12/2026
+
+- [Ô 5 Thoát Thố](../.codex-attachments/tam-ky-nang/megumi/megumi-5.gif) dùng [dáng riêng](../characters/megumi/moves.gd) ở giây 0,20. Tại 0,30, [đàn thỏ](../characters/megumi/rabbit_escape.gd) bật khỏi bóng, đổi tai và chân qua bốn dáng. Hai bóng nhỏ theo chân tới khi hết né. Vẽ lại bằng [source/rabbits.gd](../characters/megumi/source/rabbits.gd).
+- Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_megumi_fx.gd` hai hướng ở 30/60/120 Hz, `check_stand.gd`, `check_eight_skills.gd -- --class=summoner`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF CPU so dáng đứng và thức thần. Chưa xem hiệu ứng trong cửa sổ game.
+
 ### Hình ngoại trang và danh hiệu · 29/12/2026
 
 - [Sáu áo và 13 biểu tượng danh hiệu](../world/ui/inventory/wardrobe/) dùng chung tên mã với kho đồ. Gọi [CharacterPreview.outfit(rig, id)](../world/ui/character_preview.gd) với nhân vật hoặc hình xem trước. Truyền chuỗi rỗng để cởi hoặc ẩn. [Vải](../characters/figure/outfit.gdshaderinc) theo thân và hai tay, giữ đai, mũ, chân, vũ khí và chỉ số gốc.

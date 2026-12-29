@@ -150,10 +150,17 @@ func keys(action: int, rest: Body) -> Array:
 				[0.18, clasp, "seal", "", 0.54], [0.98, then(clasp, Vector2(0, 6)), "seal", ""],
 				[row.time, idle(0.0), "guard", "", 0.38]]
 		RABBITS:
-			var gather := _sign(Vector2(-7, 12), -0.07, 0.19)
-			gather.ankle[1].x += 120
-			return [[0.0, rest, "guard", ""], [0.20, draw, "guard", ""],
-				[row.impact, gather, "seal", "in", 0.46], [0.41, then(gather, Vector2(11, -8)), "seal", "out"],
+			var gather := _sign(Vector2(-7, 12), -0.07, 0.16)
+			_foot(gather, "seal", 1, ball(painted("guard"), "guard", 1).x)
+			var open := then(gather, Vector2(20, 34), 0.14)
+			open.head += 0.14
+			for side in 2:
+				open.upper[side] -= 0.23
+				open.lower[side] -= 0.15
+			return [[0.0, rest, "guard", ""], [0.09, draw, "guard", "out"],
+				[0.20, gather, "seal", "", 0.42], [row.impact, open, "seal", "in"],
+				[0.35, then(open, Vector2(8, 6)), "seal", "out"],
+				[0.45, then(gather, Vector2(11, -8)), "seal", ""],
 				[row.time, idle(0.0), "guard", "", 0.32]]
 		ELEPHANT:
 			var lift := _sign(Vector2(-12, 0), -0.06, 0.19)
