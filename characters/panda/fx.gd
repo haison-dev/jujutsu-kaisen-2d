@@ -10,7 +10,7 @@ const CORE := 6
 const ECHO := 11
 const CHEST := Vector2(0, -88)
 const LIFE := {0: 0.22, 1: 0.24, 2: 0.32, RUSH: 0.36, SLAM: 0.64, PALM: 0.38, CORE: 0.72,
-	Arts.GUARD: 0.48, Arts.HORN: 0.36, ECHO: 0.27}
+	Arts.GUARD: 0.48, Arts.HORN: 0.36, Arts.QUAKE: 0.58, ECHO: 0.27}
 
 var game: CampusGame
 var motion := Motion.new()
@@ -60,13 +60,17 @@ func reset() -> void:
 
 func _start_skill(slot: int, _at: Vector2, _radius: float) -> void:
 	var id := slot + 2
-	if id in [Arts.GUARD, Arts.HORN]: starts[id] = game.hero.position
+	if id in [Arts.GUARD, Arts.HORN, Arts.QUAKE]: starts[id] = game.hero.position
 
 func _strike_skill(slot: int, beat: int, at: Vector2, radius: float, points: Array[Vector2]) -> void:
 	var id := slot + 2
 	if not starts.has(id): return
-	hits.append({"id": id, "beat": beat, "at": at, "radius": radius, "points": points.duplicate(),
-		"from": starts[id], "stop": game.hero.position, "axis": game.arts.shot_direction, "start": game.clock})
+	var hit := {"id": id, "beat": beat, "at": at, "radius": radius, "points": points.duplicate(),
+		"from": starts[id], "stop": game.hero.position, "axis": game.arts.shot_direction, "start": game.clock}
+	if id == Arts.QUAKE and beat == 1:
+		for first in hits:
+			if first.id == Arts.QUAKE: hit.inner = first.radius
+	hits.append(hit)
 
 func _end_skill(slot: int) -> void:
 	var id := slot + 2
@@ -145,6 +149,9 @@ func _ground() -> void:
 			SLAM: floor_fx.fracture(hit.at, t, hit.radius, game.PROJECT)
 			Arts.GUARD: floor_fx.draw_pull(hit.at, t, hit.radius, game.PROJECT, hit.points, Arts.GUARD_GAP)
 			Arts.HORN: floor_fx.rush(hit.from, hit.stop, 1.0 - t, SUN)
+			Arts.QUAKE:
+				if hit.beat == 0: floor_fx.fracture(hit.at, t, hit.radius, game.PROJECT)
+				else: floor_fx.aftershock(hit.at, minf(1.0, t * 1.65), hit.get("inner", 0.0), hit.radius, game.PROJECT)
 			CORE:
 				for i in 3:
 					floor_fx.crescent(hit.at, Vector2(1, .4) * (68 + sqrt(t) * 140), i * TAU / 3 + 2 * t, 2.28, 20 * (1 - t), SUN, 1 - t)
@@ -155,6 +162,12 @@ func _draw() -> void:
 	var a := game.arts
 	if starts.has(Arts.GUARD): _draw_brace()
 	_draw_crest(false)
+	if a.action == Arts.QUAKE and starts.has(Arts.QUAKE):
+		var charge := smoothstep(0.10, 0.30, a.elapsed) * (1.0 - smoothstep(0.42, 0.53, a.elapsed))
+		for side in 2:
+			var hand := motion.fist(side)
+			glow(hand, Vector2.ONE * 46, SUN, charge * 0.65)
+			crescent(hand, Vector2.ONE * 25, a.elapsed * 16 + side * PI, 4.3, 11, SUN, charge)
 	if a.action >= 0 and a.action <= CORE and a.elapsed < a.impact_time():
 		var charge := a.elapsed / a.impact_time()
 		if a.action == RUSH:
@@ -174,7 +187,9 @@ func _draw() -> void:
 	for hit in hits:
 		var t := _age(hit)
 		if hit.id == Arts.GUARD: continue
-		if hit.id == Arts.HORN and not hit.points.is_empty() and motion.fighter.look == "rush":
+		if hit.id == Arts.QUAKE and hit.beat == 0 and t < 0.26:
+			for side in 2: flare(motion.fist(side) + Vector2.DOWN * 11, -1.3 + side, 26, SUN, t / 0.26)
+		elif hit.id == Arts.HORN and not hit.points.is_empty() and motion.fighter.look == "rush":
 			glow(crest_transform() * (HORN_ROOTS[1] + HORN_AXES[1]), Vector2.ONE * 33, SUN, 1.0 - smoothstep(0.0, 0.32, t))
 		elif hit.id < RUSH:
 			swing(hit.points[0] + CHEST, hit.axis, hit.id, t)

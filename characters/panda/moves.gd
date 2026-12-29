@@ -47,7 +47,8 @@ func _init() -> void:
 		{"name": "lao húc", "time": 0.70, "impact": 0.30}, {"name": "đập đất", "time": 0.74, "impact": 0.34, "air": true, "fists": true}, {"name": "xuyên giáp", "time": 0.88, "impact": 0.42},
 		{"name": "vận lực", "time": 0.80, "impact": 0.32},
 		{"name": "thủ thế", "time": 0.70, "impact": 0.28},
-		{"name": "húc sừng", "time": 0.82, "impact": 0.34}]
+		{"name": "húc sừng", "time": 0.82, "impact": 0.34},
+		{"name": "địa chấn", "time": 1.20, "impact": 0.42, "beats": [0.42, 0.82], "air": true, "fists": true}]
 
 func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
 	if id != "block": return super(id, sheet)
@@ -107,6 +108,36 @@ func _charge(rest: Body, row: Dictionary) -> Array:
 		[0.39, press(thrust, "rush", Vector2(8, 13)), "rush", "out"], [0.54, rebound, "rush", ""],
 		[0.70, recover, "stand", "", 0.63], [row.time, upright, "stand", ""]]
 
+func _quake(rest: Body, row: Dictionary) -> Array:
+	var upright := Stand.pose(who, 0.0)
+	var squat := then(upright, Vector2(-12, 137), 0.26)
+	arm(squat, 0, 0.35, 1.05)
+	arm(squat, 1, -1.07, -0.27)
+	var leap := _fit(_overhead(Vector2(10, 0), 0.0), "lift")
+	leap.shift(Vector2(-24, -265))
+	leap.ankle[0] += Vector2(-63, -281)
+	leap.ankle[1] += Vector2(62, -330)
+	arm(leap, 0, 2.47, 2.64)
+	arm(leap, 1, 3.27, 3.14)
+	var drop := then(leap, Vector2(28, 28), 0.19)
+	drop.head = 0.15
+	arm(drop, 0, 2.04, 2.24)
+	arm(drop, 1, 2.63, 2.74)
+	var impact := _fit(on("slam", 1), "slam")
+	impact.head = 0.13
+	var heave := then(impact, Vector2(-20, -16), -0.05)
+	heave.head = -0.08
+	# The shock returns through the shoulders. Both hands remain on the ground.
+	for side in 2: heave.shoulder[side] = impact.shoulder[side]
+	var rise := then(upright, Vector2(12, 116), 0.36)
+	arm(rise, 0, 0.18, 0.62)
+	arm(rise, 1, -0.29, 0.36)
+	return [[0.0, rest, "stand", ""], [0.10, squat, "stand", ""], [0.24, leap, "lift", "out", 0.34],
+		[0.30, drop, "lift", ""], [row.impact, impact, "slam", "in", 0.44],
+		[0.47, then(impact, Vector2(0, 5)), "slam", "out"], [0.72, impact, "slam", ""],
+		[row.beats[1], heave, "slam", "in"], [0.92, impact, "slam", ""],
+		[1.07, rise, "stand", "", 0.57], [row.time, upright, "stand", ""]]
+
 # Both arms over the head before they come down.
 func _overhead(offset: Vector2, hop: float) -> Body:
 	var pose := on("lift", 1, offset, -0.10)
@@ -125,6 +156,7 @@ func _full(id: String) -> Dictionary:
 func keys(action: int, rest: Body) -> Array:
 	if action == 7: return _block(rest, actions[action])
 	if action == 8: return _charge(rest, actions[action])
+	if action == 9: return _quake(rest, actions[action])
 	var course := _painted_keys(action, rest)
 	for index in range(1, course.size() - 1):
 		var key: Array = course[index]

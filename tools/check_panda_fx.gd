@@ -8,6 +8,7 @@ func run() -> void:
 	for face in [-1, 1]:
 		await _check_guard(face)
 		await _check_horn(face)
+		await _check_quake(face)
 		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(45, 40), Vector2(710, 0)])
 		var fx := _effects(stage)
 		if not check(fx != null, "Thiếu hiệu ứng Hộ vệ"):
@@ -81,15 +82,54 @@ func _tick_pose(stage: CampusGame, fx: Effects, dt: float) -> void:
 	fx.motion.update_pose()
 	fx._process(dt)
 
-func _check_horn(face: int) -> void:
+func _prepare_cast(face: int, distance: float, offsets: Array) -> CampusGame:
+	var stage := arena(Classes.PANDA, offsets)
+	stage.movement.facing = face
+	stage.hero.position = stage.targets[0].home - Vector2(distance * face, 0)
+	stage.combat.tick(0.0, stage.progress)
+	return stage
+
+func _check_quake(face: int) -> void:
 	for hz: int in [30, 60, 120]:
-		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(-150 * face, 0), Vector2(-150 * face, 160)])
+		var stage := _prepare_cast(face, 130, [Vector2.ZERO, Vector2(152 * face, 0)])
 		var fx := _effects(stage)
 		var body := fx.motion.fighter
 		var dt := 1.0 / hz
-		var start: Vector2 = stage.targets[0].home - Vector2(420 * face, 0)
-		stage.hero.position = start
-		stage.combat.tick(0.0, stage.progress)
+		var planted: Array[Vector2] = []
+		var beats := 0
+		stage.cast(7)
+		for frame in ceili(1.24 * hz):
+			hold(stage)
+			_tick_pose(stage, fx, dt)
+			if not stage.acting: break
+			var elapsed := stage.arts.elapsed
+			if elapsed >= 0.22 and elapsed <= 0.30:
+				check(body.look == "lift" and body.skin().feet[0].y < -180 and body.skin().feet[1].y < -180, "Địa Chấn bật cả hai chân")
+			var expected := int(elapsed >= 0.42) + int(elapsed >= 0.82)
+			check(stage.arts.beat == expected, "Địa Chấn giữ nhịp 0,42 và 0,82")
+			if beats != expected:
+				var hit := fx.hits.back() as Dictionary
+				check(hit.id == Effects.Arts.QUAKE and hit.beat == beats and hit.points.size() == expected, "Dư chấn mới chạm quái ở vòng ngoài")
+				near(hit.radius, 240.0 if beats == 0 else 340.0, "Bán kính nứt")
+				if beats == 0: planted.assign(body.skin().feet)
+				else: near(hit.inner, 240.0, "Nứt tiếp từ mép vòng trong")
+				beats += 1
+				await process_frame
+			if beats > 0 and elapsed <= 0.92:
+				check(body.look == "slam", "Không bật lại ở dư chấn")
+				for side in 2:
+					check(body.skin().feet[side].distance_to(planted[side]) < 0.001, "Chân không trượt khi nện đất")
+					near(fx.motion.fist(side).y, stage.hero.position.y - 14.0, "Nắm tay sát đất", 3.0)
+		check(beats == 2 and body.look == "stand" and fx.hits.is_empty() and fx.starts.is_empty(), "Dọn sạch hai vòng Địa Chấn")
+		stage.free()
+
+func _check_horn(face: int) -> void:
+	for hz: int in [30, 60, 120]:
+		var stage := _prepare_cast(face, 420, [Vector2.ZERO, Vector2(-150 * face, 0), Vector2(-150 * face, 160)])
+		var fx := _effects(stage)
+		var body := fx.motion.fighter
+		var dt := 1.0 / hz
+		var start := stage.hero.position
 		stage.cast(6)
 		var struck := false
 		var foot := Vector2.INF
@@ -116,16 +156,13 @@ func _check_horn(face: int) -> void:
 
 func _check_guard(face: int) -> void:
 	for hz: int in [30, 60, 120]:
-		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(800 * face, 0)])
+		var stage := _prepare_cast(face, 280, [Vector2.ZERO, Vector2(800 * face, 0)])
 		var fx := _effects(stage)
 		var body := fx.motion.fighter
 		var dt := 1.0 / hz
-		stage.movement.facing = face
-		stage.hero.position = stage.targets[0].home - Vector2(280 * face, 0)
 		if hz == 120: stage.hero.position.y += 520
 		body.rest(stage.clock)
 		var foot := body.skin().feet[1]
-		stage.combat.tick(0.0, stage.progress)
 		stage.cast(5)
 		var struck := false
 		for frame in ceili(0.72 * hz):

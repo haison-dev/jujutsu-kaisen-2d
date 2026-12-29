@@ -83,6 +83,26 @@ func fracture(at: Vector2, t: float, radius: float, projection: Vector2) -> void
 		crescent(at, reach * projection, phase, 1.38, 26 * (1 - t), SUN, fade)
 		crescent(at, reach * projection * .84, phase + .33, .96, 8, SUN, fade * .83)
 
+func aftershock(at: Vector2, t: float, inner: float, radius: float, projection: Vector2) -> void:
+	var fade := 1.0 - smoothstep(0.44, 1.0, t)
+	var spread := 1.0 - pow(1.0 - t, 4.0)
+	var reach := lerpf(inner, radius, spread)
+	for i in 11:
+		var axis := Vector2.from_angle(i * 2.4) * projection
+		# Continue from the same eleven crack tips left by the first wave.
+		var root := at + axis * inner * (0.52 + (i * 37 % 41) * 0.01)
+		var tip := root.lerp(at + axis * radius, spread)
+		var fork := root.lerp(tip, 0.48) + axis.orthogonal() * spread * (17 + i % 3 * 6)
+		var branch := fork + (tip - fork).rotated(0.74) * 0.72
+		draw_polyline([root, fork, tip], Color(INK, fade), 7, true)
+		streak(root, fork, -2, 5, SUN, fade)
+		streak(fork, tip, 1, 8, SUN, fade)
+		streak(fork, branch, -2, 4, SUN, fade)
+		var jump := 4.0 * t * (1.0 - t)
+		streak(tip, tip + Vector2.UP * (44 + i * 31 % 86) * jump, 9, 16 * fade, SUN, fade)
+	for i in 6:
+		crescent(at, reach * projection, i * TAU / 6.0 - 0.54 * t, 1.21, 18, SUN, fade)
+
 func rush(from: Vector2, at: Vector2, fade: float, tint := ICE) -> void:
 	var path := at - from
 	if path.length_squared() < 16.0 or fade <= 0.01: return
