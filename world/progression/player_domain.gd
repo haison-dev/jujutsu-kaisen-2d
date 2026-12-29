@@ -8,8 +8,19 @@ const CHAPTER := "s09"
 const PRICE := 40
 const DUNGEON_SHARDS := 8
 const TOURNAMENT_SHARDS := 8
-# Classes without an entry still collect shards for later.
-const TITLES := {Classes.MEGUMI: "Ám Ế Đình Viên"}
+# The story never names the domain of Yuji and shows none for Nobara and Panda.
+const TITLES: Dictionary[StringName, String] = {
+	Classes.YUJI: "Sân Ga Ký Ức",
+	Classes.MEGUMI: "Ám Ế Đình Viên",
+	Classes.NOBARA: "Vạn Đinh Cộng Hưởng",
+	Classes.PANDA: "Tam Hồn Đồng Tâm",
+}
+const NOTES: Dictionary[StringName, String] = {
+	Classes.YUJI: "Mỗi nhịp đánh thẳng vào linh hồn ba địch gần Yuji nhất, mạnh hơn khi áp sát. Nhịp cuối là Hắc Thiểm. Truyện chưa đặt tên cho Lãnh địa này, tên và hiệu quả là của game.",
+	Classes.MEGUMI: "Bóng tối dâng lên quanh chỗ kết ấn. Mỗi nhịp gây sát thương lên mọi địch trong vùng.",
+	Classes.NOBARA: "Mỗi nhịp ghim một đinh vào mọi địch trong vùng rồi cộng hưởng, càng nhiều đinh càng đau. Đinh còn lại dùng được cho Trâm và Cộng Hưởng. Đây là thiết kế riêng của game.",
+	Classes.PANDA: "Ba lõi thay phiên theo nhịp. Gấu trúc dựng khiên, Khỉ đột giáng đòn nặng, Tam Giác Long kéo địch vào giữa và làm choáng. Mọi nhịp đều làm chậm. Đây là thiết kế riêng của game.",
+}
 
 var shards := 0
 var unlocked := false
@@ -20,7 +31,10 @@ static func today() -> String:
 	return Time.get_date_string_from_system()
 
 func title(progress: Progress) -> String:
-	return TITLES.get(progress.profile.class_id, "")
+	return TITLES[progress.profile.class_id]
+
+func note(progress: Progress) -> String:
+	return NOTES[progress.profile.class_id]
 
 func eligible(progress: Progress) -> bool:
 	return progress.level >= MIN_LEVEL and progress.story.finished(CHAPTER)
@@ -32,7 +46,6 @@ func payout(progress: Progress, amount: int) -> int:
 # Empty when the exchange can go ahead.
 func exchange_blocked(progress: Progress) -> String:
 	if unlocked: return "Đã học"
-	if title(progress).is_empty(): return "Lớp này chưa có Lãnh địa"
 	if progress.level < MIN_LEVEL: return "Cần cấp %d" % MIN_LEVEL
 	if not progress.story.finished(CHAPTER): return "Cần hoàn thành " + CHAPTER.to_upper()
 	if shards < PRICE: return "Cần %d mảnh" % PRICE

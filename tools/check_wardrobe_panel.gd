@@ -1,0 +1,174 @@
+extends "res://tools/ui_check.gd"
+
+const WardrobePanel := preload("res://world/ui/inventory/wardrobe_panel.gd")
+const Wardrobe := WardrobePanel.Wardrobe
+var panel: WardrobePanel
+var p := Vector2.ZERO
+
+func check_size(size: Vector2i) -> void:
+	for profession: StringName in CampusGame.Classes.PROFILES:
+		create_stage(size, profession)
+		await process_frame
+		var bag := hud.bag
+		var character := bag.character
+		panel = character.wardrobe
+		p = bag.profile_origin()
+		key(KEY_C)
+		check(bag.open and bag.view == bag.View.CHARACTER, "Không mở được Nhân vật")
+		_layout()
+		tap(panel.tab(p).get_center())
+		await check_labels(["Chỉ số", "Tiềm năng", "Sưu tập", "Ngoại trang", "Thú cưỡi", "Danh hiệu", "Cần cấp 5"])
+		check(panel.active and panel.ids.size() == 6, "Chưa mở đủ mẫu ngoại trang")
+		tap(panel.action(p).get_center())
+		check(not panel.pending and stage.progress.wardrobe.owned.is_empty(), "Mua được khi chưa đủ cấp")
+		await _test_outfits()
+		if not failed: await _test_titles()
+		if not failed: await _test_mounts()
+		if not failed: await _bag()
+		stage.free()
+		if failed: return
+		print("OK: %s outfit preview, purchase, saved appearance, titles and mounts at %dp" % [profession, size.y])
+
+func _layout() -> void:
+	var character := hud.bag.character
+	var tabs: Array[Rect2] = [character.potential.tab(p, false), character.potential.tab(p, true), panel.tab(p)]
+	for i in tabs.size():
+		check(Rect2(Vector2.ZERO, hud.size_ui()).encloses(tabs[i]), "Thẻ ngoài màn hình")
+		if i > 0: check(not tabs[i - 1].intersects(tabs[i]), "Các thẻ chồng lên nhau")
+	var bounds := Rect2(p + character.PANEL.position, character.PANEL.size)
+	var controls: Array[Rect2] = [panel.action(p), panel.alternate(p), panel.arrow(p, false), panel.arrow(p, true)]
+	for i in 3: controls.append(panel.category(p, i))
+	for i in panel.PER_PAGE: controls.append(panel.card(p, i))
+	for i in controls.size():
+		check(bounds.encloses(controls[i]) and controls[i].size.y * hud.scale.y >= 44, "Vùng bấm quá nhỏ hoặc ngoài bảng %s" % controls[i])
+		for j in i: check(not controls[i].intersects(controls[j]), "Vùng bấm đè nhau")
+
+func _refresh() -> void:
+	hud.bag.tick(1.0 / 30)
+	hud.refresh(1.0 / 30)
+
+func _outfit(rig: Node2D) -> String:
+	var cloth: Texture2D = rig.get_meta(&"outfit") if rig.has_meta(&"outfit") else null
+	return cloth.resource_path if cloth else ""
+
+func _saved() -> void:
+	var again := HuntSave.new(stage.save_path, stage.class_id)
+	check(again.load_error == OK and again.progress.wardrobe.snapshot() == stage.progress.wardrobe.snapshot(), "Không giữ trang phục khi tải lại")
+	check(again.progress.collection.hidden == stage.progress.collection.hidden, "Không giữ trạng thái ẩn")
+
+func _test_outfits() -> void:
+	var progress := stage.progress
+	var rig := hud.bag.character.rig
+	var slot := Wardrobe.OUTFIT
+	var id := "outfit_training"
+	var price: int = Wardrobe.OUTFITS[id].yen
+	set_level(20)
+	progress.yen = price
+	var before := progress.used_slots
+	_refresh()
+	check(_outfit(rig) == Wardrobe.art_path(id) and _outfit(stage.hero).is_empty(), "Xem thử đã đổi người thật")
+	tap(panel.action(p).get_center())
+	await check_labels(["Xác nhận mua", "Hủy"])
+	tap(panel.alternate(p).get_center())
+	check(not panel.pending and progress.yen == price, "Hủy vẫn mất tiền")
+	tap(panel.action(p).get_center())
+	tap(panel.action(p).get_center())
+	check(progress.yen == 0 and progress.wardrobe.owned == [id] and not progress.wardrobe.worn.has(slot), "Mua không đúng giá hoặc tự mặc")
+	tap(panel.action(p).get_center())
+	_refresh()
+	await check_labels(["Ẩn", "Tháo"])
+	check(progress.collection.icon_for(slot) == id and _outfit(stage.hero) == Wardrobe.art_path(id), "Ngoại trang chưa hiện trên người")
+	_saved()
+	tap(panel.alternate(p).get_center())
+	_refresh()
+	check(progress.collection.is_hidden(slot) and _outfit(stage.hero).is_empty() and _outfit(rig).is_empty(), "Ẩn vẫn còn áo")
+	_saved()
+	tap(panel.alternate(p).get_center())
+	tap(panel.card(p, 1).get_center())
+	_refresh()
+	await check_labels(["Cần cấp 30"])
+	check(_outfit(rig) != _outfit(stage.hero), "Xem bộ khác làm thay đổi bộ đang mặc")
+	tap(panel.card(p, 0).get_center())
+	tap(panel.action(p).get_center())
+	_refresh()
+	check(_outfit(rig).is_empty() and _outfit(stage.hero).is_empty(), "Tháo vẫn còn áo trong phần xem trước")
+	check(not progress.wardrobe.worn.has(slot) and progress.used_slots == before, "Tháo bị mất ô")
+	set_level(80)
+	progress.yen = 999999
+	progress.dungeon_log.points = 999
+	progress.tutorial.progress = progress.Tutorial.Progress.COMPLETE
+	progress.story.chapter = progress.story.index_of("s19")
+	progress.story.step = progress.story.Step.COMPLETE
+	progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+	for i in range(1, panel.ids.size()):
+		tap(panel.card(p, i).get_center())
+		var which := panel.ids[i]
+		var data := Wardrobe.entry(which)
+		var money := progress.yen
+		var points := progress.dungeon_log.points
+		check(panel.selected == which, "Nhấn nhầm mẫu " + which)
+		tap(panel.action(p).get_center())
+		tap(panel.action(p).get_center())
+		check(progress.wardrobe.owned.has(which) and progress.yen == money - data.yen and progress.dungeon_log.points == points - data.points, "Sai tiền hoặc điểm " + which)
+		tap(panel.action(p).get_center())
+		_refresh()
+		check(progress.collection.icon_for(slot) == which and _outfit(stage.hero) == Wardrobe.art_path(which), "Đổi bộ thất bại " + which)
+	_saved()
+
+func _test_titles() -> void:
+	tap(panel.category(p, 2).get_center())
+	check(panel.slot == Wardrobe.TITLE and panel.pages() == 3 and panel.ids.size() == 13, "Thiếu danh hiệu")
+	for i in panel.ids.size():
+		if i > 0 and i % panel.PER_PAGE == 0: tap(panel.arrow(p, true).get_center())
+		tap(panel.card(p, i % panel.PER_PAGE).get_center())
+		var which := panel.ids[i]
+		check(panel.selected == which, "Nhấn nhầm danh hiệu")
+		var info := Wardrobe.entry(which)
+		await check_labels([info.name, info.goal])
+		if not stage.progress.wardrobe.has(stage.progress, which):
+			tap(panel.action(p).get_center())
+			check(not stage.progress.wardrobe.worn.has(Wardrobe.TITLE), "Gắn được danh hiệu đang khóa")
+	tap(panel.action(p).get_center())
+	check(stage.progress.collection.icon_for(Wardrobe.TITLE) == "title_peak", "Thiếu danh hiệu cấp 80")
+	_saved()
+	tap(panel.arrow(p, false).get_center())
+	check(panel.page == 1, "Nút lùi không đổi trang")
+	hud.bag.scroll(panel.card(p, 0).get_center(), -1)
+	check(panel.page == 0, "Cuộn chuột không đổi trang")
+	await check_labels(["Đổi"])
+	tap(panel.action(p).get_center())
+	check(stage.progress.collection.icon_for(Wardrobe.TITLE) == "title_student", "Không đổi được danh hiệu")
+
+func _test_mounts() -> void:
+	tap(panel.category(p, 1).get_center())
+	check(panel.slot == Wardrobe.MOUNT and panel.ids.size() == Wardrobe.MOUNTS.size(), "Chưa mở đủ thú cưỡi có hình")
+	for i in panel.ids.size():
+		var which := panel.ids[i]
+		tap(panel.card(p, i).get_center())
+		var data := Wardrobe.entry(which)
+		await check_labels([data.name, "+%d%% tốc độ" % roundi(data.speed * 100)])
+		for press in 3: tap(panel.action(p).get_center())
+		var wardrobe := stage.progress.wardrobe
+		check(wardrobe.mount_speed(stage.progress.collection) == data.speed, "Sai tốc độ " + which)
+		tap(panel.alternate(p).get_center())
+		check(wardrobe.mount_speed(stage.progress.collection) == 0.0, "Ẩn thú vẫn chạy nhanh")
+		check(panel.preview(stage.progress, Wardrobe.MOUNT).is_empty(), "Ẩn thú vẫn hiện hình")
+		tap(panel.alternate(p).get_center())
+		_saved()
+	print("  Mount art available: ", panel.ids.size(), " / ", Wardrobe.MOUNTS.size())
+
+func _bag() -> void:
+	var bag := hud.bag
+	var char_panel := bag.character
+	for i in Wardrobe.SLOTS.size():
+		tap(char_panel.collection_cell(bag.origin(), i).get_center())
+		check(bag.view == bag.View.ITEMS and bag.pinned and not bag.action().has_area() and not bag.sell_button().has_area(), "Đổi thao tác nút cũ")
+		await check_labels(["Xem sưu tập"])
+		tap(bag._action_rect(bag.ItemAction.COLLECTION).get_center())
+		check(bag.view == bag.View.CHARACTER and panel.active and panel.slot == Wardrobe.SLOTS[i], "Túi mở sai thẻ Sưu tập")
+	tap(char_panel.potential.tab(p, true).get_center())
+	check(char_panel.potential.editing and not panel.active, "Không quay lại Tiềm năng")
+	tap(char_panel.potential.tab(p, false).get_center())
+	check(not char_panel.potential.editing and not panel.active, "Không quay lại Chỉ số")
+	tap(bag.close_button().get_center())
+	check(not char_panel.rig.visible and not bag.open, "Đóng bảng vẫn còn hình")

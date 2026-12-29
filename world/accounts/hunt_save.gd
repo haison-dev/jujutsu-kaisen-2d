@@ -22,7 +22,7 @@ func _init(path: String, class_id := Progress.Classes.YUJI) -> void:
 	progress = Progress.new(class_id)
 	_path = ProjectSettings.globalize_path(path)
 	if not progress.story.valid() or not progress.quests.valid() or not progress.s05.valid() or not Progress.BUILDS.validation_error().is_empty() \
-		or not Progress.GROWTH.validation_error(progress.lessons.book.keys()).is_empty() \
+		or not Progress.GROWTH.validation_error(progress.lessons.book.keys() + [progress.lessons.basic.bar]).is_empty() \
 		or not Gear.AFFIXES.valid(Gear.SLOTS.keys(), Gear.RARITIES.size()) or not Gear.GEMS.valid():
 		load_error = ERR_INVALID_DATA
 		return
@@ -118,6 +118,9 @@ func _decode(loaded: Progress) -> bool:
 	if hidden is Array:
 		for slot in loaded.collection.ENTRIES:
 			if slot in hidden: loaded.collection.hidden.append(slot)
+	# Saves from before the wardrobe have no entry and own nothing yet.
+	if _config.has_section_key(SECTION, "wardrobe") and not loaded.wardrobe.restore(loaded, _config.get_value(SECTION, "wardrobe")):
+		return false
 	if _config.has_section_key(SECTION, "gear") or _config.has_section_key(SECTION, "equipped") or _config.has_section_key(SECTION, "gear_levels"):
 		if not loaded.gear.restore(_config.get_value(SECTION, "gear", -1),
 			_config.get_value(SECTION, "equipped", -1), _config.get_value(SECTION, "gear_levels", {})): return false
@@ -195,6 +198,7 @@ func checkpoint() -> Error:
 	_config.set_value(SECTION, "gear_sockets", progress.gear.sockets)
 	_config.set_value(SECTION, "gear_drilled", progress.gear.drilled)
 	_config.set_value(SECTION, "hidden_cosmetics", progress.collection.hidden)
+	_config.set_value(SECTION, "wardrobe", progress.wardrobe.snapshot())
 	var temporary := _path + ".tmp"
 	var result := _config.save(temporary)
 	if result != OK:

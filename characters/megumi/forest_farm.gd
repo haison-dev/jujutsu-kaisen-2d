@@ -213,7 +213,8 @@ func damage(base: int) -> int:
 
 # Everything except critical hits, for choosing the next skill.
 func expected(mob: Post, base: int, slot: int) -> int:
-	return stage.combat.outgoing(base, _curse_weight(slot), _multiplier(slot, mob), mob, stage.progress)
+	var amount := base * (stage.progress.lessons.basic_damage() if slot == 0 else 1.0)
+	return stage.combat.outgoing(amount, _curse_weight(slot), _multiplier(slot, mob), mob, stage.progress)
 
 func _curse_weight(slot: int) -> float:
 	return stage.progress.class_stat("skill_curse" if slot > 0 else "basic_curse", 0.0)
@@ -240,7 +241,7 @@ func strike_post(post: Post, base: int, slot: int) -> void:
 	var near: Array[Post] = []
 	if slot == 1: near = stage.combat.neighbors("divine_dogs", post, stage.targets, posts.filter(_is_spared))
 	striking = slot
-	stage.combat.land(post, base, _curse_weight(slot), multiplier, progress)
+	stage.combat.land(post, base, _curse_weight(slot), multiplier, progress, 0.0, slot == 0)
 	if slot == 1: stage.combat.spread("divine_dogs", post, near, base, _curse_weight(slot), multiplier, progress)
 	striking = -1
 	if slot == 0:

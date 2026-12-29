@@ -26,7 +26,7 @@ func reset() -> void:
 	confirm_reset = false
 
 func tab(p: Vector2, potential: bool) -> Rect2:
-	return Rect2(p + Vector2(890 if potential else 612, 83), Vector2(276, 46))
+	return Rect2(p + Vector2(797 if potential else 612, 81), Vector2(184, 50))
 
 func row(p: Vector2, index: int) -> Rect2:
 	return Rect2(p + Vector2(628, 246 + index * 74), Vector2(522, 68))
@@ -122,9 +122,9 @@ func _track_change(result: Error, success: String) -> void:
 		ERR_UNAVAILABLE: message = "Chưa đủ điều kiện."
 		_: message = "Chưa lưu được. Hãy thử lại."
 
-func draw_tabs(hud: CampusHUD, p: Vector2) -> void:
-	hud.Look.filter(hud, tab(p, false), "Chỉ số", not editing)
-	hud.Look.filter(hud, tab(p, true), "Tiềm năng   ·   %d" % remaining(hud.g.progress), editing)
+func draw_tabs(hud: CampusHUD, p: Vector2, wardrobe := false) -> void:
+	hud.Look.filter(hud, tab(p, false), "Chỉ số", not editing and not wardrobe)
+	hud.Look.filter(hud, tab(p, true), "Tiềm năng · %d" % remaining(hud.g.progress), editing and not wardrobe)
 
 func draw(hud: CampusHUD, p: Vector2) -> void:
 	var shop = hud.shop

@@ -44,6 +44,8 @@ var black_flash_crit_left := 0.0
 var splashing := false
 # True while a skill of slots 5–8 strikes an area, which heals less.
 var area_blow := false
+# A basic attack has hit a real enemy since the scene last asked.
+var _basic_landed := false
 # Skills that go on after the blow, with the time left and the stat they lend, if any.
 var _lasting: Dictionary[int, Dictionary] = {}
 var _running: Array[int] = []
@@ -54,6 +56,12 @@ var _leech_fraction := 0.0
 func _init(combat_profile: Profile) -> void:
 	profile = combat_profile
 	regen_left = BUILDS.base["regen_interval"]
+
+# The scene asks once per step, so a swing counts once however many it hits.
+func take_basic_hit() -> bool:
+	var landed := _basic_landed
+	_basic_landed = false
+	return landed
 
 func begin_skill(slot: int, at: Vector2, radius: float) -> void:
 	end_skill(slot)
@@ -150,6 +158,7 @@ func reduce_cooldowns(cooldowns: Array[float], slots: Array, progress: Progress,
 
 # What a skill does at one level, for the skill panel.
 func strength(slot: int, rank: int) -> String:
+	if slot == 0: return "%d%%" % roundi(Progress.GROWTH.basic_damage(rank) * 100)
 	var id := String(profile.skill_slots[slot])
 	var power := Lessons.power_at(id, rank)
 	if id == boost_skill: return "+%d%%" % (roundi((profile.buff_multiplier - 1.0) * 100) + power)
@@ -320,8 +329,12 @@ func _resolve_build_hit(arts: Hero, target: Target, targets: Array, progress: Pr
 		if action == 5 and target.hp < target.max_hp * float(black_flash.get("threshold", 0.0)):
 			multiplier *= 1.0 + float(black_flash.get("execute", 0.0))
 	var split: float = BUILDS.curse_weights[action]
-	if action < Hero.COMBO_LENGTH: split = progress.class_stat("basic_curse", 0.0)
-	var damage := outgoing(profile.action_damage[action] + skill_bonus, split, multiplier, target, progress)
+	var amount := float(profile.action_damage[action] + skill_bonus)
+	if action < Hero.COMBO_LENGTH:
+		split = progress.class_stat("basic_curse", 0.0)
+		amount *= progress.lessons.basic_damage()
+		if target.level > 0: _basic_landed = true
+	var damage := outgoing(amount, split, multiplier, target, progress)
 	var critical_damage := progress.stat("crit_damage")
 	var chance := progress.stat("extra_hit_chance") if target.level > 0 else 0.0
 	var bonus_hit := chance > 0.0 and rng.randf() < chance
@@ -353,9 +366,13 @@ func boost(progress: Progress) -> float:
 	var bonus := profile.buff_multiplier - 1.0 + progress.lessons.power(boost_skill) / 100.0
 	return 1.0 + bonus * float(aura.get("offense_scale", 1.0)) + float(aura.get("damage", 0.0))
 
-# One blow by a spirit or by a class with its own moves. The caller has already picked the victim and the multiplier.
-func land(target: Target, amount: float, curse_weight: float, multiplier: float, progress: Progress, pierce := 0.0) -> void:
+# One blow by a spirit or by a class with its own moves. The caller has already picked the victim and the multiplier
+# and says whether it is a basic attack, which grows with its own level.
+func land(target: Target, amount: float, curse_weight: float, multiplier: float, progress: Progress, pierce := 0.0, basic := false) -> void:
 	var enemy := target.level > 0
+	if basic:
+		amount *= progress.lessons.basic_damage()
+		if enemy and target.hp > 0: _basic_landed = true
 	if enemy:
 		engaged = progress.class_stat("chain_window", 2.0)
 		if target.hp < target.max_hp * progress.stat("execute_hp"): multiplier *= 1.0 + progress.stat("execute")

@@ -1,4 +1,5 @@
 extends "res://characters/figure/fight_moves.gd"
+const DOMAIN := 11
 const Stand := preload("res://characters/figure/stand.gd")
 const GUARD := {"origin": Vector2(545, 830), "neck": Vector2(600, 340), "lean": 0.14, "hood": 0.19,
 	"shoulder": [Vector2(800, 520), Vector2(430, 400)], "elbow": [Vector2(865, 665), Vector2(195, 460)], "wrist": [Vector2(960, 595), Vector2(222, 632)], "arm_soft": [55.0, 80.0],
@@ -49,7 +50,8 @@ func _init() -> void:
 		{"name": "thủ thế", "time": 0.70, "impact": 0.28},
 		{"name": "húc sừng", "time": 0.82, "impact": 0.34},
 		{"name": "địa chấn", "time": 1.20, "impact": 0.42, "beats": [0.42, 0.82], "air": true, "fists": true},
-		{"name": "tam lõi hợp kích", "time": 1.60, "impact": 0.34, "beats": [0.34, 0.74, 1.18]}]
+		{"name": "tam lõi hợp kích", "time": 1.60, "impact": 0.34, "beats": [0.34, 0.74, 1.18]},
+		{"name": "ấn Tam Hồn Đồng Tâm", "time": 1.20, "impact": 1.20}]
 
 func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
 	if id != "block": return super(id, sheet)
@@ -57,6 +59,21 @@ func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
 	var block := Stand.skin(who)
 	block.move_child(block.parts.arm0, block.parts.torso.get_index())
 	return block
+
+func _seal(rest: Body) -> Array:
+	var kneel := then(Stand.pose(who, 0.0), Vector2(10, 76), 0.07)
+	kneel.ankle[0].x += 104
+	kneel.head = 0.16
+	arm(kneel, 0, -0.37, -2.43, Vector2(25, 0))
+	arm(kneel, 1, 0.35, 2.31, Vector2(16, -12))
+	var raised := then(kneel, Vector2(-7, -15), -0.05)
+	raised.head = 0.03
+	var open := then(raised, Vector2(7, -17), -0.07)
+	arm(open, 0, 1.32, 1.96)
+	arm(open, 1, -1.08, -1.19)
+	return [[0.0, rest, "stand", ""], [0.18, kneel, "block", "", 0.51],
+		[0.62, raised, "block", ""], [0.98, then(kneel, Vector2(0, 11)), "block", ""],
+		[1.08, open, "block", "out"], [actions[DOMAIN].time, Stand.pose(who, 0.0), "stand", "", 0.43]]
 
 func _block(rest: Body, row: Dictionary) -> Array:
 	var upright := Stand.pose(who, 0.0)
@@ -190,6 +207,7 @@ func keys(action: int, rest: Body) -> Array:
 		8: return _charge(rest, actions[action])
 		9: return _quake(rest, actions[action])
 		10: return _triple(rest, actions[action])
+		DOMAIN: return _seal(rest)
 	var course := _painted_keys(action, rest)
 	for index in range(1, course.size() - 1):
 		var key: Array = course[index]

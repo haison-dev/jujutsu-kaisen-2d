@@ -66,6 +66,8 @@ const AutoCombat := preload("res://world/combat/campus_auto_combat.gd")
 const Strike := preload("res://world/combat/campus_strike.gd")
 var max_life := 100
 var hurt := 0.0
+# Seconds since the last blow, given or taken.
+var _calm := 0.0
 var safe_time := 0.0
 var hit_pause := 0.0
 var combat: Combat
@@ -115,7 +117,7 @@ const ClassStrike := preload("res://world/combat/class_strike.gd")
 var arts: ClassArts
 # An attack or a skill is under way, whatever the class.
 var acting: bool:
-	get: return hero.action >= 0 or (megumi and megumi.action >= 0) or (arts and arts.action >= 0)
+	get: return hero.action >= 0 or (megumi and megumi.action >= 0) or (arts and arts.action >= 0) or skills.class_domain.is_sealing
 # Megumi's cooldowns outlive the scene of one zone.
 var spirit_delays: Array[float] = []
 var spirit_buff := 0.0
@@ -609,6 +611,7 @@ func _ready() -> void:
 	hero.position = SPAWN
 	move_player(0)
 	layout()
+	preload("res://characters/mounts/mount.gd").new().attach(self)
 
 func add_service(area: int, id: Npc, title: String, role: String, at: Vector2, sheet: ZoneNpc.Sheet, frame: int) -> void:
 	var resident := ZoneNpc.new(area, id, title, role, at, Vector2(222, 290))
@@ -800,6 +803,7 @@ func load_ground(replay_requested := false) -> void:
 	load_residents()
 	stop_auto(true)
 	strike.clear()
+	skills.end_domain()
 	# Kills made before the first forest quest starts do not count toward it.
 	var hunting := training == Progress.Tutorial.Progress.COMPLETE and not progress.forest_complete
 	targets = encounters.activate(map_index, passing, hunting, special)
@@ -1112,7 +1116,7 @@ func attack_in_stride() -> void:
 	arts.cast(0)
 
 func skill_title(slot: int) -> String:
-	return progress.lessons.book[String(combat.profile.skill_slots[slot])].title
+	return progress.lessons.lesson_for(String(combat.profile.skill_slots[slot])).title
 
 # Megumi's skills report here once they hit.
 func skill_landed(slot: int) -> void:
@@ -1129,7 +1133,7 @@ func practice(slot: int) -> void:
 	if not raised: return
 	checkpoint()
 	var note := "%s lên cấp %d" % [skill_title(slot), lessons.level_for(id)]
-	if lessons.level_for(id) == progress.BUILDS.branch_level: note += "  ·  Chọn nhánh trong bảng Kỹ năng"
+	if lessons.level_for(id) == progress.BUILDS.branch_level and not lessons.is_basic(id): note += "  ·  Chọn nhánh trong bảng Kỹ năng"
 	hud.shop.notify_player(note)
 
 func live_targets() -> Dictionary:
@@ -1211,6 +1215,7 @@ func check_hit() -> void:
 	var action := arts.resolve() if arts else combat.resolve_hit(hero, targets, hero.position, movement.facing, 0, null, progress, strike.victim)
 	if action >= 0 and not arts: settings.play_confirmed_hit(action)
 	if action >= Hero.COMBO_LENGTH: practice(action - 2)
+	if combat.take_basic_hit(): practice(0)
 	if action >= Hero.COMBO_LENGTH and progress.record_hit(map_index == 0, combat.profile.skill_slots[action - 2]):
 		checkpoint()
 	_batch_hit = false
@@ -1283,6 +1288,7 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 	hit_fx.spark(hero.position - Vector2(0, 98), boss)
 	hurt = 0.55
 	if life==0:
+		skills.end_domain()
 		if director.sparring():
 			director.restart_practice(self)
 			return true
@@ -1308,7 +1314,13 @@ func reflect(received: int, attacker: Encounters.Target) -> void:
 func move_bonus() -> int:
 	var bonus := progress.stat("move_speed")
 	if combat.rush > 0.0: bonus = minf(bonus + progress.stat("rush_speed"), Progress.BUILDS.limits["move_speed"])
+	if riding(): bonus += progress.wardrobe.mount_speed(progress.collection)
 	return roundi(Movement.SPEED * bonus)
+
+# On the mount outside a fight. Any blow, given or taken, gets the hero off it for a few seconds.
+func riding() -> bool:
+	return _calm >= progress.wardrobe.REMOUNT_DELAY and not dungeons.active and not revival.waiting \
+		and progress.wardrobe.mount_speed(progress.collection) > 0.0
 
 # Godot redraws queued items after every physics tick, so a slow frame would draw
 # the whole scene several times. Run its ticks together and draw once.
@@ -1359,6 +1371,7 @@ func advance(dt: float) -> void:
 		layout()
 		return
 	loot.tick(dt)
+	_calm = 0.0 if acting or hurt > 0.0 or combat.engaged > 0.0 else _calm + dt
 	life = mini(max_life, life + combat.tick(dt, progress, hero.buff > 0.0))
 	update_targets(dt)
 	if revival.waiting:
@@ -1417,6 +1430,7 @@ func move_player(dt: float) -> void:
 	if megumi:
 		megumi.advance(dt, axis, attack_pressed)
 		return
+	if skills.class_domain.advance(dt): return
 	if axis != Vector2.ZERO and (not acting or (arts and arts.feet_free())):
 		approaching = false
 		direction = axis

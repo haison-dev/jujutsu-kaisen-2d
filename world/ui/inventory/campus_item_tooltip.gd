@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
+const Chests := preload("res://world/equipment/chests.gd")
 const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Art := preload("res://world/ui/hud_art.gd")
 const Collection := preload("res://world/ui/inventory/campus_collection.gd")
@@ -10,6 +11,7 @@ const PALE := Color("f7e5c9")
 const GREEN := Color("85e8bd")
 
 static func supply_name(id: String) -> String:
+	if Chests.rank_of(id): return Chests.title(id)
 	if Gear.GEMS.is_gem(id): return Gear.GEMS.name_of(id)
 	if id == Economy.STONE: return "Đá cường hóa"
 	if id == CampusGame.Progress.CHARM: return "Mảnh bùa trúc"
@@ -17,6 +19,7 @@ static func supply_name(id: String) -> String:
 	return Economy.CATALOG[id].name if Economy.CATALOG.has(id) else id
 
 static func effect(id: String, progress: CampusGame.Progress) -> String:
+	if Chests.rank_of(id): return Chests.contents(id)
 	if Gear.GEMS.is_gem(id): return Gear.GEMS.effect(id)
 	if id == Economy.STONE: return "Dùng cùng Yên để cường hóa trang bị"
 	if id == CampusGame.Progress.CHARM: return "Vật phẩm nhiệm vụ Rừng trúc"
@@ -42,6 +45,9 @@ static func bounds(mouse: Vector2, screen: Vector2, height: int) -> Rect2:
 
 static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 	if id.is_empty(): return
+	if Chests.rank_of(id):
+		_draw_chest(hud, id, mouse)
+		return
 	if Collection.ENTRIES.has(id):
 		_draw_collection(hud, id, mouse)
 		return
@@ -109,10 +115,24 @@ static func draw(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 			hud.draw_circle(center, 8, Color("100b12"), true, -1, true)
 			if filled.has(i): Art.item(hud, filled[i], center, 23)
 
+static func _draw_chest(hud: CampusHUD, id: String, mouse: Vector2) -> void:
+	var progress := hud.g.progress
+	var box := bounds(mouse, hud.size_ui(), 218)
+	box.position.x = maxf(box.position.x, hud.bag.origin().x + 606)
+	hud.paper(box, Color("21140cfa"), 6, hud.GOLD)
+	var p := box.position
+	Art.item(hud, id, p + Vector2(40, 41), 60)
+	hud.shop.label(Chests.title(id), p + Vector2(79, 34), 19, hud.GOLD)
+	hud.shop.label("Có × %d" % progress.inventory.get(id, 0), p + Vector2(79, 59), 16, PALE)
+	hud.draw_line(p + Vector2(16, 77), p + Vector2(WIDTH - 16, 77), Color("a5702f"))
+	hud.draw_multiline_string(hud.font, p + Vector2(16, 101), Chests.contents(id), HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 32, 16, 5, PALE)
+	var reason := Chests.blocked(progress, id)
+	hud.shop.label("Chọn để mở rương" if reason.is_empty() else reason, p + Vector2(16, 202), 16, GREEN if reason.is_empty() else hud.shop.RED)
+
 static func _draw_collection(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 	var entry: Dictionary = Collection.ENTRIES[id]
 	var collection := hud.g.progress.collection
-	var box := bounds(mouse, hud.size_ui(), 98)
+	var box := bounds(mouse, hud.size_ui(), 145)
 	box.position.x = maxf(box.position.x, 12)
 	var p := box.position
 	hud.paper(box, Color("21140cfa"), 6, hud.GOLD)
@@ -121,3 +141,7 @@ static func _draw_collection(hud: CampusHUD, id: String, mouse: Vector2) -> void
 	var status: String = "Đang sử dụng" if collection.equipped.has(id) else entry.empty
 	if collection.is_hidden(id): status = "Đã ẩn · Tích chọn trong mục Hiển thị"
 	hud.shop.label(status, p + Vector2(16, 78), 16, PALE)
+	var source := "Mua bằng Yên hoặc điểm từ boss phó bản."
+	if id == "collection_title": source = "Tự mở theo thành tích của nhân vật."
+	hud.shop.label(source, p + Vector2(16, 104), 16, PALE)
+	hud.shop.label("Chọn Xem sưu tập để xem và dùng.", p + Vector2(16, 129), 16, hud.GOLD)

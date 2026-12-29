@@ -45,6 +45,22 @@ func _stop() -> void:
 	previous = Vector2.INF
 	fighter.rest(game.clock)
 
+func seal(progress: float) -> void:
+	if progress < 0.0:
+		if fighter.action == Course.DOMAIN: _stop()
+		return
+	if fighter.action != Course.DOMAIN:
+		moving = 0.0
+		legs.hide()
+		fighter.attack(Course.DOMAIN)
+	fighter.strike(progress * course.actions[Course.DOMAIN].time)
+	for key: String in LOWER: fighter.skin().parts[key].visible = true
+
+func seal_center() -> Vector2:
+	var skin := fighter.skin()
+	var center := skin.fist(fighter.pose, 0).lerp(skin.fist(fighter.pose, 1), 0.5)
+	return game.hero.position + center * Fighter.UNIT * Vector2(face, 1) * absf(game.hero.scale.x)
+
 func _process(_delta: float) -> void:
 	if game.clock != last_clock or game.map_index != area or game.revival.waiting: _update()
 
@@ -66,6 +82,7 @@ func _update() -> void:
 	face = game.arts.facing
 	# The sprite's parent may be walking away from the target.
 	scale = Fighter.UNIT * Vector2(face * signf(hero.scale.x), 1)
+	if fighter.action == Course.DOMAIN and game.skills.class_domain.is_sealing: return
 	var distance := (delta / game.PROJECT).length()
 	# The hammer lunge moves the hero too, but its feet follow the leap keys.
 	if action >= 0 and not game.arts.feet_free():

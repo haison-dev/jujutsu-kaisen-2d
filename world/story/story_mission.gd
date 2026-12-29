@@ -1,6 +1,7 @@
 extends Resource
 
 const ExpFormat := preload("res://world/progression/exp_format.gd")
+const Chests := preload("res://world/equipment/chests.gd")
 const Definition := preload("res://world/encounters/encounter_definition.gd")
 
 @export var id: String
@@ -48,4 +49,4 @@ func valid() -> bool:
 	return mob_hp > 0 and boss_hp > 1 and exp > 0 and yen >= 0
 
 func reward() -> String:
-	return "%s EXP  ·  %d Yên" % [ExpFormat.compact(exp), yen]
+	return "%s EXP  ·  %d Yên  ·  %s" % [ExpFormat.compact(exp), yen, Chests.title(Chests.id_for(min_level))]

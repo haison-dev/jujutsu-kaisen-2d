@@ -111,7 +111,10 @@ func _blocked(stage: CampusGame) -> String:
 	if not stage.in_npc_range(stage.Npc.COORDINATOR): return "Hãy đến gần Ijichi"
 	if tab == Tab.DUNGEON: return stage.dungeons.blocked(stage, selected)
 	if tab == Tab.TOURNAMENT: return stage.dungeons.tournament_blocked(stage)
-	return stage.progress.domain.exchange_blocked(stage.progress)
+	var domain := stage.progress.domain
+	if not domain.unlocked and domain.eligible(stage.progress) and domain.shards < domain.PRICE:
+		return "Còn thiếu %d mảnh" % (domain.PRICE - domain.shards)
+	return domain.exchange_blocked(stage.progress)
 
 func draw(hud: CampusHUD) -> void:
 	var origin := (hud.size_ui() - SIZE) * 0.5
@@ -151,7 +154,7 @@ func _draw_tabs(hud: CampusHUD, origin: Vector2) -> void:
 	var coordinator: CampusGame.ZoneNpc = hud.g.npcs.get(hud.g.Npc.COORDINATOR)
 	if coordinator: hud.text(coordinator.title, origin + Vector2(477, 29), 21, hud.IVORY)
 	var balance := "Mảnh Lãnh địa   %d / %d" % [domain.shards, domain.PRICE]
-	if domain.unlocked: balance = "Đã học   ·   " + domain.title(hud.g.progress)
+	if domain.unlocked: balance = "Đã học Lãnh địa"
 	if tab != Tab.TOURNAMENT and tab != Tab.DOMAIN:
 		balance = "Điểm phó bản   " + hud.grouped(hud.g.progress.dungeon_log.points)
 	hud.shop.centered(balance, Rect2(origin + Vector2(621, 3), Vector2(290, 39)), 20, hud.GOLD)
@@ -229,34 +232,45 @@ func _draw_action(hud: CampusHUD, origin: Vector2, caption: String, hint: String
 	hud.shop.centered(hint, Rect2(origin + Vector2(360, 413), Vector2(544, 38)), 18, hud.GOLD)
 	hud.shop.button(Rect2(origin + ACTION.position, ACTION.size), caption, true, blocked.is_empty())
 
+func _draw_domain_note(hud: CampusHUD, origin: Vector2, note: String) -> void:
+	var lines := PackedStringArray()
+	var line := ""
+	for word in note.split(" ", false):
+		var next := line + " " + word if not line.is_empty() else word
+		if not line.is_empty() and hud.shop.width(next, 17) > 870:
+			lines.append(line)
+			line = word
+		else:
+			line = next
+	lines.append(line)
+	for i in lines.size():
+		var y := 548.0 + (i - (lines.size() - 1) * 0.5) * 20
+		hud.shop.centered(lines[i], Rect2(origin + Vector2(32, y), Vector2(890, 20)), 17, hud.IVORY)
+
 func _draw_exchange(hud: CampusHUD, origin: Vector2) -> void:
 	var progress := hud.g.progress
 	var domain := progress.domain
 	var chapter := progress.story.chapters[progress.story.index_of(domain.CHAPTER)]
-	var skill := domain.title(progress)
-	_draw_header(hud, origin, chapter.area, skill if not skill.is_empty() else "Mảnh Lãnh địa")
-	if hud.g.megumi: hud.draw_seal(origin + Vector2(634, 177), 48)
+	_draw_header(hud, origin, chapter.area, hud.domain_caption())
+	hud.draw_seal(origin + Vector2(634, 177), 48)
+	_draw_domain_note(hud, origin, domain.note(progress))
 	var center := origin + Vector2(634, 321)
-	if domain.unlocked and hud.g.megumi:
-		var farm := hud.g.megumi
+	if domain.unlocked:
+		var shared := hud.g.skills.class_domain
 		hud.Look.check(hud, center + Vector2(0, 1), 30)
-		hud.text(HOW_TO_CAST, center + Vector2(0, 48), 21, hud.IVORY)
+		var how := HOW_TO_CAST if hud.g.megumi else "Khi đang mở hoặc hồi, ô này dùng chiêu lớn đã học."
+		hud.shop.centered(how, Rect2(origin + Vector2(358, 348), Vector2(552, 35)), 19, hud.IVORY)
 		var stats := "%d chú lực   ·   %d giây   ·   %d nhịp sát thương   ·   Hồi %d giây" % [
-			farm.DOMAIN_COST, farm.DOMAIN_DURATION, farm.DOMAIN_BEATS.size(), farm.DOMAIN_COOLDOWN]
+			shared.COST, shared.DURATION, shared.BEATS.size(), shared.COOLDOWN]
 		hud.shop.centered(stats, Rect2(origin + Vector2(358, 384), Vector2(552, 38)), 19, hud.GOLD)
-		hud.text("Auto dùng khi gặp boss hoặc ít nhất %d địch ở gần." % farm.DOMAIN_CROWD, center + Vector2(0, 122), 18)
+		hud.text("Auto dùng khi gặp boss hoặc ít nhất %d địch ở gần." % shared.CROWD, center + Vector2(0, 122), 18)
 		hud.shop.button(Rect2(origin + ACTION.position, ACTION.size), "Đã học", true, false)
 		return
 	var rules := "Đổi %d mảnh để học kỹ năng vĩnh viễn" % domain.PRICE
-	if skill.is_empty(): rules = "Hiện chỉ Megumi có thể đổi kỹ năng."
 	hud.text(rules, center, 22, hud.IVORY)
 	hud.text("Thắng phó bản đơn   ·   Tối đa %d mảnh" % domain.DUNGEON_SHARDS, center + Vector2(0, 39), 20)
 	hud.text("Vô địch giải đấu PvE   ·   Tối đa %d mảnh" % hud.g.dungeons.tournament_reward(), center + Vector2(0, 72), 20)
-	_draw_action(hud, origin, "Đổi %d mảnh" % domain.PRICE, "Đã đủ mảnh để học " + skill)
-	var note := "Bạn có thể tích mảnh cho lớp này." if skill.is_empty() else "Mảnh từ hai hoạt động được cộng chung."
-	if domain.eligible(progress) and domain.shards < domain.PRICE:
-		note += "   ·   Còn thiếu %d mảnh" % (domain.PRICE - domain.shards)
-	hud.shop.centered(note, Rect2(origin + Vector2(30, 542), Vector2(894, 31)), 18, hud.GOLD)
+	_draw_action(hud, origin, "Đổi %d mảnh" % domain.PRICE, "Đã đủ mảnh để học Lãnh địa")
 
 func draw_detail(hud: CampusHUD, origin: Vector2) -> void:
 	var g := hud.g

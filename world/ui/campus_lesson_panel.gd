@@ -4,7 +4,7 @@ const LIST := Rect2(40, 92, 430, 546)
 const DETAIL := Rect2(488, 92, 584, 546)
 const SkillBar := preload("res://world/combat/skill_bar.gd")
 const Bindings := preload("res://world/settings/campus_bindings.gd")
-const ROW_GAP := 6.0
+const ROW_GAP := 5.0
 const MASTERY := [Color("ffd45e"), Color("ea8b12")]
 const READY := Color("9dff7a")
 const SOFT := Color("d9c3a0")
@@ -47,9 +47,9 @@ func announce() -> void:
 		hud.shop.notify_player("Học được %s  ·  Mở bảng Kỹ năng" % hud.g.progress.lessons.book[id].title)
 
 func row(slot: int) -> Rect2:
-	var count := Bindings.SKILL_SLOTS
+	var count := Bindings.SKILL_SLOTS + 1
 	var height := floorf((LIST.size.y - ROW_GAP * (count - 1)) / count)
-	return Rect2(hud.shop.origin() + LIST.position + Vector2(0, (slot - 1) * (height + ROW_GAP)), Vector2(LIST.size.x, height))
+	return Rect2(hud.shop.origin() + LIST.position + Vector2(0, slot * (height + ROW_GAP)), Vector2(LIST.size.x, height))
 
 func detail() -> Rect2:
 	return Rect2(hud.shop.origin() + DETAIL.position, DETAIL.size)
@@ -73,13 +73,14 @@ func click(point: Vector2) -> void:
 		toggle()
 		return
 	if not open: return
-	for slot in range(1, Bindings.SKILL_SLOTS + 1):
+	for slot in Bindings.SKILL_SLOTS + 1:
 		if row(slot).has_point(point):
 			selected = slot
 			message = ""
-			if hud.learned_skill(slot):
+			if slot > 0 and hud.learned_skill(slot):
 				hud.binding_panel.arm_skill(slot, point)
 			return
+	if selected == 0: return
 	var stage := hud.g
 	var progress := stage.progress
 	if hud.learned_skill(selected):
@@ -116,12 +117,12 @@ func _choose_branch(id: String, choice: String) -> void:
 
 func draw() -> void:
 	hud.shop.frame(hud.shop.origin(), hud.shop.PANEL, "KỸ NĂNG", hud.shop.close_button())
-	for slot in range(1, Bindings.SKILL_SLOTS + 1): _draw_row(slot)
+	for slot in Bindings.SKILL_SLOTS + 1: _draw_row(slot)
 	if _has_lesson(selected): _draw_detail()
 	else: _draw_special()
 
 func _has_lesson(slot: int) -> bool:
-	return slot > 0 and slot <= _skill_ids.size()
+	return slot >= 0 and slot <= _skill_ids.size()
 
 func _draw_icon(slot: int, state: SkillBar.State, at: Vector2, radius: float) -> void:
 	hud.icon(slot + 2, at, radius)
@@ -133,12 +134,13 @@ func _draw_row(slot: int) -> void:
 	var box := row(slot)
 	hud.Look.card(hud, box, slot == selected)
 	var middle := box.get_center().y
-	var state := hud.g.skills.state(slot)
-	_draw_icon(slot, state, Vector2(box.position.x + 36, middle), 20)
+	var state := hud.g.skills.skill_state(slot)
+	_draw_icon(slot, state, Vector2(box.position.x + 36, middle), 18)
 	var left := box.position.x + 74
-	shop.label(state.title, Vector2(left, middle - 4), 20, shop.GOLD)
-	var key := hud.g.bindings.skill_label(slot)
-	hud.Look.key(hud, hud, box.position + Vector2(406, 18), key)
+	var title := "Đánh thường" if slot == 0 else state.title
+	shop.label(title, Vector2(left, middle - 4), 20, shop.GOLD)
+	var key := OS.get_keycode_string(KEY_SPACE) if slot == 0 else hud.g.bindings.skill_label(slot)
+	hud.Look.key(hud, hud, box.position + Vector2(393 if slot == 0 else 406, 16), key)
 	if not _has_lesson(slot):
 		var hint := "Đã học" if state.is_learned else state.lock_reason
 		shop.label(hint, Vector2(left, middle + 20), 17, SOFT)
@@ -147,7 +149,7 @@ func _draw_row(slot: int) -> void:
 	if state.is_learned:
 		var level := lessons.level_for(id)
 		var caption := "Tối đa" if level == lessons.MAX_LEVEL else "Cấp %d" % level
-		shop.label(caption, Vector2(box.end.x - 46 - shop.width(caption, 17), middle - 4), 17, shop.CREAM)
+		shop.label(caption, Vector2(box.end.x - (76 if slot == 0 else 46) - shop.width(caption, 17), middle - 4), 17, shop.CREAM)
 		_draw_mastery(id, Rect2(left, middle + 4, box.end.x - left - 18, 19), 15)
 	elif learnable(id):
 		shop.label("Học được", Vector2(left, middle + 20), 17, READY)
@@ -161,7 +163,7 @@ func _draw_special() -> void:
 	var progress := hud.g.progress
 	var at := box.position
 	hud.Look.panel(hud, box)
-	var state := hud.g.skills.state(selected)
+	var state := hud.g.skills.skill_state(selected)
 	_draw_icon(selected, state, at + Vector2(74, 74), 50)
 	shop.label(state.title, at + Vector2(146, 57), 28, shop.GOLD)
 	if state.is_learned: shop.button(assign_button(), "Gán   [%s]" % hud.g.bindings.skill_label(selected), true)
@@ -188,14 +190,16 @@ func _draw_special() -> void:
 func _draw_mastery(id: String, box: Rect2, size: int) -> void:
 	var lessons := hud.g.progress.lessons
 	var goal := lessons.mastery_needed(id)
-	var points: int = lessons.mastery.get(id, 0)
+	var points := lessons.points_for(id)
 	hud.Look.bar(hud, box, float(points) / goal if goal > 0 else 1.0, MASTERY, 7)
 	var caption := "%s / %s" % [hud.grouped(points), hud.grouped(goal)] if goal > 0 else "Đã thành thục"
 	hud.text(caption, box.get_center() + Vector2(0, size * 0.36), size, Color.WHITE, 5)
 
 func rank_values(rank: int) -> PackedStringArray:
 	var combat := hud.g.combat
-	var state := hud.g.skills.state(selected)
+	var state := hud.g.skills.skill_state(selected)
+	if selected == 0:
+		return PackedStringArray([combat.strength(0, rank), _percent(hud.g.progress.GROWTH.basic_speed(rank))])
 	if rank == maxi(1, hud.g.progress.lessons.level_for(state.id)):
 		return PackedStringArray([combat.strength(selected, rank), "%d CE" % state.energy_cost, _seconds(state.cooldown_total)])
 	return PackedStringArray([
@@ -205,9 +209,9 @@ func rank_values(rank: int) -> PackedStringArray:
 	])
 
 func _draw_detail() -> void:
-	var state := hud.g.skills.state(selected)
+	var state := hud.g.skills.skill_state(selected)
 	var id := state.id
-	var lesson: Dictionary = hud.g.progress.lessons.book[id]
+	var lesson := hud.g.progress.lessons.lesson_for(id)
 	var lessons := hud.g.progress.lessons
 	var shop := hud.shop
 	var level := lessons.level_for(id)
@@ -216,10 +220,14 @@ func _draw_detail() -> void:
 	var at := box.position
 	hud.Look.panel(hud, box)
 	_draw_icon(selected, state, at + Vector2(74, 74), 50)
+	var title: String = lesson.title if selected == 0 else state.title
 	var title_size := 30
-	while title_size > 19 and shop.width(state.title, title_size) > 269: title_size -= 1
-	shop.label(state.title, at + Vector2(146, 52), title_size, shop.GOLD)
-	if learned: shop.button(assign_button(), "Gán   [%s]" % hud.g.bindings.skill_label(selected), true)
+	while title_size > 19 and shop.width(title, title_size) > 269: title_size -= 1
+	shop.label(title, at + Vector2(146, 52), title_size, shop.GOLD)
+	if selected == 0:
+		shop.centered("Đánh thường  [%s]" % OS.get_keycode_string(KEY_SPACE), assign_button(), 16, shop.CREAM)
+	elif learned:
+		shop.button(assign_button(), "Gán   [%s]" % hud.g.bindings.skill_label(selected), true)
 	shop.label("Cấp %d / %d" % [level, lessons.MAX_LEVEL] if learned else "Chưa học", at + Vector2(146, 82), 20, shop.CREAM)
 	var note: String = lesson.note
 	if selected == SkillBar.Profile.BOOST_SLOT:
@@ -243,10 +251,10 @@ func _draw_detail() -> void:
 
 	var shown := maxi(level, 1)
 	var next := mini(shown + 1, lessons.MAX_LEVEL)
-	var rows := PackedStringArray([lesson.effect, "Tốn chú lực", "Hồi chiêu"])
+	var rows := PackedStringArray([lesson.effect, "Tốc đánh"]) if selected == 0 else PackedStringArray([lesson.effect, "Tốn chú lực", "Hồi chiêu"])
 	var current := rank_values(shown)
 	var upgraded := rank_values(next) if next > shown else PackedStringArray()
-	var table := Rect2(at + Vector2(20, 192), Vector2(544, 152))
+	var table := Rect2(at + Vector2(20, 192), Vector2(544, 38 * (rows.size() + 1)))
 	hud.draw_rect(Rect2(table.position, Vector2(table.size.x, 38)), Color("6b4319"))
 	shop.label("Thông số gốc", table.position + Vector2(14, 26), 19, shop.CREAM)
 	shop.centered("Cấp %d" % shown, Rect2(table.position + Vector2(224, 0), Vector2(150, 38)), 19, shop.CREAM)
@@ -258,8 +266,11 @@ func _draw_detail() -> void:
 		shop.centered(current[i], Rect2(line.position + Vector2(224, 0), Vector2(150, 38)), 20, shop.CREAM)
 		if next == shown: continue
 		hud.Look.arrow_right(hud, line.position + Vector2(384, 19), 12)
-		shop.centered(upgraded[i], Rect2(line.position + Vector2(394, 0), Vector2(150, 38)), 20, shop.CREAM if i == 1 else READY)
+		shop.centered(upgraded[i], Rect2(line.position + Vector2(394, 0), Vector2(150, 38)), 20, shop.CREAM if i == 1 and selected != 0 else READY)
 	hud.draw_rect(table, hud.Look.TAN, false, 1.5)
+	if selected == 0:
+		_draw_basic_info(at)
+		return
 	_draw_branches(id, at)
 	if learnable(id): shop.button(learn_button(), "Học", true)
 	var hint := "Dùng chiêu này đánh quái để tăng điểm thành thục."
@@ -268,6 +279,22 @@ func _draw_detail() -> void:
 	if not message.is_empty(): hint = message
 	var footer := Rect2(Vector2(box.position.x, box.end.y - (96 if learnable(id) else 58)), Vector2(box.size.x, 40))
 	shop.centered(hint, footer, 19, shop.GOLD)
+
+static func _percent(factor: float) -> String:
+	return String.num(factor * 100.0, 2).replace(".", ",") + "%"
+
+func _draw_basic_info(at: Vector2) -> void:
+	var progress := hud.g.progress
+	var shop := hud.shop
+	var middle := detail().get_center().x
+	shop.label("Tốc đánh hiện tại", at + Vector2(34, 349), 19, shop.CREAM)
+	hud.text(_percent(progress.stat("attack_speed")), at + Vector2(319, 349), 20, READY)
+	shop.label("Đã tính trang bị và tiềm năng.", at + Vector2(34, 376), 17, SOFT)
+	hud.text("Giữ phím %s hoặc nhấn nút đánh thường." % OS.get_keycode_string(KEY_SPACE), Vector2(middle, at.y + 425), 19)
+	hud.text("Không tốn chú lực.", Vector2(middle, at.y + 454), 18, SOFT)
+	var maxed := progress.lessons.level_for(progress.lessons.basic.id) == progress.lessons.MAX_LEVEL
+	var hint := "Đánh thường đã đạt cấp cao nhất." if maxed else "Mỗi đòn trúng quái cộng 1 điểm. Người rơm không tính."
+	hud.text(hint, Vector2(middle, at.y + 515), 19, shop.GOLD)
 
 func _draw_branches(id: String, at: Vector2) -> void:
 	var progress := hud.g.progress

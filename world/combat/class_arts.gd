@@ -308,7 +308,7 @@ func _hit(target: Target, multiplier := 1.0, pierce := 0.0) -> void:
 	var progress := stage.progress
 	points.append(target.position)
 	connected = true
-	stage.combat.land(target, _base(), _curse_weight(), multiplier * _boost(target), progress, pierce)
+	stage.combat.land(target, _base(), _curse_weight(), multiplier * _boost(target), progress, pierce, action < COMBO)
 	if is_instance_valid(target): target.press()
 
 func _base() -> int:

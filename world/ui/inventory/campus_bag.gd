@@ -13,12 +13,13 @@ const MENU_WIDTH := 248.0
 const MENU_BUTTON_HEIGHT := 39.0
 enum Filter { ALL, GEAR, SUPPLIES }
 enum View { ITEMS, CHARACTER }
-enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN, GEMS, OPEN_FORGE }
+enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN, GEMS, OPEN_FORGE, COLLECTION }
 const Collection := preload("res://world/ui/inventory/campus_collection.gd")
 const VIEW_NAMES := ["Túi đồ", "Nhân vật"]
 const Shop := preload("res://world/ui/inventory/campus_shop.gd")
 const Art := preload("res://world/ui/hud_art.gd")
 const Tooltip := preload("res://world/ui/inventory/campus_item_tooltip.gd")
+const Chests := Tooltip.Chests
 
 var hud: CampusHUD
 var stage: CampusGame
@@ -43,6 +44,8 @@ var batch_salvage_tier := -1
 var _batch_salvage_items: Array[String] = []
 var _batch_salvage_shards := 0
 var notice := ""
+var chest_rewards := {}
+var _opened_chest := ""
 
 func _init(owner_hud: CampusHUD) -> void:
 	hud = owner_hud
@@ -70,6 +73,7 @@ func toggle(initial_filter := Filter.ALL, initial_view := View.ITEMS) -> void:
 
 func switch_view(next: View) -> void:
 	visibility_open = false
+	character.wardrobe.close()
 	character.potential.reset()
 	character.first_row = 0
 	view = next
@@ -86,6 +90,8 @@ func show_purchase(id: String, equip: bool) -> void:
 		apply_selected()
 
 func _clear_selection() -> void:
+	chest_rewards.clear()
+	_opened_chest = ""
 	hovered = ""
 	selected = ""
 	forging = false
@@ -140,7 +146,7 @@ func profile_origin() -> Vector2:
 	return origin() + Vector2(0, 1)
 
 func scroll(point: Vector2, rows: int) -> void:
-	if visibility_open or batch_salvage_open: return
+	if visibility_open or batch_salvage_open or not chest_rewards.is_empty(): return
 	if view == View.CHARACTER:
 		character.scroll(stage, profile_origin(), point, rows)
 	elif grid_rect().has_point(point) and gear_filter.menu == GearFilter.Menu.CLOSED:
@@ -181,6 +187,9 @@ func salvage_button() -> Rect2:
 	return _action_rect(ItemAction.SALVAGE)
 
 func _menu_actions() -> Array[ItemAction]:
+	if not chest_rewards.is_empty(): return []
+	if Collection.ENTRIES.has(selected): return [ItemAction.COLLECTION]
+	if Chests.rank_of(selected): return [ItemAction.PRIMARY]
 	if Gear.is_gear(selected):
 		if selected not in stage.progress.gear.owned: return []
 		if forging: return [ItemAction.PRIMARY, ItemAction.OPEN_FORGE, ItemAction.FORGE]
@@ -194,17 +203,21 @@ func _menu_actions() -> Array[ItemAction]:
 	if Economy.CATALOG.has(selected) and Economy.CATALOG[selected].sell > 0: actions.append(ItemAction.SELL)
 	return actions
 
+func _menu_header() -> float:
+	if Collection.ENTRIES.has(selected): return 73.0
+	return 64.0 if forging else 0.0
+
 func _menu_box(count: int) -> Rect2:
 	var p := origin()
 	var anchor := p + _menu_anchor
-	var height := 10.0 + count * MENU_BUTTON_HEIGHT + (64.0 if forging else 0.0)
+	var height := 10.0 + count * MENU_BUTTON_HEIGHT + _menu_header()
 	var x := anchor.x + 16
 	if x + MENU_WIDTH > p.x + SIZE.x - 18: x = anchor.x - MENU_WIDTH - 16
 	var y := clampf(anchor.y - 16, p.y + 134, p.y + 610 - height)
 	return Rect2(Vector2(maxf(x, p.x + 30), y), Vector2(MENU_WIDTH, height))
 
 func _menu_row(box: Rect2, index: int) -> Rect2:
-	var y := 5.0 + (64.0 if forging else 0.0) + index * MENU_BUTTON_HEIGHT
+	var y := 5.0 + _menu_header() + index * MENU_BUTTON_HEIGHT
 	return Rect2(box.position + Vector2(6, y), Vector2(box.size.x - 12, MENU_BUTTON_HEIGHT - 3))
 
 func _action_rect(kind: ItemAction) -> Rect2:
@@ -255,6 +268,7 @@ func item_at(point: Vector2) -> String:
 
 func hover(point: Vector2) -> void:
 	hovered = ""
+	if not chest_rewards.is_empty(): return
 	if visibility_open or batch_salvage_open or gear_filter.menu != GearFilter.Menu.CLOSED: return
 	if not _menu_actions().is_empty(): return
 	pointer = point
@@ -268,6 +282,12 @@ func click(point: Vector2) -> void:
 	hovered = ""
 	if close_button().has_point(point):
 		toggle()
+		return
+	if not chest_rewards.is_empty():
+		if chest_action(false).has_point(point) or not chest_box().has_point(point):
+			_clear_selection()
+		elif chest_action(true).has_point(point) and stage.progress.inventory.has(_opened_chest):
+			_open_chest(_opened_chest)
 		return
 	if batch_salvage_open:
 		_click_batch_salvage(point)
@@ -363,6 +383,10 @@ func _select(id: String, at: Vector2) -> void:
 func _activate(kind: ItemAction) -> void:
 	if kind != ItemAction.SALVAGE: confirming_salvage = false
 	match kind:
+		ItemAction.COLLECTION:
+			var slot := selected
+			switch_view(View.CHARACTER)
+			character.wardrobe.show(stage.progress, slot)
 		ItemAction.ASSIGN:
 			hud.binding_panel.show_item(selected)
 		ItemAction.GEMS, ItemAction.OPEN_FORGE:
@@ -402,7 +426,9 @@ func clear_empty_stack() -> void:
 		first_row = mini(first_row, max_first_row())
 
 func apply_selected() -> void:
-	if Bindings.is_item(selected):
+	if Chests.rank_of(selected):
+		_open_chest(selected)
+	elif Bindings.is_item(selected):
 		if selected in Economy.POTIONS:
 			stage.use_potion(selected)
 			notice = hud.shop.message
@@ -414,6 +440,58 @@ func apply_selected() -> void:
 			notice = "Lưu thất bại. Trang bị cũ được giữ lại."
 		else:
 			notice = ""
+
+func _open_chest(id: String) -> void:
+	notice = Chests.blocked(stage.progress, id)
+	if not notice.is_empty(): return
+	var result := Chests.open(stage.save, id, stage.economy.rng)
+	if result.is_empty():
+		chest_rewards.clear()
+		_opened_chest = ""
+		notice = Economy.SAVE_ERROR
+		return
+	chest_rewards = result
+	_opened_chest = id
+	clear_empty_stack()
+
+func chest_box() -> Rect2:
+	return Rect2(origin() + Vector2(648, 187), Vector2(480, 368))
+
+func chest_action(again: bool) -> Rect2:
+	var row := chest_box().position + Vector2(0, 310)
+	if not stage.progress.inventory.has(_opened_chest):
+		return Rect2() if again else Rect2(row + Vector2(156, 0), Vector2(168, 40))
+	if again: return Rect2(row + Vector2(191, 0), Vector2(262, 40))
+	return Rect2(row + Vector2(28, 0), Vector2(152, 40))
+
+func _draw_chest_rewards() -> void:
+	var box := chest_box()
+	var p := box.position
+	hud.Look.panel(hud, box, hud.Look.AMBER)
+	Art.item(hud, _opened_chest, p + Vector2(40, 33), 54)
+	hud.shop.label(Chests.title(_opened_chest), p + Vector2(79, 40), 21, GOLD)
+	var rewards := {Economy.YEN: chest_rewards.yen}
+	rewards.merge(chest_rewards.items)
+	if not chest_rewards.gear.is_empty(): rewards[chest_rewards.gear] = 1
+	var y := 78
+	for id: String in rewards:
+		var title := "Yên" if id == Economy.YEN else Tooltip.supply_name(id)
+		var tint := TEXT
+		if Gear.is_gear(id):
+			tint = Gear.rarity(id).color
+			title = Gear.item(id).name + "  ·  " + Gear.rarity(id).name
+		Art.item(hud, id, p + Vector2(44, y), 37)
+		hud.shop.centered(title, Rect2(p + Vector2(70, y - 20), Vector2(295, 40)), 17, tint)
+		hud.shop.label("+" + hud.grouped(rewards[id]), p + Vector2(376, y + 6), 17, GOLD)
+		y += 42
+	var more: int = stage.progress.inventory.get(_opened_chest, 0)
+	hud.shop.button(chest_action(false), "Xong", more == 0)
+	if more > 0:
+		var reason := Chests.blocked(stage.progress, _opened_chest)
+		var caption := "Mở tiếp  ·  Còn %d" % more if reason.is_empty() else reason
+		hud.shop.button(chest_action(true), caption, true, reason.is_empty())
+	if not notice.is_empty():
+		hud.shop.centered(notice, Rect2(p + Vector2(8, 272), Vector2(box.size.x - 16, 29)), 16, hud.shop.RED)
 
 func draw_window() -> void:
 	var p := origin()
@@ -439,8 +517,14 @@ func draw_window() -> void:
 	if filter == Filter.GEAR and gear_filter.catalog:
 		count = "%d mẫu" % contents().size()
 	hud.shop.centered(count, Rect2(p + Vector2(900,616),Vector2(138,43)),19,GOLD)
+	if not chest_rewards.is_empty():
+		_draw_chest_rewards()
+		return
 	if not notice.is_empty():
-		hud.text(notice, p + Vector2(SIZE.x * 0.5, SIZE.y + 28), 18, TEXT)
+		if Chests.rank_of(selected):
+			hud.shop.centered(notice, Rect2(p + Vector2(445, 44), Vector2(360, 33)), 17, hud.shop.RED)
+		else:
+			hud.text(notice, p + Vector2(SIZE.x * 0.5, SIZE.y + 28), 18, TEXT)
 	if batch_salvage_open:
 		_draw_batch_salvage()
 		return
@@ -508,6 +592,14 @@ func _draw_menu() -> void:
 	var progress := stage.progress
 	var box := _menu_box(actions.size())
 	hud.Look.panel(hud, box, hud.Look.AMBER)
+	if Collection.ENTRIES.has(selected):
+		var line := Rect2(box.position + Vector2(8, 5), Vector2(box.size.x - 16, 23))
+		hud.shop.centered(progress.collection.name_for(selected), line, 18, GOLD)
+		line.position.y += 23
+		var source := "Đạt thành tích để mở" if selected == "collection_title" else "Mua bằng Yên hoặc điểm phó bản"
+		hud.shop.centered(source, line, 16, TEXT)
+		line.position.y += 23
+		hud.shop.centered("Xem trước, dùng hoặc tháo", line, 16, TEXT)
 	var level: int = progress.gear.levels.get(selected, 0)
 	var rules := Gear.RULES
 	var can_price := rules.valid() and level < rules.MAX_LEVEL
@@ -524,6 +616,9 @@ func _draw_menu() -> void:
 		var available := true
 		var primary := actions[i] == ItemAction.PRIMARY
 		match actions[i]:
+			ItemAction.COLLECTION:
+				caption = "Xem sưu tập"
+				primary = true
 			ItemAction.ASSIGN:
 				caption = "Gán"
 			ItemAction.GEMS:
@@ -531,7 +626,11 @@ func _draw_menu() -> void:
 			ItemAction.OPEN_FORGE:
 				caption = "Xem trước / Cường hóa ×5"
 			ItemAction.PRIMARY:
-				if forging:
+				if Chests.rank_of(selected):
+					caption = Chests.blocked(progress, selected)
+					available = caption.is_empty()
+					if available: caption = "Mở rương" if notice.is_empty() else "Thử mở lại"
+				elif forging:
 					available = _can_forge()
 					caption = "Đập +%d" % (level + 1) if available else "Chưa đủ hoặc đã tối đa"
 				elif Gear.is_gear(selected):

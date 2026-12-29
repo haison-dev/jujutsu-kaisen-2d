@@ -13,6 +13,7 @@ func check_size(size: Vector2i) -> void:
 			stage.free()
 			return
 		await _check_slots()
+		if not stage.megumi: await _check_shared_domain()
 		_check_migration()
 		stage.free()
 		if failed: return
@@ -44,6 +45,14 @@ func _check_menus() -> void:
 	check(stage.economy.rng.state == state, "Mở Cẩm nang làm đổi lượt quay đồ")
 	_check_equipment()
 	await check_labels(["Hướng dẫn", "Vật phẩm", "Boss"])
+	var found := false
+	for entry in hud.handbook.catalog.guides:
+		if entry.title != "Lãnh địa": continue
+		found = true
+		hud.handbook._select(entry)
+		check(hud.handbook._lines.size() <= 11, "Mô tả Lãnh địa bị cắt")
+		await check_labels([hud.domain_caption()])
+	check(found, "Thiếu hướng dẫn Lãnh địa")
 	await _check_drops()
 	tap(hud.handbook.close_button().get_center())
 	check(not hud.handbook.open, "Chưa đóng Cẩm nang")
@@ -351,6 +360,52 @@ func _check_stacked_effects() -> void:
 	stage.progress.lessons.levels = previous_levels
 	set_level(previous_level)
 	stage.combat.tick(0.0, stage.progress)
+
+func _check_shared_domain() -> void:
+	_reset_cast()
+	stage.jump_to(stage.progress.sukuna.AREA)
+	stage.stop_auto(true)
+	stage.progress.domain.unlocked = true
+	var shared := stage.skills.class_domain
+	stage.move_player(0.0)
+	var slot := Bindings.DOMAIN_SKILL
+	var state := stage.skills.skill_state(slot)
+	var key_slot := 3
+	check(stage.bindings.assign_skill(key_slot, slot) == OK, "Không đổi được ô Lãnh địa")
+	check(key_slot > 0 and state.is_learned, "Mất chiêu lớn sau khi học Lãnh địa")
+	await check_labels([])
+	check(hud._shared_id == "domain" and hud.DOMAIN_ICONS[stage.class_id].get_size() == Vector2(256, 256), "Sai biểu tượng khi có Lãnh địa")
+	var origin := "tên do game đặt" if stage.class_id == CampusGame.Classes.YUJI else "thiết kế riêng của game"
+	var title := stage.progress.domain.title(stage.progress)
+	hud.draw.connect(hud._draw_skill_tip.bind(stage.skills.state(slot)), CONNECT_ONE_SHOT)
+	await check_labels([title, origin])
+	check(hud.skill_caption(slot) == state.title and hud.learned_skill(slot), "Sai chiêu gốc trong bảng Kỹ năng")
+	key(KEY_K)
+	tap(hud.lessons.row(slot).get_center())
+	await check_labels([state.title])
+	tap(hud.shop.close_button().get_center())
+	stage.energy = shared.COST - 1
+	tap(hud.skill_center(key_slot))
+	check(hud.shop.message == "Chưa đủ chú lực" and not shared.is_sealing, "Thiếu CE vẫn đổi sang chiêu lớn")
+	stage.energy = stage.progress.max_energy
+	tap(hud.skill_center(key_slot))
+	check(shared.is_sealing, "Không kết ấn từ vị trí đã gán")
+	await _check_timer(key_slot, "Kết ấn")
+	stage.move_player(shared.SEAL)
+	await check_labels(["%d s" % shared.DURATION])
+	check(hud._shared_id == state.id, "Không trả biểu tượng chiêu lớn sau khi mở")
+	_check_buff_rect(0, "%d s" % shared.DURATION)
+	hud.draw.connect(hud._draw_skill_buff.bind(0, slot, title, shared.left, hud.buff_rect().get_center(), true), CONNECT_ONE_SHOT)
+	await check_labels([title, origin, "Đang duy trì"])
+	stage.hero.cooldowns[slot] = 7.0
+	await _check_timer(key_slot, "7")
+	_check_buff_rect(0, "%d s" % shared.DURATION)
+	stage.skills.end_domain()
+	await _check_timer(key_slot, "7")
+	_check_buff_rect(0, "%d s" % ceili(shared.cooldown))
+	shared.advance(shared.COOLDOWN)
+	await check_labels([])
+	check(hud._shared_id == "domain", "Chưa hiện lại biểu tượng khi hết hồi Lãnh địa")
 
 func _check_migration() -> void:
 	var old := {"skills": [4, 3, 1, 2], "items": [stage.Economy.CE, stage.Economy.HP], "keys": [KEY_X, KEY_7, KEY_Z, KEY_3, KEY_C, KEY_H]}

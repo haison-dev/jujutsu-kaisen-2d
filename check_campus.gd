@@ -5678,6 +5678,8 @@ func check_equipment(stage) -> void:
 	click_at(stage, Vector2(track.get_center().x, track.position.y))
 	assert(bag.first_row == 0)
 	for i in bag.Collection.ENTRIES.size():
+		# The open menu covers the next cell.
+		bag._clear_selection()
 		click_at(stage, panel.collection_cell(bag.origin(), i).get_center())
 		assert(bag.selected == bag.Collection.ENTRIES.keys()[i] and bag.pinned)
 		assert(bag.first_row >= 0 and bag.first_row <= bag.max_first_row())

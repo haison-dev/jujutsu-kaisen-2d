@@ -1,0 +1,83 @@
+extends Node2D
+# The same origin and pivots as source/paint.gd, in the 320 px drawing.
+const ART := preload("res://characters/mounts/parts.tres")
+const AXLE := Vector2(67, 199)
+const CRANK := Vector2(142, 201)
+const ARM := Vector2(11, 27)
+# Seat, handhold, height of floor, width in world units per source pixel.
+const FRAME := {
+	"bicycle": [Vector2(120, 105), Vector2(184, 75), 259.0, 0.56],
+	"motorbike": [Vector2(123, 114), Vector2(188, 87), 248.0, 0.68],
+	"broom": [Vector2(154, 146), Vector2(234, 100), 320.0, 0.64],
+	"ray": [Vector2(168, 123), Vector2(219, 90), 295.0, 0.76],
+	"dragon": [Vector2(150, 122), Vector2(200, 90), 329.0, 0.82],
+}
+var id := ""
+var seat: Vector2
+var grip: Vector2
+var crank := 0.0
+var wheel := 0.0
+var phase := 0.0
+var effort := 0.0
+
+func change(next: String) -> void:
+	id = next
+	seat = FRAME[id][0]
+	grip = FRAME[id][1]
+	wheel = 0.0
+	crank = 0.0
+	phase = 0.0
+
+func airborne() -> bool:
+	return id != "bicycle" and id != "motorbike"
+
+func step(travel: float, dt: float, speed: float) -> void:
+	effort = speed
+	phase = fposmod(phase + dt * TAU * (1.0 + 0.75 * speed) / 1.35, TAU)
+	if not airborne():
+		wheel = fposmod(wheel + travel / (59.0 if id == "bicycle" else 48.0), TAU)
+		crank = fposmod(crank + travel / 108.0, TAU)
+	queue_redraw()
+
+func pedal(side: int) -> Vector2:
+	return CRANK + ARM.rotated(crank + (PI if side == 0 else 0.0))
+
+func _part(key: StringName, pivot := Vector2.ZERO, angle := 0.0, offset := Vector2.ZERO, size := Vector2.ONE) -> void:
+	var region := ART.region(key)
+	var start := Vector2(ART.boxes[key].position) * ART.zoom
+	draw_set_transform(pivot + offset, angle, size)
+	draw_texture_rect_region(ART.texture, Rect2(start - pivot, region.size), region)
+
+func _draw() -> void:
+	match id:
+		"bicycle", "motorbike":
+			var rim := &"spokes" if id == "bicycle" else &"tire"
+			_part(rim, AXLE, wheel)
+			_part(rim, AXLE, wheel, Vector2(179, 0))
+			_part(id)
+			if id == "bicycle": _part(&"pedal", CRANK, crank)
+		"broom":
+			var tie := Vector2(97, 149)
+			_part(&"broom")
+			_part(&"ribbon", tie, 0.17 * sin(phase * 2.0 + 0.6) + effort * 0.22)
+			_part(&"straw", tie, 0.08 * sin(phase * 2.0) + effort * 0.12)
+		"ray":
+			var wave := sin(phase)
+			_part(&"tail", Vector2(99, 161), 0.26 * sin(phase - 0.7))
+			_part(&"far_fin", Vector2(176, 137), -wave * 0.18, Vector2.ZERO, Vector2(1, 0.75 + wave * 0.36))
+			_part(&"ray")
+			_part(&"fin", Vector2(172, 177), wave * 0.2, Vector2.ZERO, Vector2(1, 0.76 - wave * 0.4))
+			_reins(Vector2(250, 151))
+		"dragon":
+			_part(&"coil", Vector2(230, 141), 0.075 * sin(phase - 0.5))
+			_part(&"dragon")
+			_part(&"head", Vector2(220, 133), 0.055 * sin(phase + 0.8) - 0.05 * effort)
+			_reins(Vector2(237, 117))
+
+func _reins(anchor: Vector2) -> void:
+	draw_set_transform(Vector2.ZERO)
+	var rope := PackedVector2Array([seat + Vector2(16, 13), grip - Vector2(10, -4),
+		grip + Vector2(10, -4), (grip + anchor) * 0.5 + Vector2(-2, 4.0 * sin(phase)), anchor])
+	draw_polyline(rope, Color("20132b"), 6.0, true)
+	draw_polyline(rope, Color("ffce72"), 2.5, true)
+	draw_circle(anchor, 4.0, Color("ffce72"))

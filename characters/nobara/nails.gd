@@ -9,6 +9,7 @@ var motion: NobaraMotion
 const NobaraFX := preload("res://characters/nobara/fx.gd")
 var spells: NobaraFX
 var techniques := preload("res://characters/nobara/techniques.gd").new()
+var domain := preload("res://characters/nobara/domain_fx.gd").new()
 var impacts: Array[Dictionary] = []
 var origin := Vector2.ZERO
 var shot := false
@@ -30,6 +31,8 @@ func attach(stage: CampusGame) -> void:
 	add_child(spells)
 	add_child(techniques)
 	techniques.attach(motion)
+	add_child(domain)
+	domain.attach(motion)
 
 func reset() -> void:
 	if spells: spells.clear()
@@ -43,6 +46,7 @@ func _process(_dt: float) -> void:
 	while impacts and game.clock - impacts.front().time > 0.46: impacts.pop_front()
 	if spells: spells.tick()
 	techniques.tick()
+	domain.tick()
 	queue_redraw()
 
 func _release(index: int) -> void:

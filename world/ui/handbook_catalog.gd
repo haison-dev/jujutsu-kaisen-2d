@@ -157,7 +157,7 @@ func _guides(stage: CampusGame) -> void:
 	var keys := stage.bindings
 	var shortcuts := PackedStringArray()
 	for slot in keys.SKILL_SLOTS:
-		var state := stage.skills.state(keys.skill(slot + 1))
+		var state := stage.skills.skill_state(keys.skill(slot + 1))
 		shortcuts.append("%s  ·  %s" % [keys.label(slot), state.title])
 	for index in keys.ITEM_SLOTS:
 		shortcuts.append("%s  ·  %s" % [keys.label(keys.SKILL_SLOTS + index), Info.supply_name(keys.item(index))])
@@ -187,7 +187,12 @@ func _guides(stage: CampusGame) -> void:
 	guides.append(Entry.new("Giải đấu sức mạnh", "Hoạt động", "Giải PvE tại Ijichi", [
 		"Cấp %d và nhận thưởng %s. Mỗi ngày một lượt, trừ ngay khi vào." % [domain.MIN_LEVEL, domain.CHAPTER.to_upper()],
 		"Thắng %d trận trong %d phút để nhận thưởng cuối giải. Các đối thủ không rơi đồ." % [cup.fight.last_wave + 1, cup.seconds / 60]]))
-	guides.append(Entry.new("Lãnh địa", "Hoạt động", "Ám Ế Đình Viên của Megumi", [
+	var control_note := "Khi đã học, chạm ô Lãnh địa trong trận để kết ấn."
+	if not stage.megumi:
+		control_note = "Cùng một ô dùng Lãnh địa khi sẵn sàng và chiêu lớn khi Lãnh địa đang mở hoặc hồi. Học chiêu lớn ở bảng Kỹ năng."
+	guides.append(Entry.new("Lãnh địa", "Hoạt động", stage.hud.domain_caption(), [
+		domain.note(progress),
 		"Cấp %d và nhận thưởng %s. Thắng phó bản hoặc giải PvE để tích mảnh." % [domain.MIN_LEVEL, domain.CHAPTER.to_upper()],
-		"Megumi đổi %d mảnh tại thẻ Lãnh địa ở Ijichi. Khi chiến đấu, chạm ô Lãnh địa, mặc định là ô 8." % domain.PRICE,
+		"Đổi %d mảnh ở thẻ Lãnh địa khi gặp Ijichi. Mặc định dùng ô 8." % domain.PRICE,
+		control_note,
 		"Đã học" if domain.unlocked else "Đang có %d / %d mảnh" % [domain.shards, domain.PRICE]]))

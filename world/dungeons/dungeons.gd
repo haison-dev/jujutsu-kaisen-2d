@@ -4,6 +4,7 @@ extends RefCounted
 const Dungeon := preload("res://world/dungeons/dungeon.gd")
 const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Domain := preload("res://world/progression/player_domain.gd")
+const Chests := preload("res://world/equipment/chests.gd")
 const PointShop := preload("res://world/dungeons/point_shop.gd")
 const ItemInfo := preload("res://world/ui/inventory/campus_item_tooltip.gd")
 const Activities := preload("res://world/activities/activities.gd")
@@ -226,7 +227,7 @@ func fail(g: CampusGame) -> void:
 	over = true
 	seconds_left = LOST_SECONDS
 	g.stop_auto(true)
-	if g.megumi: g.megumi.end_domain()
+	g.skills.end_domain()
 	g.encounters.dismiss()
 	if not hunt: return
 	seconds_left = HUNT_RESULT_SECONDS
@@ -236,7 +237,7 @@ func _win(g: CampusGame) -> void:
 	won = true
 	over = true
 	seconds_left = LOOT_SECONDS
-	if g.megumi: g.megumi.end_domain()
+	g.skills.end_domain()
 	_unpaid = true
 	g.encounters.dismiss()
 	_pay(g)
@@ -246,6 +247,7 @@ func _pay(g: CampusGame) -> void:
 	var items: Dictionary[String, int] = {}
 	if run.stones > 0: items[Economy.STONE] = run.stones
 	if run.shards > 0: items[Economy.SHARD] = run.shards
+	items[Chests.id_for(run.levels.x)] = 1
 	_retry = 1.0
 	var domain := g.progress.domain
 	var fragments := domain.payout(g.progress, Domain.TOURNAMENT_SHARDS if tournament else Domain.DUNGEON_SHARDS)

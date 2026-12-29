@@ -84,6 +84,7 @@ func run() -> void:
 			&"summoner": check_megumi()
 			&"caster": check_nobara()
 			&"guardian": check_panda()
+		if class_id != Classes.MEGUMI: check_shared_slot(class_id)
 		check_auto(class_id)
 		print("OK: eight slots of ", class_id)
 	finish()
@@ -675,6 +676,32 @@ func check_old_techniques() -> void:
 	check(bar.state(8).energy_cost == 50 and bar.state(8).cooldown_total == 180.0 and bar.use(8).is_empty(), "Ô 8 mở Lãnh địa")
 	run_for(stage, 1.5)
 	check(bar.state(8).active_left > 0.0 and bar.state(8).cooldown_left > 170.0, "Ô 8 cho biết Lãnh địa đang mở")
+	stage.free()
+
+# Slot 8 holds the strongest skill until a learned domain is ready, and again while that is on cooldown.
+# This bar is not the one of the stage, so it works before the stage runs the domain. check_player_domain.gd has the rest.
+func check_shared_slot(class_id: StringName) -> void:
+	var stage := arena(class_id, [Vector2.ZERO])
+	run_for(stage, TICK)
+	var bar := SkillBar.new(stage)
+	var domain := bar.class_domain
+	var id: String = SKILLS[class_id][3]
+	stage.progress.domain.unlocked = true
+	stage.energy = 60.0
+	check(bar.state(8).id == id, "%s: ô 8 đổi sang Lãnh địa khi sân chưa chạy Lãnh địa" % class_id)
+	domain.advance(0.0)
+	check(bar.state(8).id == "domain" and bar.state(8).blocked_reason.is_empty() and bar.skill_state(8).id == id, "%s: Lãnh địa sẵn sàng phải vào ô 8" % class_id)
+	stage.energy = 40.0
+	check(bar.use(8) == "Chưa đủ chú lực" and stage.energy == 40.0, "%s: thiếu CE cho Lãnh địa thì không tiêu cho chiêu lớn" % class_id)
+	domain.cooldown = 100.0
+	var state := bar.state(8)
+	check(state.id == id and state.energy_cost == COSTS[3] and state.blocked_reason.is_empty() and state.domain_cooldown == 100.0, "%s: Lãnh địa đang hồi thì ô 8 là chiêu lớn" % class_id)
+	stage.progress.lessons.levels.erase(id)
+	stage.progress.level = 45
+	stage.combat.tick(0.0, stage.progress)
+	check(bar.use(8) == "Lãnh địa hồi 100 giây  ·  %s: cần cấp 50" % state.title, "%s: báo cả hai điều kiện: %s" % [class_id, bar.state(8).blocked_reason])
+	stage.progress.domain.unlocked = false
+	check(bar.use(8) == "Cần cấp 50", "%s: chưa học Lãnh địa thì ô 8 như cũ" % class_id)
 	stage.free()
 
 # Auto uses every new skill when it is worth it and still finds energy for the others.

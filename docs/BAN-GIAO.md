@@ -4,6 +4,14 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Kỹ năng và Sưu tập · 29/12/2026
+
+- Bấm **K** để xem Đánh thường cấp 1–10 trước tám chiêu. [Bảng Kỹ năng](../world/ui/campus_lesson_panel.gd) so sánh sát thương và tốc đánh cấp kế theo [luật thành thục](../world/progression/campus_lessons.gd). Đạt `check_basic_attack.gd` và `check_basic_attack_panel.gd` cho bốn lớp, kể cả cấp tối đa.
+- Đạt cấp 40 và nhận thưởng S09, gặp Ijichi đổi 40 mảnh để học Lãnh địa. [Ô 8 mặc định](../world/combat/skill_bar.gd) của Yuji, Nobara và Panda trở về chiêu lớn đã học khi Lãnh địa đang mở hoặc hồi. Đồng hồ riêng dưới chân dung. Sân Ga Ký Ức là tên game đặt cho Yuji. Vạn Đinh Cộng Hưởng của Nobara và Tam Hồn Đồng Tâm của Panda là thiết kế riêng của game.
+- Đạt `check_player_domain.gd` với `-- --only=rules` và `-- --only=classes`, `check_skill_bar.gd`, `check_dungeon_panel.gd`. [Yuji](../tools/check_yuji_domain.gd), [Nobara](../tools/check_nobara_domain_fx.gd) và [Panda](../tools/check_panda_domain_fx.gd) giữ ấn đúng 1,20 giây qua luồng di chuyển thật. Đã kiểm sáu nhịp và đổi khu. Dáng tay Yuji là bản diễn giải của game.
+- Bấm **C → Sưu tập** để [xem thử, mua, dùng, tháo hoặc ẩn](../world/ui/inventory/wardrobe_panel.gd) năm thú cưỡi và sáu ngoại trang. Có 13 danh hiệu theo thành tích. Thú cưỡi tăng tốc ngoài giao tranh khi đang hiện. Đạt `check_wardrobe.gd` và `check_wardrobe_panel.gd`, gồm giá, nhận danh hiệu, lỗi lưu và tải lại.
+- Chạy `godot --headless --audio-driver Dummy --script res://tools/<tên bài thử>` theo [mục 09](../QUY-CHUAN-CODING.md#tests). Các bảng đã thử ở 720p và 1080p. Chưa duyệt hình trên cửa sổ game. Bản vẽ lại Yuji ô 6–8 đang làm riêng.
+
 ### Tự uống thuốc · 29/12/2026
 
 - [Cài đặt mới](../world/settings/game_settings.gd) dùng thuốc khi bật Auto và HP còn tối đa 50% hoặc CE còn tối đa 30%. Giữ ngưỡng cũ đã lưu, kể cả 0 để tắt. Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_gameplay_settings](../check_campus.gd) và [ca kiểm tra ngưỡng và ba bản lưu cũ](../.codex-attachments/npc-services/check-potions.gd). Đã thử 55/110 HP và 30/100 CE, thứ tự ưu tiên, hồi chung và lỗi lưu.
@@ -31,7 +39,7 @@
 
 ### Hình ngoại trang và danh hiệu · 29/12/2026
 
-- [Tám rương chú cụ](../world/ui/inventory/chests/) theo mốc cấp 10–80 dùng mã `chest_1` tới `chest_8`. Đã xem [ảnh ở 32, 44 và 64 px](../.codex-attachments/mau-ngoai-trang/chest-preview.png). Godot 4.5.1 chạy ngầm đạt [kiểm tra mã, mép trong suốt và mipmap](../.codex-attachments/mau-ngoai-trang/check-chests.gd), `tools/check_chests.gd` và `tools/check_structure.gd`. Phần Túi dùng các ảnh này trong lượt tích hợp riêng.
+- [Tám rương chú cụ](../world/ui/inventory/chests/) theo mốc cấp 10–80 dùng mã `chest_1` tới `chest_8`. Đã xem [ảnh ở 32, 44 và 64 px](../.codex-attachments/mau-ngoai-trang/chest-preview.png). [Túi](../world/ui/inventory/campus_bag.gd) hiện nút Mở rương, phần thưởng, Mở tiếp và lý do chặn. Đạt `check_chests.gd`, [check_chest_panel.gd](../tools/check_chest_panel.gd) và `check_builds.gd`, gồm lỗi lưu, hết ô, trang bị hiếm và tải lại.
 - [Sáu áo và 13 biểu tượng danh hiệu](../world/ui/inventory/wardrobe/) dùng chung tên mã với kho đồ. Gọi [CharacterPreview.outfit(rig, id)](../world/ui/character_preview.gd) với nhân vật hoặc hình xem trước. Truyền chuỗi rỗng để cởi hoặc ẩn. [Vải](../characters/figure/outfit.gdshaderinc) theo thân và hai tay, giữ đai, mũ, chân, vũ khí và chỉ số gốc.
 - Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_outfits.gd](../tools/check_outfits.gd), `check_stand.gd` và `check_structure.gd`. Đã xem ảnh dựng bằng CPU của bốn lớp khi [đứng](../.codex-attachments/mau-ngoai-trang/stand.png), [chạy](../.codex-attachments/mau-ngoai-trang/run.png), [ra đòn](../.codex-attachments/mau-ngoai-trang/attack.png). Chưa mở cửa sổ game. Nối kho đồ và HUD ở phần riêng.
 

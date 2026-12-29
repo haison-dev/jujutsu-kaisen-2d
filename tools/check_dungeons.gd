@@ -197,10 +197,12 @@ func check_run() -> void:
 	var run = dungeons.list[0]
 	check(dungeons.won and dungeons.over and is_equal_approx(experience[0], run.exp), "Thắng nhưng sai EXP thưởng")
 	check(progress.yen == yen + run.yen and progress.inventory.get(stage.Economy.STONE, 0) == stones + run.stones, "Thắng nhưng sai Yên hoặc đá thưởng")
+	var chest: String = preload("res://world/equipment/chests.gd").id_for(run.levels.x)
+	check(progress.inventory.get(chest, 0) == 1, "Thắng phó bản mà không có đúng một rương")
 	var paid := [progress.yen, progress.inventory.duplicate()]
 	for i in 120: stage.advance(TICK)
 	dungeons.leave(stage)
-	check(progress.yen == paid[0], "Trả thưởng hai lần")
+	check(progress.yen == paid[0] and progress.inventory.get(chest, 0) == 1, "Trả thưởng hai lần")
 	check(HuntSave.new(stage.save_path).progress.yen == paid[0], "Chưa lưu phần thưởng")
 	check([progress.story.snapshot(), progress.s05.snapshot(), progress.quests.counts] == story, "Phó bản làm đổi cốt truyện hoặc việc săn")
 	check(stage.map_index == 7 and stage.portals[0].visible, "Không về Phố ga")

@@ -8,6 +8,7 @@ const Tutorial := preload("res://world/progression/campus_tutorial.gd")
 const Lessons := preload("res://world/progression/campus_lessons.gd")
 const Classes := preload("res://characters/character_classes.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
+const Chests := preload("res://world/equipment/chests.gd")
 const CombatProfile := preload("res://world/combat/combat_profile.gd")
 const TRAINING := {Classes.MEGUMI: [&"toad", &"nue"], Classes.NOBARA: [&"nail_volley", &"hairpin"], Classes.PANDA: [&"panda_rush", &"ground_slam"]}
 const GROWTH := preload("res://world/progression/growth.tres")
@@ -48,6 +49,7 @@ var sukuna := preload("res://world/story/sukuna_hunt.gd").new()
 var dungeon_log := preload("res://world/dungeons/dungeon_log.gd").new()
 var domain := preload("res://world/progression/player_domain.gd").new()
 var activity_log := preload("res://world/activities/activity_log.gd").new()
+var wardrobe := preload("res://world/progression/wardrobe.gd").new()
 
 func _init(class_id := Classes.YUJI) -> void:
 	profile = Classes.profile(class_id)
@@ -120,7 +122,9 @@ func stat(id: String) -> float:
 			value += BUILDS.base[id] * class_stat(id)
 		"crit", "crit_damage":
 			value += BUILDS.base[id] + class_stat(id, 0.0)
-	return minf(value, BUILDS.limits.get(id, INF))
+	var limited := minf(value, BUILDS.limits.get(id, INF))
+	# Only basic attacks use this speed. Their level counts on top of the limit, so it is never wasted.
+	return limited * lessons.basic_speed() if id == "attack_speed" else limited
 
 func can_add_stack(id: String) -> bool:
 	return inventory.has(id) or used_slots < bag_capacity
@@ -287,7 +291,7 @@ func interact_story(persist: Callable) -> Error:
 	if story.step == story.Step.REPORT:
 		if mission.id == s05.mission.id: s05.step = s05.Step.COMPLETE
 		story.report()
-		result = _reward(mission.exp, mission.yen, persist)
+		result = _reward_with_chest(mission.exp, mission.yen, mission.min_level, persist)
 	elif story.step == story.Step.OFFER and level >= mission.min_level:
 		if mission.id == s05.mission.id: s05.step = s05.Step.INVESTIGATE
 		story.step = story.Step.SEARCH
@@ -333,6 +337,16 @@ func finish_dungeon(amount: int, money: int, items: Dictionary[String, int], per
 	if result != OK:
 		inventory = stock
 		domain.shards -= gained
+	return result
+
+# A full bag still takes the chest, like every other reward.
+func _reward_with_chest(amount: int, money: int, at_level: int, persist: Callable) -> Error:
+	var chest := Chests.id_for(at_level)
+	inventory[chest] = inventory.get(chest, 0) + 1
+	var result := _reward(amount, money, persist)
+	if result != OK:
+		inventory[chest] -= 1
+		if inventory[chest] == 0: inventory.erase(chest)
 	return result
 
 func _reward(amount: int, money: int, persist: Callable) -> Error:

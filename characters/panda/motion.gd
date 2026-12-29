@@ -9,6 +9,7 @@ var game: CampusGame
 var fighter := Fighter.new(Moves.new(), SHEET)
 var previous := Vector2.INF
 var last_time := -1.0
+var seal_time := -1.0
 
 func attach(stage: CampusGame) -> void:
 	game = stage
@@ -25,7 +26,17 @@ func _setup() -> void:
 
 func reset() -> void:
 	previous = Vector2.INF
+	seal_time = -1.0
 	fighter.rest(game.clock)
+
+func seal(progress: float) -> void:
+	if progress < 0.0:
+		seal_time = -1.0
+		if fighter.action == Moves.DOMAIN: fighter.rest(game.clock)
+		return
+	if fighter.action != Moves.DOMAIN: fighter.attack(Moves.DOMAIN)
+	seal_time = progress * fighter.moves.actions[Moves.DOMAIN].time
+	fighter.strike(seal_time)
 
 func _process(_delta: float) -> void:
 	if game.clock != last_time or game.revival.waiting: update_pose()
@@ -40,6 +51,7 @@ func update_pose() -> void:
 	previous = hero.position
 	if not visible: return
 	scale = Vector2.ONE * UNIT
+	if seal_time >= 0.0: return
 	if game.arts.action >= 0:
 		fighter.strike(game.arts.elapsed)
 		return

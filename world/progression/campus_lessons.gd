@@ -76,6 +76,18 @@ const CORE_LESSONS := {
 }
 const Classes := preload("res://characters/character_classes.gd")
 const BOOKS := {Classes.YUJI: LESSONS, Classes.MEGUMI: SPIRIT_LESSONS, Classes.NOBARA: NAIL_LESSONS, Classes.PANDA: CORE_LESSONS}
+# The basic attack of each class. Everyone knows it from the start, so it stays out of the books above,
+# which list what can be learned, unlocked and branched. "bar" names its row in the mastery goals.
+const BASICS := {
+	Classes.YUJI: {"id": "basic_punch", "bar": "basic_punch", "title": "Quyền Chú Lực",
+		"note": "Ba cú đấm liên tiếp bọc chú lực. Lên cấp thì đấm nhanh và mạnh hơn.", "effect": "Sát thương đánh thường"},
+	Classes.MEGUMI: {"id": "basic_punch", "bar": "summoner_punch", "title": "Thể Thuật",
+		"note": "Áp sát rồi ra đòn tay không. Lên cấp thì đánh nhanh và mạnh hơn, thức thần không đổi.", "effect": "Sát thương đánh thường"},
+	Classes.NOBARA: {"id": "basic_nail", "bar": "basic_nail", "title": "Đinh Chú Lực",
+		"note": "Vung búa phóng từng chiếc đinh bọc chú lực. Lên cấp thì phóng nhanh và mạnh hơn.", "effect": "Sát thương đánh thường"},
+	Classes.PANDA: {"id": "basic_paw", "bar": "basic_paw", "title": "Quyền Gấu Trúc",
+		"note": "Ba cú đấm nặng tay của Panda. Lên cấp thì đấm nhanh và mạnh hơn.", "effect": "Sát thương đánh thường"},
+}
 # Older saves awarded this many points per character level, starting at the given level.
 const LEGACY_POINTS := {2: 1, 10: 2, 20: 3, 40: 4, 60: 5}
 # Level of the character. A skill is out of reach below its own level.
@@ -83,9 +95,13 @@ var reached_level := 1
 var levels: Dictionary[String, int] = {}
 var mastery: Dictionary[String, int] = {}
 var book: Dictionary
+var basic: Dictionary
+var basic_level := 1
+var basic_points := 0
 
 func _init(class_id := Classes.YUJI) -> void:
 	book = BOOKS[class_id]
+	basic = BASICS[class_id]
 
 func restore(data: Variant, character_level: int, step: int) -> bool:
 	reached_level = character_level
@@ -112,6 +128,8 @@ func restore(data: Variant, character_level: int, step: int) -> bool:
 		if is_unlocked(step, id, character_level) and not restored.has(id): restored[id] = 1
 	levels = restored
 	mastery = {}
+	basic_level = 1
+	basic_points = 0
 	_convert_points(spare)
 	return true
 
@@ -125,8 +143,19 @@ func _restore_mastery(data: Dictionary) -> bool:
 		if not value is int or value < 0: return false
 		# Tuning a bar later must not reject the save or skip a level.
 		points[id] = mini(value, GROWTH.mastery_needed(id, restored[id]) - 1)
+	# Saves from before the basic attack had levels have no entry and start at level 1.
+	if not _restore_basic(data.get("basic", {"level": 1, "points": 0})): return false
 	levels = restored
 	mastery = points
+	return true
+
+func _restore_basic(data: Variant) -> bool:
+	if not data is Dictionary: return false
+	var rank: Variant = data.get("level")
+	var points: Variant = data.get("points")
+	if not rank is int or rank < 1 or rank > MAX_LEVEL or not points is int or points < 0 or (rank == MAX_LEVEL and points > 0): return false
+	basic_level = rank
+	basic_points = mini(points, maxi(0, GROWTH.mastery_needed(basic.bar, rank) - 1))
 	return true
 
 func _read_levels(data: Dictionary, lowest: int, into: Dictionary[String, int]) -> bool:
@@ -169,13 +198,24 @@ static func _legacy_spent(ranks: Dictionary[String, int]) -> int:
 	return points
 
 func snapshot() -> Dictionary:
-	return {"levels": levels.duplicate(), "mastery": mastery.duplicate()}
+	return {"levels": levels.duplicate(), "mastery": mastery.duplicate(), "basic": {"level": basic_level, "points": basic_points}}
+
+func is_basic(id: String) -> bool:
+	return id == basic.id
+
+# Title, note and effect of a skill or of the basic attack.
+func lesson_for(id: String) -> Dictionary:
+	return basic if is_basic(id) else book[id]
 
 func level_for(id: String) -> int:
-	return levels.get(id, 0)
+	return basic_level if is_basic(id) else levels.get(id, 0)
+
+# Points in the current bar.
+func points_for(id: String) -> int:
+	return basic_points if is_basic(id) else mastery.get(id, 0)
 
 func is_learned(id: String) -> bool:
-	return levels.has(id) and reached_level >= book[id].min_character_level
+	return is_basic(id) or (levels.has(id) and reached_level >= book[id].min_character_level)
 
 # Why the player cannot learn or use this skill yet. Empty once it is learned.
 func lock_reason(step: int, id: String) -> String:
@@ -185,7 +225,7 @@ func lock_reason(step: int, id: String) -> String:
 	return "Chưa học" if step >= lesson.step else "Mở khi: " + lesson.goal
 
 func mastery_needed(id: String) -> int:
-	return GROWTH.mastery_needed(id, level_for(id))
+	return GROWTH.mastery_needed(basic.bar if is_basic(id) else id, level_for(id))
 
 func is_unlocked(step: int, id: String, character_level := 1) -> bool:
 	if not book.has(id): return false
@@ -207,11 +247,24 @@ func learn(step: int, id: String, persist: Callable, character_level := 1) -> Er
 func practice(id: String) -> bool:
 	var goal := mastery_needed(id)
 	if goal == 0: return false
+	if is_basic(id):
+		basic_points += 1
+		if basic_points < goal: return false
+		basic_points = 0
+		basic_level += 1
+		return true
 	mastery[id] = mastery.get(id, 0) + 1
 	if mastery[id] < goal: return false
 	mastery.erase(id)
 	levels[id] += 1
 	return true
+
+# What the level of the basic attack multiplies. Level 1 changes nothing.
+func basic_damage() -> float:
+	return GROWTH.basic_damage(basic_level)
+
+func basic_speed() -> float:
+	return GROWTH.basic_speed(basic_level)
 
 func power(id: String) -> int:
 	return power_at(id, level_for(id))

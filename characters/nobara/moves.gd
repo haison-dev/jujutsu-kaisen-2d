@@ -1,5 +1,6 @@
 extends "res://characters/figure/fight_moves.gd"
 const Stand := preload("res://characters/figure/stand.gd")
+const DOMAIN := 11
 const GUARD := {"origin": Vector2(555, 740), "neck": Vector2(605, 420), "lean": 0.08, "hood": 0.19,
 	"shoulder": [Vector2(716, 510), Vector2(470, 425)], "elbow": [Vector2(752, 650), Vector2(245, 480)], "wrist": [Vector2(862, 608), Vector2(247, 625)], "arm_soft": [55.0, 60.0],
 	"hand": [Vector2(0.45, -0.89), Vector2(-0.3, 0.95)], "palm": [Vector3(895, 530, 130), Vector3(247, 625, 999)],
@@ -50,7 +51,33 @@ func _init() -> void:
 		{"name": "Búa Chấn", "time": 0.70, "launch": 0.20, "impact": 0.30},
 		{"name": "Hắc Thiểm · Búa", "time": 0.95, "launch": 0.36, "impact": 0.46},
 		{"name": "Rừng Đinh", "time": 0.80, "launch": 0.26, "impact": 0.36},
-		{"name": "Cộng Hưởng Liên Kết", "time": 1.10, "launch": 0.38, "impact": 0.50}]
+		{"name": "Cộng Hưởng Liên Kết", "time": 1.10, "launch": 0.38, "impact": 0.50},
+		{"name": "Vạn Đinh Cộng Hưởng", "time": 1.20, "impact": 1.20}]
+
+func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
+	if id != "seal": return super(id, sheet)
+	var joined := Stand.skin(who)
+	joined.move_child(joined.parts.arm0, joined.parts.torso.get_index())
+	return joined
+
+# The two fists meet over the heart, rise together, then pull the binding apart.
+func _seal(rest: Body) -> Array:
+	var closed := then(Stand.pose(who, 0.0), Vector2(10, 57), 0.07)
+	closed.ankle[0].x += 115
+	closed.head = 0.13
+	arm(closed, 0, 0.48, -2.25, Vector2(46, 7), -0.38)
+	arm(closed, 1, -0.04, 2.15, Vector2(14, -7), 0.35)
+	var raised := then(closed, Vector2(-8, -31), -0.045)
+	raised.head = 0.015
+	var spread := then(raised, Vector2(0, -12), -0.085)
+	arm(spread, 0, 1.08, -4.46)
+	arm(spread, 1, -0.97, -1.08)
+	var recover := then(spread, Vector2.ZERO)
+	recover.lower[0] += TAU
+	return [[0.0, rest, "stand", ""], [0.18, closed, "seal", "out", 0.42],
+		[0.63, raised, "seal", ""], [0.98, then(closed, Vector2(4, 13)), "seal", ""],
+		[1.095, spread, "seal", "out"], [1.095, recover, "seal", ""],
+		[actions[DOMAIN].time, Stand.pose(who, 0.0), "stand", "", 0.57]]
 
 # The empty hand held up in front to set off the nails, the hammer kept low behind.
 func _snap(offset: Vector2, bend: float, raise: float) -> Body:
@@ -66,6 +93,7 @@ func _hammer_up(offset: Vector2, turn := 0.0) -> Body:
 	return pose
 
 func keys(action: int, rest: Body) -> Array:
+	if action == DOMAIN: return _seal(rest)
 	if action >= 7: return _skill_keys(action, rest)
 	var sequence := _attack(action, rest)
 	var windup: float = sequence[1][0]

@@ -1,8 +1,20 @@
 extends RefCounted
 
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
+const Wardrobe := preload("res://world/progression/wardrobe.gd")
+static var _collection: Dictionary[String, Texture2D] = {}
 const Effect := preload("res://world/equipment/gear_effect.gd")
 const SOCKET_GEM := preload("res://world/ui/art/socket_gem.png")
+const CHESTS := {
+	"chest_1": preload("res://world/ui/inventory/chests/chest_1.png"),
+	"chest_2": preload("res://world/ui/inventory/chests/chest_2.png"),
+	"chest_3": preload("res://world/ui/inventory/chests/chest_3.png"),
+	"chest_4": preload("res://world/ui/inventory/chests/chest_4.png"),
+	"chest_5": preload("res://world/ui/inventory/chests/chest_5.png"),
+	"chest_6": preload("res://world/ui/inventory/chests/chest_6.png"),
+	"chest_7": preload("res://world/ui/inventory/chests/chest_7.png"),
+	"chest_8": preload("res://world/ui/inventory/chests/chest_8.png"),
+}
 
 const SHOP_GEAR := preload("res://world/ui/art/shop_gear.png")
 const SHOP_ROWS := [&"brawler", &"summoner", &"caster", &"guardian"]
@@ -35,6 +47,16 @@ static func shop_region(row: Dictionary) -> Rect2:
 static func item(hud: CanvasItem, id: String, center: Vector2, side: float, tint := Color.WHITE) -> void:
 	var size := Vector2.ONE * side
 	var box := Rect2(center - size * 0.5, size)
+	if CHESTS.has(id):
+		hud.draw_texture_rect(CHESTS[id], box, false, tint)
+		return
+	if id.begins_with("mount_") or id.begins_with("outfit_") or id.begins_with("title_"):
+		if not _collection.has(id):
+			var path := Wardrobe.art_path(id)
+			if not ResourceLoader.exists(path): return
+			_collection[id] = load(path)
+		hud.draw_texture_rect(_collection[id], box, false, tint)
+		return
 	if Gear.is_gear(id):
 		id = Gear.template(id)
 		if Gear.ShopSets.pieces.has(id):

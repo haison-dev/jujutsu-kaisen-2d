@@ -112,10 +112,17 @@ func check_domain_and_tournament() -> void:
 	open_board()
 	var before := stage.progress.dungeon_log.snapshot()
 	var domain := stage.progress.domain
-	domain.shards = domain.PRICE
 	press(panel.tab_rect(panel.Tab.DOMAIN))
+	domain.shards = domain.PRICE - 2
+	await check_labels([domain.title(stage.progress), "Còn thiếu 2 mảnh"])
+	press(panel.ACTION)
+	check(not domain.unlocked, "Thiếu mảnh vẫn đổi được")
+	domain.shards = domain.PRICE
+	await check_labels(["Đổi %d mảnh" % domain.PRICE])
 	press(panel.ACTION)
 	check(domain.unlocked and domain.shards == 0, "Không đổi được mảnh học Lãnh địa")
+	await check_labels(["Đã học", "6 nhịp sát thương", "180 giây"])
+	check(" ".join(hud.labels).contains(domain.note(stage.progress)), "Thiếu giải thích riêng của lớp trong thẻ Lãnh địa")
 	press(panel.tab_rect(panel.Tab.TOURNAMENT))
 	await check_labels(["3 trận trong 8 phút", "Vào giải đấu"])
 	press(panel.ACTION)
@@ -124,7 +131,13 @@ func check_domain_and_tournament() -> void:
 	check(stage.progress.dungeon_log.snapshot() == before, "Lãnh địa hoặc giải đấu làm đổi lượt và điểm phó bản")
 
 func check_size(size: Vector2i) -> void:
-	create_stage(size, CampusGame.Classes.MEGUMI)
+	for profession: StringName in CampusGame.Classes.PROFILES:
+		await _check_class(size, profession)
+		if failed: return
+	print("OK: Ijichi, party lock, point shop, save, solo timer, HP, domain, tournament at %dp" % size.y)
+
+func _check_class(size: Vector2i, profession: StringName) -> void:
+	create_stage(size, profession)
 	panel = hud.dungeons
 	set_level(45)
 	var progress := stage.progress
@@ -132,11 +145,10 @@ func check_size(size: Vector2i) -> void:
 	progress.story.chapter = progress.story.index_of("s10")
 	progress.story.step = progress.story.Step.OFFER
 	progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
-	open_board()
-	await check_party()
-	await check_points()
-	await check_solo()
+	if stage.megumi:
+		open_board()
+		await check_party()
+		await check_points()
+		await check_solo()
 	await check_domain_and_tournament()
 	stage.free()
-	if failed: return
-	print("OK: Ijichi, party lock, point shop, save, solo timer, HP, domain, tournament at %dp" % size.y)

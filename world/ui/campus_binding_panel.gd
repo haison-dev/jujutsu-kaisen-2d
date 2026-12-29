@@ -194,7 +194,7 @@ func _name(skill: int, item: String) -> String:
 func _icon(skill: int, item: String, at: Vector2, radius: float) -> void:
 	if skill:
 		hud.icon(skill + 2, at, radius)
-		var state := hud.g.skills.state(skill)
+		var state := hud.g.skills.skill_state(skill)
 		if not state.is_learned: hud.draw_locked_skill(state, at, radius)
 	else:
 		Look.disc(hud, at, radius + 3)

@@ -2,6 +2,7 @@ extends Resource
 
 # One solo run. It borrows the ground of a region that the player already knows.
 const ExpFormat := preload("res://world/progression/exp_format.gd")
+const Chests := preload("res://world/equipment/chests.gd")
 const Definition := preload("res://world/encounters/encounter_definition.gd")
 
 @export var title: String
@@ -35,4 +36,4 @@ func health_factor(returns: int) -> float:
 	return minf(1.0 + health_growth * returns, health_limit)
 
 func reward() -> String:
-	return "%s EXP  ·  %d Yên  ·  %d Đá cường hóa  ·  %d Mảnh nguyền" % [ExpFormat.compact(exp), yen, stones, shards]
+	return "%s EXP  ·  %d Yên  ·  %d Đá cường hóa  ·  %d Mảnh nguyền  ·  %s" % [ExpFormat.compact(exp), yen, stones, shards, Chests.title(Chests.id_for(levels.x))]

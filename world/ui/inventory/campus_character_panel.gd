@@ -12,22 +12,32 @@ const SLOT_SIDE := 86
 const EYE := preload("res://world/ui/art/visibility.svg")
 
 const FEET := Vector2(313, 436)
+const Wardrobe := preload("res://world/progression/wardrobe.gd")
 
 var idle_time := 0.0
 var rig: Node2D
+var _stage: CampusGame
+var wardrobe := preload("res://world/ui/inventory/wardrobe_panel.gd").new()
 var potential := preload("res://world/ui/inventory/campus_potential.gd").new()
 
 func attach(hud: CampusHUD) -> void:
+	_stage = hud.g
 	# Leave room below the class name for the tallest pose at the top of its cycle.
 	rig = CharacterPreview.create(hud.g.class_id, 1.14)
 	rig.hide()
 	hud.add_child(rig)
 
+func _feet() -> Vector2:
+	if wardrobe.active and wardrobe.slot == Wardrobe.MOUNT and not wardrobe.preview(_stage.progress, Wardrobe.MOUNT).is_empty():
+		return FEET + Vector2(79, 0)
+	return FEET
+
 func update_preview(origin: Vector2, open: bool) -> void:
 	if rig:
 		rig.visible = open
 		if rig.visible:
-			rig.position = origin + FEET
+			rig.position = origin + _feet()
+			CharacterPreview.outfit(rig, wardrobe.preview(_stage.progress, Wardrobe.OUTFIT))
 			CharacterPreview.idle(rig, idle_time)
 
 func equipped_cell(origin: Vector2, index: int) -> Rect2:
@@ -61,7 +71,15 @@ func draw(hud: CampusHUD, origin: Vector2) -> void:
 	shop.centered(hud.g.player_name, Rect2(box.position + Vector2(0, 8), Vector2(WIDTH, 36)), 26, Shop.GOLD)
 	var summary := "%s   ·   Cấp %d" % [Gear.CLASSES[progress.gear.class_id], progress.level]
 	shop.centered(summary, Rect2(box.position + Vector2(0, 42), Vector2(WIDTH, 28)), 19, Shop.CREAM)
-	hud.draw_set_transform(origin + FEET, 0, Vector2(1, 0.15))
+	var title := wardrobe.preview(progress, Wardrobe.TITLE)
+	if Wardrobe.TITLES.has(title):
+		shop.centered(Wardrobe.TITLES[title].name, Rect2(origin + Vector2(149, 157), Vector2(328, 28)), 19, Shop.GOLD)
+	if wardrobe.active and not wardrobe.selected.is_empty():
+		if wardrobe.slot == Wardrobe.MOUNT and not wardrobe.preview(progress, Wardrobe.MOUNT).is_empty():
+			Art.item(hud, wardrobe.selected, origin + Vector2(235, 330), 160)
+		if wardrobe.trying(progress):
+			shop.centered("Xem trước", Rect2(origin + Vector2(188, 452), Vector2(250, 28)), 17, Shop.GOLD)
+	hud.draw_set_transform(origin + _feet(), 0, Vector2(1, 0.15))
 	hud.draw_circle(Vector2.ZERO, 91, Color("1e1019a0"))
 	hud.draw_set_transform(Vector2.ZERO)
 	var gear = progress.gear
@@ -180,9 +198,23 @@ static func _matchups(progress: Progress, key: String) -> String:
 
 func scroll(stage: CampusGame, p: Vector2, point: Vector2, step: int) -> void:
 	if potential.editing or not PANEL.has_point(point - p): return
+	if wardrobe.active:
+		wardrobe.turn(signi(step))
+		return
 	first_row = clampi(first_row + step, 0, maxi(0, stats(stage).size() - VISIBLE_ROWS))
 
 func click(stage: CampusGame, p: Vector2, point: Vector2) -> void:
+	if wardrobe.tab(p).has_point(point):
+		if not wardrobe.active:
+			potential.editing = false
+			wardrobe.show(stage.progress)
+		return
+	if wardrobe.active:
+		if potential.tab(p, false).has_point(point) or potential.tab(p, true).has_point(point):
+			wardrobe.close()
+		else:
+			wardrobe.click(stage, p, point)
+			return
 	if not potential.editing and point.x >= p.x + LIST.end.x and PANEL.has_point(point - p):
 		scroll(stage, p, point, -1 if point.y < p.y + LIST.get_center().y else 1)
 		return
@@ -190,9 +222,13 @@ func click(stage: CampusGame, p: Vector2, point: Vector2) -> void:
 	if potential.editing: first_row = 0
 
 func draw_profile(hud: CampusHUD, p: Vector2) -> void:
-	potential.draw_tabs(hud, p)
+	potential.draw_tabs(hud, p, wardrobe.active)
+	hud.Look.filter(hud, wardrobe.tab(p), "Sưu tập", wardrobe.active)
 	var panel := Rect2(p + PANEL.position, PANEL.size)
 	hud.Look.panel(hud, panel)
+	if wardrobe.active:
+		wardrobe.draw(hud, p)
+		return
 	if potential.editing:
 		potential.draw(hud, p)
 		return

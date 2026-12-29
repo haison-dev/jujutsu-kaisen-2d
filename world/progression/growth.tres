@@ -30,6 +30,10 @@ mastery_steps = Dictionary[String, PackedInt32Array]({
 "black_flash": PackedInt32Array(12, 45, 165, 660, 2000, 6600, 20000, 50000, 110000),
 "double_hit": PackedInt32Array(15, 60, 220, 900, 2700, 9000, 27000, 68000, 150000),
 "energy_buff": PackedInt32Array(6, 24, 90, 360, 1080, 3600, 10800, 27000, 60000),
+"basic_punch": PackedInt32Array(110, 450, 1600, 6800, 50000, 350000, 1040000, 2600000, 5800000),
+"summoner_punch": PackedInt32Array(110, 450, 1600, 6800, 45000, 235000, 700000, 1730000, 3900000),
+"basic_nail": PackedInt32Array(110, 450, 1600, 6800, 45000, 225000, 670000, 1650000, 3700000),
+"basic_paw": PackedInt32Array(85, 340, 1200, 5100, 45000, 310000, 930000, 2300000, 5200000),
 "flash_cut": PackedInt32Array(70, 280, 1000, 4200, 12500, 42000, 125000, 310000, 700000),
 "manji_kick": PackedInt32Array(5, 20, 75, 300, 900, 3000, 9000, 22500, 50000),
 "rapid_fists": PackedInt32Array(12, 45, 165, 660, 2000, 6600, 20000, 50000, 110000),
@@ -57,3 +61,5 @@ mastery_steps = Dictionary[String, PackedInt32Array]({
 "drumming_beat": PackedInt32Array(15, 60, 220, 900, 2700, 9000, 27000, 68000, 150000),
 "gorilla_core": PackedInt32Array(6, 24, 90, 360, 1080, 3600, 10800, 27000, 60000)
 })
+basic_damage_per_level = 0.03
+basic_speed_per_level = 0.02

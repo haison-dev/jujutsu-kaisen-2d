@@ -9,6 +9,8 @@ var ground_contact := Vector2.ZERO
 var center := Vector2.ZERO
 var extent := Vector2.ZERO
 var charge := preload("res://characters/yuji/charged_fx.gd").new()
+const Station := preload("res://characters/yuji/domain_fx.gd")
+var station: Station
 
 func _ready() -> void:
 	super._ready()
@@ -17,9 +19,19 @@ func _ready() -> void:
 		foreground.draw.connect(_draw_contact)
 		visibility_changed.connect(foreground.hide)
 	if owner is CampusGame and owner.class_id == owner.Classes.YUJI:
+		owner.ready.connect(_attach_station, CONNECT_ONE_SHOT)
 		owner.combat.skill_started.connect(_begin_skill)
 		owner.combat.skill_struck.connect(_strike_skill)
 		owner.combat.skill_ended.connect(_end_skill)
+
+func _attach_station() -> void:
+	station = Station.new()
+	station.attach(owner)
+
+func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RIGHT, casting_boost := false) -> void:
+	super.pose(dt, distance, moving, projected_axis, casting_boost)
+	if station and station.sealing and not is_respawning():
+		Station.Sign.apply(rig, station.source.seal * station.source.SEAL, clock)
 
 func _begin_skill(slot: int, _at: Vector2, _radius: float) -> void:
 	if slot not in [5, 6, 7, 8]: return

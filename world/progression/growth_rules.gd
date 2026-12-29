@@ -30,6 +30,9 @@ const BONUS_PER_LEVEL := 5
 @export_group("Skill mastery")
 # Uses in combat for each level. The numbers follow how often Auto lands each skill in an hour.
 @export var mastery_steps: Dictionary[String, PackedInt32Array]
+# Shares that every level of the basic attack adds after the first.
+@export var basic_damage_per_level: float
+@export var basic_speed_per_level: float
 
 # Entry zero is the cost of reaching level 2.
 func required_exp(level: int) -> int:
@@ -40,6 +43,12 @@ func required_exp(level: int) -> int:
 func mastery_needed(id: String, rank: int) -> int:
 	if rank < 1 or rank >= MAX_SKILL_LEVEL or not mastery_steps.has(id): return 0
 	return mastery_steps[id][rank - 1]
+
+func basic_damage(rank: int) -> float:
+	return 1.0 + basic_damage_per_level * (rank - 1)
+
+func basic_speed(rank: int) -> float:
+	return 1.0 + basic_speed_per_level * (rank - 1)
 
 func enemy_exp(enemy_level: int, boss: bool) -> int:
 	if enemy_level < 1: return 0
@@ -78,6 +87,8 @@ func validation_error(required_skills: Array = []) -> String:
 			if goal <= previous_goal:
 				return "Skill mastery must be positive and strictly increasing: %s." % id
 			previous_goal = goal
+	for share: float in [basic_damage_per_level, basic_speed_per_level]:
+		if not is_finite(share) or share <= 0.0 or share > 0.2: return "Invalid growth of the basic attack."
 	for key in ["mob_exp", "mob_exp_per_level", "boss_exp_multiplier",
 			"starting_hp", "hp_per_level", "hp_per_armor", "starting_ce",
 			"attack_per_strength", "hp_per_vitality", "speed_per_agility", "ce_per_spirit"]:

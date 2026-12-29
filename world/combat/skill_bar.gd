@@ -1,13 +1,16 @@
 extends RefCounted
 
 # The skill slots as the player sees them, the same for every class. The HUD asks this for everything about a slot
-# and every button or key that uses a skill ends here. It holds no state of its own.
+# and every button or key that uses a skill ends here. The only state it holds is the domain of the class.
 const Farm := preload("res://characters/megumi/forest_farm.gd")
 const Profile := preload("res://world/combat/combat_profile.gd")
+const ClassDomain := preload("res://world/combat/class_domain.gd")
 const SLOTS := Profile.SKILL_COUNT
 # Megumi keeps his ritual and his domain outside the shared rules, under these slots of the bar.
+# The other classes open their domain from the same slot as their strongest skill, whenever it is ready.
 const RITUAL_SLOT := 7
 const DOMAIN_SLOT := 8
+const DOMAIN_ID := "domain"
 
 class State:
 	var id := ""
@@ -23,14 +26,39 @@ class State:
 	# A boost, a field or a bonus that is still running.
 	var active_left := 0.0
 	var active_total := 0.0
+	# The domain behind slot 8, whichever of the two the rest of this state describes. All zero in other slots.
+	var domain_left := 0.0
+	var domain_total := 0.0
+	var domain_cooldown := 0.0
+	var domain_cooldown_total := 0.0
+	var is_sealing := false
+	# 0..1 while the hands form the seal.
+	var seal := 0.0
 
 var stage: CampusGame
+# Idle for Megumi, who has his own.
+var class_domain: ClassDomain
 
 func _init(campus: CampusGame) -> void:
 	stage = campus
+	class_domain = ClassDomain.new(campus)
 
-# Slot 0 is the basic attack, 1–8 are the skills.
+# What a press of the slot would use now. Slot 0 is the basic attack, 1–8 are the skills.
 func state(slot: int) -> State:
+	var result := skill_state(slot)
+	if slot != DOMAIN_SLOT: return result
+	if not stage.megumi and class_domain.takes_slot(result.is_learned):
+		var skill := result
+		result = State.new()
+		_read_class_domain(result)
+		# Neither can be used, so say when each one can.
+		if not skill.is_learned and class_domain.is_spent():
+			result.blocked_reason += "  ·  %s: %s" % [skill.title, skill.lock_reason.to_lower()]
+	_read_domain_times(result)
+	return result
+
+# The skill of the slot itself, for learning and ranks. Only for Megumi can that be the domain.
+func skill_state(slot: int) -> State:
 	var result := State.new()
 	if slot < 0 or slot > SLOTS: return result
 	if stage.megumi and slot == DOMAIN_SLOT: _read_domain(result)
@@ -43,11 +71,17 @@ func state(slot: int) -> State:
 # or the character is walking up to the target.
 func use(slot: int, automatic := false) -> String:
 	if slot < 0 or slot > SLOTS: return ""
-	var reason := state(slot).blocked_reason
-	if not reason.is_empty(): return reason
+	var current := state(slot)
+	if not current.blocked_reason.is_empty(): return current.blocked_reason
 	if stage.megumi and slot == DOMAIN_SLOT: stage.cast_domain()
+	elif current.id == DOMAIN_ID: class_domain.request()
 	else: stage.cast(code(slot), automatic)
 	return ""
+
+# Closes the domain of any class. Its cooldown goes on.
+func end_domain() -> void:
+	if stage.megumi: stage.megumi.end_domain()
+	else: class_domain.end()
 
 # The number that the code of the class uses for a slot of the bar.
 func code(slot: int) -> int:
@@ -92,7 +126,7 @@ func _read_ritual(result: State) -> void:
 func _read_domain(result: State) -> void:
 	var farm := stage.megumi
 	var domain := stage.progress.domain
-	result.id = "domain"
+	result.id = DOMAIN_ID
 	result.title = domain.title(stage.progress)
 	result.is_learned = domain.unlocked
 	if not domain.unlocked:
@@ -103,6 +137,26 @@ func _read_domain(result: State) -> void:
 	result.cooldown_total = farm.DOMAIN_COOLDOWN
 	result.active_left = maxf(0.0, farm.domain_left)
 	result.active_total = farm.DOMAIN_DURATION
+
+func _read_class_domain(result: State) -> void:
+	result.id = DOMAIN_ID
+	result.title = stage.progress.domain.title(stage.progress)
+	result.is_learned = true
+	result.energy_cost = class_domain.COST
+	result.cooldown_left = class_domain.cooldown
+	result.cooldown_total = class_domain.COOLDOWN
+	result.active_left = class_domain.left
+	result.active_total = class_domain.DURATION
+	result.blocked_reason = class_domain.blocked()
+
+func _read_domain_times(result: State) -> void:
+	var farm := stage.megumi
+	result.domain_left = maxf(0.0, farm.domain_left) if farm else class_domain.left
+	result.domain_total = class_domain.DURATION
+	result.domain_cooldown = farm.domain_cooldown if farm else class_domain.cooldown
+	result.domain_cooldown_total = class_domain.COOLDOWN
+	result.is_sealing = farm.action == farm.DOMAIN if farm else class_domain.is_sealing
+	result.seal = farm.domain_seal if farm else class_domain.seal
 
 func _blocked(slot: int, result: State) -> String:
 	if not result.lock_reason.is_empty(): return result.lock_reason
