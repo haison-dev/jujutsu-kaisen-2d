@@ -608,8 +608,13 @@ func route_requirement(i: int) -> String:
 	if i > g.FOREST_BOSS:
 		var place := g.zones[i]
 		var story := g.progress.story
-		if not place.opens_after.is_empty(): return "Hoàn thành " + place.opens_after.to_upper()
-		if place.opens_with == "s05" and place.encounter: return "Tìm đủ hai dấu vết ở rạp phim"
+		if not place.opens_after.is_empty():
+			var prerequisite := story.index_of(place.opens_after)
+			if prerequisite >= 0:
+				var giver := story.chapters[prerequisite].giver_area
+				return "Nhận thưởng %s tại %s" % [place.opens_after.to_upper(), g.zones[giver].title]
+		if i == g.progress.s05.mission.sewer_area and story.accepted(place.opens_with):
+			return "Tìm đủ hai dấu vết ở rạp phim"
 		var chapter := story.index_of(place.opens_with)
 		if chapter >= 0:
 			var mission := story.chapters[chapter]

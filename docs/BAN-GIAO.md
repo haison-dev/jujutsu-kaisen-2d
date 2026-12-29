@@ -48,6 +48,7 @@
 
 ### Bản đồ · 29/12/2026
 
+- Bản đồ thế giới chỉ người giao việc, nơi trả thưởng để mở khu tiếp theo và bãi săn còn cho kinh nghiệm nếu thiếu cấp. [Kiểm tra hướng dẫn từng chương](../tools/verify_region_ui.gd) đạt bốn lớp. Đã đo [1.770 nhãn](../.codex-attachments/tam-ky-nang/yuji/map-guidance.gd) ở mỗi cỡ 720p và 1080p cùng các ca bấm đi bộ, cổng và thu phóng. Lần chạy lại toàn bộ `verify_region_ui.gd` vướng `check_art` do S09 chưa có `characters/enemies/skins/eso.tres`.
 - [Khu hiện tại và Lộ trình](../world/map/campus_map.gd) dùng chung [khung bản đồ thế giới](../world/map/atlas_panel.gd), [thanh thu phóng và vùng bấm](../world/map/region_atlas.gd). Bấm bản đồ nhỏ để xem khu và các nút đi tới mục tiêu hoặc cổng ở hàng dưới. Nhấn M để xem thế giới và Esc để đóng.
 - Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/verify_region_ui.gd` đạt cả bốn lớp. Đã thử kéo, thu phóng, chuyển thẻ ở 720p và 1080p, đo 2.905 nhãn khung mỗi độ phân giải tại 31 khu. Các ca bấm sàn, quái, cổng, mốc đi bộ trong `check_campus.gd` và `check_structure.gd` đạt. Chưa xem trong cửa sổ game.
 

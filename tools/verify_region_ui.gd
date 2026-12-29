@@ -439,6 +439,40 @@ func check_art(stage: CampusGame) -> void:
 	assert(checked >= 26)
 	print("OK: ", images.size(), " distinct new maps and ", checked, " chapter sprite bindings")
 
+func check_route_hints(stage: CampusGame) -> void:
+	var p := stage.progress
+	var story := p.story
+	var prior := [story.chapter, story.step, p.tutorial.progress, p.level]
+	var atlas := stage.hud.atlas
+	p.tutorial.progress = p.Tutorial.Progress.COMPLETE
+	for i in story.chapters.size():
+		story.chapter = i
+		var mission := story.current
+		p.level = mission.min_level
+		story.step = story.Step.OFFER
+		var home := stage.zones[mission.giver_area]
+		var take := atlas.regions.chapter_action(stage, home.area)
+		assert(take.begins_with("Nhận nhiệm vụ · "), "Thiếu người giao " + mission.id)
+		if mission.min_level > 1:
+			p.level -= 1
+			assert(atlas.regions.chapter_action(stage, home.area).is_empty() and atlas.regions.needs_level(stage))
+			p.level += 1
+		story.step = story.Step.REPORT
+		assert(atlas.regions.chapter_action(stage, home.area) == take.replace("Nhận nhiệm vụ", "Nhận thưởng"))
+		for zone in stage.zones:
+			if zone.opens_after != mission.id: continue
+			var reason := atlas.route_requirement(zone.area)
+			assert(reason.contains("Nhận thưởng " + mission.id.to_upper()) and reason.contains(home.title))
+			assert(stage.hud.shop.width(reason, 17) <= 540, "Dòng mở khu tràn " + reason)
+			story.step = story.Step.COMPLETE
+			assert(atlas.route_requirement(zone.area).is_empty() and atlas.regions.chapter_action(stage, home.area).is_empty())
+			story.step = story.Step.REPORT
+	story.chapter = prior[0]
+	story.step = prior[1]
+	p.tutorial.progress = prior[2]
+	p.level = prior[3]
+	print("OK: givers, level gates and reward destinations for all chapters")
+
 func check_havens(stage: CampusGame) -> void:
 	var p := stage.progress
 	var story := p.story
@@ -593,6 +627,7 @@ func run() -> void:
 		stage.layout()
 		check_dungeons(stage)
 		check_art(stage)
+		check_route_hints(stage)
 		check_growth(stage)
 		if id == CampusGame.Classes.YUJI: await check_local_controls(stage)
 		check_regions(stage)

@@ -191,6 +191,9 @@ static func _preview(view) -> void:
 	elif status.is_empty():
 		if area == regions.chapter_target(view.g) and regions.needs_level(view.g):
 			status = "Đạt cấp %d để nhận nhiệm vụ" % view.g.progress.story.current.min_level
+			var farm: Zone = view.g.zones[view.g.guide.farm_area(view.g)]
+			if farm.encounter and absi(farm.encounter.mob_level - view.g.level) <= view.g.progress.GROWTH.LEVEL_RANGE:
+				status += "    ·    Săn ở " + farm.title
 		elif area in regions.residents:
 			var names: PackedStringArray = regions.residents[area]
 			status = "NPC    ·    " + "  •  ".join(names)
@@ -214,11 +217,13 @@ static func _preview(view) -> void:
 		elif zone.encounter and zone.encounter.individual_respawn: status = "Bãi săn    ·    Quái cấp %d" % zone.encounter.mob_level
 		else: status = "Khu nhiệm vụ"
 	var jobs: PackedStringArray = regions.side_jobs(view.g, area)
+	var action: String = regions.chapter_action(view.g, area)
+	if not action.is_empty(): jobs.insert(0, action)
 	if not regions.overview and not jobs.is_empty(): title += "    ·    " + "   /   ".join(jobs)
 	elif not locked and not regions.overview and area != view.g.map_index: title += "    ·    Bấm mốc để đi"
 	var two_rows := not second_line.is_empty()
-	view.hud.text(title, Vector2(431, 611 if two_rows else 618), 19, Look.LIGHT, 2, view)
-	view.hud.text(status, Vector2(431, 635 if two_rows else 646), 17, Look.CREAM, 0, view)
+	view.hud.text(title, Vector2(431, 611 if two_rows else 618), fitted_size(view, title, 540, 19), Look.LIGHT, 2, view)
+	view.hud.text(status, Vector2(431, 635 if two_rows else 646), fitted_size(view, status, 540, 17), Look.CREAM, 0, view)
 	if two_rows: view.hud.text(second_line, Vector2(431, 657), 17, Look.CREAM, 0, view)
 	if regions.chapter_target(view.g) >= 0:
 		_button(view, regions.CHAPTER, "Tìm nhiệm vụ", true)

@@ -160,6 +160,18 @@ func chapter_target(g: CampusGame) -> int:
 	if g.training < g.Progress.Tutorial.Progress.COMPLETE: return 0
 	return g.guide.chapter_area(g)
 
+# A chapter remains locked until its reward has been collected at the giver.
+func chapter_action(g: CampusGame, area: int) -> String:
+	var story := g.progress.story
+	if area != chapter_target(g) or g.training < g.Progress.Tutorial.Progress.COMPLETE: return ""
+	if story.step not in [story.Step.OFFER, story.Step.REPORT] or needs_level(g): return ""
+	var giver := g.Npc.TEACHER if area == 0 else (g.Npc.NANAMI if area == g.KAWASAKI else g.Npc.ENVOY)
+	for npc in g.residents:
+		if npc.area == area and npc.id == giver:
+			var action := "Nhận thưởng" if story.step == story.Step.REPORT else "Nhận nhiệm vụ"
+			return action + " · " + npc.title
+	return ""
+
 func locate_chapter(view) -> void:
 	var area := chapter_target(view.g)
 	if area == -1: return
