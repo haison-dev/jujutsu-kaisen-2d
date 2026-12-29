@@ -11,6 +11,7 @@
 
 ### Hình ngoại trang và danh hiệu · 29/12/2026
 
+- [Tám rương chú cụ](../world/ui/inventory/chests/) theo mốc cấp 10–80 dùng mã `chest_1` tới `chest_8`. Đã xem [ảnh ở 32, 44 và 64 px](../.codex-attachments/mau-ngoai-trang/chest-preview.png). Godot 4.5.1 chạy ngầm đạt [kiểm tra mã, mép trong suốt và mipmap](../.codex-attachments/mau-ngoai-trang/check-chests.gd), `tools/check_chests.gd` và `tools/check_structure.gd`. Phần Túi dùng các ảnh này trong lượt tích hợp riêng.
 - [Sáu áo và 13 biểu tượng danh hiệu](../world/ui/inventory/wardrobe/) dùng chung tên mã với kho đồ. Gọi [CharacterPreview.outfit(rig, id)](../world/ui/character_preview.gd) với nhân vật hoặc hình xem trước. Truyền chuỗi rỗng để cởi hoặc ẩn. [Vải](../characters/figure/outfit.gdshaderinc) theo thân và hai tay, giữ đai, mũ, chân, vũ khí và chỉ số gốc.
 - Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_outfits.gd](../tools/check_outfits.gd), `check_stand.gd` và `check_structure.gd`. Đã xem ảnh dựng bằng CPU của bốn lớp khi [đứng](../.codex-attachments/mau-ngoai-trang/stand.png), [chạy](../.codex-attachments/mau-ngoai-trang/run.png), [ra đòn](../.codex-attachments/mau-ngoai-trang/attack.png). Chưa mở cửa sổ game. Nối kho đồ và HUD ở phần riêng.
 
