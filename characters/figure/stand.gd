@@ -18,7 +18,9 @@ const DATA := {
 		"wrist": [Vector2(742, 820), Vector2(332, 819)], "hip": [Vector2(618, 777), Vector2(467, 777)],
 		"knee": [Vector2(637, 1012), Vector2(451, 1002)], "ankle": [Vector2(628, 1218), Vector2(409, 1220)],
 		"ball": [Vector2(765, 1380), Vector2(409, 1397)], "scale": 1.04, "head_size": 1.113,
-		"shoe_size": [1.095, 1.095], "fist": [1.155, 1.125]},
+		"shoe_size": [1.095, 1.095], "fist": [1.155, 1.125],
+		# The foreshortened far sleeve comes into full view during the standing kick.
+		"torso_girth": 1.075, "arm_girth": [1.35, 1.12], "leg_girth": [1.055, 1.055]},
 	"megumi": {
 		"origin": Vector2(493, 848), "collar": Vector2(490, 413), "ground": 1532.0,
 		"shoulder": [Vector2(617, 541), Vector2(336, 545)], "elbow": [Vector2(646, 747), Vector2(300, 738)],
@@ -63,6 +65,7 @@ static func _trunk_length(joints: Dictionary) -> float:
 static func _prepare(who: String) -> Dictionary:
 	var d := Master.COMMON.duplicate(true)
 	d.merge(DATA[who].duplicate(true), true)
+	Master.fit_widths(d, who)
 	d.id = "stand"
 	d.hood_at = d.collar
 	d.chin = d.collar

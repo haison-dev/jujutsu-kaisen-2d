@@ -12,7 +12,9 @@ const POINTS := ["origin", "neck", "collar", "shoulder", "elbow", "wrist", "cuff
 
 static func of(id: String) -> Dictionary:
 	var row: Dictionary = {"megumi": MEGUMI, "nobara": NOBARA, "panda": PANDA}[id]
-	var d := Master.of("run").duplicate(true)
+	# Share the joint template before Yuji's costume widths are applied.
+	var d := Master.COMMON.duplicate(true)
+	d.merge(Master.RUN.duplicate(true), true)
 	if row.has("zoom"):
 		for key: String in POINTS:
 			if d[key] is Array: for i in d[key].size(): d[key][i] = d[key][i] * row.zoom + row.move
@@ -22,6 +24,7 @@ static func of(id: String) -> Dictionary:
 	d.merge(COMMON, true)
 	d.merge(row, true)
 	d.hood_at = d.collar
+	Master.fit_widths(d, id)
 	return d
 
 # Yuji's running pose on the joints of another character: the shoulders ride on this trunk with his swing,

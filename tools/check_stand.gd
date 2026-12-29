@@ -39,6 +39,7 @@ func _run() -> void:
 				fighter.rest(0.0)
 				_cycle(actor, fighter, skin, i, hz)
 				_transitions(fighter, i, hz, face)
+		_check_widths(fighter, HEROES[i])
 		actor.free()
 	_cast_kick()
 	if failures == 0: print("OK: stand, foot lock, knee paths, run, attacks and return at 30/60/120 Hz in both directions")
@@ -48,6 +49,19 @@ func _check(valid: bool, reason: String) -> void:
 	if valid: return
 	failures += 1
 	push_error(reason)
+
+# Every runner borrows Yuji's joints. Only the selected costumes should widen.
+func _check_widths(fighter: Node2D, who: String) -> void:
+	for id: String in fighter._sets:
+		var skin: Pieces = fighter._sets[id]
+		var torso: float = skin.parts.torso.material.get_shader_parameter("girth")
+		if who in ["yuji", "megumi"]:
+			_check(torso > 1.0 and torso < 1.1, who + " missing or repeated width adjustment in " + id)
+		else:
+			_check(is_equal_approx(torso, 1.0), who + " inherited a wider torso in " + id)
+	if who == "yuji":
+		var sleeve: ShaderMaterial = fighter._sets.stand.parts.arm0.material
+		_check(sleeve.get_shader_parameter("girth") > 1.25, "Yuji thin lead sleeve in standing kick")
 
 func _cycle(actor: Node2D, fighter: Node2D, skin: Runner, i: int, hz: int) -> void:
 	Preview.idle(actor, 0.0)

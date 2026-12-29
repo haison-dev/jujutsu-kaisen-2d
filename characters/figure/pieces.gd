@@ -41,7 +41,8 @@ func _init(data: Dictionary, sheet: Atlas) -> void:
 		_give("shoe" + str(side), {"joint": data.ankle[side], "along": (data.knee[side] - data.ankle[side]).normalized(), "blend": data.sock,
 			"size": data.shoe_size[side] * data.scale, "ball": data.ball[side], "toe_axis": toes})
 	var axis: Vector2 = (data.neck - data.origin).normalized()
-	_give("torso", {"joint": data.origin, "axis_a": axis, "axis_b": axis, "size": data.scale, "sway_line": Vector4(data.origin.x, 0, data.origin.x - 140, 0)})
+	_give("torso", {"joint": data.origin, "axis_a": axis, "axis_b": axis, "size": data.scale,
+		"girth": data.get("torso_girth", 1.0), "sway_line": Vector4(data.origin.x, 0, data.origin.x - 140, 0)})
 	if parts.has("hood"): _give("hood", {"joint": data.hood_at, "size": data.head_size, "sway_line": Vector4(data.hood_at.x - 20, 0, data.hood_at.x - 160, 0)})
 	_give("head", {"joint": data.chin, "size": data.head_size, "sway_line": Vector4(0, data.chin.y - 165, 0, data.chin.y - 375)})
 

@@ -36,6 +36,7 @@ func _full(id: String) -> Dictionary:
 			"shoe": [id + "_far_shoe", id + "_shoe"], "hood": id + "_hood", "head": id + "_head"}
 		if d.has("skirt"): d.art.skirt = id + "_skirt"
 	_match(d, rows[id])
+	Master.fit_widths(d, who)
 	return d
 
 # Brings trunk and limbs to the lengths of the run, the approved picture, unless the row says otherwise.

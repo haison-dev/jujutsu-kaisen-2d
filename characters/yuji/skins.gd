@@ -69,6 +69,18 @@ const CHIN := Vector2(630, 395)
 const SETS: Array[StringName] = [&"guard", &"run", &"jab", &"cross", &"upper", &"power"]
 static var all := {}
 
+const WIDTHS := {
+	"yuji": {"torso": 1.055, "arms": 1.09, "legs": 1.045},
+	"megumi": {"torso": 1.07, "arms": 1.10, "legs": 1.05}}
+
+# Scale across each bone once, keeping the original joints and reach.
+static func fit_widths(d: Dictionary, who: String) -> void:
+	if not WIDTHS.has(who) or d.has("torso_girth"): return
+	var width: Dictionary = WIDTHS[who]
+	d.torso_girth = width.torso
+	d.arm_girth = [d.arm_girth[0] * width.arms, d.arm_girth[1] * width.arms]
+	d.leg_girth = [d.leg_girth[0] * width.legs, d.leg_girth[1] * width.legs]
+
 static func of(id: String) -> Dictionary:
 	if all.is_empty():
 		for data: Dictionary in [GUARD, RUN, JAB, CROSS, UPPER, POWER]:
@@ -79,6 +91,7 @@ static func of(id: String) -> Dictionary:
 			if data.art is String:
 				var a: String = data.art
 				full.art = {"torso": a + "_torso", "arm": [a + "_far_arm", a + "_arm"], "leg": [a + "_far_leg", a + "_leg"], "shoe": [a + "_far_shoe", a + "_shoe"], "hood": a + "_hood", "head": a + "_head"}
+			fit_widths(full, "yuji")
 			all[data.id] = full
 	return all[id]
 

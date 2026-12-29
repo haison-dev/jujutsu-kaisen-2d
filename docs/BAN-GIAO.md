@@ -5,7 +5,8 @@
 ### Động tác chiến đấu đang chỉnh
 
 - [Mãn Tự Cước của Yuji](../characters/yuji/moves.gd) ở ô 5 nâng gối trước khi đá chéo lên khoảng 31°. Khuỷu tay trước mở, nắm đấm thẳng theo cẳng tay, khuỷu tay sau kéo về sườn. Chân duỗi từ 0,24 đến 0,28 giây và về thế đứng lúc 0,60 giây. Bán kính vẫn là 215. Ô 6–8 còn dùng động tác tạm.
-- [Bài thử dáng đứng](../tools/check_stand.gd) kiểm tra thêm độ cao khi lên gối, góc đá và độ gập khuỷu tay trước ở cả hai hướng. Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd`, `check_structure.gd` và `check_eight_skills.gd -- --class=brawler`. Đã kiểm tra vùng hông trên 31 khung dựng ngầm, chưa mở cửa sổ game.
+- [Yuji và Megumi](../characters/yuji/skins.gd) dày hơn ở thân, tay và chân. [Dáng đứng của Yuji](../characters/figure/stand.gd) dùng chung cho ô 5, nên chỉnh riêng tay áo phía xa và nâng khuỷu để tránh chạm đùi. Giữ nguyên dáng đá riêng của Megumi. Các lớp khác dùng số đo gốc.
+- Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd`, `check_structure.gd`, `check_entrance.gd` và các ca chuyển động, combo, kỹ năng, phản ứng trúng đòn trong `check_campus.gd`. Đã kiểm tra vùng hông trên 31 khung đá dựng ngầm. Chưa chạy toàn bộ hồi quy hoặc mở cửa sổ game.
 
 ### Tám ô kỹ năng
 
