@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Đối thủ S06, S09, S12, S14 · 29/12/2026
+
+- [Đợt đánh](../world/encounters/encounter_spawn.gd) chia máu boss theo `health_share`. [Cảnh xen](../world/story/story_director.gd) ở đợt cuối. [S06](../world/zones/satozakura/s06.tres) đã có [sáu dáng Moon Dregs](../characters/enemies/skins/moon_dregs.png) từ mẫu người dùng, loại 2, giữ hai xúc tu WARD. [S09](../world/zones/yasohachi/s09.tres) có Eso và Kechizu, [S12](../world/zones/underpass/s12.tres) có chú linh châu chấu, [S14](../world/zones/shibuya_tower/s14.tres) có Awasaka và Choso. Năm đối thủ này còn dùng hình chung.
+- Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_new_boss_art.gd` ở 30/60/120 Hz, `check_regions.gd -- --only=` lần lượt `saves`, `brawler`, `summoner`, `caster`, `guardian`, `check_dungeons.gd -- --only=rules`, `check_structure.gd`. Chưa chạy lại Auto không bù máu.
+
 ### Nobara · 29/12/2026
 
 - [Ô 5 Búa Chấn](../.codex-attachments/tam-ky-nang/nobara/nobara-5.gif) vung búa từ 0,20 giây và nện xuống đất lúc 0,30 giây. [Cung búa](../characters/nobara/techniques.gd) theo cổ tay, [sóng và mảnh sáng](../characters/nobara/crystals.gd) ở sau người. Đinh lóe tại từng điểm trúng.

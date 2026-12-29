@@ -151,7 +151,7 @@ func tick(g: CampusGame) -> void:
 				g.life = g.max_life
 			_reach(g, Story.Step.BOSS)
 			scene = Scene.ENCOUNTER
-		elif not event.interlude.is_empty():
+		elif wave == event.fight.last_wave and not event.interlude.is_empty():
 			scene = Scene.INTERLUDE
 		g.hud.reveal_combat_prompt()
 	elif event.way_out != Vector2.ZERO:

@@ -58,6 +58,17 @@ skin_title = "Xúc tu Moon Dregs"
 hp = 3170
 wave = 1
 
+[sub_resource type="Resource" id="s06_1_2"]
+script = ExtResource("spawn")
+id = &"s06_1_2"
+kind = 2
+position = Vector2(2300, 1063)
+title = "Moon Dregs"
+skin = &"moon_dregs"
+skin_title = "Moon Dregs"
+health_share = 0.4
+wave = 1
+
 [sub_resource type="Resource" id="s06_2_0"]
 script = ExtResource("spawn")
 id = &"s06_2_0"
@@ -123,7 +134,7 @@ boss_level = 27
 mob_hp = 555
 boss_hp = 7924
 power = 2.76
-spawns = Array[ExtResource("spawn")]([SubResource("s06_0_0"), SubResource("s06_0_1"), SubResource("s06_0_2"), SubResource("s06_0_3"), SubResource("s06_0_4"), SubResource("s06_1_0"), SubResource("s06_1_1"), SubResource("s06_2_0"), SubResource("s06_2_1"), SubResource("s06_2_2"), SubResource("s06_2_3"), SubResource("s06_2_4"), SubResource("s06_2_5")])
+spawns = Array[ExtResource("spawn")]([SubResource("s06_0_0"), SubResource("s06_0_1"), SubResource("s06_0_2"), SubResource("s06_0_3"), SubResource("s06_0_4"), SubResource("s06_1_0"), SubResource("s06_1_1"), SubResource("s06_1_2"), SubResource("s06_2_0"), SubResource("s06_2_1"), SubResource("s06_2_2"), SubResource("s06_2_3"), SubResource("s06_2_4"), SubResource("s06_2_5")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -149,4 +160,4 @@ objective = "Phá vỏ lãnh địa của Mahito"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
 interlude = PackedStringArray("Junpei vừa dừng tay thì Mahito xuất hiện. Không ai kịp cứu cậu ấy.", "Mahito khép lãnh địa quanh Nanami. Phá vỏ từ bên ngoài!")
-wave_goals = PackedStringArray("Cắt đứt hai xúc tu", "Phá ba vết nứt lãnh địa")
+wave_goals = PackedStringArray("Chặn Moon Dregs và hai xúc tu", "Phá ba vết nứt lãnh địa")

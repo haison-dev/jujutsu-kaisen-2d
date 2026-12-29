@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --script res://tools/check_regions.gd
-# Add -- --only=saves, --only=brawler, --only=summoner, --only=auto-brawler or --only=auto-summoner to run one part.
+# Add -- --only=saves, --only=<class> or --only=auto-<class> to run one part. Classes are brawler, summoner, caster and guardian.
 const CAMPUS := preload("res://world/campus.tscn")
 const BossRig := preload("res://characters/enemies/story/layers/motion.gd")
 const Loadout := preload("res://tools/combat_loadout.gd")
@@ -301,7 +301,7 @@ func check_boss_health() -> void:
 			if not group[i].boss: continue
 			var id: StringName = fight.spawns[i].id
 			health[id] = group[i].max_hp
-			var plain: int = rules.boss_health(fight.boss_level)
+			var plain := roundi(rules.boss_health(fight.boss_level) * fight.spawns[i].health_share)
 			print("Boss %s (%s) cấp %d: %d máu, x%.2f" % [id, fights[fight], fight.boss_level, group[i].max_hp, float(group[i].max_hp) / plain])
 			check(group[i].level == fight.boss_level and group[i].max_hp >= 100000 and group[i].max_hp <= 25000000, "%s sai cấp hoặc sai thang máu" % id)
 			check(group[i].max_hp >= plain and (id == &"sukuna" or group[i].max_hp <= plain * 2 + 1000), "%s lệch thang máu theo cấp" % id)
@@ -596,7 +596,7 @@ func play_waves(stage: CampusGame, mission: CampusGame.Story.Mission) -> void:
 		if wave == mission.fight.last_wave: break
 		var expected: Array[int] = []
 		if wave == 0: expected = [int(scenes.ENCOUNTER)]
-		elif not mission.interlude.is_empty(): expected = [int(scenes.INTERLUDE)]
+		elif wave + 1 == mission.fight.last_wave and not mission.interlude.is_empty(): expected = [int(scenes.INTERLUDE)]
 		check(close_scenes(stage) == expected, note + "sai hội thoại sau đợt %d" % wave)
 	if mission.way_out != Vector2.ZERO:
 		check(stage.director.leaving and stage.director.scene == scenes.NONE, note + "xong trận khi chưa tới lối thoát")
@@ -653,7 +653,7 @@ func check_rematches(stage: CampusGame) -> void:
 
 # Auto fights whole chapters. It may not freeze, not even when bodies on both sides leave no room to step back.
 func check_auto(class_id: StringName) -> void:
-	for id in ["s06", "s09", "s12", "s14", "s17", "s19"]:
+	for id in ["s06", "s07", "s08", "s09", "s12", "s14", "s17", "s18", "s19"]:
 		var stage := create_stage("auto_%s_%s.cfg" % [class_id, id], class_id)
 		var story := stage.progress.story
 		finish_tokyo(stage)
@@ -820,11 +820,11 @@ func run() -> void:
 			check_growth()
 			check_saves()
 			check_road()
-		for class_id: StringName in [&"brawler", &"summoner"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
 			if only not in ["", String(class_id)]: continue
 			check_story(class_id)
 			check_hunts(class_id)
-		for class_id: StringName in [&"brawler", &"summoner"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
 			if only in ["", "auto-" + String(class_id)]: check_auto(class_id)
 	finish()
 

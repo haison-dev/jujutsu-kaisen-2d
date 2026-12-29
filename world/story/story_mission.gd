@@ -26,7 +26,7 @@ const Definition := preload("res://world/encounters/encounter_definition.gd")
 @export var fight: Definition
 # One line per wave after the search. The objective covers the rest.
 @export var wave_goals: PackedStringArray
-# Told when the second wave of the boss step begins.
+# Told when the last wave begins, unless that is the first of the boss step.
 @export var interlude: PackedStringArray
 # Reach this spot after the last wave. Zero ends the chapter with the fight.
 @export var way_out: Vector2

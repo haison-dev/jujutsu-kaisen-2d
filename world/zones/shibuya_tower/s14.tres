@@ -104,12 +104,27 @@ kind = 0
 position = Vector2(2650, 1039.6)
 wave = 1
 
+[sub_resource type="Resource" id="s14_1_6"]
+script = ExtResource("spawn")
+id = &"s14_1_6"
+kind = 2
+position = Vector2(2300, 1100)
+title = "Awasaka Jiro"
+skin = &"awasaka"
+skin_title = "Awasaka Jiro"
+health_share = 0.4
+wave = 1
+armor = 0.5
+counters = 3
+
 [sub_resource type="Resource" id="s14_2_0"]
 script = ExtResource("spawn")
 id = &"s14_2_0"
 kind = 8
 position = Vector2(2350, 1063.1)
 title = "Đặc cấp chặn đường"
+skin = &"choso"
+skin_title = "Choso"
 wave = 2
 
 [sub_resource type="Resource" id="fight"]
@@ -120,7 +135,7 @@ boss_level = 67
 mob_hp = 1577
 boss_hp = 17038
 power = 8.12
-spawns = Array[ExtResource("spawn")]([SubResource("s14_0_0"), SubResource("s14_0_1"), SubResource("s14_0_2"), SubResource("s14_0_3"), SubResource("s14_0_4"), SubResource("s14_0_5"), SubResource("s14_0_6"), SubResource("s14_1_0"), SubResource("s14_1_1"), SubResource("s14_1_2"), SubResource("s14_1_3"), SubResource("s14_1_4"), SubResource("s14_1_5"), SubResource("s14_2_0")])
+spawns = Array[ExtResource("spawn")]([SubResource("s14_0_0"), SubResource("s14_0_1"), SubResource("s14_0_2"), SubResource("s14_0_3"), SubResource("s14_0_4"), SubResource("s14_0_5"), SubResource("s14_0_6"), SubResource("s14_1_0"), SubResource("s14_1_1"), SubResource("s14_1_2"), SubResource("s14_1_3"), SubResource("s14_1_4"), SubResource("s14_1_5"), SubResource("s14_1_6"), SubResource("s14_2_0")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -146,4 +161,4 @@ objective = "Mở đường xuống ga"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
 interlude = PackedStringArray("Đường xuống ga đã bị Choso và một đặc cấp chặn lại.", "Đánh trúng và ở gần để cầm chân nó tới khi có tín hiệu.")
-wave_goals = PackedStringArray("Phá ba cọc màn", "Cầm chân đặc cấp")
+wave_goals = PackedStringArray("Phá ba cọc màn, phản công Awasaka", "Cầm chân Choso")

@@ -89,11 +89,33 @@ wave = 1
 [sub_resource type="Resource" id="s09_2_0"]
 script = ExtResource("spawn")
 id = &"s09_2_0"
+kind = 2
+position = Vector2(2450, 900)
+title = "Eso"
+skin = &"eso"
+skin_title = "Eso"
+health_share = 0.5
+wave = 2
+
+[sub_resource type="Resource" id="s09_2_1"]
+script = ExtResource("spawn")
+id = &"s09_2_1"
+kind = 4
+position = Vector2(2050, 1300)
+title = "Kechizu"
+skin = &"kechizu"
+skin_title = "Kechizu"
+health_share = 0.5
+wave = 2
+
+[sub_resource type="Resource" id="s09_3_0"]
+script = ExtResource("spawn")
+id = &"s09_3_0"
 kind = 8
 position = Vector2(2350, 1098.4)
 title = "Đặc cấp dưới cầu"
 hp = 13228
-wave = 2
+wave = 3
 
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
@@ -103,7 +125,7 @@ boss_level = 45
 mob_hp = 962
 boss_hp = 12025
 power = 4.21
-spawns = Array[ExtResource("spawn")]([SubResource("s09_0_0"), SubResource("s09_0_1"), SubResource("s09_0_2"), SubResource("s09_0_3"), SubResource("s09_0_4"), SubResource("s09_0_5"), SubResource("s09_1_0"), SubResource("s09_1_1"), SubResource("s09_1_2"), SubResource("s09_1_3"), SubResource("s09_1_4"), SubResource("s09_2_0")])
+spawns = Array[ExtResource("spawn")]([SubResource("s09_0_0"), SubResource("s09_0_1"), SubResource("s09_0_2"), SubResource("s09_0_3"), SubResource("s09_0_4"), SubResource("s09_0_5"), SubResource("s09_1_0"), SubResource("s09_1_1"), SubResource("s09_1_2"), SubResource("s09_1_3"), SubResource("s09_1_4"), SubResource("s09_2_0"), SubResource("s09_2_1"), SubResource("s09_3_0")])
 single_wave = true
 respawn_seconds = 5.0
 
@@ -129,4 +151,4 @@ objective = "Hạ đặc cấp dưới cầu"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
 interlude = PackedStringArray("Nobara dùng Cộng Hưởng dội độc ngược về phía hai anh em.", "Một đặc cấp khác trồi lên từ dưới chân cầu!")
-wave_goals = PackedStringArray("Phá hai dây độc", "Hạ đặc cấp dưới cầu")
+wave_goals = PackedStringArray("Phá hai dây độc", "Hạ Eso và Kechizu", "Hạ đặc cấp dưới cầu")

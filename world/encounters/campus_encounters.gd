@@ -161,7 +161,7 @@ func _spawn_group(definition: Definition, parent: CampusGame, field: Curse.Field
 			actor.guards = Vector2(rules.physical_guard, rules.curse_guard) * BUILDS.rating(actor.level)
 			if health == 0: health = definition.boss_hp if actor.boss else definition.mob_hp
 			if actor.boss:
-				health = BUILDS.boss_health(actor.level, health, spawn.id)
+				health = roundi(BUILDS.boss_health(actor.level, health, spawn.id) * spawn.health_share)
 			else:
 				if health == 0: health = rules.get("hp", actor.max_hp)
 				health = roundi(health * BUILDS.mob_health_scale(actor.level))

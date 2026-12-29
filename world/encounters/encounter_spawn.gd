@@ -15,6 +15,8 @@ enum Kind {
 # The fields below are for zones from Kawasaki on. Empty values keep the defaults of the kind.
 @export var title: String
 @export var hp: int
+# Part of the usual boss health, for bosses that share a fight.
+@export_range(0.1, 1.0) var health_share := 1.0
 # Chapter enemies arrive wave by wave.
 @export var wave: int
 # Named opponents use res://characters/enemies/skins/<skin>.tres and skin_title once that art exists.
