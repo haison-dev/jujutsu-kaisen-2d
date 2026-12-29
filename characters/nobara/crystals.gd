@@ -137,3 +137,44 @@ func grove(at: Vector2, radius: float, project: Vector2, age: float, beat: int, 
 		nail(root, Vector2.DOWN, 1.54 if i == 0 else 1.04, light, fade)
 		var flicker := 0.55 + 0.44 * sin(clock * 10.0 + i * 2.4)
 		glint(tip, flicker * 24, light, fade * flicker, clock + i)
+
+# Tension pulls the two waving strands straight and raises thorns in their wake.
+func braid(start: Vector2, end: Vector2, age: float, edge: Color, shine: Color, strength := 1.0) -> void:
+	var distance := start.distance_to(end)
+	if distance < 3.0 or age >= 0.83: return
+	draw_set_transform(start, start.angle_to_point(end))
+	var wave := minf(34.0, distance * 0.18) * (1.0 - smoothstep(0.0, 0.49, age))
+	var fade := 1.0 - smoothstep(0.17, 0.83, age)
+	for side: int in [-1, 1]:
+		var path := PackedVector2Array()
+		for i in 25:
+			var u := i / 24.0
+			var lift := sin(PI * u) * side
+			var mark := Vector2(distance * u, lift * (wave * sin(u * 12.0 - age * 19.0) + 2.0))
+			path.append(mark)
+			if i % 4 != 0 or i == 0 or i == 24: continue
+			var bloom := sin(PI * clampf((age - 0.12 * u) * 1.6, 0, 1))
+			var tip := mark + Vector2(minf(50, distance * 0.19), lift * 66) * bloom
+			shard(mark, tip, 8 * bloom, edge, shine, fade)
+		trace(path, edge, LIGHT, 7 * strength * fade + 1, 0.85 * fade)
+		glint(path[mini(24, roundi(age * 74.0))], 21 * fade, shine, fade)
+
+func thorns(at: Vector2, age: float, edge: Color, shine: Color) -> void:
+	draw_set_transform(at, 0)
+	var fade := 1.0 - age
+	halo(ZERO, 172, edge, fade * 0.72)
+	for i in 11:
+		var u := clampf((age - (i % 3) * 0.046) * 1.2, 0.0, 1.0)
+		if u <= 0 or u >= 1.0: continue
+		var angle := TAU * i / 11.0 - 0.47 + 0.18 * u
+		var ray := Vector2.from_angle(angle) * (101 + 101 * sin(i * 2.4) ** 2)
+		ray.y *= 1.51 if ray.y < 0 else 0.54
+		var end := ray * (1.0 - (1.0 - u) ** 7)
+		var root := end * u * u
+		var size := fade * (12 + i % 3 * 5)
+		var branch := root.lerp(end, 0.53)
+		var tip := branch + (end - branch).rotated(0.68) * 0.82
+		halo(branch, size * 3.7, shine, 0.85 * fade)
+		shard(root, end, size, edge, shine, fade)
+		shard(branch, tip, size * 0.51, shine, LIGHT, fade)
+		if i % 2: glint(end, 31 * fade, shine, fade, u * 4)

@@ -141,15 +141,22 @@ func _jump(pose: Body, seconds: float) -> void:
 # The striking face of the hammer, measured on the source paintings. Follow the wrist through the swing.
 func hammer_head(seconds: float) -> Vector2:
 	var shot := course.sample(fighter._keys, seconds)
-	var pose: Body = shot[0]
-	if game.arts.action == game.arts.FLASH: _jump(pose, seconds)
-	var data := course.of(shot[1])
+	if game.arts.action == game.arts.FLASH: _jump(shot[0], seconds)
 	var tip := Vector2(88, 776) if shot[1] == "guard" else Vector2(1167, 880)
-	var bone: Vector2 = data.wrist[1] - data.elbow[1]
-	var angle := Runner.down(bone) - pose.lower[1]
-	var wrist: Vector2 = Runner.elbow_at(data, pose, 1) + bone.rotated(angle) * data.arm[1] * data.scale
-	var head: Vector2 = wrist + (tip - data.wrist[1]).rotated(angle + pose.wrist[1]) * data.fist[1] * data.scale
-	return head * Fighter.UNIT * absf(game.hero.scale.x)
+	if shot[1] == "doll": tip = Vector2(1038, 370)
+	return _wrist_mark(shot, 1, tip)
+
+func doll_nail(seconds: float) -> Vector2:
+	return _wrist_mark(course.sample(fighter._keys, seconds), 0, Vector2(1044, 380))
+
+func _wrist_mark(shot: Array, side: int, tip: Vector2) -> Vector2:
+	var pose: Body = shot[0]
+	var row := course.of(shot[1])
+	var bone: Vector2 = row.wrist[side] - row.elbow[side]
+	var angle := Runner.down(bone) - pose.lower[side]
+	var wrist: Vector2 = Runner.elbow_at(row, pose, side) + bone.rotated(angle) * row.arm[side] * row.scale
+	var end: Vector2 = wrist + (tip - row.wrist[side]).rotated(angle + pose.wrist[side]) * row.fist[side] * row.scale
+	return end * Fighter.UNIT * absf(game.hero.scale.x)
 
 func hammer() -> Vector2:
 	# The release event comes before the frame is painted. Sample the instant of contact, not the previous wrist.

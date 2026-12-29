@@ -9,8 +9,9 @@ func run() -> void:
 			await _shock(face, hz)
 			await _flash(face, hz)
 			await _forest(face, hz)
+			await _linked(face, hz)
 		_consume_forest(face)
-		for slot in [5, 6, 7]: _interrupt(face, slot)
+		for slot in [5, 6, 7, 8]: _interrupt(face, slot)
 	if failures == 0: print("OK: hammer contacts, planted foot, aura, cleanup at 30/60/120 Hz in both directions")
 	finish()
 
@@ -154,6 +155,43 @@ func _consume_forest(face: int) -> void:
 		check(not fx.techniques.visible and not stage.arts.has_forest(), "Rừng chưa thu sau " + mode)
 		stage.free()
 
+func _linked(face: int, hz: int) -> void:
+	var stage := _prepare(face, 350, [Vector2.ZERO, Vector2(310 * face, 0), Vector2(0, 120), Vector2(415 * face, 0)])
+	var start := stage.hero.position
+	var fx := _effects(stage)
+	var skills := fx.techniques
+	var report := watch(stage)
+	var linked: Target = stage.targets[1]
+	linked.pin(2)
+	stage.targets[3].pin()
+	stage.cast(8)
+	check(skills.casts.has(8) and fx.motion.fighter.action == 10, "Thiếu dáng Liên Kết")
+	var dt := 1.0 / hz
+	var planted := INF
+	var seen := false
+	for frame in ceili(1.18 * hz):
+		if frame == floori(hz * 0.34): linked.home += Vector2(0, 74)
+		_step(stage, fx, dt)
+		if frame % 4 == 0: await process_frame
+		if not skills.casts.has(8): continue
+		var cast := skills.casts[8]
+		var t := stage.arts.elapsed
+		if t >= 0.38 and t <= 0.62:
+			var foot := fx.motion.fighter.skin().feet[1].x * fx.motion.fighter.UNIT
+			if is_inf(planted): planted = foot
+			near(foot, planted, "Chân trụ khi đóng đinh", 0.01)
+		if cast.beat < 0 or seen: continue
+		seen = true
+		near(t, 0.50, "Chạm búp bê", dt + 0.0001)
+		var nail := start + fx.motion.doll_nail(0.5) * Vector2(face, 1)
+		near(cast.tip.distance_to(nail), 0.0, "Đầu búa không trúng đinh", 0.15)
+		check(fx.motion.fighter.look == "doll" and stage.hero.position == start, "Sai dáng búp bê rơm")
+		check(cast.radius == 0 and cast.points.size() == 2 and cast.points.has(linked.position), "Nối sai đích có đinh")
+		check(cast.points == report.strikes[0].points, "Sợi sáng khác điểm trúng")
+	check(seen and linked.nails == 2 and report.blows == [1, 1, 0, 0], "Sai đinh hoặc phạm vi cộng hưởng")
+	check(skills.casts.is_empty() and fx.motion.fighter.look == "stand", "Còn vệt Liên Kết khi thu búa")
+	stage.free()
+
 func _interrupt(face: int, slot: int) -> void:
 	var stage := _prepare(face, 130, [Vector2.ZERO])
 	var fx := _effects(stage)
@@ -176,7 +214,7 @@ func _interrupt(face: int, slot: int) -> void:
 			"miss":
 				for target: Target in stage.targets:
 					target.home = stage.hero.position + Vector2(700, 0)
-					if slot in [6, 7]: target.hp = 0
+					if slot != 5: target.hp = 0
 				for i in 34: _step(stage, fx, TICK)
 				check(fx.techniques.casts[slot].points.is_empty(), "Nện hụt tạo điểm trúng giả")
 				stage.arts.clear()

@@ -162,8 +162,14 @@ func _skill_keys(action: int, rest: Body) -> Array:
 			arm(strike, 1, 1.54, 2.00, Vector2(3, -2), 0.21)
 		8:
 			id = "doll"
-			gather = _hammer_up(Vector2(-28, -6))
+			gather = _hammer_up(Vector2(-44, -12))
+			gather.head = -0.09
+			arm(gather, 1, -2.42, -3.05, Vector2(-19, -8), -0.18)
 			strike = _nail_doll()
+			strike.shift(Vector2(44, 56))
+			strike.head = 0.11
+			# Match the hammer face with the nail projecting from the straw.
+			strike.shoulder[1] += Vector2(3, -22)
 	var wind_id := "doll" if slot == 8 else "guard"
 	sequence.append([row.launch, gather, wind_id, "", 0.12])
 	if slot in [5, 6, 8]: _lift_hammer(sequence, 2)

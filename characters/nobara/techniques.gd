@@ -5,6 +5,7 @@ const Crystals := preload("res://characters/nobara/crystals.gd")
 const SHOCK := 5
 const FLASH := 6
 const FOREST := 7
+const LINKED := 8
 const CHEST := Vector2(0, -88)
 
 class Cast:
@@ -44,7 +45,7 @@ func tick() -> void:
 	queue_redraw()
 
 func _begin(slot: int, at: Vector2, radius: float) -> void:
-	if slot not in [SHOCK, FLASH, FOREST]: return
+	if slot not in [SHOCK, FLASH, FOREST, LINKED]: return
 	var cast := Cast.new()
 	cast.at = at
 	cast.radius = radius
@@ -74,6 +75,7 @@ func _end(slot: int) -> void:
 
 func _below() -> void:
 	if casts.has(FOREST): _field(casts[FOREST])
+	if casts.has(LINKED): _weave(casts[LINKED])
 	if casts.has(FLASH): _rush(casts[FLASH])
 	if not casts.has(SHOCK): return
 	var cast := casts[SHOCK]
@@ -107,6 +109,40 @@ func _forest(cast: Cast) -> void:
 		var tip := CHEST + Vector2.UP * (30 + t * 64)
 		shard(root.lerp(tip, t), tip, 8 * (1.0 - t), BLUE, ICE, 1.0 - t)
 		glint(CHEST, (1.0 - t) * 51, ICE, 1.0 - t, t)
+
+func _weave(cast: Cast) -> void:
+	var game := motion.game
+	if cast.beat < 0:
+		var t := game.arts.elapsed / game.arts.impact_time()
+		rear.crown(cast.feet, t * 0.55, 409, PINK, GOLD)
+		if motion.fighter.look != "doll": return
+		var mark := cast.feet + motion.doll_nail(game.arts.elapsed) * Vector2(game.arts.facing, 1)
+		rear.draw_set_transform(mark, 0)
+		rear.bands(124 - 87 * t, -t * TAU, PINK, t)
+		rear.halo(ZERO, 143, PINK, 0.68 * t)
+		return
+	if cast.points.is_empty(): return
+	var age := (game.clock - cast.contact) / 0.60
+	if age >= 1.0: return
+	rear.crown(cast.feet, age, 367, PLUM, PINK)
+	for point in cast.points:
+		rear.braid(cast.tip, point + CHEST, age, PINK, GOLD)
+		rear.thorns(point + CHEST, age, PLUM, PINK)
+
+func _linked(cast: Cast) -> void:
+	_arc(cast, LINKED, PINK, LIGHT)
+	if cast.beat < 0 or cast.points.is_empty(): return
+	var t := (motion.game.clock - cast.contact) / 0.60
+	if t >= 1.0: return
+	var fade := 1.0 - t
+	draw_set_transform(cast.tip, 0)
+	glint(ZERO, 47 * fade, GOLD, fade, 0.36 - t)
+	for point in cast.points:
+		draw_set_transform(point + CHEST, -0.39)
+		glint(ZERO, 46 * fade, PINK, fade, -t * 2)
+		for side in [-1, 1]:
+			var ray := Vector2(96 * side, -42) * (1.0 - fade ** 8)
+			shard(ray * t, ray, 8 * fade, PINK, GOLD, fade)
 
 func _rush(cast: Cast) -> void:
 	var game := motion.game
@@ -161,6 +197,7 @@ func _arc(cast: Cast, slot: int, edge: Color, core: Color) -> void:
 
 func _draw() -> void:
 	if casts.has(FOREST): _forest(casts[FOREST])
+	if casts.has(LINKED): _linked(casts[LINKED])
 	if casts.has(FLASH): _flash(casts[FLASH])
 	if not casts.has(SHOCK): return
 	var cast := casts[SHOCK]
