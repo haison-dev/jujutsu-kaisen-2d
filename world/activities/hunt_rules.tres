@@ -1,0 +1,116 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/activities/hunt_rules.gd" id="rules"]
+[ext_resource type="Script" path="res://world/activities/hunt_band.gd" id="band"]
+
+[sub_resource type="Resource" id="band_1"]
+script = ExtResource("band")
+levels = Vector2i(1, 9)
+area = 1
+mob_level = 1
+mob_hp = 50
+goals = PackedInt32Array(600, 1300, 2200, 3200)
+yen = PackedInt32Array(1200, 1600, 2400, 2800)
+stones = PackedInt32Array(5, 8, 12, 15)
+shards = PackedInt32Array(10, 15, 25, 30)
+points = PackedInt32Array(1, 1, 1, 1)
+
+[sub_resource type="Resource" id="band_10"]
+script = ExtResource("band")
+levels = Vector2i(10, 19)
+area = 1
+mob_level = 10
+mob_hp = 120
+goals = PackedInt32Array(500, 1100, 1800, 2700)
+yen = PackedInt32Array(2300, 3000, 4500, 5300)
+stones = PackedInt32Array(15, 25, 35, 45)
+shards = PackedInt32Array(25, 40, 60, 75)
+points = PackedInt32Array(1, 1, 2, 2)
+
+[sub_resource type="Resource" id="band_20"]
+script = ExtResource("band")
+levels = Vector2i(20, 29)
+area = 10
+haven = 7
+goals = PackedInt32Array(400, 800, 1200, 1700)
+yen = PackedInt32Array(4200, 5600, 8400, 9800)
+stones = PackedInt32Array(15, 25, 35, 45)
+shards = PackedInt32Array(25, 40, 60, 75)
+points = PackedInt32Array(1, 2, 3, 4)
+
+[sub_resource type="Resource" id="band_30"]
+script = ExtResource("band")
+levels = Vector2i(30, 39)
+area = 13
+haven = 12
+goals = PackedInt32Array(400, 800, 1200, 1700)
+yen = PackedInt32Array(5700, 7600, 11400, 13300)
+stones = PackedInt32Array(15, 25, 35, 45)
+shards = PackedInt32Array(25, 40, 60, 75)
+points = PackedInt32Array(2, 3, 4, 6)
+
+[sub_resource type="Resource" id="band_40"]
+script = ExtResource("band")
+levels = Vector2i(40, 49)
+area = 16
+haven = 15
+goals = PackedInt32Array(400, 800, 1200, 1700)
+yen = PackedInt32Array(7200, 9600, 14400, 16800)
+stones = PackedInt32Array(15, 25, 35, 45)
+shards = PackedInt32Array(25, 40, 60, 75)
+points = PackedInt32Array(3, 4, 5, 8)
+
+[sub_resource type="Resource" id="band_50"]
+script = ExtResource("band")
+levels = Vector2i(50, 59)
+area = 20
+haven = 19
+goals = PackedInt32Array(400, 800, 1200, 1700)
+yen = PackedInt32Array(9000, 12000, 18000, 21000)
+stones = PackedInt32Array(15, 25, 35, 45)
+shards = PackedInt32Array(25, 40, 60, 75)
+points = PackedInt32Array(4, 5, 7, 9)
+
+[sub_resource type="Resource" id="band_60"]
+script = ExtResource("band")
+levels = Vector2i(60, 69)
+area = 24
+haven = 23
+goals = PackedInt32Array(400, 800, 1200, 1700)
+yen = PackedInt32Array(10500, 14000, 21000, 24500)
+stones = PackedInt32Array(15, 25, 35, 45)
+shards = PackedInt32Array(25, 40, 60, 75)
+points = PackedInt32Array(5, 6, 8, 11)
+
+[sub_resource type="Resource" id="band_70"]
+script = ExtResource("band")
+levels = Vector2i(70, 80)
+area = 28
+haven = 27
+goals = PackedInt32Array(400, 800, 1200, 1700)
+yen = PackedInt32Array(12300, 16400, 24600, 28700)
+stones = PackedInt32Array(15, 25, 35, 45)
+shards = PackedInt32Array(25, 40, 60, 75)
+points = PackedInt32Array(6, 8, 11, 15)
+
+[resource]
+script = ExtResource("rules")
+seconds = 300.0
+runs_per_day = 3
+extra_runs = 1
+respawn_seconds = 6.0
+health_factor = 2
+elite_seconds = 30.0
+elite_factor = 5
+streak_seconds = 3.0
+streak_step = 5
+streak_bonus = 10
+streak_limit = 50
+points = Dictionary[int, int]({
+0: 10,
+1: 12,
+5: 12,
+7: 14,
+15: 10
+})
+bands = Array[ExtResource("band")]([SubResource("band_1"), SubResource("band_10"), SubResource("band_20"), SubResource("band_30"), SubResource("band_40"), SubResource("band_50"), SubResource("band_60"), SubResource("band_70")])

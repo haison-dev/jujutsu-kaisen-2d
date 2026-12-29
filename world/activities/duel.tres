@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/activities/activity.gd" id="activity"]
+
+[resource]
+script = ExtResource("activity")
+id = &"duel"
+title = "Chiến cá nhân"
+summary = "Hai người chơi đấu tay đôi."
+needs_network = true

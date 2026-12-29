@@ -6,6 +6,7 @@ const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Domain := preload("res://world/progression/player_domain.gd")
 const PointShop := preload("res://world/dungeons/point_shop.gd")
 const ItemInfo := preload("res://world/ui/inventory/campus_item_tooltip.gd")
+const Activities := preload("res://world/activities/activities.gd")
 const BANDS: Array[Vector2i] = [Vector2i(20, 29), Vector2i(30, 39), Vector2i(40, 49), Vector2i(50, 59), Vector2i(60, 69), Vector2i(70, 80)]
 const PATHS := ["res://world/zones/sewer/dungeon.tres", "res://world/zones/kyoto_depths/dungeon.tres", "res://world/zones/yasohachi/dungeon.tres",
 	"res://world/zones/star_tomb/dungeon.tres", "res://world/zones/shibuya_platform/dungeon.tres", "res://world/zones/crater/dungeon.tres"]
@@ -15,12 +16,18 @@ const BRACKETS := ["res://world/dungeons/tournament_40.tres", "res://world/dunge
 # Time to pick up the loot, and to read the result of a lost run.
 const LOOT_SECONDS := 30.0
 const LOST_SECONDS := 6.0
+const HUNT_RESULT_SECONDS := 10.0
 
 var list: Array[Dungeon] = []
 var active := false
 var tournament: bool:
 	get: return active and band >= BANDS.size()
 var band := -1
+# The hunting contest uses the same private map, locked gates and way back. It keeps its own score and has no band.
+var activities := Activities.new()
+var hunt: bool:
+	get: return active and _hunt != null
+var _hunt: Dungeon
 # Counts from one, for display.
 var wave := 0
 var waves := 0
@@ -51,13 +58,13 @@ func valid() -> bool:
 	return true
 
 func current() -> Dungeon:
-	return list[band] if active else null
+	return (_hunt if hunt else list[band]) if active else null
 
 func title(index: int) -> String:
 	return list[index].title
 
 func boss(index: int) -> String:
-	return list[index].boss
+	return list[index].boss if index >= 0 else ""
 
 func reward(index: int) -> String:
 	return list[index].reward()
@@ -128,33 +135,52 @@ func enter_tournament(g: CampusGame) -> bool:
 	return true
 
 func _begin(g: CampusGame, index: int) -> void:
+	band = index
+	_start(g, list[index])
+
+func begin_hunt(g: CampusGame, run: Dungeon) -> void:
+	band = -1
+	_hunt = run
+	_start(g, run)
+	g.encounters.drops_loot = false
+
+func _start(g: CampusGame, run: Dungeon) -> void:
 	origin = g.map_index
 	_return_to = g.hero.position
-	band = index
 	active = true
 	won = false
 	over = false
 	_unpaid = false
 	wave = 1
-	waves = list[index].fight.last_wave + 1
+	waves = run.fight.last_wave + 1
 	returns = 0
-	_return_in = list[index].fight.respawn_seconds
-	seconds_left = list[index].seconds
-	g.jump_to(list[index].area)
+	_return_in = run.fight.respawn_seconds
+	seconds_left = run.seconds
+	g.jump_to(run.area)
 	g.encounters.call_wave(0)
 
 func leave(g: CampusGame) -> void:
 	if not active: return
 	if _unpaid: _pay(g)
+	if hunt and not over:
+		activities.count_kills(g)
+		activities.settle(g)
 	active = false
+	_hunt = null
 	band = -1
 	g.jump_to(origin, _return_to)
 
 # Once per step, before the enemies move.
 func tick(g: CampusGame, dt: float) -> void:
+	if not hunt or over: activities.settle(g, dt)
 	if not active: return
 	seconds_left = maxf(0.0, seconds_left - dt)
-	if over:
+	if hunt and not over:
+		activities.tick(g, dt)
+		if seconds_left == 0.0:
+			won = true
+			fail(g)
+	elif over:
 		if _unpaid:
 			_retry -= dt
 			if _retry <= 0.0: _pay(g)
@@ -196,11 +222,15 @@ func _steer_auto(g: CampusGame) -> void:
 # Out of time or defeated. Nothing else is lost.
 func fail(g: CampusGame) -> void:
 	if not active or over: return
+	if hunt: activities.count_kills(g)
 	over = true
 	seconds_left = LOST_SECONDS
 	g.stop_auto(true)
 	if g.megumi: g.megumi.end_domain()
 	g.encounters.dismiss()
+	if not hunt: return
+	seconds_left = HUNT_RESULT_SECONDS
+	activities.settle(g)
 
 func _win(g: CampusGame) -> void:
 	won = true

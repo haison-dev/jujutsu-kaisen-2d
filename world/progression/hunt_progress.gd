@@ -47,6 +47,7 @@ var s05 := preload("res://world/story/s05/progress.gd").new()
 var sukuna := preload("res://world/story/sukuna_hunt.gd").new()
 var dungeon_log := preload("res://world/dungeons/dungeon_log.gd").new()
 var domain := preload("res://world/progression/player_domain.gd").new()
+var activity_log := preload("res://world/activities/activity_log.gd").new()
 
 func _init(class_id := Classes.YUJI) -> void:
 	profile = Classes.profile(class_id)

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/activities/activity.gd" id="activity"]
+
+[resource]
+script = ExtResource("activity")
+id = &"monster_hunt"
+title = "Thi diệt quái"
+summary = "Hạ càng nhiều quái càng tốt trong 5 phút. Hạ liên tiếp để cộng thêm điểm."
+windows = Array[Vector2i]([Vector2i(660, 840), Vector2i(1140, 1320)])

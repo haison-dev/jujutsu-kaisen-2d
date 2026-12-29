@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Thi diệt quái · 29/12/2026
+
+- [Cơ chế chơi đơn](../world/activities/activities.gd) có lượt 5 phút, tám dải cấp, chuỗi hạ quái, mốc thưởng theo ngày và kỷ lục riêng. [Bảng Hoạt động](../world/ui/activity_panel.gd) báo cần mở Phố ga Kawasaki và nhận thưởng S04. Chưa nối nút vào thi. Chiến bang hội và Chiến cá nhân vẫn đóng.
+- `godot --headless --audio-driver Dummy --script res://tools/check_activities.gd -- --only=rules` đạt, gồm lưu cũ, chốt điểm, lỗi lưu, gục và trở về đúng chỗ. Kiểm tra ba thẻ trước và sau S04 ở 720p và 1080p đạt. Còn trường hợp hiếm chưa tính điểm nếu quái vừa hồi đã bị hạ trước lần cập nhật tiếp theo. Xem [API và bước tích hợp](../.codex-attachments/tam-ky-nang/THI-DIET-QUAI-API.md).
+
 ### Đồng hồ hiệu lực · 29/12/2026
 
 - Bật chiêu 4 và dùng ấn để xem biểu tượng kèm thời gian dưới [HUD nhân vật](../world/ui/campus_hud.gd). Rê chuột để xem tên. Khi hết hiệu lực, biểu tượng tự ẩn và ô chiêu hiện số hồi còn lại. [Ô dùng nhanh](../world/ui/campus_shortcuts.gd) vẫn đếm hồi thuốc. Đã bỏ vòng tiến độ.

@@ -67,7 +67,8 @@ func draw() -> void:
 	hud.Look.glyph(hud, hud.Look.Glyph.ACTIVITIES, middle - Vector2(0, 156), 86)
 	hud.text(EVENTS[selected], middle - Vector2(0, 72), 30, hud.GOLD)
 	hud.text("Khu giáo viên  ·  " + location, middle - Vector2(0, 25), 22)
-	hud.text("Chưa mở đăng ký", middle + Vector2(0, 38), 21, hud.GOLD)
+	var status := "Chưa mở đăng ký" if requirement.is_empty() else "Cần mở " + location
+	hud.text(status, middle + Vector2(0, 38), 21, hud.GOLD)
 	var note := "Điều kiện và phần thưởng chưa công bố." if requirement.is_empty() else requirement + " để mở khu vực."
 	hud.text(note, middle + Vector2(0, 79), 19)
 	var can_walk := _can_walk()

@@ -102,6 +102,9 @@ func _decode(loaded: Progress) -> bool:
 	# Saves from before the player domain have no entry and start without shards.
 	if _config.has_section_key(SECTION, "domain") and not loaded.domain.restore(_config.get_value(SECTION, "domain")):
 		return false
+	# Saves from before the activities have no entry and start with every run and no records.
+	if _config.has_section_key(SECTION, "activities") and not loaded.activity_log.restore(_config.get_value(SECTION, "activities")):
+		return false
 	if not loaded.quests.restore(_config.get_value(SECTION, "shrine_quests", {}), done):
 		return false
 	if not loaded.lessons.restore(_config.get_value(SECTION, "lessons", []), loaded.level, loaded.lesson_step):
@@ -172,6 +175,7 @@ func checkpoint() -> Error:
 	_config.set_value(SECTION, "sukuna", progress.sukuna.snapshot())
 	_config.set_value(SECTION, "dungeons", progress.dungeon_log.snapshot())
 	_config.set_value(SECTION, "domain", progress.domain.snapshot())
+	_config.set_value(SECTION, "activities", progress.activity_log.snapshot())
 	_config.set_value(SECTION, "exp", progress.exp)
 	_config.set_value(SECTION, "exp_cents", progress.exp_cents)
 	_config.set_value(SECTION, "exp_required", progress.exp_required)

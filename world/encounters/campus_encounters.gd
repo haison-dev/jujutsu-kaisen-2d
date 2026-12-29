@@ -75,6 +75,10 @@ var defeated: Dictionary[int, bool]:
 # Null while the zone is peaceful.
 var active: Definition:
 	get: return _active_definition
+# Off in the hunting contest, which pays for its score instead.
+var drops_loot := true
+# Set once a run is over, so nobody comes back while its result is on screen.
+var _dismissed := false
 var sukuna: DuelBoss
 var _hunt: Hunt
 var _story: Story
@@ -189,12 +193,14 @@ func _on_roll(at: Vector2, boss: bool, lethal: bool, slot: int) -> void:
 	if lethal:
 		_tally.record(slot, _active_targets)
 		enemy_defeated.emit(boss)
-	loot_roll.emit(at, boss, lethal, is_elite)
+	if drops_loot: loot_roll.emit(at, boss, lethal, is_elite)
 
 # A shared hunt starts over unless keep_hunt is set. An event takes the place of the zone's own enemies.
 func activate(index: int, peaceful := false, keep_hunt := false, event: Definition = null) -> Array:
 	_dead_time.clear()
 	_respawn_elapsed = 0.0
+	drops_loot = true
+	_dismissed = false
 	for actor in _own_health: actor.max_hp = _own_health[actor]
 	_own_health.clear()
 	if event:
@@ -236,6 +242,7 @@ func return_wave(wave: int, health_factor: float) -> void:
 
 # Everyone leaves without a kill, EXP or loot.
 func dismiss() -> void:
+	_dismissed = true
 	for actor: Target in _active_targets:
 		actor.hp = 0
 		actor.queue_redraw()
@@ -293,7 +300,7 @@ func _start_tally(index: int, keep_hunt: bool) -> void:
 	_tally = _saved_tallies[index]
 
 func tick_respawn(dt: float, player_busy: bool) -> bool:
-	if not _active_definition or _active_definition.single_wave: return false
+	if _dismissed or not _active_definition or _active_definition.single_wave: return false
 	if _active_definition.individual_respawn:
 		var area := _active_definition.id
 		elite_wait[area] = maxf(0.0,elite_wait[area]-dt)

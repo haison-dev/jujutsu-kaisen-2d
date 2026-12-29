@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://world/activities/activity.gd" id="activity"]
+
+[resource]
+script = ExtResource("activity")
+id = &"guild_war"
+title = "Chiến bang hội"
+summary = "Hai bang hội tranh quyền kiểm soát một khu."
+needs_network = true
