@@ -45,7 +45,32 @@ func _init() -> void:
 	bob = 17.0
 	actions = [{"name": "đấm thẳng", "time": 0.40, "impact": 0.16}, {"name": "móc tay trước", "time": 0.44, "impact": 0.18}, {"name": "đấm nặng", "time": 0.56, "impact": 0.24},
 		{"name": "lao húc", "time": 0.70, "impact": 0.30}, {"name": "đập đất", "time": 0.74, "impact": 0.34, "air": true, "fists": true}, {"name": "xuyên giáp", "time": 0.88, "impact": 0.42},
-		{"name": "vận lực", "time": 0.80, "impact": 0.32}]
+		{"name": "vận lực", "time": 0.80, "impact": 0.32},
+		{"name": "thủ thế", "time": 0.70, "impact": 0.28}]
+
+func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
+	if id != "block": return super(id, sheet)
+	# Cross the far arm over the chest but under the near arm. The idle rig stays untouched.
+	var block := Stand.skin(who)
+	block.move_child(block.parts.arm0, block.parts.torso.get_index())
+	return block
+
+func _block(rest: Body, row: Dictionary) -> Array:
+	var upright := Stand.pose(who, 0.0)
+	var crossed := then(upright, Vector2(14, 58), 0.04)
+	crossed.ankle[0].x += 102
+	crossed.head = 0.10
+	arm(crossed, 0, -0.85, -2.62, Vector2(36, 6))
+	arm(crossed, 1, 0.42, 2.16, Vector2(15, 0))
+	var spread := then(crossed, Vector2(-12, -20), -0.07)
+	arm(spread, 0, 0.77, 1.62)
+	arm(spread, 1, -0.96, -1.38)
+	var release := then(crossed, Vector2(-6, -17))
+	arm(release, 0, 0.54, 0.82)
+	arm(release, 1, -0.68, 0.21)
+	return [[0.0, rest, "stand", ""], [0.18, spread, "stand", ""],
+		[row.impact, crossed, "block", "in", 0.55], [0.33, then(crossed, Vector2(0, 13)), "block", "out"],
+		[0.49, crossed, "block", ""], [0.60, release, "stand", "", 0.35], [row.time, upright, "stand", ""]]
 
 # Both arms over the head before they come down.
 func _overhead(offset: Vector2, hop: float) -> Body:
@@ -63,6 +88,7 @@ func _full(id: String) -> Dictionary:
 	return row
 
 func keys(action: int, rest: Body) -> Array:
+	if action == 7: return _block(rest, actions[action])
 	var course := _painted_keys(action, rest)
 	for index in range(1, course.size() - 1):
 		var key: Array = course[index]

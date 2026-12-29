@@ -7,15 +7,17 @@ const RUSH := 3
 const SLAM := 4
 const PALM := 5
 const CORE := 6
-const ECHO := 7
+const ECHO := 11
 const CHEST := Vector2(0, -88)
-const LIFE := [0.22, 0.24, 0.32, 0.36, 0.64, 0.38, 0.72, 0.27]
+const LIFE := {0: 0.22, 1: 0.24, 2: 0.32, RUSH: 0.36, SLAM: 0.64, PALM: 0.38, CORE: 0.72,
+	Arts.GUARD: 0.48, ECHO: 0.27}
 
 var game: CampusGame
 var motion := Motion.new()
 var floor_fx := preload("res://characters/panda/impact.gd").new()
 var emblem := Sprite2D.new()
 var hits: Array[Dictionary] = []
+var starts: Dictionary[int, Vector2] = {}
 var pending: Target
 var area := -1
 var armor := 0
@@ -40,8 +42,12 @@ func attach(stage: CampusGame) -> void:
 	floor_fx.add_child(emblem)
 	game.arts.landed.connect(_land)
 	game.arts.stopped.connect(reset)
+	game.combat.skill_started.connect(_start_skill)
+	game.combat.skill_struck.connect(_strike_skill)
+	game.combat.skill_ended.connect(_end_skill)
 
 func reset() -> void:
+	starts.clear()
 	hits.clear()
 	emblem.hide()
 	_cancel_echo()
@@ -51,6 +57,22 @@ func reset() -> void:
 	motion.reset()
 	queue_redraw()
 	floor_fx.queue_redraw()
+
+func _start_skill(slot: int, _at: Vector2, _radius: float) -> void:
+	var id := slot + 2
+	if id == Arts.GUARD: starts[id] = game.hero.position
+
+func _strike_skill(slot: int, beat: int, at: Vector2, radius: float, points: Array[Vector2]) -> void:
+	var id := slot + 2
+	if not starts.has(id): return
+	hits.append({"id": id, "beat": beat, "at": at, "radius": radius, "points": points.duplicate(),
+		"from": starts[id], "axis": game.arts.shot_direction, "start": game.clock})
+
+func _end_skill(slot: int) -> void:
+	var id := slot + 2
+	if not starts.erase(id): return
+	for i in range(hits.size() - 1, -1, -1):
+		if hits[i].id == id: hits.remove_at(i)
 
 func _cancel_echo() -> void:
 	if is_instance_valid(pending) and pending.echo_landed.is_connected(_echo):
@@ -118,6 +140,7 @@ func _ground() -> void:
 		match hit.id:
 			RUSH: floor_fx.rush(hit.from, hit.at, maxf(0.0, 1.0 - 1.85 * t))
 			SLAM: floor_fx.fracture(hit.at, t, hit.radius, game.PROJECT)
+			Arts.GUARD: floor_fx.draw_pull(hit.at, t, hit.radius, game.PROJECT, hit.points, Arts.GUARD_GAP)
 			CORE:
 				for i in 3:
 					floor_fx.crescent(hit.at, Vector2(1, .4) * (68 + sqrt(t) * 140), i * TAU / 3 + 2 * t, 2.28, 20 * (1 - t), SUN, 1 - t)
@@ -126,7 +149,8 @@ func _draw() -> void:
 	if game.hero.is_respawning(): return
 	if armor > 0 or guard_flash > 0: _guard()
 	var a := game.arts
-	if a.action >= 0 and a.elapsed < a.impact_time():
+	if starts.has(Arts.GUARD): _draw_brace()
+	if a.action >= 0 and a.action <= CORE and a.elapsed < a.impact_time():
 		var charge := a.elapsed / a.impact_time()
 		if a.action == RUSH:
 			var p := game.hero.position + Vector2(a.facing * 42, -88)
@@ -144,6 +168,7 @@ func _draw() -> void:
 					crescent(hand, Vector2.ONE * radius, charge * 4 + PI * i, 3.1, radius * .53, tint, charge)
 	for hit in hits:
 		var t := _age(hit)
+		if hit.id == Arts.GUARD: continue
 		if hit.id < RUSH:
 			swing(hit.points[0] + CHEST, hit.axis, hit.id, t)
 		elif hit.id == CORE:
@@ -161,6 +186,20 @@ func _draw() -> void:
 			var reach := 22.0 if hit.id < 2 else 37.0
 			var tint := ICE if hit.id <= RUSH else SUN
 			flare(point + CHEST + hit.axis * 9, hit.axis.angle() + 0.33 * hit.id, reach, tint, t)
+
+func _draw_brace() -> void:
+	var left := game.combat.lasting_left(Arts.GUARD - 2)
+	var active := left > 0.0
+	var weight := smoothstep(0.0, 0.24, left) if active else smoothstep(0.04, 0.28, game.arts.elapsed)
+	for side in 2:
+		var wave := game.clock * TAU * 1.6 + side * PI
+		var wrist := motion.wrist(side)
+		var shoulder := motion.shoulder(side)
+		var edge := (1.0 - side * 2.0) * game.arts.facing
+		var angle := 0.0 if edge > 0 else PI
+		glow(wrist, Vector2.ONE * 36, SUN, weight * 0.45)
+		crescent(wrist, Vector2.ONE * (18 + 2 * sin(wave)), wave, 4.1, 6, SUN, weight)
+		crescent(shoulder, Vector2(27, 29), angle - edge * (0.64 + 0.25 * sin(wave)), 2.1, 7, SUN, weight * 0.85)
 
 func _guard() -> void:
 	var anchor := game.hero.position + Vector2.UP * 24

@@ -9,6 +9,20 @@ func _ready() -> void:
 	prepare_stroke(ICE, Color("3156ea"))
 	prepare_stroke(SUN, Color("ff4b12"))
 
+func draw_pull(at: Vector2, t: float, radius: float, projection: Vector2, points: Array[Vector2], gap: float) -> void:
+	var fade := 1.0 - smoothstep(0.42, 1.0, t)
+	var size := radius * projection * (1.0 - 0.90 * pow(1.0 - t, 5.0))
+	for i in 4:
+		var angle := i * PI * 0.5 + t * 0.83
+		crescent(at, size, angle, 1.75, 15 * fade, SUN, fade)
+		crescent(at, size * (0.83 + 0.12 * t), angle - 0.38, 1.18, 6, SUN, fade * 0.7)
+	for point in points:
+		var direction := (point - at) / projection
+		if direction.length() > gap:
+			var stop := at + direction.limit_length(gap) * projection
+			streak(point, point.lerp(stop, smoothstep(0.0, 0.46, t)), 11, 9, SUN, fade)
+		crescent(point, Vector2(29, 12) * (1.0 + t), -t * TAU, 4.8, 8, SUN, fade)
+
 func fracture(at: Vector2, t: float, radius: float, projection: Vector2) -> void:
 	var fade := 1.0 - smoothstep(0.4, 1.0, t)
 	glow(at, projection * radius, SUN, fade * .52)

@@ -4,6 +4,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
+### Panda · 29/12/2026
+
+- [Ô 5 Thủ Thế](../.codex-attachments/tam-ky-nang/panda/panda-5.gif) khoanh tay lúc 0,28 giây, giữ chân trụ và trở lại dáng nghỉ lúc 0,70 giây. [Viền vai và cổ tay](../characters/panda/fx.gd) theo giảm sát thương trong bốn giây. [Bộ dựng hình](../characters/figure/fight_moves.gd) cho phép [Panda](../characters/panda/moves.gd) đổi thứ tự tay mà không đổi dáng nghỉ.
+- Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_panda_fx.gd`, `check_stand.gd` hai hướng ở 30/60/120 Hz, `check_eight_skills.gd -- --class=guardian`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF so dáng nghỉ và khớp bằng CPU. Chưa xem hiệu ứng trong cửa sổ game.
+
 ### Thi diệt quái · 29/12/2026
 
 - [Cơ chế chơi đơn](../world/activities/activities.gd) có lượt 5 phút, tám dải cấp, chuỗi hạ quái, mốc thưởng theo ngày và kỷ lục riêng. [Bảng Hoạt động](../world/ui/activity_panel.gd) báo cần mở Phố ga Kawasaki và nhận thưởng S04. Chưa nối nút vào thi. Chiến bang hội và Chiến cá nhân vẫn đóng.

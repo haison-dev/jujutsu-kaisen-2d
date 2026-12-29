@@ -38,7 +38,7 @@ func _init() -> void:
 		{"time": 0.74, "impact": 0.34},
 		{"time": 0.88, "impact": 0.42},
 		{"time": 0.80, "impact": 0.32},
-		{"time": 0.70, "impact": 0.28, "look": 6, "radius": GUARD_RADIUS, "around": true},
+		{"time": 0.70, "impact": 0.28, "radius": GUARD_RADIUS, "around": true},
 		{"time": 0.82, "impact": 0.34, "look": 3, "area": true},
 		{"time": 1.20, "impact": 0.42, "beats": [0.42, 0.82], "look": 4, "radius": QUAKE_RINGS, "around": true, "area": true},
 		{"time": 1.60, "impact": 0.34, "beats": [0.34, 0.74, 1.18], "look": 4, "radius": CORES_RADIUS, "around": true, "area": true},

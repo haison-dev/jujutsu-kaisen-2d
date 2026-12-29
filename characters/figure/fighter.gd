@@ -31,7 +31,7 @@ func display(next: Body, id: String) -> void:
 	if id != look:
 		if look: _sets[look].hide()
 		if not _sets.has(id):
-			_sets[id] = Stand.skin(moves.who) if id == "stand" else Runner.new(moves.of(id), parts)
+			_sets[id] = Stand.skin(moves.who) if id == "stand" else moves.create_skin(id, parts)
 			add_child(_sets[id])
 		_sets[id].show()
 		look = id

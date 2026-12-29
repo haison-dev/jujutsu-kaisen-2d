@@ -6,10 +6,9 @@ const LOOKS := ["punch", "power", "punch", "rush", "slam", "punch", "power"]
 func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
 	for face in [-1, 1]:
+		_check_guard(face)
 		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(45, 40), Vector2(710, 0)])
-		var fx: Effects
-		for node in stage.arts.get_children():
-			if node is Effects: fx = node
+		var fx := _effects(stage)
 		if not check(fx != null, "Thiếu hiệu ứng Hộ vệ"):
 			stage.free()
 			finish()
@@ -70,3 +69,50 @@ func run() -> void:
 		stage.free()
 		print("Panda direction ", face, " completed")
 	finish()
+
+func _effects(stage: CampusGame) -> Effects:
+	for node in stage.arts.get_children():
+		if node is Effects: return node
+	return null
+
+func _tick_pose(stage: CampusGame, fx: Effects, dt: float) -> void:
+	stage.advance(dt)
+	fx.motion.update_pose()
+	fx._process(dt)
+
+func _check_guard(face: int) -> void:
+	for hz: int in [30, 60, 120]:
+		var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(800 * face, 0)])
+		var fx := _effects(stage)
+		var body := fx.motion.fighter
+		var dt := 1.0 / hz
+		stage.movement.facing = face
+		stage.hero.position = stage.targets[0].home - Vector2(280 * face, 0)
+		if hz == 120: stage.hero.position.y += 520
+		body.rest(stage.clock)
+		var foot := body.skin().feet[1]
+		stage.combat.tick(0.0, stage.progress)
+		stage.cast(5)
+		var struck := false
+		for frame in ceili(0.72 * hz):
+			_tick_pose(stage, fx, dt)
+			if not stage.acting: break
+			check(body.action == Effects.Arts.GUARD and body.skin().feet[1].distance_to(foot) < 0.001, "Thủ Thế giữ chân trụ")
+			if stage.arts.elapsed < 0.28:
+				check(fx.hits.is_empty(), "Thủ Thế chưa phát vòng kéo")
+			elif not struck:
+				struck = true
+				check(body.look == "block" and body.skin().parts.arm0.get_index() > body.skin().parts.torso.get_index(), "Khoanh tay trước ngực")
+				check((fx.motion.fist(1).x - fx.motion.fist(0).x) * face > 30, "Hai tay bắt chéo")
+				check(fx.hits.size() == 1 and fx.hits[0].points.size() == int(hz != 120), "Chỉ kéo các đích thật")
+				near(fx.hits[0].radius, 420.0, "Vòng kéo")
+		check(struck and body.look == "stand" and fx.starts.has(Effects.Arts.GUARD), "Trả dáng trước khi hết giảm sát thương")
+		if hz == 30:
+			stage.load_ground()
+		elif hz == 60:
+			stage.arts.clear()
+		else:
+			run_for(stage, 3.7)
+			fx._process(dt)
+		check(fx.starts.is_empty() and fx.hits.is_empty(), "Gỡ vòng và viền vai khi kết thúc Thủ Thế")
+		stage.free()

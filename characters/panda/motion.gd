@@ -56,3 +56,12 @@ func update_pose() -> void:
 func fist(side: int) -> Vector2:
 	var hand := fighter.skin().fist(fighter.pose, side)
 	return game.hero.position + hand * UNIT * game.hero.scale
+
+func shoulder(side: int) -> Vector2:
+	return game.hero.position + fighter.pose.shoulder[side] * UNIT * game.hero.scale
+
+func wrist(side: int) -> Vector2:
+	var skin := fighter.skin()
+	var forward := skin.elbow(fighter.pose, side).direction_to(skin.fist(fighter.pose, side))
+	var cuff: float = 75.0 * skin.set_data.fist[side] * skin.set_data.scale
+	return fist(side) - forward * cuff * UNIT * game.hero.scale

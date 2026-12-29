@@ -3,6 +3,7 @@ extends RefCounted
 # a key moves it to where the blow needs it. Each character extends this with its picture sets and its keys.
 const Body := preload("res://characters/figure/body.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
+const Runner := preload("res://characters/figure/runner_pieces.gd")
 const Master := preload("res://characters/yuji/skins.gd")
 const RunSkins := preload("res://characters/figure/runner_skins.gd")
 const RunMoves := preload("res://characters/yuji/moves.gd")
@@ -20,6 +21,9 @@ var rows := {}
 var bob := RunMoves.BOB
 var _sets := {}
 var _stride := Stride.new(Stride.Gait.SHARED)
+
+func create_skin(id: String, sheet: Pieces.Atlas) -> Runner:
+	return Runner.new(of(id), sheet)
 
 func of(id: String) -> Dictionary:
 	if not _sets.has(id): _sets[id] = RunSkins.of(who) if id == "run" else _full(id)
