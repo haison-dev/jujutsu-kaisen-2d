@@ -132,17 +132,21 @@ func energy_cost(slot: int, progress: Progress) -> int:
 
 func cooldown_duration(slot: int, progress: Progress, rank := 0) -> float:
 	var level := progress.lessons.level_for(profile.skill_slots[slot]) if rank == 0 else rank
-	return profile.cooldown_for(slot, level) * (1.0 - progress.stat("cooldown"))
+	var seconds := profile.cooldown_for(slot, level) * (1.0 - progress.stat("cooldown"))
+	return maxf(Profile.BOOST_MIN_RECOVERY, seconds) if slot == Profile.BOOST_SLOT else seconds
 
 func begin_cooldown(slot: int, progress: Progress) -> float:
+	if slot == Profile.BOOST_SLOT: return cooldown_duration(slot, progress)
 	var chance := progress.stat("skip_cooldown")
 	return 0.0 if chance > 0.0 and rng.randf() < chance else cooldown_duration(slot, progress)
 
-func reduce_cooldowns(cooldowns: Array[float], slots: Array, progress: Progress) -> void:
+func reduce_cooldowns(cooldowns: Array[float], slots: Array, progress: Progress, boost_active := false) -> void:
 	var amount := progress.stat("crit_cooldown")
 	if critical_lock > 0.0 or amount <= 0.0: return
 	critical_lock = progress.stat("crit_lock")
-	for slot: int in slots: cooldowns[slot] = maxf(0.0, cooldowns[slot] - amount)
+	for slot: int in slots:
+		if slot == Profile.BOOST_SLOT and boost_active: continue
+		cooldowns[slot] = maxf(0.0, cooldowns[slot] - amount)
 
 # What a skill does at one level, for the skill panel.
 func strength(slot: int, rank: int) -> String:

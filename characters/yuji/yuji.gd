@@ -6,6 +6,7 @@ signal skill_over(slot: int)
 
 var heading := Vector2.RIGHT
 const Figure := preload("res://characters/yuji/figure.gd")
+const Profile := preload("res://world/combat/combat_profile.gd")
 const Fighter := preload("res://characters/figure/fighter.gd")
 const ReactionPose := preload("res://characters/yuji/reaction_pose.gd")
 const RespawnEffect := preload("res://characters/yuji/respawn_effect.gd")
@@ -58,7 +59,7 @@ var combo := 0
 var elapsed := 0.0
 var action_step := 0.0
 var attack_speed := 1.0
-var buff_seconds := 60.0
+var buff_seconds := Profile.BOOST_SECONDS
 var cooldowns: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var buff := 0.0
 var clock := 0.0
@@ -199,15 +200,18 @@ func cut_contains(at: Vector2) -> bool:
 func vanished() -> bool:
 	return action==3 and elapsed>=VANISH and elapsed<RETURN_AT
 
-func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RIGHT) -> void:
+func pose(dt: float, distance: float, moving: bool, projected_axis := Vector2.RIGHT, casting_boost := false) -> void:
 	if action >= 0:
 		reaction.clear()
 	clock += dt
 	action_step = dt * attack_speed if action >= 0 and action < COMBO_LENGTH else dt
 	elapsed += action_step
+	# The frame that ends the aura can also contain the first part of recovery.
+	var charging := buff <= 0.0 and (action == BOOST or casting_boost)
+	var recovery_step := 0.0 if charging else maxf(0.0, dt - buff)
 	buff = move_toward(buff, 0, dt)
 	for slot in range(1, cooldowns.size()):
-		cooldowns[slot] = move_toward(cooldowns[slot], 0, dt)
+		cooldowns[slot] = move_toward(cooldowns[slot], 0, recovery_step if slot == Profile.BOOST_SLOT else dt)
 	if action>=0 and elapsed>=TIMES[action]:
 		action = -1
 		elapsed = 0

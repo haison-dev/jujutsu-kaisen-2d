@@ -129,6 +129,8 @@ func _check_slots() -> void:
 		check(not stage.acting and stage.energy == energy and not stage.destination.is_finite(), "Ô chưa mở gây hành động")
 	if farm: await _check_megumi()
 	await _check_advanced()
+	await _check_aura(1, 60.0)
+	await _check_aura(10, 50.0)
 	# Rebind one target-free skill to every position.
 	var buff := stage.Strike.BUFF_SLOT
 	stage.progress.lessons.levels[String(stage.combat.profile.skill_slots[buff])] = 1
@@ -150,10 +152,65 @@ func _check_slots() -> void:
 			_reset_cast()
 			if touch: tap(hud.skill_center(slot))
 			else: key(KEY_0 + slot)
-			var remaining := stage.skills.state(buff).cooldown_left
-			check(remaining > 0, "Ô %d chưa hồi chiêu khi %s" % [slot, "chạm" if touch else "bấm phím"])
+			check(stage.skills.state(buff).cooldown_left > 0, "Ô %d chưa khóa khi bắt đầu thi triển" % slot)
+			_wait_for_aura()
+			check(stage.skills.state(buff).active_left == 60.0, "Ô %d thiếu hào quang khi %s" % [slot, "chạm" if touch else "bấm phím"])
 			if touch and slot == Bindings.SKILL_SLOTS:
-				await check_labels([str(ceili(remaining))])
+				await _check_timer(slot, "60 s")
+
+func _wait_for_aura() -> void:
+	for frame in 10:
+		if stage.skills.state(4).active_left > 0.0: return
+		stage.advance(0.1)
+
+func _check_aura(rank: int, cooldown: float) -> void:
+	_reset_cast()
+	stage.progress.lessons.levels[stage.skills.state(4).id] = rank
+	var damage := stage.megumi.expected(stage.megumi.posts[0], 100, 1) if stage.megumi else 0
+	key(KEY_4)
+	_wait_for_aura()
+	var active := stage.skills.state(4)
+	check(active.active_left == 60.0 and active.active_total == 60.0, "Hào quang phải duy trì 60 giây")
+	check(active.cooldown_left == cooldown and active.cooldown_total == cooldown, "Sai thời gian hồi chiêu 4 cấp %d" % rank)
+	if stage.megumi:
+		check(stage.megumi.expected(stage.megumi.posts[0], 100, 1) > damage, "Hào quang chưa tăng sát thương thức thần")
+	stage.move_player(59.0)
+	stage.transfer(stage.FOREST)
+	stage.layout()
+	var last := stage.skills.state(4)
+	check(stage.map_index == stage.FOREST and last.active_left == 1.0, "Đổi khu làm lệch thời gian duy trì")
+	check(last.cooldown_left == cooldown, "Đã trừ thời gian hồi chiêu 4 khi hào quang còn sáng")
+	var flames := stage.megumi.flames if stage.megumi else stage.hero.flames
+	check(flames.visible, "Đổi khu làm mất hào quang")
+	await _check_timer(4, "1 s")
+	_check_aura_blocked()
+	# A frame straddling expiry spends only its remainder on cooldown.
+	stage.move_player(1.25)
+	stage.layout()
+	check(not flames.visible and stage.skills.state(4).active_left == 0.0, "Hào quang chưa tắt khi bắt đầu hồi")
+	stage.transfer(0)
+	var resting := stage.skills.state(4)
+	check(stage.map_index == 0 and resting.cooldown_left == cooldown - 0.25, "Sai thời gian hồi chiêu 4 sau khi về trường")
+	if stage.megumi:
+		check(stage.megumi.expected(stage.megumi.posts[0], 100, 1) == damage, "Thức thần vẫn tăng sát thương khi hồi chiêu")
+	await _check_timer(4, str(int(cooldown)))
+	stage.move_player(cooldown - 1.25)
+	check(stage.skills.state(4).cooldown_left == 1.0, "Sai giây cuối hồi chiêu 4")
+	_check_aura_blocked()
+	stage.move_player(1.0)
+	var ready := stage.skills.state(4)
+	check(ready.cooldown_left == 0.0 and ready.blocked_reason.is_empty(), "Chiêu 4 còn khóa khi hết hồi")
+	var before := stage.energy
+	key(KEY_4)
+	check(stage.acting and stage.energy == before - ready.energy_cost, "Không dùng lại được chiêu 4 khi hết hồi")
+	_reset_cast()
+
+func _check_aura_blocked() -> void:
+	var before := stage.energy
+	check(not stage.skills.state(4).blocked_reason.is_empty(), "Ô 4 báo sẵn sàng quá sớm")
+	tap(hud.skill_center(4))
+	stage.cast(4, true)
+	check(not stage.acting and stage.energy == before, "Chạm hoặc Auto dùng lại chiêu 4 quá sớm")
 
 func _check_advanced() -> void:
 	var panel := hud.binding_panel
@@ -211,10 +268,12 @@ func _check_timer(slot: int, label: String) -> void:
 func _reset_cast() -> void:
 	stage.energy = stage.progress.max_energy
 	stage.hero.action = -1
+	stage.hero.buff = 0.0
 	stage.hero.cooldowns.fill(0.0)
 	if stage.arts: stage.arts.action = -1
 	if stage.megumi:
 		stage.megumi.action = -1
+		stage.megumi.buff = 0.0
 		stage.megumi.cooldowns.fill(0.0)
 
 func _check_megumi() -> void:

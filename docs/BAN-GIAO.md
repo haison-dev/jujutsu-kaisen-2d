@@ -4,8 +4,10 @@
 
 ### Hào quang chiêu 4 · 29/12/2026
 
-- [Hào quang](../characters/figure/energy_aura.gd) cao hơn 36% khi duy trì, ôm hai bên người, nối trên đầu và có dải sáng vòng qua trước chân. [Ngọn lửa](../characters/figure/energy_aura.gdshader) thay đổi theo lớp. Yuji có tia điện xanh, Megumi có bóng đen cuộn xanh ngọc, Nobara có tinh thể hồng đỏ, Panda có sóng vàng. Giữ thời lượng và hồi chiêu.
-- Godot 4.5.1 chạy ngầm với `--headless --audio-driver Dummy` đạt `check_energy_cloak()`, `check_aura_palette()` và `check_megumi_practice()` trong `check_campus.gd` cùng `--script res://tools/check_structure.gd`. [GIF mới](../.codex-attachments/aura-four/aura-tall.gif) dựng bằng WebGL từ shader và khung nhân vật. Khung đầu khớp sau 1,35 và 2,70 giây. Chưa mở cửa sổ game hoặc đo FPS.
+- [Chiêu 4](../world/combat/combat_profile.gd) của bốn lớp duy trì 60 giây rồi mới bắt đầu [hồi 50–60 giây](../world/combat/campus_combat.gd) tùy cấp kỹ năng và chỉ số giảm hồi. Hiệu ứng bỏ qua hồi chiêu không áp dụng cho ô 4. Chí mạng chỉ rút ngắn thời gian hồi của ô này sau khi hào quang tắt. [Thanh kỹ năng](../world/combat/skill_bar.gd) hiện thời gian duy trì rồi chuyển sang thời gian hồi. Đổi khu giữ cả hai đồng hồ.
+- [Hào quang](../characters/figure/energy_aura.gd) cao hơn 36% khi duy trì, ôm hai bên người, nối trên đầu và có dải sáng vòng qua trước chân. [Ngọn lửa](../characters/figure/energy_aura.gdshader) thay đổi theo lớp. Yuji có tia điện xanh, Megumi có bóng đen cuộn xanh ngọc, Nobara có tinh thể hồng đỏ, Panda có sóng vàng.
+- Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_skill_bar.gd` ở 720p và 1080p, `check_eight_skills.gd` (Auto 130 giây mỗi lớp), `check_builds.gd`, `check_structure.gd` và các ca hồi chiêu, hào quang, Megumi, bảng kỹ năng, thành thục và sát thương trong `check_campus.gd`. Chưa thử lại các trận boss dài với nhịp hồi mới.
+- [GIF thử](../.codex-attachments/aura-four/aura-tall.gif) dựng bằng WebGL từ shader và khung nhân vật. Khung đầu khớp sau 1,35 và 2,70 giây. Chưa mở cửa sổ game hoặc đo FPS.
 
 ### Dáng đá và chạy của Yuji · 29/12/2026
 

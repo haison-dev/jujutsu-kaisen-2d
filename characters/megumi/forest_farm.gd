@@ -76,9 +76,11 @@ func _ready() -> void:
 	posts.assign(stage.targets)
 	focus = stage.auto_combat.focus
 	cooldowns = stage.spirit_delays
+	buff = stage.spirit_buff
 	cooldowns.resize(ELEPHANT + 1)
 	costs.resize(cooldowns.size())
 	delays.resize(cooldowns.size())
+	delays[4] = stage.combat.cooldown_duration(4, stage.progress)
 	stage.combat.cancel_skills()
 	setup_combat_visuals()
 	for i in 2:
@@ -169,7 +171,6 @@ func sync_player() -> void:
 	summons.bind_seconds = SummonMotion.BIND * float(toad.get("bind_scale", 1.0))
 	lightning_radius = LIGHTNING_RADIUS * float(stage.progress.branch("nue").get("radius_scale", 1.0))
 
-# The cursed energy lasts as long as its cooldown, so nothing shortens it.
 func cooldown_share(slot: int) -> float:
 	return stage.combat.cooldown_duration(slot, stage.progress) / profile.cooldowns[slot]
 
@@ -225,7 +226,7 @@ func _multiplier(slot: int, mob: Post = null) -> float:
 	var progress := stage.progress
 	var result := 0.75 if recovery_left > 0 else 1.0
 	if slot in [1,2,3,ELEPHANT]: result *= 1.0 + progress.lessons.power(skill_id(slot)) / 100.0
-	if cooldowns[4] > 0:
+	if buff > 0.0:
 		var bonus: float = progress.branch("energy_buff").get("summon_damage" if slot > 0 else "self_damage", 0.0)
 		result *= profile.buff_multiplier + progress.lessons.power("energy_buff") / 100.0 + bonus
 	if slot > 0 and mob and mob.level > 0 and not mob.boss: result *= 1.0 + progress.class_stat("summon_mob_bonus", 0.0)
@@ -269,7 +270,7 @@ func cast(slot: int) -> void:
 		_begin_seal()
 		return
 	if not can_use(slot): return
-	if slot in [2,3]: delays[slot] = stage.combat.cooldown_duration(slot, stage.progress)
+	if slot in [2,3,4]: delays[slot] = stage.combat.cooldown_duration(slot, stage.progress)
 	var before := cooldowns[slot]
 	super(slot)
 	if action != slot or cooldowns[slot] <= before: return

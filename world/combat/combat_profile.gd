@@ -5,6 +5,9 @@ const Lessons := preload("res://world/progression/campus_lessons.gd")
 const SKILL_COUNT := 8
 const BOOST_SLOT := 4
 const BOOST_ACTION := BOOST_SLOT + 2
+# Slot 4 recovers only after its full active period.
+const BOOST_SECONDS := 60.0
+const BOOST_MIN_RECOVERY := 50.0
 # The strongest skill. A class that fills this slot by its own rules has none.
 const FINALE := SKILL_COUNT
 # Auto saves energy for the boost once it is this close to returning.

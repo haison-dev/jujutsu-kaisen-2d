@@ -116,6 +116,7 @@ var acting: bool:
 	get: return hero.action >= 0 or (megumi and megumi.action >= 0) or (arts and arts.action >= 0)
 # Megumi's cooldowns outlive the scene of one zone.
 var spirit_delays: Array[float] = []
+var spirit_buff := 0.0
 var hound_rest: Array[float] = [0.0,0.0]
 var auto_combat: AutoCombat
 var strike: Strike
@@ -378,7 +379,9 @@ func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> vo
 	if target.level > 0:
 		if critical:
 			if megumi: combat.reduce_cooldowns(megumi.cooldowns, megumi.AREA_SLOTS.slice(0, 2), progress)
-			else: combat.reduce_cooldowns(hero.cooldowns, range(1, hero.cooldowns.size()), progress)
+			else:
+				var boost_active := hero.buff > 0.0 or blow == Hero.BOOST
+				combat.reduce_cooldowns(hero.cooldowns, range(1, hero.cooldowns.size()), progress, boost_active)
 		if life > 0 and life < max_life and not reflecting:
 			var area := megumi.striking in megumi.AREA_SLOTS if megumi else (arts.is_area() if arts else hero.action == 3)
 			life = mini(max_life, life + combat.leech(damage, progress, area or combat.splashing))
@@ -545,7 +548,6 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	training_post_position = tutorial_post.position
-	hero.buff_seconds = combat.profile.cooldowns[4]
 	hero.flames.palette(class_id)
 	$Interface.add_child(transition)
 	add_child(settings)
@@ -742,6 +744,7 @@ func summon_megumi() -> void:
 		move_child(domain_fx, $Ground.get_index() + 1)
 	domain_fx.hide()
 	if megumi:
+		spirit_buff = megumi.buff
 		for i in 2:
 			hound_rest[i] = megumi.spirits[i].rest
 		megumi.free()
@@ -1268,7 +1271,7 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.dodges(progress): return false
 	combat.reset_chain()
-	var buffed := megumi.cooldowns[4] > 0.0 if megumi else hero.buff > 0.0
+	var buffed := megumi.buff > 0.0 if megumi else hero.buff > 0.0
 	var received := combat.incoming(damage, attacker_level if attacker_level > 0 else level, curse_weight, progress, buffed)
 	life = maxi(0, life - combat.absorb(received))
 	combat.try_shield(life, progress)

@@ -222,6 +222,8 @@ func _draw_detail() -> void:
 	if learned: shop.button(assign_button(), "Gán   [%s]" % hud.g.bindings.skill_label(selected), true)
 	shop.label("Cấp %d / %d" % [level, lessons.MAX_LEVEL] if learned else "Chưa học", at + Vector2(146, 82), 20, shop.CREAM)
 	var note: String = lesson.note
+	if selected == SkillBar.Profile.BOOST_SLOT:
+		note += " Duy trì %s rồi mới hồi chiêu." % _seconds(state.active_total)
 	var spread: Dictionary = hud.g.combat.SPREADS.get(id, {})
 	if not spread.is_empty():
 		if id == "resonance": note = "Đánh từ xa qua búp bê rơm, xuyên giáp."

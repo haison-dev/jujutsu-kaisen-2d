@@ -55,6 +55,7 @@ var pulse_count := 0
 var adapted: Array[String] = []
 var feedback := ""
 var cooldowns: Array[float] = []
+var buff := 0.0
 var player := Vector2(740,625)
 var destination := Vector2.INF
 var facing := 1.0
@@ -182,6 +183,7 @@ func reset_yard() -> void:
 		spirit.reset()
 	cooldowns.resize(NAMES.size())
 	cooldowns.fill(0.0)
+	buff = 0.0
 	ritual_left = 0
 	recovery_left = 0
 	pulse_count = 0
@@ -358,6 +360,8 @@ func cast(slot: int) -> void:
 	approaching = false
 	energy -= costs[slot]
 	cooldowns[slot] = delays[slot]
+	if slot == profile.BOOST_SLOT:
+		buff = profile.BOOST_SECONDS
 	action = slot
 	cast_age = 0
 	destination = Vector2.INF
@@ -396,7 +400,7 @@ func has_mark() -> bool:
 	return spirits[0].hp > 0 and marked != null and marked.hp > 0
 
 func damage(base: int) -> int:
-	var multiplier := profile.buff_multiplier if cooldowns[4] > 0 else 1.0
+	var multiplier := profile.buff_multiplier if buff > 0.0 else 1.0
 	return roundi(base * (1.0+attack_bonus/10.0) * multiplier * (0.75 if recovery_left > 0 else 1.0))
 
 # Every blow of Megumi and the spirits passes here. The slot tells which skill dealt it.
@@ -583,7 +587,9 @@ func advance_timers(dt: float) -> bool:
 	group_seconds = maxf(0,group_seconds-dt)
 	pursuit = maxf(0,pursuit-dt)
 	for i in cooldowns.size():
-		cooldowns[i] = maxf(0,cooldowns[i]-dt)
+		var step := maxf(0.0, dt - buff) if i == profile.BOOST_SLOT else dt
+		cooldowns[i] = maxf(0.0, cooldowns[i] - step)
+	buff = maxf(0.0, buff - dt)
 	if focus.manual and posts[focus.index].hp <= 0:
 		select_post(-1)
 	# Resolve existing restraints before any attack samples the target position.
@@ -646,7 +652,7 @@ func update_actor(dt := 0.0, delta := Vector2.ZERO) -> void:
 	# Let both hounds pass behind the hand seal during their initial rush.
 	actor.z_index = 3 if action == 1 else 0
 	flames.position = feet + Vector2(facing * pose.support_offset(), 0)
-	flames.sync(delays[4] - cooldowns[4], cooldowns[4], aura)
+	flames.sync(profile.BOOST_SECONDS - buff, buff, aura)
 	flames.front.visible = flames.visible
 	flames.front.transform = flames.transform
 	flames.front.z_index = actor.z_index
@@ -657,8 +663,8 @@ func _draw() -> void:
 	draw_set_transform(feet,0,Vector2(1,0.2))
 	draw_circle(Vector2.ZERO,75,Color("12112470"))
 	draw_set_transform(Vector2.ZERO)
-	if cooldowns[4] > 0:
-		shadow_fx.cloak(self, feet, delays[4] - cooldowns[4], flames.self_modulate.a)
+	if buff > 0.0:
+		shadow_fx.cloak(self, feet, profile.BOOST_SECONDS - buff, flames.self_modulate.a)
 	elif action > 0:
 		shadow_fx.emerge(self, player, cast_age / 0.4, 99)
 	if focus.manual:
@@ -701,9 +707,9 @@ func draw_interface() -> void:
 		caption("Cóc  ·  Trói %d mục tiêu  ·  %.1f s" % [summons.bound_count,summons.bind_left()],Vector2(960,201),24,CYAN)
 	if pack_active:
 		caption("Hắc %d  ·  Bạch %d HP" % [spirits[0].hp,spirits[1].hp],Vector2(225,154),21,CYAN)
-	if cooldowns[4] > 0:
+	if buff > 0.0:
 		var bonus := roundi((profile.buff_multiplier - 1.0)*100)
-		caption("Chú lực  +%d%%   ·   %d giây" % [bonus,ceili(cooldowns[4])],Vector2(866,62),22,CYAN)
+		caption("Chú lực  +%d%%   ·   %d giây" % [bonus,ceili(buff)],Vector2(866,62),22,CYAN)
 	for slot in NAMES.size():
 		var at := skill_center(slot)
 		if slot in queued_slots:
@@ -720,8 +726,8 @@ func draw_interface() -> void:
 			overlay.draw_texture_rect_region(ICONS,Rect2(at-Vector2(50,50),Vector2(100,100)),Rect2(CENTERS[slot]-Vector2(245,245),Vector2(490,490)))
 		if slot == RITUAL and ritual_left > 0:
 			overlay.draw_arc(at,56,-PI/2,TAU*ritual_left/RITUAL_SECONDS-PI/2,64,CYAN,5,true)
-		elif slot == 4 and cooldowns[slot] > 0:
-			overlay.draw_arc(at,54,-PI/2,TAU*cooldowns[slot]/delays[slot]-PI/2,64,CYAN,5,true)
+		elif slot == profile.BOOST_SLOT and buff > 0.0:
+			overlay.draw_arc(at,54,-PI/2,TAU*buff/profile.BOOST_SECONDS-PI/2,64,CYAN,5,true)
 		elif slot != RITUAL and cooldowns[slot] > 0:
 			overlay.draw_circle(at,49,Color("0a1223ba"))
 			caption(str(ceili(cooldowns[slot])),at+Vector2(0,10),30)

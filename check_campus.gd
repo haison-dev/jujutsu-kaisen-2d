@@ -2585,7 +2585,7 @@ func check_megumi_builds() -> void:
 	farm.aim = mob.position
 	assert(farm.struck_by_lightning() == [mob])
 	assert(farm.summons.toad_radius == 650.0 and farm.summons.bind_seconds == 2.0)
-	farm.cooldowns[4] = 30.0
+	farm.buff = 30.0
 	var rank_bonus := lessons.power("energy_buff") / 100.0
 	assert(absi(blow.call(1000, 2) - roundi(stage.combat.outgoing(1000, 0.8, 1.5 * 1.3 * (1.5 + rank_bonus), mob, progress))) <= 1)
 	assert(absi(blow.call(1000, 0) - roundi(fist * (1.3 + rank_bonus))) <= 1)
@@ -2593,7 +2593,7 @@ func check_megumi_builds() -> void:
 	farm.sync_player()
 	assert(farm.lightning_radius == 350.0 and is_equal_approx(farm.summons.bind_seconds, 2.8))
 	assert(absi(blow.call(1000, 0) - roundi(fist * (1.5 + rank_bonus))) <= 1)
-	farm.cooldowns[4] = 0.0
+	farm.buff = 0.0
 	# Hounds on two targets, then both on the locked one.
 	for spirit in farm.spirits.slice(0, 2): spirit.hp = 10
 	farm.black.prey = mob
@@ -2924,6 +2924,10 @@ func check_skill_cooldowns() -> void:
 	stage.toggle_auto()
 	assert(hero.cooldown(1) > 0)
 	for slot in range(1, 5):
+		if slot == COMBAT_PROFILE.BOOST_SLOT:
+			assert(hero.buff > 0 and hero.cooldown(slot) == 60.0)
+			hero.pose(hero.buff, 0, false)
+			assert(hero.buff == 0 and hero.cooldown(slot) == 60.0)
 		hero.pose(hero.cooldown(slot) - 0.01, 0, false)
 		stage.energy = 100
 		stage.cast(slot)
@@ -2931,6 +2935,20 @@ func check_skill_cooldowns() -> void:
 		hero.pose(hero.cooldown(slot), 0, false)
 		stage.cast(slot)
 		assert(hero.action == slot + 2)
+	# A skip proc cannot bypass recovery. Critical hits still help the other skills.
+	var progress := stage.progress
+	progress.allocated["spirit"] = 120
+	progress.allocated["agility"] = 80
+	progress.lessons.levels["energy_buff"] = 10
+	assert(progress.stat("skip_cooldown") > 0.0)
+	var roll := stage.combat.rng.state
+	assert(stage.combat.begin_cooldown(4, progress) == 50.0 and stage.combat.rng.state == roll)
+	hero.pose(0.3, 0, false)
+	hero.cooldowns[1] = 5.0
+	stage.combat.reduce_cooldowns(hero.cooldowns, [1, 4], progress, hero.buff > 0)
+	assert(hero.cooldown(1) == 4.5 and hero.cooldown(4) == 60.0)
+	hero.pose(hero.buff + 0.25, 0, false)
+	assert(hero.buff == 0.0 and hero.cooldown(4) == 59.75)
 	stage.free()
 	print("OK: repeated skills blocked during cast and recovery")
 
@@ -2966,7 +2984,7 @@ func check_aura_palette() -> void:
 		var flames: EnergyAura = farm.flames if farm else hero.flames
 		var actor: Sprite2D = farm.actor if farm else stage.get_node("Sprite")
 		var rim: ShaderMaterial = farm.aura if farm else stage.energy_cloak
-		var duration: float = farm.delays[4] if farm else hero.buff_seconds
+		var duration := COMBAT_PROFILE.BOOST_SECONDS
 		assert(not flames.visible and not flames.front.is_visible_in_tree())
 		check_aura_layers(flames, id, style)
 		if farm:
@@ -2984,7 +3002,7 @@ func check_aura_palette() -> void:
 			Classes.PANDA: assert(tint.r > 0.9 and tint.g > 0.8 and tint.b < 0.4)
 		for left: float in [duration, duration - 2.0, 0.18, 0.0]:
 			if farm:
-				farm.cooldowns[4] = left
+				farm.buff = left
 				farm.update_actor()
 			else:
 				hero.buff = left
@@ -4178,11 +4196,13 @@ func check_megumi_practice() -> void:
 			yard._process(1.0 / fps)
 			assert(yard.flames.visible and yard.flames.position == yard.player)
 			check_aura_clock(yard.flames, yard.aura, (tick + 1.0) / fps)
-		yard.cooldowns[4] = 0.2
+		yard.buff = 0.2
 		yard._process(0.05)
 		assert(yard.flames.self_modulate.a > 0.0 and yard.flames.self_modulate.a < 1.0)
 		yard._process(0.16)
 		assert(not yard.flames.visible and not yard.flames.front.visible and yard.actor.material == null)
+		assert(yard.buff == 0.0 and is_equal_approx(yard.cooldowns[4], 59.99))
+		assert(yard.damage(10) == 10)
 	yard.reset_yard()
 	yard.cast(4)
 	yard._process(0.6)

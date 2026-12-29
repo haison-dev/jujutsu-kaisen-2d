@@ -65,21 +65,17 @@ func _read_skill(slot: int, result: State) -> void:
 	result.title = progress.lessons.book[result.id].title
 	result.lock_reason = progress.lessons.lock_reason(progress.lesson_step, result.id)
 	result.is_learned = result.lock_reason.is_empty()
-	if stage.megumi:
-		result.cooldown_left = stage.megumi.cooldowns[code(slot)]
+	result.cooldown_left = stage.megumi.cooldowns[code(slot)] if stage.megumi else stage.hero.cooldown(slot)
+	if stage.megumi and slot != Profile.BOOST_SLOT:
 		result.cooldown_total = stage.megumi.cooldown_total(code(slot))
 	else:
-		result.cooldown_left = stage.hero.cooldown(slot)
 		result.cooldown_total = combat.cooldown_duration(slot, progress)
-	if slot != Profile.BOOST_SLOT:
+	if slot == Profile.BOOST_SLOT:
+		result.active_left = stage.megumi.buff if stage.megumi else stage.hero.buff
+		result.active_total = Profile.BOOST_SECONDS
+	else:
 		result.active_left = combat.lasting_left(slot)
 		result.active_total = combat.lasting_total(slot)
-	elif stage.megumi:
-		result.active_left = result.cooldown_left
-		result.active_total = result.cooldown_total
-	else:
-		result.active_left = stage.hero.buff
-		result.active_total = stage.hero.buff_seconds
 
 func _read_ritual(result: State) -> void:
 	var farm := stage.megumi
@@ -112,6 +108,7 @@ func _blocked(slot: int, result: State) -> String:
 	if not result.lock_reason.is_empty(): return result.lock_reason
 	if stage.revival.waiting: return "Đang gục"
 	if stage.megumi and slot == DOMAIN_SLOT: return stage.megumi.domain_blocked()
+	if slot == Profile.BOOST_SLOT and result.active_left > 0.0: return "Đang duy trì  ·  %d giây" % ceili(result.active_left)
 	if result.cooldown_left > 0.0 and slot > 0: return "Hồi chiêu  ·  %d giây" % ceili(result.cooldown_left)
 	if stage.energy < result.energy_cost: return "Chưa đủ chú lực"
 	return ""

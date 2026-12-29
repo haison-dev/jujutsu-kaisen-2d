@@ -172,7 +172,7 @@ func advance(dt: float, running := false) -> void:
 	elif _resolved:
 		_recover(before)
 	if moves[action].has("release") and before < release_time() and elapsed >= release_time(): released.emit(action)
-	if not running: stage.hero.pose(dt, 0.0, false)
+	if not running: stage.hero.pose(dt, 0.0, false, Vector2.RIGHT, action == BOOST)
 
 # The blow itself. Returns the action that hit something, or -1.
 func resolve() -> int:
