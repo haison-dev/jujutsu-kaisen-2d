@@ -61,7 +61,9 @@ func _check_widths(fighter: Node2D, who: String) -> void:
 			_check(is_equal_approx(torso, 1.0), who + " inherited a wider torso in " + id)
 	if who == "yuji":
 		var sleeve: ShaderMaterial = fighter._sets.stand.parts.arm0.material
-		_check(sleeve.get_shader_parameter("girth") > 1.25, "Yuji thin lead sleeve in standing kick")
+		_check(sleeve.get_shader_parameter("girth") > 1.25, "Yuji thin lead sleeve at rest")
+		var guard: ShaderMaterial = fighter._sets.kick.parts.arm0.material
+		_check(guard.get_shader_parameter("girth") >= 1.05, "Yuji thin sleeve guarding the chin")
 
 func _cycle(actor: Node2D, fighter: Node2D, skin: Runner, i: int, hz: int) -> void:
 	Preview.idle(actor, 0.0)
@@ -187,64 +189,55 @@ func _cast_kick() -> void:
 # Sample every 10 ms so both ends of the 0.24–0.28 s extension are included.
 # Use the projected joints sent to the shader, including the mirrored facing.
 func _kick_path(hero: Hero, face: int, label: String) -> void:
-	var skin: Pieces = hero.rig._sets.stand
-	var leg: ShaderMaterial = skin.parts.leg0.material
-	var shoe: ShaderMaterial = skin.parts.shoe0.material
-	var support := hero.rig.foot(1)
+	var support := hero.rig.foot(0)
 	var chamber := 0.0
 	var recoil := 0.0
-	var reach := 0.0
-	var guard := 0.0
 	for tick in range(1, 61):
 		var time := tick / 100.0
 		hero.pose(time - hero.elapsed, 0.0, false)
 		var frame := "%s at %.2fs" % [label, time]
-		_check(hero.rig.look == "stand", frame + " changed painting")
-		_check(hero.rig.foot(1).distance_to(support) < 0.001, frame + " support foot slipped")
+		var skin: Pieces = hero.rig._sets[hero.rig.look]
+		var leg: ShaderMaterial = skin.parts.leg1.material
+		var shoe: ShaderMaterial = skin.parts.shoe1.material
+		_check(hero.rig.look == ("kick" if tick >= 9 and tick <= 47 else "stand"), frame + " wrong painting")
+		_check(hero.rig.foot(0).distance_to(support) < 0.001, frame + " support foot slipped")
 		var hip := skin.to_global(leg.get_shader_parameter("root_at"))
 		var knee := skin.to_global(leg.get_shader_parameter("at"))
 		var ankle := skin.to_global(shoe.get_shader_parameter("at"))
 		var shin := ankle - knee
 		var bend := rad_to_deg((knee - hip).angle_to(shin)) * face
-		_check(bend >= 0.0, frame + " reversed knee %.2f degrees" % bend)
-		# Measure against the collar so leaning back alone cannot pass for arm motion.
-		var pose: Stand.Body = hero.rig.pose
-		var far := skin.fist(pose, 0) - pose.collar
-		var near := skin.fist(pose, 1) - pose.collar
+		# In the front view this knee projects onto the hip-ankle line.
+		if hero.rig.look == "stand":
+			_check(absf(bend) < 0.001, frame + " knee off axis %.5f degrees" % bend)
+		else:
+			_check(bend >= 0.0, frame + " reversed knee %.2f degrees" % bend)
 		if tick == 16:
-			reach = far.x
-			guard = near.y
-			_check(knee.y < ankle.y and ankle.y < hip.y, frame + " low chamber")
+			_check(knee.y < hip.y and ankle.y > knee.y and bend > 100.0, frame + " low chamber")
 		if time < 0.24:
 			chamber = maxf(chamber, bend)
 		elif time > 0.28:
 			recoil = maxf(recoil, bend)
 		else:
-			_check(_standing_kick(hero.rig) and hero.rig.foot(0).x * face > 0.0, frame + " impact")
+			_check(_standing_kick(hero.rig) and (hero.rig.foot(1).x - support.x) * face > 80.0, frame + " impact")
 			var rise := rad_to_deg(atan2(hip.y - ankle.y, absf(ankle.x - hip.x)))
-			_check(rise >= 28.0, frame + " low kick %.2f degrees" % rise)
-			var elbow := skin.elbow(pose, 0)
-			var flex := (elbow - pose.shoulder[0]).angle_to(skin.fist(pose, 0) - elbow)
-			_check(flex > -PI / 2.0 and flex < 0.0, frame + " lead arm folded or reversed")
-			_check(far.x < reach - 100.0 and far.y < guard, frame + " far fist did not return to guard")
-			_check(near.y > guard + 100.0 and skin.elbow(pose, 1).x < pose.shoulder[1].x, frame + " elbow did not pull back")
-			_check(bend <= 5.0, frame + " bent knee %.2f degrees" % bend)
+			_check(absf(rise - 18.4) < 2.0, frame + " kick angle %.2f degrees" % rise)
+			_check(absf(bend - 11.2) < 2.0, frame + " knee flexion %.2f degrees" % bend)
 			var turn: Vector2 = shoe.get_shader_parameter("turn")
-			var sole := skin.global_transform.basis_xform(Vector2.from_angle(turn.x + skin.set_data.sole[0]))
+			var sole := skin.global_transform.basis_xform(Vector2.from_angle(turn.x + skin.set_data.sole[1]))
 			var pitch := rad_to_deg(shin.angle_to(sole)) * face
 			_check(pitch >= -100.0 and pitch <= -60.0, frame + " sole relative to shin %.2f degrees" % pitch)
 	_check(chamber > 45.0 and recoil > 45.0, label + " missing knee lift or recoil")
 
-# This kick keeps the standing painting. At impact the forward leg must reach
-# above the hip, the support foot must stay down and neither hand may touch the floor.
+# The near leg extends in profile. The far hand guards the chin and the near fist stays at the hip.
 func _standing_kick(fighter: Node2D) -> bool:
-	if fighter.look != "stand": return false
+	if fighter.look != "kick": return false
 	var pose: Stand.Body = fighter.pose
-	var idle := Stand.pose("yuji", 0.0)
-	var skin: Pieces = fighter._sets.stand
-	var forward := pose.ankle[0] - pose.hip[0]
-	if forward.x < 400.0 or forward.y >= 0.0 or pose.lean < -0.45 or pose.lean > 0.2: return false
-	if pose.ankle[1].distance_to(idle.ankle[1]) > 0.001 or absf(skin.feet[1].y) > 0.01: return false
-	for arm in 2:
-		if skin.fist(pose, arm).y >= pose.hips.y: return false
-	return true
+	var skin: Pieces = fighter._sets.kick
+	var forward := pose.ankle[1] - pose.hip[1]
+	if forward.x < 430.0 or forward.y >= 0.0 or absf(pose.lean + 0.49) > 0.05: return false
+	if absf(skin.feet[0].y) > 0.01: return false
+	var guard := skin.fist(pose, 0)
+	var rear := skin.fist(pose, 1)
+	if guard.distance_to(Pieces.head_at(skin.set_data, pose) + Vector2(147, -10)) > 30.0: return false
+	if rear.distance_to(pose.hips + Vector2(-215, 30)) > 35.0: return false
+	return skin.elbow(pose, 0).y > guard.y and skin.elbow(pose, 1).x < rear.x

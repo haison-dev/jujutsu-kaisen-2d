@@ -5,7 +5,7 @@ const Moves := preload("res://characters/yuji/moves.gd")
 const Stride := preload("res://characters/yuji/run_pose.gd")
 const Pieces := preload("res://characters/figure/runner_pieces.gd")
 var output := "res://.codex-attachments/class-preview/"
-var stride := Stride.new()
+var stride := Stride.new(Stride.Gait.SHARED)
 var people: Array[Node2D] = []
 func _initialize():
 	if OS.get_cmdline_user_args(): output = OS.get_cmdline_user_args()[0]

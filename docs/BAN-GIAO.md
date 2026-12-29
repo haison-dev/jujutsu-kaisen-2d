@@ -2,11 +2,11 @@
 
 ## Kế hoạch ngày 28/12/2026
 
-### Động tác chiến đấu đang chỉnh
+### Dáng đá và chạy của Yuji · 29/12/2026
 
-- [Mãn Tự Cước của Yuji](../characters/yuji/moves.gd) ở ô 5 nâng gối trước khi đá chéo lên khoảng 31°. Khuỷu tay trước mở, nắm đấm thẳng theo cẳng tay, khuỷu tay sau kéo về sườn. Chân duỗi từ 0,24 đến 0,28 giây và về thế đứng lúc 0,60 giây. Bán kính vẫn là 215. Ô 6–8 còn dùng động tác tạm.
-- [Yuji và Megumi](../characters/yuji/skins.gd) dày hơn ở thân, tay và chân. [Dáng đứng của Yuji](../characters/figure/stand.gd) dùng chung cho ô 5, nên chỉnh riêng tay áo phía xa và nâng khuỷu để tránh chạm đùi. Giữ nguyên dáng đá riêng của Megumi. Các lớp khác dùng số đo gốc.
-- Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd`, `check_structure.gd`, `check_entrance.gd` và các ca chuyển động, combo, kỹ năng, phản ứng trúng đòn trong `check_campus.gd`. Đã kiểm tra vùng hông trên 31 khung đá dựng ngầm. Chưa chạy toàn bộ hồi quy hoặc mở cửa sổ game.
+- [Mãn Tự Cước ô 5](../characters/yuji/moves.gd) dùng [tranh nghiêng riêng](../characters/yuji/source/kick.png) cắt thành chín mảnh bằng `cut_kick.gd`. Chân gần đá chếch 18,4°, chân xa trụ, một tay thủ cằm và một tay thu về hông. Chạm lúc 0,24 giây, về đứng lúc 0,60 giây, bán kính 215. Ô 6–8 còn dùng động tác tạm.
+- [Dáng chạy](../characters/yuji/run_pose.gd) hạ gót sau của Yuji để thấy cẳng chân. Giữ nhịp tiếp đất, tốc độ và dáng chạy ba lớp còn lại. Yuji và Megumi giữ [tỉ lệ thân, tay và chân đã duyệt](../characters/yuji/skins.gd).
+- Đã đạt `godot --headless --audio-driver Dummy --script res://tools/check_stand.gd`, `check_structure.gd`, `check_eight_skills.gd` và các ca tài nguyên, di chuyển tám hướng, combo, kỹ năng, trúng đòn trong `check_campus.gd`. Đã đối chiếu 31 khung đá với bản duyệt. Chưa chạy trọn bộ hồi quy. Chỉ thử ngầm đến khi người dùng yêu cầu mở game.
 
 ### Tám ô kỹ năng
 

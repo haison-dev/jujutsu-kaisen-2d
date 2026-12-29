@@ -19,7 +19,7 @@ var rows := {}
 # How deep the guard bobs.
 var bob := RunMoves.BOB
 var _sets := {}
-var _stride := Stride.new()
+var _stride := Stride.new(Stride.Gait.SHARED)
 
 func of(id: String) -> Dictionary:
 	if not _sets.has(id): _sets[id] = RunSkins.of(who) if id == "run" else _full(id)

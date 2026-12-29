@@ -29,6 +29,13 @@ const HEIGHT := -540.0
 const SWING := [
 	[0.15, -468.0, 330.0, 1.25], [0.33, -372.0, 452.0, 1.45], [0.52, -90.0, 440.0, 0.95],
 	[0.70, 215.0, 345.0, 0.18], [0.86, 352.0, 222.0, -0.30]]
+const YUJI_ARC := [
+	[0.15, -468.0, 330.0, 1.25], [0.32, -450.0, 390.0, 1.34], [0.47, -332.0, 324.0, 1.04],
+	[0.59, -87.0, 309.0, 0.57], [0.72, 210.0, 301.0, 0.12], [0.86, 352.0, 222.0, -0.30]]
+
+enum Gait { YUJI, SHARED }
+var _gait: Gait
+var _steps: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 var hips := Vector2.ZERO
 var torso := 0.0
@@ -53,6 +60,9 @@ var axis := Vector2.RIGHT
 var swing_axis := Vector2.RIGHT
 var contact := STANCE
 
+func _init(gait: Gait = Gait.YUJI) -> void:
+	_gait = gait
+
 func solve(phase: float, direction := Vector2.RIGHT) -> void:
 	axis = direction
 	# Keep the diagonal silhouette on steeper paths, including the map's vertical projection.
@@ -66,6 +76,7 @@ func solve(phase: float, direction := Vector2.RIGHT) -> void:
 	var full := (HIP.distance_to(KNEE) + KNEE.distance_to(ANKLE)) * LEG * 0.985
 	for side in 2:
 		var step := _foot(fposmod(phase + 0.5 * side, 1.0))
+		_steps[side] = step
 		hips.y = maxf(hips.y, step.y - sqrt(maxf(0.0, full * full - pow(step.x - hips.x, 2.0))))
 	bounce = sin(beat - 0.3)
 	torso = -0.13 + 0.035 * cos(beat - 0.8)
@@ -75,7 +86,7 @@ func solve(phase: float, direction := Vector2.RIGHT) -> void:
 		var t := fposmod(phase + 0.5 * side, 1.0)
 		var forward := -cos(TAU * (t - 0.02)) # -1 when this foot is in front.
 		hip[side] = hips + Vector2(-16.0 * forward + (8.0 if side == 0 else -8.0), 0)
-		var step := _foot(t)
+		var step := _steps[side]
 		_leg(side, Vector2(step.x, step.y))
 		foot[side] = step.z - SOLE
 		toe[side] = _toe(t, step.z)
@@ -127,11 +138,18 @@ func _toe(t: float, pitch: float) -> float:
 func _foot(t: float) -> Vector3:
 	if t <= contact: return _planted(t)
 	var s := (t - contact) / (1.0 - contact)
+	# Keep the original push-off, then let Yuji's heel trail lower behind the hip.
+	if _gait == Gait.SHARED or s <= 0.15: return _swing(s, SWING)
+	var step := _swing(s, YUJI_ARC)
+	if s >= 0.28: return step
+	return _swing(s, SWING).lerp(step, smoothstep(0.15, 0.28, s))
+
+func _swing(s: float, arc: Array) -> Vector3:
 	var swing := lerpf(1.0, swing_axis.x, 0.75)
 	var ahead := LAND_X * contact / STANCE; var behind := LEAVE_X * contact / STANCE
 	var times: Array[float] = [0.0]
 	var keys: Array[Vector3] = [_planted(contact)]
-	for key: Array in SWING:
+	for key: Array in arc:
 		times.append(key[0])
 		var along: float = key[1] * 0.78
 		keys.append(Vector3(along * swing, swing_axis.y * clampf(along, behind, ahead) - 149.0 * SHOE - (key[2] - 149.0) * 0.78, key[3]))

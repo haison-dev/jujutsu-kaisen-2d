@@ -857,7 +857,7 @@ func check_proportions() -> void:
 		for i in 4:
 			var ratio: float = sizes[id][i] / sizes[&"run"][i]
 			assert(absf(ratio - 1.0) < 0.06, "%s part %d is %.2f of the running set" % [id, i, ratio])
-	print("OK: head, trunk and legs keep one size in all six picture sets")
+	print("OK: head, trunk and legs keep one size in all picture sets")
 
 func hand(rig: Hero.Figure, index: int) -> Vector2:
 	return rig.to_local(rig.mark(index))
@@ -927,7 +927,14 @@ func check_run_cycle(rig: Hero.Figure) -> void:
 		var height := rig.to_local(rig.neck()).y
 		necks = Vector2(minf(necks.x, height), maxf(necks.y, height))
 		nods = Vector2(minf(nods.x, rig.pose.head), maxf(nods.y, rig.pose.head))
-		for side in 2: assert(rig.to_local(rig.foot(side)).y < 0.5)
+		for side in 2:
+			assert(rig.to_local(rig.foot(side)).y < 0.5)
+			# Keep the recovering heel away from the hip so the shin stays visible.
+			var leg_phase := fposmod(rig.phase + 0.5 * side, 1.0)
+			var gap := rig.pose.ankle[side] - rig.pose.hip[side]
+			assert(gap.length() > 225.0)
+			if absf(leg_phase - 0.62) < 0.002:
+				assert(gap.x < -220.0 and gap.y > 185.0)
 		if not rig.planted(0) and not rig.planted(1):
 			flight += 1
 			# The hands mirror the feet.
@@ -960,7 +967,7 @@ func check_picture_sets(actor: Hero) -> void:
 	var seen := {}
 	for facing in [-1.0, 1.0]:
 		actor.scale.x = facing
-		for slot in 5:
+		for slot in 6:
 			actor.pose(0, 0, false)
 			for tick in 48:
 				if tick == 16: actor.cast(slot)

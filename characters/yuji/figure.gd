@@ -2,6 +2,7 @@ extends Node2D
 # Yuji on screen: standing, running, striking and being hit. One world unit is 1 / UNIT picture pixels.
 const Body := preload("res://characters/figure/body.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
+const Runner := preload("res://characters/figure/runner_pieces.gd")
 const Atlas := preload("res://characters/figure/part_atlas.gd")
 const Skins := preload("res://characters/yuji/skins.gd")
 const Moves := preload("res://characters/yuji/moves.gd")
@@ -46,7 +47,10 @@ func display(next: Body, id: String) -> void:
 	if id != look:
 		if look: _sets[look].hide()
 		if not _sets.has(id):
-			_sets[id] = Stand.skin("yuji") if id == "stand" else Pieces.new(Skins.of(id), parts)
+			match id:
+				"stand": _sets[id] = Stand.skin("yuji")
+				"kick": _sets[id] = Runner.new(Skins.of(id), parts)
+				_: _sets[id] = Pieces.new(Skins.of(id), parts)
 			_canvas.add_child(_sets[id])
 		_sets[id].show()
 		look = id

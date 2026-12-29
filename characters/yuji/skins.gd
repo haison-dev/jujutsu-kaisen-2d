@@ -58,6 +58,16 @@ const POWER := {
 	"hip": [Vector2(585, 790), Vector2(430, 790)], "knee": [Vector2(765, 905), Vector2(285, 990)],
 	"ankle": [Vector2(800, 1130), Vector2(165, 1125)], "ball": [Vector2(900, 1280), Vector2(125, 1285)],
 	"front": Rect2(0, 560, 9999, 9999), "collar": Vector2(411, 427), "chin": Vector2(535, 369), "ground": 1302.0, "art": "power"}
+# Side view. The near shoe is painted off the ground. Match limb lengths to RUN.
+const KICK := {
+	"id": "kick", "art": "kick", "origin": Vector2(385, 605), "neck": Vector2(270, 345), "lean": -0.49, "hood": 0.19, "scale": 1.15,
+	"spine": 1.1842661, "head_size": 1.28, "collar": Vector2(273, 358), "chin": Vector2(325, 319), "front": Rect2(0, 400, 9999, 9999),
+	"shoulder": [Vector2(365, 415), Vector2(205, 410)], "elbow": [Vector2(488, 477), Vector2(110, 500)], "wrist": [Vector2(480, 370), Vector2(180, 640)],
+	"arm": [0.81619103, 0.85420093], "arm_soft": [45.0, 55.0], "arm_girth": [1.0, 0.96], "fist": [1.17, 1.0],
+	"hand": [Vector2(-0.4, -0.92), Vector2(0.6, 0.8)], "palm": [Vector3(450, 318, 80), Vector3(235, 675, 80)],
+	"hip": [Vector2(405, 625), Vector2(395, 595)], "knee": [Vector2(350, 856), Vector2(703, 534)], "ankle": [Vector2(290, 1088), Vector2(1015, 505)],
+	"leg": [0.86114378, 0.65491081], "leg_girth": [1.14, 1.07], "shoe_size": [1.17, 1.05],
+	"ball": [Vector2(384, 1221), Vector2(1145, 400)], "sole": [0.0, -1.57], "ground": 1221.0}
 const COMMON := {
 	"band": [Rect2(0, 0, 9999, 9999), Rect2(0, 0, 9999, 9999)], # Where the red cuff may go.
 	"scale": 1.0, "head_size": 1.0, "lean": 0.0, "hood": 0.0, "spine": 1.0, "arm": [1.0, 1.0], "fist": [1.0, 1.0], "cut": 8.0, "leg": [1.0, 1.0], "arm_girth": [1.0, 1.0], "leg_girth": [1.0, 1.0], "leg_soft": 90.0, "pelvis": Vector2(-20, 130),
@@ -66,7 +76,7 @@ const COMMON := {
 # Guard and run share the head and the hood of the guard picture.
 const HOOD := Vector2(500, 456)
 const CHIN := Vector2(630, 395)
-const SETS: Array[StringName] = [&"guard", &"run", &"jab", &"cross", &"upper", &"power"]
+const SETS: Array[StringName] = [&"guard", &"run", &"jab", &"cross", &"upper", &"power", &"kick"]
 static var all := {}
 
 const WIDTHS := {
@@ -83,7 +93,7 @@ static func fit_widths(d: Dictionary, who: String) -> void:
 
 static func of(id: String) -> Dictionary:
 	if all.is_empty():
-		for data: Dictionary in [GUARD, RUN, JAB, CROSS, UPPER, POWER]:
+		for data: Dictionary in [GUARD, RUN, JAB, CROSS, UPPER, POWER, KICK]:
 			var full := COMMON.duplicate()
 			full.merge(data, true)
 			if data.has("chin"): full.hood_at = data.collar
