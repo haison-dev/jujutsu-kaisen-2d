@@ -8,7 +8,9 @@ func run() -> void:
 		for hz in [30, 60, 120]:
 			await _shock(face, hz)
 			await _flash(face, hz)
-		for slot in [5, 6]: _interrupt(face, slot)
+			await _forest(face, hz)
+		_consume_forest(face)
+		for slot in [5, 6, 7]: _interrupt(face, slot)
 	if failures == 0: print("OK: hammer contacts, planted foot, aura, cleanup at 30/60/120 Hz in both directions")
 	finish()
 
@@ -102,6 +104,56 @@ func _flash(face: int, hz: int) -> void:
 	near(stage.hero.position.distance_to(start), 0.0, "Nhảy về chỗ cũ")
 	stage.free()
 
+func _forest(face: int, hz: int) -> void:
+	var stage := _prepare(face, 350, [Vector2.ZERO, Vector2(0, 100), Vector2(420, 0)])
+	var fx := _effects(stage)
+	var skills := fx.techniques
+	var report := watch(stage)
+	var start := stage.clock
+	var center: Vector2 = stage.targets[0].position + Vector2(20, 10)
+	stage.cast(7)
+	check(skills.casts.has(7) and fx.motion.fighter.action == 9, "Thiếu dáng cắm rừng đinh")
+	var dt := 1.0 / hz
+	var pulses := 0
+	var planted := INF
+	for frame in ceili(5.5 * hz):
+		if frame == floori(hz * 0.22): stage.targets[0].home = center
+		if frame == hz:
+			stage.targets[0].home = center + Vector2(320, 0)
+			stage.hero.position.y += 100
+		_step(stage, fx, dt)
+		if frame % 11 == 0: await process_frame
+		if not skills.casts.has(7): continue
+		var cast := skills.casts[7]
+		if stage.arts.elapsed >= 0.26 and stage.arts.elapsed <= 0.46:
+			var foot := fx.motion.fighter.skin().feet[1].x * fx.motion.fighter.UNIT
+			if is_inf(planted): planted = foot
+			near(foot, planted, "Chân trụ lúc cắm", 0.01)
+		if cast.beat < pulses: continue
+		check(cast.at == center and cast.radius == 230.0, "Rừng phải đứng yên khi địch di chuyển")
+		check(cast.points == report.strikes[pulses].points and cast.points.size() == (2 if pulses == 0 else 1), "Sóng lam sai đích")
+		near(cast.contact - start, 0.36 + pulses, "Nhịp sóng lam", 2.0 * dt + 0.001)
+		pulses += 1
+	check(pulses == 5 and not skills.visible, "Rừng đinh phải thu sau năm nhịp")
+	stage.free()
+
+func _consume_forest(face: int) -> void:
+	for mode in ["hairpin", "reload", "clear"]:
+		var stage := _prepare(face, 360, [Vector2.ZERO])
+		var fx := _effects(stage)
+		stage.cast(7)
+		for i in 60: _step(stage, fx, TICK)
+		check(stage.arts.has_forest() and fx.techniques.visible, "Rừng mất ngay khi thu búa")
+		match mode:
+			"hairpin":
+				stage.energy = stage.progress.max_energy
+				stage.cast(2)
+				for i in 24: _step(stage, fx, TICK)
+			"reload": stage.load_ground()
+			"clear": stage.arts.clear()
+		check(not fx.techniques.visible and not stage.arts.has_forest(), "Rừng chưa thu sau " + mode)
+		stage.free()
+
 func _interrupt(face: int, slot: int) -> void:
 	var stage := _prepare(face, 130, [Vector2.ZERO])
 	var fx := _effects(stage)
@@ -124,7 +176,7 @@ func _interrupt(face: int, slot: int) -> void:
 			"miss":
 				for target: Target in stage.targets:
 					target.home = stage.hero.position + Vector2(700, 0)
-					if slot == 6: target.hp = 0
+					if slot in [6, 7]: target.hp = 0
 				for i in 34: _step(stage, fx, TICK)
 				check(fx.techniques.casts[slot].points.is_empty(), "Nện hụt tạo điểm trúng giả")
 				stage.arts.clear()

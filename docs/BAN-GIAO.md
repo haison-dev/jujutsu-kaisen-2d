@@ -15,6 +15,7 @@
 
 ### Nobara · 29/12/2026
 
+- [Ô 7 Rừng Đinh](../.codex-attachments/tam-ky-nang/nobara/nobara-7.gif) cắm ở vị trí đích lúc 0,36 giây. Năm đợt sóng lam bám vùng đã cắm, mỗi giây một đợt. Đã thử quay đi, địch ra khỏi vùng, Trâm kích nổ sớm, đổi khu và ngắt đòn.
 - [Ô 6 Hắc Thiểm · Búa](../.codex-attachments/tam-ky-nang/nobara/nobara-6.gif) bật nhảy từ 0,12 giây, búa chạm ngực ở 0,46 và trở về chỗ cũ lúc 0,95. Tia đen đỏ viền sáng tụ theo cổ tay. Đã thử đích chuyển động, giữ đinh và chỉ đánh một người.
 - [Ô 5 Búa Chấn](../.codex-attachments/tam-ky-nang/nobara/nobara-5.gif) vung búa từ 0,20 giây và nện xuống đất lúc 0,30 giây. [Cung búa](../characters/nobara/techniques.gd) theo cổ tay, [sóng và mảnh sáng](../characters/nobara/crystals.gd) ở sau người. Đinh lóe tại từng điểm trúng.
 - Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_nobara_fx.gd](../tools/check_nobara_fx.gd) ở hai hướng, 30/60/120 Hz cùng hào quang, `check_eight_skills.gd -- --class=caster`, `check_stand.gd`, `check_structure.gd`, `preview_nobara_fx.gd -- --checks-only` và các ca chuyển động trong `check_campus.gd`. GIF dựng bằng CPU từ khớp và lệnh vẽ, chưa mở cửa sổ game.

@@ -4,6 +4,7 @@ const Motion := preload("res://characters/nobara/motion.gd")
 const Crystals := preload("res://characters/nobara/crystals.gd")
 const SHOCK := 5
 const FLASH := 6
+const FOREST := 7
 const CHEST := Vector2(0, -88)
 
 class Cast:
@@ -43,7 +44,7 @@ func tick() -> void:
 	queue_redraw()
 
 func _begin(slot: int, at: Vector2, radius: float) -> void:
-	if slot not in [SHOCK, FLASH]: return
+	if slot not in [SHOCK, FLASH, FOREST]: return
 	var cast := Cast.new()
 	cast.at = at
 	cast.radius = radius
@@ -63,14 +64,16 @@ func _hit(slot: int, beat: int, at: Vector2, radius: float, points: Array[Vector
 	cast.radius = radius
 	cast.points.assign(points)
 	cast.contact = motion.game.clock
-	cast.face = motion.game.arts.facing
-	cast.tip = motion.game.hero.position + cast.swing[-1] * Vector2(cast.face, 1)
+	if beat == 0:
+		cast.face = motion.game.arts.facing
+		cast.tip = motion.game.hero.position + cast.swing[-1] * Vector2(cast.face, 1)
 	tick()
 
 func _end(slot: int) -> void:
 	if casts.erase(slot): tick()
 
 func _below() -> void:
+	if casts.has(FOREST): _field(casts[FOREST])
 	if casts.has(FLASH): _rush(casts[FLASH])
 	if not casts.has(SHOCK): return
 	var cast := casts[SHOCK]
@@ -81,6 +84,29 @@ func _below() -> void:
 		var t := (motion.game.clock - cast.contact) / 0.40
 		rear.shock(cast.at, cast.radius, motion.game.PROJECT, t)
 		rear.crown(cast.tip, t, 362, BLUE, ICE)
+
+func _field(cast: Cast) -> void:
+	var game := motion.game
+	if cast.beat < 0:
+		var t: float = game.arts.elapsed / motion.course.actions[FOREST + 2].impact
+		rear.crown(cast.feet, 0.55 * t, 320, BLUE, ICE)
+		rear.plant(game.arts.aim, cast.radius, game.PROJECT, t)
+	elif game.arts.has_forest():
+		var age := game.clock - cast.contact
+		var fade := smoothstep(0, 0.29, game.combat.lasting_left(FOREST))
+		rear.grove(cast.at, cast.radius, game.PROJECT, age, cast.beat, fade)
+
+func _forest(cast: Cast) -> void:
+	if motion.game.arts.action == FOREST + 2: _arc(cast, FOREST, BLUE, ICE)
+	if cast.beat < 0: return
+	var t := (motion.game.clock - cast.contact) / 0.39
+	if t >= 1.0: return
+	for point in cast.points:
+		draw_set_transform(point, 0.0)
+		var root := Vector2(0, -14)
+		var tip := CHEST + Vector2.UP * (30 + t * 64)
+		shard(root.lerp(tip, t), tip, 8 * (1.0 - t), BLUE, ICE, 1.0 - t)
+		glint(CHEST, (1.0 - t) * 51, ICE, 1.0 - t, t)
 
 func _rush(cast: Cast) -> void:
 	var game := motion.game
@@ -134,6 +160,7 @@ func _arc(cast: Cast, slot: int, edge: Color, core: Color) -> void:
 	glint(path[-1], 38 * fade, core, fade, u)
 
 func _draw() -> void:
+	if casts.has(FOREST): _forest(casts[FOREST])
 	if casts.has(FLASH): _flash(casts[FLASH])
 	if not casts.has(SHOCK): return
 	var cast := casts[SHOCK]

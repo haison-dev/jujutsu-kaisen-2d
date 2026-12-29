@@ -87,7 +87,7 @@ func _pose(action: int) -> void:
 		var shot := course.sample(fighter._keys, game.arts.elapsed)
 		upper = shot[0]
 		look = shot[1]
-		if action == game.arts.SHOCK and game.arts.elapsed >= course.actions[action].launch and game.arts.elapsed <= game.arts.impact_time():
+		if action in [game.arts.SHOCK, game.arts.FOREST] and game.arts.elapsed >= course.actions[action].launch and game.arts.elapsed <= game.arts.impact_time():
 			# The guard and the squat have different soles. Keep the heel-side foot planted through the change.
 			course._foot(upper, look, 1, course.ball(fighter._keys[2][1], "guard", 1).x)
 		if action == game.arts.FLASH: _jump(upper, game.arts.elapsed)
