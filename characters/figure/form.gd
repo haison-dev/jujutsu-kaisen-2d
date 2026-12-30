@@ -68,7 +68,7 @@ func fit(source) -> void:
 	# float behind its shoulder, so both use the collar painted with the head.
 	var running: bool = source.set_data.art.torso == "run_torso"
 	if running and id == TEACHER:
-		var pieces: GDScript = load("res://characters/figure/pieces.gd")
+		var pieces: GDScript = load("res://characters/figure/gojo_runner.gd")
 		runner = pieces.new(GojoRun.data(load("res://characters/yuji/skins.gd").COMMON), load(FOLDER + "gojo_run.tres"))
 		source.add_child(runner)
 		_show(source, false)

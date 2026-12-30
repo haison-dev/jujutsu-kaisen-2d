@@ -14,7 +14,10 @@ boxes = Dictionary[StringName, Rect2i]({
 &"run_arm": Rect2i(432, 520, 192, 244),
 &"run_far_arm": Rect2i(674, 522, 180, 151),
 &"run_leg": Rect2i(551, 703, 292, 205),
-&"run_foot": Rect2i(766, 838, 140, 137)
+&"run_long": Rect2i(403, 707, 290, 236),
+&"run_seat": Rect2i(550, 711, 156, 82),
+&"run_foot": Rect2i(766, 838, 140, 137),
+&"run_heel": Rect2i(349, 868, 127, 164)
 })
 spots = Dictionary[StringName, Vector2i]({
 &"run_head": Vector2i(8, 8),
@@ -23,5 +26,8 @@ spots = Dictionary[StringName, Vector2i]({
 &"run_arm": Vector2i(729, 8),
 &"run_far_arm": Vector2i(8, 302),
 &"run_leg": Vector2i(196, 302),
-&"run_foot": Vector2i(496, 302)
+&"run_long": Vector2i(496, 302),
+&"run_seat": Vector2i(794, 302),
+&"run_foot": Vector2i(8, 546),
+&"run_heel": Vector2i(156, 546)
 })

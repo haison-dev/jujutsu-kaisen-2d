@@ -59,6 +59,9 @@ static func idle(seconds: float) -> Body:
 static func run(phase: float, stride: RefCounted, axis := Vector2.RIGHT) -> Body:
 	stride.solve(phase, axis)
 	var pose := Body.new()
+	pose.gait = 1.0
+	pose.phase = phase
+	pose.axis = axis
 	pose.hips = stride.hips
 	pose.lean = stride.torso + Skins.of("run").lean
 	pose.collar = Pieces.trunk(Skins.of("run"), pose, Skins.RUN.collar)

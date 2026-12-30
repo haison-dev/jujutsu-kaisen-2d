@@ -16,14 +16,21 @@ var hip: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var ankle: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var pitch: Array[float] = [0.0, 0.0]
 var toe: Array[float] = [0.0, 0.0]
+# Where a run is in its cycle and which way it goes. gait is how much of the pose is the run.
+var gait := 0.0
+var phase := 0.0
+var axis := Vector2.RIGHT
 
-const SINGLE: Array[StringName] = [&"hips", &"lean", &"spine", &"collar", &"hood", &"head", &"bounce"]
+const SINGLE: Array[StringName] = [&"hips", &"lean", &"spine", &"collar", &"hood", &"head", &"bounce", &"gait"]
 const PAIRS: Array[StringName] = [&"shoulder", &"upper", &"lower", &"wrist", &"hip", &"ankle", &"pitch", &"toe"]
 
 func copy(from: RefCounted) -> void:
 	mix(from, 1.0)
 
 func mix(to: RefCounted, w: float) -> void:
+	if to.gait > 0.0:
+		phase = to.phase
+		axis = to.axis
 	for id in SINGLE: set(id, lerp(get(id), to.get(id), w))
 	for id in PAIRS:
 		var a: Array = get(id); var b: Array = to.get(id)

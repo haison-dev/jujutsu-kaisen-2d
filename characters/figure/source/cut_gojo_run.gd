@@ -7,7 +7,6 @@ const Forms := preload("res://characters/figure/source/cut_forms.gd")
 const Joints := preload("res://characters/figure/gojo_run.gd")
 const DEST := "res://characters/figure/forms/gojo_run"
 const INSIDE := Color8(24, 17, 28)
-const SOCK := Color8(40, 33, 42)
 const ZIP := Color8(150, 112, 156)
 const HEAD := [480,200, 860,200, 860,420, 790,440, 776,470, 752,498, 741,504, 728,505, 712,502, 697,497, 686,494, 672,490, 648,480,
 	638,475, 622,468, 610,460, 604,456, 590,455, 560,450, 480,450]
@@ -25,9 +24,17 @@ const ARM := [586,516, 592,524, 603,525, 613,533, 619,549, 620,566, 615,582, 605
 const FAR_ARM := [731,543, 740,535, 765,505, 870,505, 870,640, 770,690, 700,650, 708,654, 714,638, 720,620, 727,600, 731,580, 733,560]
 const LEG := [566,745, 600,740, 650,734, 676,726, 702,715, 708,707, 740,704, 790,715, 830,800, 850,850, 838,870, 826,861, 812,865, 796,876, 786,889, 778,906,
 	755,905, 735,880, 700,815, 704,797, 660,804, 620,804, 590,800, 566,780]
+# The stretched leg, up to the crotch, and the trousers under the hem.
+const LONG := [530,730, 560,738, 600,742, 650,738, 690,738, 682,752, 626,806, 600,835, 560,875, 510,900, 490,935, 455,942, 437,936, 420,924, 409,905, 407,889,
+	395,870, 440,830, 520,745]
+const SEAT := [556,725, 554,750, 561,770, 580,783, 610,789, 650,787, 676,775, 692,755, 700,735, 702,715]
 const FOOT := [826,859, 834,864, 850,872, 915,880, 915,940, 810,985, 780,970, 774,902, 785,888, 795,875, 812,864]
+# The boot behind, and the ankle that the trousers cover.
+const HEEL := [340,900, 405,885, 409,905, 420,924, 437,936, 452,941, 440,1040, 340,1040]
+const ANKLE := [400,908, 412,886, 432,872, 472,914, 447,943, 428,952]
+const SHAFT := Color8(48, 33, 47)
 const SOCK_AREA := [782,898, 770,862, 806,842, 830,864]
-const PIECES := ["run_head", "run_hood", "run_torso", "run_arm", "run_far_arm", "run_leg", "run_foot"]
+const PIECES := ["run_head", "run_hood", "run_torso", "run_arm", "run_far_arm", "run_leg", "run_long", "run_seat", "run_foot", "run_heel"]
 
 func _init() -> void:
 	dark = Color8(44, 28, 50); lit = Color8(96, 60, 122)
@@ -61,9 +68,24 @@ func _init() -> void:
 		if inside(p, leg) and (p.x > 625.0 or p.y < 796.0 and p.x > 596.0) and p.y > 735.0 or inside(p, leg) and p.x > 668.0: return c
 		if p.x > 625.0 and p.y > 780.0: return c
 		if p.distance_to(Joints.HIP) > 50.0: return dark if inside(p, leg) else Color.TRANSPARENT
-		return INK if p.distance_to(Joints.HIP) > 45.5 and p.x < 640.0 else dark)
+		return dark)
+	var long := P(LONG)
+	_save("run_long", [long, _disc(Joints.HIP, 46)], func(p: Vector2, c: Color):
+		if not inside(p, long): return dark
+		# The other thigh covers the front of this one. Its edge goes on up to the hem.
+		if p.y > 810.0 or p.x < 600.0 or p.x < 650.0 - (p.y - 738.0) * 0.6: return c
+		return INK if _line(p, P([600,831, 625,804, 684,745])) < 5.0 else dark)
+	var seat := P(SEAT)
+	_save("run_seat", seat, func(p: Vector2, _c): return INK if _line(p, seat) < 5.0 else dark)
 	var foot := P(FOOT)
-	_save("run_foot", [foot, P(SOCK_AREA)], func(p: Vector2, c: Color): return c if inside(p, foot) else SOCK)
+	_save("run_foot", [foot, P(SOCK_AREA)], func(p: Vector2, c: Color):
+		if inside(p, foot): return c
+		return INK if minf(_line(p, P([770,862, 782,898])), _line(p, P([806,842, 830,864]))) < 4.0 else SHAFT)
+	var heel := P(HEEL)
+	_save("run_heel", [heel, P(ANKLE)], func(p: Vector2, c: Color):
+		if inside(p, heel) and c.a > 0.5 and not (c.g > 0.6 and c.r < 0.5): return c
+		if not inside(p, P(ANKLE)): return Color.TRANSPARENT
+		return INK if minf(_line(p, P([400,908, 412,886, 432,872])), _line(p, P([472,914, 447,943, 428,952]))) < 4.0 else SHAFT)
 	for id: String in PIECES: _sweep(id)
 	_dye()
 	_pack()
@@ -108,7 +130,7 @@ func _dye() -> void:
 	var ramp := Forms._rank(Forms._cloth_of(original, Forms.ORIGINAL.gojo.box, true))
 	var arts := {}
 	var seen: Array[Color] = []
-	for id: String in ["run_torso", "run_arm", "run_far_arm", "run_leg", "run_hood"]:
+	for id: String in ["run_torso", "run_arm", "run_far_arm", "run_leg", "run_long", "run_seat", "run_hood"]:
 		arts[id] = _art(id)
 		seen.append_array(Forms._cloth_of(arts[id], arts[id].get_used_rect(), false).filter(func(c: Color): return c.s > 0.36))
 	var lut := Forms._curve(Forms._rank(seen), ramp)
@@ -122,7 +144,7 @@ func _dye() -> void:
 		img.save_png(folder.path_join("art/%s.png" % id))
 
 func _pack() -> void:
-	var sheet := Image.create_empty(1024, 576, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create_empty(1024, 832, false, Image.FORMAT_RGBA8)
 	var boxes := PackedStringArray(); var spots := PackedStringArray()
 	var pen := Vector2i(8, 8); var row := 0
 	for id: String in PIECES:

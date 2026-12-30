@@ -1,6 +1,8 @@
 extends "res://tools/check_stand.gd"
 
 const Rider := preload("res://characters/mounts/rider.gd")
+const GojoStride := preload("res://characters/figure/gojo_stride.gd")
+const RunPose := preload("res://characters/yuji/run_pose.gd")
 const FORMS := ["outfit_gojo", "outfit_sukuna"]
 var frames := 0
 var expected := ""
@@ -8,7 +10,8 @@ var worn := 0
 var worst := 0.0 # Largest bend away from a painted elbow or knee, in radians.
 var worst_at := ""
 var runs := 0
-var stray := 0.0 # Largest distance between his boot and the foot of the class, in picture pixels.
+var slip := 0.0 # Largest slide of a planted boot of Gojo between two frames, in picture pixels.
+var leap := 0.0 # Largest step of a boot between two frames.
 
 func _run() -> void:
 	# "-- --only=yuji" checks one class, so that two runs can share the work.
@@ -61,7 +64,7 @@ func _run() -> void:
 		other.free()
 	print("Gập xa bản vẽ nhất: %.2f rad, %s" % [worst, worst_at])
 	_check(runs > 0 or only in ["nobara", "panda"], "Chưa thử dáng chạy")
-	print("Khung chạy đã đo: ", runs, " · bàn chân Gojo lệch lớp nhiều nhất %.1f" % stray)
+	print("Khung chạy đã đo: ", runs, " · giày Gojo trượt nhiều nhất %.2f, bước nhanh nhất %.1f" % [slip, leap])
 	if failures == 0: print("OK: %d frames, %d Yuji + Megumi, Panda + Nobara rejected, 30/60/120 Hz, previews and mounts" % [frames, worn])
 	quit(int(failures != 0))
 
@@ -100,10 +103,41 @@ func _run_arms(fighter: Node2D, i: int, label: String) -> void:
 		var again := skin.form.posture(skin.set_data, pose)
 		_check(again.upper == pose.upper and again.lower == pose.lower, step + " tay giật khi vào đòn")
 	print("%s: gập khuỷu xa/gần %.3f/%.3f rad, lệch tay %.4f px" % [label, peak[0], peak[1], drift])
+	if skin_of(fighter).form.id == Preview.Form.TEACHER: _run_ground(fighter, label)
 	actor.free()
 	fighter.rest(0.0)
 
-# Gojo runs as a figure of his own, with the build of his standing painting. Only the stride is the class's.
+func skin_of(fighter: Node2D) -> Pieces:
+	return fighter._sets.run
+
+# A boot on the ground stays where it landed, on every heading, and never jumps in the air.
+func _run_ground(fighter: Node2D, label: String) -> void:
+	const COUNT := 72
+	_check(is_equal_approx(GojoStride.PACE, RunPose.STRIDE), "Nhịp chân Gojo lệch tốc độ của lớp")
+	for heading: Vector2 in [Vector2.RIGHT, Vector2(0.707, 0.5), Vector2(0.707, -0.5), Vector2(0, 0.72), Vector2(0, -0.72)]:
+		var last: Array[Vector2] = []
+		var held: Array[bool] = [false, false]
+		for frame in COUNT + 1:
+			fighter.run(Preview.Yuji.STRIDE / COUNT, heading)
+			var own: Pieces = skin_of(fighter).form.runner
+			var travel := heading * RunPose.STRIDE / COUNT
+			var step := "%s hướng %s bước %d" % [label, heading, frame]
+			for side in 2:
+				var t := fposmod(fighter.phase + 0.5 * side, 1.0)
+				# The toe is still up just after the landing.
+				var down := t > 0.10 and t < GojoStride.contact_of(heading)
+				if last:
+					var moved := own.feet[side] - last[side]
+					leap = maxf(leap, moved.length())
+					_check(moved.length() < 90.0, step + " chân giật %.1f" % moved.length())
+					if down and held[side]:
+						slip = maxf(slip, (moved + travel).length())
+						_check((moved + travel).length() < 1.0, step + " chân trượt %.2f" % (moved + travel).length())
+				held[side] = down
+			_check(own.short < 1.0, step + " chân với không tới đất %.1f" % own.short)
+			last = own.feet.duplicate()
+
+# Gojo runs as a figure of his own, with the build of his standing painting. Pace and rhythm are the class's.
 func _run_teacher(skin: Pieces, original: Pieces.Body, step: String) -> void:
 	var own: Pieces = skin.form.runner
 	if not own or not own.visible:
@@ -114,11 +148,10 @@ func _run_teacher(skin: Pieces, original: Pieces.Body, step: String) -> void:
 	for key: String in skin.parts: _check(skin.parts[key].self_modulate.a == 0.0, step + " lộ mảnh của lớp " + key)
 	_check(is_equal_approx(d.scale, skin.form.art.figure) and is_equal_approx(d.head_size, d.scale), step + " đầu chạy và đầu đứng lệch cỡ")
 	_check(absf(shown.lean) < 0.22, step + " chạy gù %.2f" % shown.lean)
-	_check(shown.hips == original.hips and shown.pitch == original.pitch, step + " lệch nhịp hông và bàn chân")
+	_check(is_equal_approx(shown.phase, original.phase) and shown.gait == 1.0, step + " lệch nhịp chạy của lớp")
 	for side in 2:
-		var gap: float = own.feet[side].distance_to(skin.feet[side])
-		stray = maxf(stray, gap)
-		_check(gap < 40.0, step + " bàn chân lệch lớp %.1f" % gap)
+		_check(own.feet[side].y < 1.0, step + " giày lún đất %.1f" % own.feet[side].y)
+		_check(own.parts["leg%d" % side].visible != own.parts["long%d" % side].visible, step + " thiếu hoặc chồng chân")
 		var turn: Vector2 = own.parts["arm" + str(side)].material.get_shader_parameter("turn")
 		_check(absf(turn.y) < 1.0, step + " khuỷu gập quá xa tranh %.2f" % turn.y)
 	# Head, collar and back stay in one piece.
