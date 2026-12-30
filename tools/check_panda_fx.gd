@@ -92,7 +92,7 @@ func _prepare_cast(face: int, distance: float, offsets: Array) -> CampusGame:
 	stage.combat.tick(0.0, stage.progress)
 	return stage
 
-const LIT_SLOTS := [1, 2, 3, 5, 6]
+const LIT_SLOTS := [1, 2, 3, 5, 6, 7]
 
 func _check_light(face: int) -> void:
 	var stage := _prepare_cast(face, 128, [Vector2.ZERO, Vector2(53 * face, -31)])
@@ -153,6 +153,7 @@ func _trace_light(stage: CampusGame, fx: Effects, slot: int, hz: int, boost: boo
 	var light := fx.attack_light
 	var seen := false
 	var struck := false
+	var beats := 0
 	for frame in ceili(hz * 1.70):
 		hold(stage)
 		_tick_pose(stage, fx, dt)
@@ -166,6 +167,9 @@ func _trace_light(stage: CampusGame, fx: Effects, slot: int, hz: int, boost: boo
 			check(light.flash.scale.y >= 0.98, "Ánh sáng cao như lõi ô 4")
 			check(light.z_index + fx.z_index + light.front.z_index < 2, "Tia ngắn dưới cảnh báo boss")
 			await process_frame
+		if slot == 7 and stage.arts.beat > beats:
+			check(light.flash.scale.x > 1.3 and light.core == 2, "Lửa vàng xòe theo từng vòng Địa Chấn")
+			beats += 1
 		if not struck and stage.arts.connected:
 			struck = true
 			var at: float = stage.arts.moves[slot + 2].impact
@@ -181,6 +185,7 @@ func _trace_light(stage: CampusGame, fx: Effects, slot: int, hz: int, boost: boo
 				check(light.core == 1 and light.flash.scale.x > 1.2, "Đập đất xòe lửa đỏ khi nện")
 			if slot == 1:
 				check(light.flash.position.dot(light.axis) < -60.0, "Điện tụ sau vai theo hướng lao")
+	if slot == 7: check(beats == 2, "Địa Chấn có hai nhịp sáng")
 	if slot == 5:
 		check(light.visible and light.heat < 0.55, "Hào quang Thủ Thế dịu sau khi kéo")
 	check(seen and struck, "Có cả tụ lực và trúng đích ô %d ở %d Hz" % [slot, hz])

@@ -43,7 +43,7 @@ func _process(_dt: float) -> void:
 	var arts := game.arts
 	var left := game.combat.lasting_left(5)
 	var guard := left > 0.0 and (arts.action < RUSH or arts.action == Arts.BOOST)
-	if game.revival.waiting or (not guard and arts.action not in [RUSH, SLAM, PALM, Arts.GUARD, Arts.HORN]):
+	if game.revival.waiting or (not guard and arts.action not in [RUSH, SLAM, PALM, Arts.GUARD, Arts.HORN, Arts.QUAKE]):
 		if visible: clear()
 		return
 	show()
@@ -81,6 +81,14 @@ func _process(_dt: float) -> void:
 	elif id == Arts.GUARD:
 		size = Vector2(0.79, 1.03)
 		phase = game.clock
+	elif id == Arts.QUAKE:
+		core = 2
+		var beats: Array = arts.moves[id].beats
+		var lift := smoothstep(0.0, 0.27, phase) * (1.0 - smoothstep(0.27, beats[0], phase))
+		var recoil := 0.0
+		if arts.beat > 0: recoil = 1.0 - smoothstep(0.0, 0.25, phase - beats[arts.beat - 1])
+		size = Vector2(1.04 + 0.31 * recoil, 1.01 + 0.17 * lift)
+		offset = Vector2(-arts.facing * 17.0, -37.0 * lift)
 	var opacity := heat * (0.66 if game.hero.buff > 0.0 else 0.92)
 	flash.ignite(core, offset, phase, size, opacity)
 	queue_redraw()
@@ -90,6 +98,7 @@ func _draw() -> void:
 	if not visible or heat < 0.02: return
 	if id == RUSH: _wake()
 	elif id == Arts.HORN: _charge()
+	elif id == Arts.QUAKE: _tremor()
 	elif id == SLAM: _pound()
 	elif id == PALM: _press()
 	elif id == Arts.GUARD: _ward()
@@ -133,7 +142,7 @@ func _pound() -> void:
 		streak(trail, tip, 14.0 * ray.x, 14.0 * (1.0 - t), SUN, (1.0 - t) * heat)
 		draw_set_transform(tip, phase * 13.0 + i)
 		draw_rect(Rect2(-4, -8, 8, 16), Color(CINDER, (1.0 - t) * heat))
-	draw_set_transform(Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
 
 func _press() -> void:
 	var center := Vector2.UP * 109
@@ -173,8 +182,42 @@ func _charge() -> void:
 	var sweep := Vector2(66, 134) * (0.67 + drive * 0.42)
 	crescent(start, sweep, axis.angle(), 3.59, 22.0, SUN, heat)
 
+func _tremor() -> void:
+	var arts := game.arts
+	var beats: Array = arts.moves[id].beats
+	if arts.beat == 0:
+		var drop := smoothstep(0.26, beats[0], phase)
+		var rise := smoothstep(0.0, 0.22, phase)
+		for i in 8:
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var root := Vector2((88.0 + 15.0 * i) * side, -21.0)
+			var high := root + Vector2(26 * side, -228 - 97 * sin(4.13 * i))
+			var tip := root.lerp(high, rise * (1.0 - drop))
+			streak(root.lerp(high, drop), tip, side * 30.0, 17.0, SUN if i < 4 else CINDER, heat)
+		return
+	var second := arts.beat == 2
+	var age := clampf((phase - beats[arts.beat - 1]) / 0.34, 0.0, 1.0)
+	var reach: float = Arts.QUAKE_RINGS[arts.beat - 1]
+	var radius := lerpf(Arts.QUAKE_RINGS[0] if second else 32.0, reach, sqrt(age))
+	for i in 14:
+		var ray := Vector2.from_angle((i + 0.25 * arts.beat) * TAU / 14.0)
+		var root := ray * game.PROJECT * radius
+		var hop := sin(PI * age) * (69 + 81 * absf(ray.x)) * (1.0 if second else 0.77)
+		var tip := root + Vector2(ray.x * 21, -hop)
+		streak(root, tip, -11 * ray.x, 17, SUN if second else CINDER, heat * (1.0 - age))
+		draw_set_transform(tip, i + 9.0 * age)
+		draw_rect(Rect2(-4, -9, 8, 18), Color(SUN, heat * (1.0 - age)))
+		draw_set_transform(Vector2.ZERO)
+
 func _front() -> void:
 	if not visible or heat < 0.02: return
+	if id == Arts.QUAKE:
+		for i in 6:
+			var side := 1.0 - 2.0 * (i % 2)
+			var u := fposmod(phase * 3.7 + i * 0.39, 1.0)
+			var at := Vector2(side * (81.0 + i * 16.0 + u * 32.0), -16 - 132.0 * u)
+			front.streak(at, at + Vector2(7.0 * side, -30), side * 5, 6, SUN, heat * sin(PI * u))
+		return
 	if id == Arts.HORN:
 		for i in 6:
 			var u := fposmod(phase * 3.4 + i * 0.31, 1.0)
