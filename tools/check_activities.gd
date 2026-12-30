@@ -2,6 +2,8 @@ extends SceneTree
 
 # godot --headless --script res://tools/check_activities.gd
 # Add -- --only=rules, or --only=<class> to run one part.
+# Loading the campus before the scripts it shares lets Godot free them all on exit.
+const CAMPUS := preload("res://world/campus.tscn")
 const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const Clock := preload("res://world/activities/activity_clock.gd")
 const Activities := preload("res://world/activities/activities.gd")
@@ -38,7 +40,7 @@ func set_time(day: int, hour: int, minute := 0) -> void:
 	now.minute = minute
 
 func open_stage(file_name: String, class_id := &"brawler") -> CampusGame:
-	var stage: CampusGame = load("res://world/campus.tscn").instantiate()
+	var stage: CampusGame = CAMPUS.instantiate()
 	stage.class_id = class_id
 	stage.save_path = test_dir + "/" + file_name
 	root.add_child(stage)
@@ -521,7 +523,6 @@ func run() -> void:
 	started = true
 	Clock.read = func() -> Dictionary: return now
 	if check(DirAccess.make_dir_absolute(test_dir) == OK, "Không tạo được thư mục save thử"):
-		load("res://world/campus.tscn")
 		var only := ""
 		for argument in OS.get_cmdline_user_args():
 			if argument.begins_with("--only="): only = argument.get_slice("=", 1)

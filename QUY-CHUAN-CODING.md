@@ -7,7 +7,7 @@
 
 | Mã | Tra nhanh |
 |---|---|
-| 01 | [Xác nhận yêu cầu mơ hồ](#ask) |
+| 01 | [Xử lý yêu cầu mơ hồ](#ask) |
 | 02 | [Chọn đúng nơi sửa](#architecture) |
 | 03 | [Giảm phụ thuộc và kiểu động](#types) |
 | 04 | [Viết gọn và tái sử dụng](#reuse) |
@@ -26,11 +26,10 @@
 | 16 | [Vẽ bản đồ không viền, màu dịu](#map-art) |
 
 <a id="ask"></a>
-## 01 · Xác nhận yêu cầu mơ hồ
+## 01 · Xử lý yêu cầu mơ hồ
 
-- Nếu câu hỏi hoặc yêu cầu có nhiều cách hiểu, **hỏi lại và chờ người dùng chọn** trước khi trả lời theo một cách hiểu hoặc sửa phần liên quan.
-- Hỏi một câu ngắn, đưa 2–3 lựa chọn cụ thể và đánh dấu phương án đề xuất. Khi thiếu dữ liệu để đưa lựa chọn, hỏi thẳng thông tin còn thiếu.
-- Ví dụ “Bạn muốn tối ưu A. FPS khi chiến đấu, B. thời gian tải bản đồ hay C. cấu trúc mã?”
+- Khi yêu cầu có nhiều cách hiểu, **tự chọn phương án hợp lý nhất rồi làm tiếp**. Khi bàn giao, nêu phương án đã chọn trong một câu để người dùng sửa nếu cần.
+- **Chỉ dừng lại hỏi** khi chọn sai sẽ khó hoàn tác, như xóa dữ liệu, đổi định dạng save hoặc đưa nội dung ra ngoài, hoặc khi thiếu thông tin chỉ người dùng mới có. Hỏi một câu ngắn, đưa 2–3 lựa chọn và đánh dấu phương án đề xuất.
 - Khi yêu cầu đã rõ, thực hiện ngay. Không hỏi lại điều người dùng đã chốt.
 
 <a id="architecture"></a>
@@ -159,49 +158,16 @@ Tránh tên mơ hồ như `data`, `tmp`, `g` trong mã mới. Giữ các viết 
 3. Chạy lint hiện có nếu có. Sau khi sửa mã hoặc tài nguyên, chạy khối PowerShell sau từ gốc dự án.
 
 ```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1
+```
+
+   Thêm `-StructureOnly` để chỉ kiểm tra cấu trúc và diff. Khi thêm bộ thử mới vào `tools/`, thêm một dòng gọi trong [verify.ps1](tools/verify.ps1). Riêng `check_window.gd` cần cửa sổ thật nên chạy theo bước 6.
+
+   Các lệnh khác trong tài liệu dùng biến `$godot`. Khai báo một lần trong cửa sổ PowerShell trước khi chạy.
+
+```powershell
 $godot = '..\Tools\Godot-4.5.1\Godot_v4.5.1-stable_win64_console.exe'
 if (-not (Test-Path -LiteralPath $godot)) { $godot = (Get-Command godot -ErrorAction Stop).Source }
-function Invoke-CampusCheck([string[]] $Options) {
-    $log = & $godot --headless --audio-driver Dummy @Options 2>&1 | ForEach-Object { "$_" }
-    $exitCode = $LASTEXITCODE
-    $log
-    if ($exitCode -ne 0 -or $log -match 'ERROR:|Assertion failed') { throw 'Godot check failed' }
-}
-Invoke-CampusCheck -Options @('--import')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_structure.gd')
-Invoke-CampusCheck -Options @('--script', 'res://check_campus.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_builds.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_basic_attack.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_basic_attack_panel.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_gear_progression.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_wardrobe.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_wardrobe_panel.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_chests.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_chest_panel.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_entrance.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_detention.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_safe_zone.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_s05.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_regions.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '--', '--only=rules')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_boss_domain.gd', '--', '--only=bosses')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_player_domain.gd', '--', '--only=rules')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_player_domain.gd', '--', '--only=classes')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_yuji_domain.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_nobara_domain_fx.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_panda_domain_fx.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeons.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_dungeon_panel.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_skill_bar.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/verify_region_ui.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_shop_trade.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_classes.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_area_skills.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_kiting.gd')
-Invoke-CampusCheck -Options @('--script', 'res://tools/check_panda_fx.gd')
-git diff --check
-if ($LASTEXITCODE -ne 0) { throw 'Git diff check failed' }
 ```
 
 4. Kiểm tra thư mục bằng `tools/check_structure.gd`. Ví dụ, `world/zones/forest/background.png` thuộc Rừng trúc. Tệp `world/background.png` đặt sai chỗ sẽ làm bài kiểm tra báo đường dẫn và thoát với mã 1.
@@ -224,7 +190,7 @@ Dùng `--headless --script res://tools/preview_nobara_fx.gd -- --checks-only` đ
 if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 ```
 
-7. Sau khi thêm tính năng game và kiểm thử đạt, Codex tự mở game cho người dùng xem theo [AGENTS.md](AGENTS.md). Với thay đổi chỉ ở tài liệu, kiểm tra mục lục, liên kết và lệnh vừa viết.
+7. Mặc định chỉ chạy ngầm bằng `--headless`. Chỉ mở cửa sổ game khi người dùng yêu cầu, theo [AGENTS.md](AGENTS.md). Các bước cần cửa sổ thật mà chưa được yêu cầu thì ghi là chưa kiểm chứng. Với thay đổi chỉ ở tài liệu, kiểm tra mục lục, liên kết và lệnh vừa viết.
 
 <a id="finish"></a>
 ## 10 · Cập nhật tài liệu và trả lời

@@ -30,8 +30,8 @@ Khi vẽ mới hoặc vẽ lại bản đồ, làm theo [mục 16 · Vẽ bản 
 
 # Chạy thử sau khi thay đổi cơ chế game
 
-- Sau khi thêm tính năng game và kiểm thử Godot `--headless` đạt, Codex tự mở game để người dùng xem, trừ khi người dùng yêu cầu khác. Với các thay đổi khác, chỉ mở khi người dùng yêu cầu.
-- Chạy `./play.ps1` từ thư mục gốc dự án để đóng cửa sổ game cũ của dự án và mở bản mới toàn màn hình. Kiểm tra cửa sổ mới phản hồi và để game mở.
+- Chỉ kiểm thử ngầm bằng Godot `--headless`. **Chỉ mở cửa sổ game khi người dùng yêu cầu**, kể cả sau khi thêm tính năng mới.
+- Khi được yêu cầu mở game, chạy `./play.ps1` từ thư mục gốc dự án để đóng cửa sổ game cũ của dự án và mở bản mới toàn màn hình. Kiểm tra cửa sổ mới phản hồi và để game mở.
 - Đưa người dùng đến màn hình có tính năng mới nếu có thể làm an toàn, giữ nguyên tiến độ chơi. Báo ngắn gọn điểm mới và cách thử.
 
 # Ảnh mẫu quái và boss
@@ -46,3 +46,5 @@ Trước khi sửa cốt truyện, nhiệm vụ, bản đồ, NPC, cảnh chiế
 - Với khu an toàn và NPC, tra `hub.npcs` và `hub.routes`. Với hình ảnh, xem `docs/storyboard/JJK-Storyboard.html`. Với âm thanh, tra `music`, `sounds` và `docs/storyboard/JJK-Audio.csv`.
 - Bấm NPC để mở danh sách chức năng. Nếu đứng xa, nhân vật tự đi tới gần rồi mở danh sách. Không gán phím tắt riêng cho NPC.
 - Phân biệt nội dung đề xuất với phần đã có trong mã nguồn. Chỉ triển khai phần được yêu cầu, giữ tương thích save và lối chơi một nhân vật. Đồng đội xuất hiện qua lời kể hoặc cảnh chuyển.
+
+Kiểm tra theo mục 09 bằng `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Dùng -StructureOnly để kiểm tra nhanh cấu trúc và diff. Báo riêng phần hình ảnh và cảm giác chơi chưa kiểm chứng.
