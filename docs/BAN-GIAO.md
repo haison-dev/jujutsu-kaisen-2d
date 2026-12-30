@@ -30,6 +30,15 @@
 
 **Panda ô 1 · 30/12/2026.** [Lao húc](../.codex-attachments/tam-ky-nang/panda/live-1.mp4) dùng dáng cũ. [Vệt điện](../characters/panda/attack_light.gd) theo hướng lao, sóng vàng chỉ bật khi trúng. Đạt `check_panda_fx.gd` hai hướng, từ chạy sang đánh, 30/60/120 Hz bật và tắt ô 4. Bản thử CPU có quái, 42 khung ở 30 hình/giây, chưa kiểm GPU.
 
+## Phát triển sau · Khắc chế Lãnh địa
+
+**Chưa triển khai.** Người dùng sẽ tự trao đổi với Claude tối 30/12. Chưa giao thêm việc cho Claude và không chờ API.
+
+- Khi boss mở Lãnh địa, người chơi có thể dùng ô 8 để đối kháng. Trong vùng chồng lấn, hai bên tranh chấp và vô hiệu hóa hiệu ứng tất trúng của nhau. Lãnh địa tinh luyện hơn sẽ áp đảo.
+- Giản dị Lãnh địa là cách phòng thủ riêng, chặn tất trúng nhưng người chơi vẫn phải né đòn thường. Gây đủ sát thương lên người thi triển có thể phá kết giới.
+- Gợi ý hình ảnh gồm hai mép kết giới va nhau, vùng giao thoa đổi màu và vết nứt khi phòng thủ vỡ. Giữ rõ dấu báo đòn, báo khi boss mở, khi tranh chấp và khi tất trúng bị vô hiệu.
+- Thử Yuji, Megumi, Nobara và Panda với boss ở trong, ngoài và khi đi qua vùng giao thoa. Kiểm hai bên ngang sức, chênh lệch độ tinh luyện, né đòn thường khi đang phòng thủ, phá kết giới và dọn hiệu ứng khi gục hoặc đổi khu.
+
 ## Yuji · 30/12/2026
 
 - [Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/live-6.mp4) và [Hắc Thiểm Liên Kích](../.codex-attachments/tam-ky-nang/yuji/live-8.mp4) luân phiên [thế đấm ô 3 và 2](../characters/yuji/moves.gd). Ô 6 xòe năm tia xanh ở cú cuối. Ô 8 dồn [vòm điện đỏ đen](../characters/yuji/charged_fx.gd) qua bốn nhịp, chỉ lan ở 1,32 giây.
