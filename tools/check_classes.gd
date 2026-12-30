@@ -209,12 +209,13 @@ func check_accounts() -> void:
 	check(accounts.create_character("Đinh Hương").is_empty(), "Tạo Yuji")
 	check(accounts.create_character("Búa Gỗ", Classes.NOBARA).is_empty(), "Tạo Nobara")
 	check(accounts.create_character("Gấu Trúc", Classes.PANDA).is_empty(), "Tạo Panda")
-	check(accounts.characters.size() == 3 and not accounts.create_character("Người Thứ Tư", Classes.PANDA).is_empty(), "Vẫn tối đa ba nhân vật")
+	check(accounts.create_character("Bóng Đêm", Classes.MEGUMI).is_empty(), "Tạo Megumi")
+	check(accounts.characters.size() == 4 and not accounts.create_character("Người Thứ Năm", Classes.PANDA).is_empty(), "Tối đa bốn nhân vật")
 	var again := Accounts.new(folder)
 	check(again.authenticate("tester_01", "matkhau123", false).is_empty(), "Đăng nhập lại")
 	var kinds := again.characters.map(func(row) -> StringName: return StringName(row.class_id))
 	check(Classes.NOBARA in kinds and Classes.PANDA in kinds, "Giữ lớp sau khi đăng nhập lại")
-	print("OK: both classes on an account with three slots")
+	print("OK: every class on an account with four slots")
 
 # Each class wears six pieces of every rarity, opens every socket, fills them and finds the same after reopening the save.
 func check_gear() -> void:

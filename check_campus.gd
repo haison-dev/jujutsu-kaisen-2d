@@ -2349,7 +2349,7 @@ func check_accounts() -> void:
 	remove_folder(folder)
 	_check_old_account(test_dir + "/old_accounts", password)
 
-# Three characters per account, each with its own name, class, save and settings.
+# Four characters per account, each with its own name, class, save and settings.
 func _check_team(folder: String, password: String, first_path: String) -> void:
 	const Classes := HuntSave.Progress.Classes
 	var accounts := LocalAccounts.new(folder)
@@ -2363,12 +2363,13 @@ func _check_team(folder: String, password: String, first_path: String) -> void:
 	assert(accounts.create_character("Ảnh  Pháp", Classes.MEGUMI) == "")
 	assert(accounts.slot == 1 and accounts.nickname == "Ảnh Pháp" and accounts.class_id == Classes.MEGUMI)
 	assert(accounts.create_character("Hổ Trượng") == "" and accounts.class_id == Classes.YUJI)
-	assert(not accounts.create_character("Người Thứ Tư").is_empty() and accounts.characters.size() == 3)
+	assert(accounts.create_character("Búa Gỗ", Classes.NOBARA) == "" and accounts.class_id == Classes.NOBARA)
+	assert(not accounts.create_character("Người Thứ Năm").is_empty() and accounts.characters.size() == 4)
 	var paths := accounts.characters.map(func(row: Dictionary) -> String: return row.save_path)
-	assert(paths[0] == first_path and paths[1] != paths[2] and first_path not in paths.slice(1))
+	assert(paths[0] == first_path and paths[1] != paths[2] and paths[3] not in paths.slice(0, 3) and first_path not in paths.slice(1))
 
 	# Play each one through the real scene, then read everything back from disk.
-	for i in 3:
+	for i in 4:
 		assert(accounts.select_character(i) == "")
 		var stage := create_test_stage(accounts.save_path, accounts.class_id)
 		assert((stage.megumi != null) == (i == 1))
@@ -2379,19 +2380,19 @@ func _check_team(folder: String, password: String, first_path: String) -> void:
 		var options: Dictionary = stage.settings.values.duplicate()
 		options.music = 10 + i
 		assert(stage.settings.save(options))
-		assert(stage.bindings.assign_key(0, KEY_Z + i - 2) == OK)
+		assert(stage.bindings.assign_key(0, [KEY_X, KEY_Y, KEY_Z, KEY_U][i]) == OK)
 		stage.free()
 	accounts = LocalAccounts.new(folder)
 	assert(accounts.authenticate("test_yuji", password, false) == "")
 	assert(accounts.characters.map(func(row: Dictionary) -> Array: return [row.slot, row.name, row.class_id, row.level]) == [
-		[0, "Nguyễn Ánh", Classes.YUJI, 4], [1, "Ảnh Pháp", Classes.MEGUMI, 5], [2, "Hổ Trượng", Classes.YUJI, 6]])
-	for i in 3:
+		[0, "Nguyễn Ánh", Classes.YUJI, 4], [1, "Ảnh Pháp", Classes.MEGUMI, 5], [2, "Hổ Trượng", Classes.YUJI, 6], [3, "Búa Gỗ", Classes.NOBARA, 7]])
+	for i in 4:
 		assert(accounts.select_character(i) == "")
 		var stage := create_test_stage(accounts.save_path, accounts.class_id)
 		assert(not stage.save_failed and stage.progress.yen == 100 + i and stage.level == 4 + i)
-		assert(stage.settings.values.music == 10 + i and stage.bindings.label(0) == OS.get_keycode_string(KEY_Z + i - 2))
+		assert(stage.settings.values.music == 10 + i and stage.bindings.label(0) == OS.get_keycode_string([KEY_X, KEY_Y, KEY_Z, KEY_U][i]))
 		stage.free()
-	assert(not accounts.select_character(3).is_empty() and accounts.slot == 2)
+	assert(not accounts.select_character(4).is_empty() and accounts.slot == 3)
 
 	# The wrong class cannot open a save, and trying leaves the file alone.
 	var before := FileAccess.get_file_as_bytes(paths[1])
@@ -2405,7 +2406,7 @@ func _check_team(folder: String, password: String, first_path: String) -> void:
 	assert(accounts.create_character("Chân Hy") == LocalAccounts.WRITE_ERROR and accounts.characters.size() == 1)
 	assert(DirAccess.remove_absolute(blocker) == OK)
 	assert(accounts.create_character("Chân Hy") == "" and accounts.slot == 1)
-	print("OK: three characters per account with separate names, classes, saves, options and keys")
+	print("OK: four characters per account with separate names, classes, saves, options and keys")
 
 # An account from before the character list: one section, one save and one settings file.
 func _check_old_account(folder: String, password: String) -> void:
