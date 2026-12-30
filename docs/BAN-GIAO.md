@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Panda ô 6.** [Húc Sừng](../.codex-attachments/tam-ky-nang/panda/live-6.mp4) rẽ tia theo hướng lao, lửa vàng lùi sau vai. `check_panda_fx.gd -- --only=light` đạt hai hướng 30/60/120 Hz có và không có ô 4. Đã rà 50 khung CPU khi tắt hiệu ứng.
+
 **Megumi ô 7** · [Ma Hư La](../characters/megumi/mahoraga.gd) đi qua cổng dựng đứng, cắt cả bánh xe theo mép cổng. `check_megumi_gate.gd` đạt hai hướng 30/60/120 Hz khi bật ô 4, chém ở 1 giây và dọn khi gục. [Bản CPU](../.codex-attachments/tam-ky-nang/megumi/live-7.mp4) và [chậm ×3](../.codex-attachments/tam-ky-nang/megumi/live-7-slow.mp4) trên nền game, shader mô phỏng, chưa đo GPU.
 
 **Lãnh địa Panda.** [Sàn và ba bóng lõi](../characters/panda/domain_fx.gd) nằm trên nền, dưới dấu báo đòn boss. Đạt `check_panda_domain_fx.gd` và `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz. Đã thử đủ sáu nhịp và hủy giữa chừng.

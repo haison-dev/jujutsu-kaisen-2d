@@ -92,7 +92,7 @@ func _prepare_cast(face: int, distance: float, offsets: Array) -> CampusGame:
 	stage.combat.tick(0.0, stage.progress)
 	return stage
 
-const LIT_SLOTS := [1, 2, 3, 5]
+const LIT_SLOTS := [1, 2, 3, 5, 6]
 
 func _check_light(face: int) -> void:
 	var stage := _prepare_cast(face, 128, [Vector2.ZERO, Vector2(53 * face, -31)])
@@ -171,6 +171,8 @@ func _trace_light(stage: CampusGame, fx: Effects, slot: int, hz: int, boost: boo
 			var at: float = stage.arts.moves[slot + 2].impact
 			check(stage.arts.elapsed >= at and stage.arts.elapsed <= at + dt + 0.0001, "Không lệch nhịp %d" % slot)
 			check(fx.motion.fist(0).is_finite() and fx.motion.fist(1).is_finite(), "Hai tay liền khớp")
+			if slot == 6:
+				check(light.core == 2 and light.flash.position.dot(light.axis) < -100, "Lửa vàng theo sau hướng Húc Sừng")
 			if slot == 5:
 				check(stage.combat.lasting_left(5) > 0 and light.core == 0, "Thủ Thế bật vòm bảo vệ")
 			if slot == 3:

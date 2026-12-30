@@ -43,7 +43,7 @@ func _process(_dt: float) -> void:
 	var arts := game.arts
 	var left := game.combat.lasting_left(5)
 	var guard := left > 0.0 and (arts.action < RUSH or arts.action == Arts.BOOST)
-	if game.revival.waiting or (not guard and arts.action not in [RUSH, SLAM, PALM, Arts.GUARD]):
+	if game.revival.waiting or (not guard and arts.action not in [RUSH, SLAM, PALM, Arts.GUARD, Arts.HORN]):
 		if visible: clear()
 		return
 	show()
@@ -59,10 +59,14 @@ func _process(_dt: float) -> void:
 	var size := Vector2(1.06, 1.02)
 	var offset := Vector2.ZERO
 	core = 0
-	if id == RUSH:
-		var drive := smoothstep(Arts.RUSH_FROM, arts.impact_time(), phase)
+	if id in [RUSH, Arts.HORN]:
+		var drive := smoothstep(Arts.HORN_FROM if id == Arts.HORN else Arts.RUSH_FROM, arts.impact_time(), phase)
 		offset = -axis * (42.0 + drive * 53.0)
 		size.x += 0.18 * drive
+		if id == Arts.HORN:
+			core = 2
+			offset -= axis * 39.0
+			size.y = 1.08
 	elif id == SLAM:
 		core = 1
 		var raised := smoothstep(0.0, 0.24, phase)
@@ -85,6 +89,7 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	if not visible or heat < 0.02: return
 	if id == RUSH: _wake()
+	elif id == Arts.HORN: _charge()
 	elif id == SLAM: _pound()
 	elif id == PALM: _press()
 	elif id == Arts.GUARD: _ward()
@@ -152,8 +157,30 @@ func _ward() -> void:
 		crescent(center, size, angle, 0.85, 13, ICE, heat)
 		crescent(center, size * 1.05, angle + 0.10, 0.62, 5.0, SUN, heat)
 
+func _charge() -> void:
+	var start := Vector2.UP * 86.0 - axis * 58.0
+	var drive := smoothstep(Arts.HORN_FROM, game.arts.impact_time(), phase)
+	var tip := start + axis * 136.0
+	var tail := start - axis * (65.0 + 172.0 * drive)
+	var normal := axis.orthogonal()
+	for i in 6:
+		var side := float(i % 2 * 2 - 1)
+		var spread := side * (32 + 14 * i)
+		var shape := spread * (1.0 - drive * 0.69)
+		streak(tail + normal * spread, tip + normal * shape, spread * -0.43, 16, SUN, heat)
+		var end := tip + normal * shape
+		streak(end - axis * 39, end, 3.0 * side, 6.0, CINDER, heat)
+	var sweep := Vector2(66, 134) * (0.67 + drive * 0.42)
+	crescent(start, sweep, axis.angle(), 3.59, 22.0, SUN, heat)
+
 func _front() -> void:
 	if not visible or heat < 0.02: return
+	if id == Arts.HORN:
+		for i in 6:
+			var u := fposmod(phase * 3.4 + i * 0.31, 1.0)
+			var from := Vector2.UP * 87 + axis.orthogonal() * (i - 2.5) * 24.0 - axis * (164.0 * u)
+			front.streak(from, from - axis * 58.0, sin(i * 3.5) * 7.0, 5, SUN, sin(PI * u) * heat)
+		return
 	if id == Arts.GUARD:
 		for i in 2:
 			var side := 1.0 - 2.0 * i
