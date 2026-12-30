@@ -26,8 +26,15 @@ static func idle(rig: Node2D, seconds: float) -> void:
 	if rig is Megumi: rig.breathe(seconds)
 	else: rig.idle(seconds)
 
-# Keep each preview independent. A skin made later for a strike reads the same choice on entry.
 static func outfit(rig: Node2D, id: String) -> void:
+	# The hero stores the choice for mounts. Megumi is painted in a separate
+	# viewport, recreated on each zone change even if the outfit is unchanged.
+	var stage := rig.owner as CampusGame
+	if stage and stage.hero == rig and stage.megumi: _dress(stage.megumi.pose, id)
+	_dress(rig, id)
+
+# Keep each preview independent. New strike skins inherit the same choice on entry.
+static func _dress(rig: Node2D, id: String) -> void:
 	var current: Texture2D = rig.get_meta(&"outfit") if rig.has_meta(&"outfit") else null
 	var path := "res://world/ui/inventory/wardrobe/%s.png" % id
 	if current and current.resource_path == path: return
@@ -35,5 +42,8 @@ static func outfit(rig: Node2D, id: String) -> void:
 	var garment: Texture2D
 	if id.begins_with("outfit_") and ResourceLoader.exists(path): garment = load(path)
 	rig.set_meta(&"outfit", garment)
+	# Switching forms frees the old meshes. Only keep the owning rigs while swapping.
+	var skins: Array[Pieces] = []
 	for node in rig.find_children("*", "Node2D", true, false):
-		if node is Pieces: node.wear(garment)
+		if node is Pieces: skins.append(node)
+	for skin in skins: skin.wear(garment)

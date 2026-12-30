@@ -2,6 +2,7 @@ extends Node2D
 # Shows a pose with the pieces of one source picture.
 const Body := preload("res://characters/figure/body.gd")
 const Atlas := preload("res://characters/figure/part_atlas.gd")
+const Form := preload("res://characters/figure/form.gd")
 const LIMB := preload("res://characters/figure/limb.gdshader")
 const CELL := 18.0
 const KNEE_RESERVE := 0.5 # Keep the knee just short of a fully straight leg.
@@ -10,6 +11,8 @@ var set_data: Dictionary
 var atlas: Atlas
 var feet: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO] # Balls of the feet as shown.
 var parts := {}
+var form: Form
+var _last_pose: Body
 var short := 0.0 # How far a foot stayed behind because the leg was too short.
 
 func _enter_tree() -> void:
@@ -18,6 +21,18 @@ func _enter_tree() -> void:
 	if ancestor: wear(ancestor.get_meta(&"outfit"))
 
 func wear(garment: Texture2D) -> void:
+	var id := garment.resource_path.get_file().get_basename() if garment else ""
+	if form:
+		if form.id == id: return
+		form.clear(self)
+		form = null
+	if id == Form.TEACHER or id == Form.KING:
+		form = Form.new(id)
+		# A Rider has a different constructor. Always prepare a plain set of limbs.
+		var base: GDScript = load("res://characters/figure/pieces.gd")
+		form.fit(self, base.new(form.data, form.sheet))
+		if _last_pose: form.follow(self, _last_pose)
+		garment = null
 	var d := set_data
 	var spine: float = d.origin.distance_to(d.neck)
 	var chest := 0.45 if d.id == "stand" else 0.385
@@ -144,6 +159,7 @@ static func head_at(d: Dictionary, pose: Body) -> Vector2:
 	return pose.collar + ((d.chin - d.hood_at) * d.head_size).rotated(pose.hood - d.hood)
 
 func show_pose(pose: Body) -> void:
+	_last_pose = pose
 	var d := set_data
 	for side in 2:
 		var n := str(side)
@@ -155,6 +171,7 @@ func show_pose(pose: Body) -> void:
 	_give("torso", {"at": pose.hips, "turn": Vector2(pose.lean - d.lean, 0), "stretch": Vector2.ONE * d.spine * pose.spine, "sway": Vector2(0, 5) * pose.bounce})
 	if parts.has("hood"): _give("hood", {"at": pose.collar, "turn": Vector2(pose.hood - d.hood, 0), "sway": Vector2(0, 8) * pose.bounce})
 	_give("head", {"at": head_at(d, pose), "turn": Vector2(pose.head, 0), "sway": Vector2(-3, 5) * pose.bounce})
+	if form: form.follow(self, pose)
 
 # Two bones from the hip to the ankle, knee forward.
 func _leg(side: int, pose: Body) -> void:
