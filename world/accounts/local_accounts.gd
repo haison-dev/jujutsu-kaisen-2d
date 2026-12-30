@@ -1,11 +1,12 @@
 extends RefCounted
 
 const ROUNDS := 600000
+const TestCharacters := preload("res://world/accounts/test_characters.gd")
 const Classes := preload("res://characters/character_classes.gd")
-const MAX_CHARACTERS := 3
+const MAX_CHARACTERS := 4
 # One section and one save per slot. The first slot keeps the names used when an account had one character.
-const SECTIONS := ["character", "character_2", "character_3"]
-const SAVES := ["_hunt.cfg", "_hunt_2.cfg", "_hunt_3.cfg"]
+const SECTIONS := ["character", "character_2", "character_3", "character_4"]
+const SAVES := ["_hunt.cfg", "_hunt_2.cfg", "_hunt_3.cfg", "_hunt_4.cfg"]
 const WRITE_ERROR := "Không thể lưu hồ sơ trên máy này."
 const BAD_LOGIN := "Tài khoản hoặc mật khẩu chưa đúng."
 const BAD_CLASS := "Lớp nhân vật chưa được hỗ trợ."
@@ -106,6 +107,18 @@ func select_character(index: int) -> String:
 		save_path = character.save_path
 		return ""
 	return "Ô này chưa có nhân vật."
+
+# Selects the ready-made character of a class. It takes no slot of the account.
+func select_test_character(which: StringName) -> String:
+	if _path.is_empty(): return "Hãy đăng nhập trước."
+	if not TestCharacters.available() or not Classes.PROFILES.has(which): return BAD_CLASS
+	var path := TestCharacters.path_for(_path.get_basename(), which)
+	if TestCharacters.prepare(path, which) != OK: return WRITE_ERROR
+	slot = -1
+	nickname = TestCharacters.title(which)
+	class_id = which
+	save_path = path
+	return ""
 
 # Account files are named after the hash of the login. Saves and settings add a suffix.
 func _account_prefixes() -> Array[String]:

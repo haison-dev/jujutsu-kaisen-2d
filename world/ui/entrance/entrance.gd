@@ -30,6 +30,7 @@ var nickname: LineEdit
 var preview: Preview
 var selected := 0
 var choices: Array[Button] = []
+var testers: Array[Button] = []
 var heading := SystemFont.new()
 var regular := SystemFont.new()
 
@@ -178,6 +179,7 @@ func show_page(next: Page) -> void:
 	if worker.is_started(): return
 	page = next
 	choices.clear()
+	testers.clear()
 	nickname = null
 	for child in form.get_children():
 		form.remove_child(child)
@@ -241,9 +243,8 @@ func authenticate() -> void:
 
 func add_choice(index: int, caption: String, detail: String, action: Callable) -> void:
 	var card := Button.new()
-	var creating := page == Page.CREATE
-	var y := (274 if creating else 292) + choices.size() * (111 if creating else 157)
-	place(card, Rect2(86, y, 460, 103 if creating else 136), 25, IVORY)
+	var y := 274 + choices.size() * (111 if page == Page.CREATE else 122)
+	place(card, Rect2(86, y, 460, 103 if page == Page.CREATE else 112), 25, IVORY)
 	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 		card.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -289,6 +290,7 @@ func show_character() -> void:
 			choices[i].disabled = index < 0
 		else:
 			add_choice(-1, "Tạo nhân vật", "Ô trống", show_page.bind(Page.CREATE))
+	if Accounts.TestCharacters.available(): show_testers()
 	var selected_name := label("", 924, 32, GOLD, true)
 	selected_name.name = "SelectedName"
 	selected_name.position.x = 530
@@ -299,6 +301,30 @@ func show_character() -> void:
 		selected_name.text = "Chưa có nhân vật"
 		submit.text = "Tạo nhân vật"
 	submit.grab_focus()
+
+# One press enters the game with every skill open.
+func show_testers() -> void:
+	var caption := label("NHÂN VẬT TEST  ·  Cấp %d, mở hết kỹ năng" % Accounts.TestCharacters.LEVEL, 884, 22, GOLD, true)
+	caption.position.x = 1385
+	caption.size.x = 474
+	for i in Accounts.TestCharacters.CLASSES.size():
+		var which := Accounts.TestCharacters.CLASSES[i]
+		var tester := Button.new()
+		tester.text = Accounts.TestCharacters.title(which)
+		@warning_ignore("integer_division")
+		place(tester, Rect2(1385 + i % 2 * 242, 924 + i / 2 * 70, 232, 62), 25, IVORY)
+		tester.add_theme_stylebox_override("normal", style(Color("462333"), GOLD))
+		tester.add_theme_stylebox_override("hover", style(RED, GOLD))
+		tester.add_theme_stylebox_override("pressed", style(Color("681b29"), GOLD))
+		tester.pressed.connect(enter_test.bind(which))
+		testers.append(tester)
+
+func enter_test(which: StringName) -> void:
+	message.text = account.select_test_character(which)
+	if not message.text.is_empty(): return
+	submit.disabled = true
+	for tester in testers: tester.disabled = true
+	start_game()
 
 func pick_character(index: int) -> void:
 	selected = index

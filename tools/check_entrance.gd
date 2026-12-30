@@ -65,7 +65,7 @@ func login(boot, register: bool) -> void:
 		assert(boot.page == boot.Page.LOGIN and not boot.message.text.is_empty())
 		boot.password.text = "test-only-123"
 	await authenticate(boot)
-	assert(boot.page == boot.Page.CHARACTER and boot.choices.size() == 3)
+	assert(boot.page == boot.Page.CHARACTER and boot.choices.size() == 4)
 
 func check_class_previews(boot) -> void:
 	const Preview := preload("res://world/ui/character_preview.gd")
@@ -83,50 +83,50 @@ func check_class_previews(boot) -> void:
 
 func run() -> void:
 	var scene = load(ProjectSettings.get_setting("application/run/main_scene"))
-	var names := ["Ánh Dương", "Sương Mai", "Ban Trưa"]
-	var keys := [KEY_R, KEY_T, KEY_Y]
+	var names := ["Ánh Dương", "Sương Mai", "Ban Trưa", "Hoàng Hôn"]
+	var keys := [KEY_R, KEY_T, KEY_Y, KEY_U]
 	var paths := []
-	for turn in 6:
-		var i := turn % 3
+	for turn in 8:
+		var i := turn % 4
 		var boot = scene.instantiate()
 		boot.account = boot.Accounts.new(folder)
 		root.add_child(boot)
 		current_scene = boot
 		assert(boot.page == boot.Page.LOADING)
 		await login(boot, turn == 0)
-		assert(boot.account.characters.size() == mini(turn, 3))
+		assert(boot.account.characters.size() == mini(turn, 4))
 		check_layout(boot)
 		if turn == 0:
 			boot.form.get_child(1).pressed.emit()
 			assert(boot.page == boot.Page.LOGIN and boot.password.text.is_empty())
 			await login(boot, false)
-		if turn < 3:
+		if turn < 4:
 			boot.choices[i].pressed.emit()
 			assert(boot.page == boot.Page.CREATE)
 			if turn == 0: check_class_previews(boot)
 			check_layout(boot)
-			boot.choices[i % 2].pressed.emit()
-			assert(boot.preview.profession == i % 2)
+			boot.choices[i].pressed.emit()
+			assert(boot.preview.profession == i)
 			boot.nickname.text = "" if i == 0 else " ánh   Dương "
 			boot.submit.pressed.emit()
 			assert(not boot.message.text.is_empty() and boot.page == boot.Page.CREATE)
 			boot.nickname.text = names[i]
 		else:
-			assert(not boot.account.create_character("Nhân vật tư").is_empty())
+			assert(not boot.account.create_character("Nhân vật năm").is_empty())
 			boot.choices[i].pressed.emit()
-			assert(boot.page == boot.Page.CHARACTER and boot.preview.profession == i % 2)
+			assert(boot.page == boot.Page.CHARACTER and boot.preview.profession == i)
 		boot.submit.pressed.emit()
 		await process_frame
 		var stage = current_scene
 		stage.set_physics_process(false)
 		assert(stage.player_name == names[i] and stage.save_path.begins_with(folder + "/"))
-		var expected := &"summoner" if i == 1 else &"brawler"
+		var expected: StringName = [&"brawler", &"summoner", &"caster", &"guardian"][i]
 		var key := InputEventKey.new()
 		key.pressed = true
 		key.keycode = KEY_F6
 		stage._unhandled_input(key)
 		assert(stage.class_id == expected and stage.progress.gear.class_id == expected)
-		if turn < 3:
+		if turn < 4:
 			assert(not stage.save_path in paths)
 			paths.append(stage.save_path)
 			assert(stage.progress.yen == 0 and stage.bindings.find_key(keys[i]) == -1)
@@ -137,7 +137,7 @@ func run() -> void:
 		else:
 			assert(stage.save_path == paths[i] and stage.progress.yen == 57 + i)
 			assert(stage.bindings.find_key(keys[i]) == 0)
-		if turn == 5:
+		if turn == 7:
 			stage.hud.options.logout(stage)
 			await scene_changed
 			assert(current_scene.scene_file_path == scene.resource_path and not current_scene.skip_login)
@@ -150,5 +150,5 @@ func run() -> void:
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
-	print("OK: login, roster, classes, three independent saves and bindings, F6 disabled, logout")
+	print("OK: login, roster, classes, four independent saves and bindings, F6 disabled, logout")
 	quit()

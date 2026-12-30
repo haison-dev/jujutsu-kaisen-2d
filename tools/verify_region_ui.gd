@@ -544,7 +544,8 @@ func check_roster() -> void:
 				p.s05.step = p.s05.Step.INVESTIGATE
 				assert(p.s05.inspect(p.s05.Clue.SEAT))
 		assert(save.checkpoint() == OK)
-	assert(not account.create_character("An").is_empty())
+	assert(account.create_character("An").is_empty())
+	assert(not account.create_character("Bình").is_empty())
 	assert(account.authenticate("tester80", "TrialSeat31", false).is_empty())
 	for slot in [1, 0, 2]:
 		assert(account.select_character(slot).is_empty())
