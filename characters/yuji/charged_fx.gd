@@ -146,12 +146,14 @@ func wake(hero: Node2D, slot: int, time: float, point: Vector2, beat: int, aura:
 	if slot == 1:
 		back = Vector2(-119, -97)
 	elif slot == 7:
-		back = Vector2(40, -81)
+		back = Vector2(-64, -109)
 	hero.glow(back, Vector2(151, 165), Color(rim, 0.87 * fade))
-	hero.glow(back.lerp(wave, 0.46), Vector2(242, 112), Color(light, 0.72 * fade))
+	var spill := 0.36 if slot == 7 else 0.72
+	hero.glow(back.lerp(wave, 0.46), Vector2(242, 112), Color(light, spill * fade))
 	hero.glow(Vector2(0, -4), Vector2(129, 15), Color(light, 0.86 * fade))
 	if not dark and not aura:
-		Paint._paint(hero, 12 + int(time * 13.0) % 4, Vector2(0, 12), Vector2(302, 315), 0.78 * fade)
+		var source := Vector2(-55, 12) if slot == 7 else Vector2(0, 12)
+		Paint._paint(hero, 12 + int(time * 13.0) % 4, source, Vector2(302, 315), 0.78 * fade)
 		hero.glow(back, Vector2(180, 184), Color(ICE, 0.68 * fade))
 	match slot:
 		1:
@@ -178,14 +180,10 @@ func wake(hero: Node2D, slot: int, time: float, point: Vector2, beat: int, aura:
 			_arc(hero, Vector2(-88, -101 + 89 * side), wave, -arc, clock + 0.6, 5.7, fade, false)
 			Paint._paint(hero, beat % 2, point, Vector2(380, 304), 0.98 * fade, -0.18 * side)
 		7:
-			var arc := Vector2(98, -6)
-			if age < 0.0: arc = point
 			for i in 3:
 				var top := Vector2(-117 + 126 * i, -284 + 48 * sin(clock * 0.34 + i))
-				var path := top.lerp(arc, 0.30 * progress * (1.0 - smoothstep(0.0, 0.1, age)))
-				_arc(hero, arc, path, -41 + 41 * i, clock - i, 7.3, fade, false)
-			if age >= 0.0:
-				Paint._paint(hero, 12 + mini(3, int(age * 10.0)), arc, Vector2(419, 377), fade)
+				var path := top.lerp(point, 0.30 * progress * (1.0 - smoothstep(0.0, 0.1, age)))
+				_arc(hero, point, path, -41 + 41 * i, clock - i, 7.3, fade, false)
 	var direction := -1 if slot == 7 else 1
 	for i in 17:
 		var u := fposmod(0.672 * i + 2.8 * time, 1.0)
@@ -195,6 +193,21 @@ func wake(hero: Node2D, slot: int, time: float, point: Vector2, beat: int, aura:
 		var alpha := fade * sin(PI * u)
 		hero.queue_streak(tail, tip, 4.8, Color(rim, alpha))
 		hero.queue_streak(tail.lerp(tip, 0.35), tip, 2.0, Color(light, alpha))
+	hero.draw_streaks()
+
+# The punch discharges through the target. The foot of the bolt stays on the arena floor.
+func impact_line(hero: Node2D, fist: Vector2, ground: Vector2, age: float) -> void:
+	if age < 0.0 or age >= 0.32: return
+	var fade := 1.0 - smoothstep(0.04, 0.32, age)
+	Paint._paint(hero, 12 + mini(3, int(age * 13.0)), ground, Vector2(341, 136), 0.86 * fade)
+	var flash := 1.0 - smoothstep(0.027, 0.14, age)
+	if flash <= 0.0: return
+	var speed := age * 58.0
+	hero.glow(ground, Vector2(130, 28), Color(ICE, flash))
+	hero.glow(fist, Vector2(74, 55), Color(Color.WHITE, flash))
+	_arc(hero, fist, ground, 3, speed, 12.0, flash, false)
+	_arc(hero, ground, fist, -30, speed + 1.0, 3.3, flash, false)
+	_arc(hero, ground, fist, 37, speed + 2.0, 2.3, flash * 0.82, false)
 	hero.draw_streaks()
 
 func _sweep(hero: Node2D, heel: Vector2, elapsed: float, fade: float) -> void:

@@ -50,10 +50,9 @@ func display(next: Body, id: String) -> void:
 		if not _sets.has(id):
 			match id:
 				"stand": _sets[id] = Stand.skin("yuji")
-				"flurry", "smash", "black_chain":
+				"flurry", "black_chain":
 					# The back arm turns broadside on the two crosses. Keep the idle atlas unchanged.
 					var crouch := Stand.of("yuji").duplicate(true)
-					if id == "smash": crouch.heading = Vector2(0.93, -0.49)
 					if id == "black_chain": crouch.heading = Vector2(0.74, -0.25)
 					_sets[id] = Runner.new(crouch, Stand.parts)
 				"kick": _sets[id] = Runner.new(Skins.of(id), parts)

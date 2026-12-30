@@ -44,7 +44,7 @@ func _strike_skill(slot: int, index: int, at: Vector2, radius: float, points: Ar
 	blow = index
 	targets.assign(points)
 	if slot == 7:
-		ground_contact = Vector2(rig.mark(0).x, position.y)
+		ground_contact = at
 		center = at
 		extent = CampusGame.PROJECT * radius
 	elif slot == 8 and not targets.is_empty():
@@ -68,7 +68,10 @@ func _draw() -> void:
 			charge.wake(self, action - 2, elapsed, mark, index, flames.visible)
 	super._draw()
 	if active_slot == 7 and blow >= 0 and extent.x > 0 and not is_respawning():
-		SkillFX.fracture(self, to_local(ground_contact), to_local(center), extent / scale.abs(), elapsed - impact_time())
+		var ground := to_local(ground_contact)
+		var age := elapsed - impact_time()
+		charge.impact_line(self, fist_position(), ground, age)
+		SkillFX.fracture(self, ground, extent / scale.abs(), age)
 	elif active_slot == 8 and action == FLASHES and not is_respawning():
 		charge.black_chain(self, elapsed, Figure.Moves.strike_index(action, elapsed), fist_position())
 		if blow >= 0 and not targets.is_empty():
@@ -113,6 +116,7 @@ func _draw_contact() -> void:
 			SkillFX.downstroke(foreground, fist_position(), to_local(rig.mark(2)), elapsed)
 		else:
 			var age := elapsed - impact_time()
+			SkillFX.debris(foreground, to_local(ground_contact), age)
 			if age < 0.11:
 				for target in targets:
 					SkillFX.ground_spark(foreground, to_local(target), age / 0.11)

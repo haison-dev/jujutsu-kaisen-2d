@@ -7,8 +7,8 @@ const Stand := preload("res://characters/figure/stand.gd")
 # Actions in the order of yuji.gd, which owns their length and hit moment.
 enum { JAB, CROSS, UPPERCUT, RUSH, DOUBLE, FLASH, POWER, SWEEP, FLURRY, SMASH, FLASH_CHAIN }
 # The arm that strikes: 0 is the far one, 1 the near one.
-const SIDES: Array[int] = [0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0]
-const STANDING_LOOKS := ["stand", "flurry", "smash", "black_chain"]
+const SIDES: Array[int] = [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0]
+const STANDING_LOOKS := ["stand", "flurry", "black_chain"]
 
 # The pose exactly as painted.
 static func painted(id: String) -> Body:
@@ -316,42 +316,6 @@ static func _sweep(rest: Body, d: float, hit: float) -> Array:
 		[0.47, _kick_turn(lower, strike), "kick", ""],
 		[0.47, lower, "stand", ""], [d, ready, "stand", ""]]
 
-# Turn from the high guard through the shoulder, then bend both knees until
-# the knuckles touch the floor. The ankle targets never leave the ground.
-static func _smash(rest: Body, d: float, hit: float) -> Array:
-	var stand := Stand.pose("yuji", 0.0)
-	var draw := then(stand, Vector2(-40, 56), 0.13)
-	_arm(draw, 0, 0.54, 2.10)
-	_arm(draw, 1, -0.68, 1.37)
-	var raised := then(stand, Vector2(-44, 11), -0.22)
-	_arm(raised, 0, 2.12, 3.24, Vector2(35, -8), 0.11)
-	_arm(raised, 1, 0.36, 2.16)
-	raised.head = 0.12
-	var swing := then(stand, Vector2(24, 87), 0.33)
-	_arm(swing, 0, 1.53, 1.79, Vector2(32, 5))
-	_arm(swing, 1, -0.95, 0.55)
-	swing.head = 0.29
-	var plant := then(stand, Vector2(68, 0), 1.15)
-	_arm(plant, 0, 0.30, 0.44, Vector2(27, 18), -0.06)
-	_arm(plant, 1, -1.94, -1.11, Vector2(-33, 6), 0.13)
-	var fist := Pieces.fist_at(Stand.of("yuji"), plant, 0)
-	plant.shift(Vector2(0, -51 - fist.y))
-	plant.head = 0.66
-	plant.bounce = -1.25
-	var lift := then(plant, Vector2(-12, -45), -0.07)
-	lift.head -= 0.09
-	lift.lower[0] += 0.13
-	lift.upper[1] += 0.14
-	lift.bounce = 0.94
-	var settle := then(stand, Vector2(19, 88), 0.29)
-	_arm(settle, 0, 0.43, 1.42)
-	_arm(settle, 1, -0.47, 0.47)
-	return [[0.0, rest, "stand", ""], [0.10, draw, "smash", "", 0.50],
-		[0.24, raised, "smash", ""], [0.30, swing, "smash", "in"],
-		[hit, plant, "smash", ""], [hit + 0.043, plant, "smash", ""],
-		[0.48, lift, "smash", "out"], [0.67, settle, "smash", ""],
-		[d, stand, "stand", "", 0.74]]
-
 # Each beat is a separate shoulder drive. Return through the opposite chamber
 # so the off hand is already coming forward while the previous fist recoils.
 const FLURRY_BEATS := [Vector2(0.07, 0.12), Vector2(0.21, 0.26), Vector2(0.35, 0.40), Vector2(0.49, 0.54), Vector2(0.68, 0.76)]
@@ -474,6 +438,6 @@ static func keys_for(action: int, rest: Body, d: float, hit: float) -> Array:
 		FLASH: return jab(rest, d, hit, 1.7, 0.10)
 		SWEEP: return _sweep(rest, d, hit)
 		FLURRY: return _flurry(rest, d)
-		SMASH: return _smash(rest, d, hit)
+		SMASH: return cross(rest, d, hit, DOUBLE)
 		FLASH_CHAIN: return _chain(rest, d)
 	return power(rest, d)
