@@ -3,6 +3,7 @@ extends Node2D
 const CYAN := Color("38e9ff")
 const DARK := Color("20142d")
 const CHEST := Vector2(0,-88)
+const Pin := preload("res://characters/nobara/pin_anchor.gd")
 var game: CampusGame
 const NobaraMotion := preload("res://characters/nobara/motion.gd")
 var motion: NobaraMotion
@@ -83,6 +84,42 @@ func _flight() -> void:
 	if dir.is_zero_approx(): return
 	_nail(origin.lerp(point,progress),dir,1.25)
 
+# The point is buried. Only the tapered shank and the bevels of the head catch light.
+const SOCKET := [Vector2(-8, 0), Vector2(-1, -3), Vector2(8, 0), Vector2(1, 3)]
+const SHAFT := [Vector2(-4.6, -27), Vector2(4.6, -27), Vector2(2.7, 0), Vector2(-2.7, 0)]
+const STEEL := [Vector2(-3.2, -25), Vector2(2.8, -25), Vector2(1.3, -1), Vector2(-1.7, -1)]
+const EDGE := [Vector2(-3, -22), Vector2(0.5, -24), Vector2(-0.3, -4), Vector2(-1.8, -2)]
+const RIM := [
+	Vector2(-10, -32), Vector2(-6, -35), Vector2(6, -35), Vector2(10, -32),
+	Vector2(10, -27), Vector2(6, -24), Vector2(-6, -24), Vector2(-10, -27)
+]
+const LIP := [
+	Vector2(-8.4, -31), Vector2(8.4, -31), Vector2(8.4, -28),
+	Vector2(5.5, -26), Vector2(-5.5, -26), Vector2(-8.4, -28)
+]
+const FACE := [
+	Vector2(-8, -31), Vector2(-5, -33.5), Vector2(5, -33.5),
+	Vector2(8, -31), Vector2(5, -29.6), Vector2(-5, -29.6)
+]
+const GLINT := [Vector2(-8, 1), Vector2(-2, -1), Vector2(6, 0), Vector2(1, 1.5)]
+
+func _embedded(pin: Transform2D) -> void:
+	draw_set_transform(pin.origin, pin.y.angle() - PI / 2, Vector2(signf(pin.determinant()), 1))
+	draw_colored_polygon(SOCKET, Color("110d25"))
+	draw_colored_polygon(SHAFT, DARK)
+	draw_colored_polygon(STEEL, Color("63839e"))
+	draw_colored_polygon(EDGE, Color("e4fbff"))
+	draw_line(Vector2(2.8, -18), Vector2(1.8, -4), Color("63dcff"), 1.0, true)
+	draw_colored_polygon(RIM, DARK)
+	draw_colored_polygon(LIP, Color("536582"))
+	draw_line(Vector2(-5, -29), Vector2(-5, -26), Color("bdd2df"), 3.0, true)
+	draw_colored_polygon(FACE, Color("b0cce1"))
+	draw_line(Vector2(-6, -32), Vector2(4, -32.8), Color.WHITE, 1.55, true)
+	draw_circle(Vector2.ZERO, 7.5, Color("0dbdee38"))
+	draw_circle(Vector2.ZERO, 4.0, Color("31e3ffa9"))
+	draw_colored_polygon(GLINT, Color("e1ffff"))
+	draw_line(Vector2(-1, 3), Vector2(0, -3), Color.WHITE, 1.4, true)
+
 func _burst(p: Vector2, t: float, index: int) -> void:
 	var fade := 1.0-t
 	var bloom := 1.0-fade*fade*fade
@@ -103,9 +140,11 @@ func _draw() -> void:
 	if game.hero.is_respawning(): return
 	for actor in game.targets:
 		if actor.hp <= 0 or actor.nails == 0: continue
+		if actor is Pin.Trial and actor.kind == Pin.Trial.Kind.EMBER_INSECT and actor.pose == 1: continue
+		var base := Pin.mount(actor)
 		for i in actor.nails:
-			var pos: Vector2 = actor.position + Vector2((i-(actor.nails-1)*0.5)*13,-143)
-			_nail(pos,Vector2(0.34,0.94),0.63)
+			_embedded(Pin.pin(base, i, actor.nails))
+		draw_set_transform(Vector2.ZERO, 0.0)
 	if shot and game.arts.action >= 0: _flight()
 	for hit in impacts:
 		var t: float = (game.clock-hit.time)/0.46
