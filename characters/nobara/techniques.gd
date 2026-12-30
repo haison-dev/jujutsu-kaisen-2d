@@ -162,12 +162,8 @@ func _rush(cast: Cast) -> void:
 	var t := game.arts.elapsed
 	var progress := clampf(inverse_lerp(game.arts.FLASH_FROM, row.impact, t), 0.0, 1.0)
 	var age := (game.clock - cast.contact) / 0.49 if cast.beat >= 0 else 0.0
-	var fade := 1.0 - smoothstep(0.0, 0.83, age)
 	var to := game.hero.position if cast.beat < 0 else cast.tip - CHEST
-	rear.draw_set_transform(cast.feet, 0.0)
-	for i in 4:
-		var height := Vector2.UP * (25 + 29 * i)
-		rear.lightning(height, to - cast.feet + height * progress, 9.0, 0.68 * progress * fade, t * 19.0 + i)
+	rear.rush(cast.feet, to, cast.face, progress, age)
 	if cast.beat >= 0:
 		if cast.points: rear.black_flash(cast.tip, cast.face, age)
 	elif t > 0.22:

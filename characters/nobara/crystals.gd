@@ -96,6 +96,31 @@ func lightning(start: Vector2, end: Vector2, width: float, alpha: float, seed: f
 	spike(joint, fork, width * 0.30, Color(FIRE, alpha))
 	draw_line(joint, path[index + 1], Color(LIGHT, alpha), width * 0.13, true)
 
+# Jagged afterimages stretch out behind the leap, then collapse into the hammer.
+func rush(from: Vector2, to: Vector2, face: float, progress: float, age: float) -> void:
+	if progress <= 0.0 or age >= 0.83: return
+	draw_set_transform(from, 0.0, Vector2(face, 1))
+	var delta := (to - from) * Vector2(face, 1)
+	var fade := 1.0 - smoothstep(0.0, 0.83, age)
+	var power := smoothstep(0.0, 0.39, progress) * fade
+	var center := delta + Vector2.UP * (94 + 31 * sin(PI * progress))
+	var tail := clampf(1.0 - progress + age, 0.0, 1.0)
+	halo(center, 217, FIRE, 0.66 * power)
+	halo(center, 161, INK, 0.86 * power)
+	for i in 7:
+		var start := Vector2(-47 - (i * 79) % 124, -34 - i * 44 + 32 * cos(3.6 * i))
+		var offset := Vector2(-12, (3 - i) * 16)
+		var tip := center + offset
+		var root := start.lerp(tip, tail)
+		var middle := root.lerp(tip, 0.62) + Vector2(0, -21 - 27 * sin(i + progress * 9))
+		var edge := FIRE if i % 2 else PINK
+		var width := (13 + (i * 13) % 22) * power
+		shard(tip, root, width, INK, edge, 0.91 * power)
+		shard(tip, middle, 0.47 * width, edge, LIGHT, power)
+		if i % 2 == 0:
+			lightning(tip, root, 11, power, 11 * progress + i * 2.7)
+			glint(middle, 23 * power, edge, power, i + progress * 4)
+
 func black_flash(at: Vector2, face: float, t: float) -> void:
 	if t >= 1.0: return
 	draw_set_transform(at, 0.0, Vector2(face, 1))
