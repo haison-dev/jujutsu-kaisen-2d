@@ -7,6 +7,7 @@ const Summon := preload("res://characters/megumi/summon_motion.gd")
 var game: CampusGame
 var seal := Surge.new()
 var dogs := [Surge.new(), Surge.new()]
+var toad := Surge.new()
 var wheel := Surge.new()
 var ink := Shadow.new()
 
@@ -14,10 +15,11 @@ func attach(stage: CampusGame) -> void:
 	game = stage
 	z_index = -1
 	game.megumi.add_child(self)
-	for glow in [seal, dogs[0], dogs[1], wheel]:
+	for glow in [seal, dogs[0], dogs[1], toad, wheel]:
 		add_child(glow)
 	dogs[0].colors(Color("251651"), Color("3addff"))
 	dogs[1].colors(Color("277bd8"), Color("ecffff"))
+	toad.colors(Color("124865"), Color("77ffdb"))
 	wheel.colors(Color("d36921"), Color("ffe89f"))
 	wheel.z_index = -1
 	hide()
@@ -25,8 +27,8 @@ func attach(stage: CampusGame) -> void:
 func _process(_dt: float) -> void:
 	var farm := game.megumi
 	var summon := farm.summons
-	var forming := farm.action in [1, farm.RITUAL, farm.DOMAIN]
-	visible = forming or farm.pack_active or farm.mahoraga.visible
+	var forming := farm.action in [1, 2, farm.RITUAL, farm.DOMAIN]
+	visible = forming or farm.pack_active or summon.toad_age >= 0 or farm.mahoraga.visible
 	if not visible: return
 	if forming:
 		var time := farm.domain_seal * farm.DOMAIN_SEAL if farm.action == farm.DOMAIN else farm.cast_age
@@ -38,6 +40,13 @@ func _process(_dt: float) -> void:
 		seal.hide()
 	_dog(dogs[0], summon)
 	_dog(dogs[1], farm.white_motion)
+	var age := summon.toad_age
+	if age >= 0.0:
+		var at := summon.visible_toad()
+		at.y = summon.center.y
+		toad.pulse(at, age, Vector2(0.93, 1.13), smoothstep(0.08, 0.17, age) * (1.0 - smoothstep(0.48, 0.82, age)))
+	else:
+		toad.hide()
 	var giant := farm.mahoraga
 	if giant.visible:
 		var rise := smoothstep(0.15, 0.32, giant.age_seconds)
@@ -59,6 +68,7 @@ func _dog(flare: Surge, spirit: Summon) -> void:
 
 func _draw() -> void:
 	var farm := game.megumi
+	var summon := farm.summons
 	if seal.visible:
 		var opening := farm.domain_seal
 		var time := opening * farm.DOMAIN_SEAL if farm.action == farm.DOMAIN else farm.cast_age
@@ -70,6 +80,14 @@ func _draw() -> void:
 			seal.ribbon(self, foot, foot + Vector2(145 * side, -136), at + Vector2(curl, 0), at, 10 + 4 * opening, seal.self_modulate.a)
 		if opening > 0.0:
 			seal.ring(self, farm.player, game.PROJECT * (72 + 180 * opening), -time * 3.6, 0.9, 13)
+	if toad.visible:
+		var age := summon.toad_age
+		var span := smoothstep(0.0, 0.48, age)
+		toad.ring(self, summon.center, game.PROJECT * summon.toad_radius * span, -age * 2.1, toad.self_modulate.a, 8)
+		for post in summon.starts:
+			if post.hp > 0 and age >= summon.WINDUP:
+				var feet: Vector2 = post.position
+				ink.sweep(self, feet + Vector2(-55, -6), feet + Vector2(50, -95), 56, 12, Color(Surge.CREST, toad.self_modulate.a))
 	var giant := farm.mahoraga
 	if wheel.visible and giant.slash > 0:
 		var at := giant.position + Vector2(0, -262)

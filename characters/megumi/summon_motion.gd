@@ -32,6 +32,8 @@ var gate := preload("res://characters/megumi/shadow_gate.gd").new()
 var entrance := Vector2.ZERO
 var arrival := 1.0
 var limit: Callable
+const TOAD_GATE_TIME := 0.24
+var toad_gate := preload("res://characters/megumi/shadow_gate.gd").new()
 var toad_age := -1.0
 var toad_radius := TOAD_RADIUS
 var bind_seconds := BIND
@@ -114,6 +116,7 @@ func start_toad(aim: Vector2, side: float, posts: Array[Post], primary: Post = n
 	center = aim
 	toad_side = side
 	toad_age = 0
+	_open_toad()
 	starts.clear()
 	anchors.clear()
 	if primary and primary.hp > 0:
@@ -142,6 +145,7 @@ func update_toad(dt: float, player: Vector2, projection: Vector2) -> void:
 	if toad_age < 0:
 		return
 	toad_age += dt
+	if toad_age < TOAD_GATE_TIME or toad_gate.opening > 0.0: _open_toad()
 	bound_count = 0
 	var progress := smoothstep(WINDUP,WINDUP+GATHER,toad_age)
 	for post in anchors:
@@ -173,22 +177,32 @@ func draw_strand(alpha: float) -> void:
 	draw_polyline(strand,Color("ffd1c6",alpha),1.5,true)
 
 func tongue_point(mouth: Vector2, chest: Vector2, fraction: float) -> Vector2:
-	var extension := smoothstep(0.045,WINDUP,toad_age)
+	var extension := smoothstep(0.10, WINDUP, toad_age)
 	var retract := smoothstep(WINDUP+GATHER,0.66,toad_age)
 	var t := fraction*extension*(1.0-retract)
 	var slack := 1.0-smoothstep(WINDUP,WINDUP+GATHER,toad_age)
 	var bend := Vector2(toad_side*46,57)*slack
 	return mouth.lerp(chest,t)+bend*(4*t*(1-t))
 
+func _open_toad() -> void:
+	var foot := center - Vector2(toad_side * 396, 0)
+	toad_gate.sample(foot, toad_side, Vector2(79, 202), toad_age / TOAD_GATE_TIME)
+
+func visible_toad() -> Vector2:
+	var flight := smoothstep(0, WINDUP, toad_age)
+	var at := center - Vector2(toad_side * (222 - 38 * flight), 80 + 155 * flight + 6 * sin(toad_age * 15))
+	return toad_gate.passage(at, 103.0, 42.0) if toad_age < TOAD_GATE_TIME else at
+
 func draw_toad() -> void:
-	fx.emerge(self, center - Vector2(toad_side * 184, 0), toad_age / 0.54, 121)
-	var flight := smoothstep(0,WINDUP,toad_age)
-	var at := center - Vector2(toad_side*(222-38*flight),80 + 155*flight + 6*sin(toad_age*15))
-	var fade := smoothstep(0,0.055,toad_age)*(1.0 - smoothstep(0.60,0.82,toad_age))
+	var at := visible_toad()
+	var fade := 1.0 - smoothstep(0.60, 0.82, toad_age)
 	var frame := 12 if toad_age < 0.04 else 13
 	if toad_age >= 0.085:
 		frame = 14 if toad_age < 0.55 else 15
-	if fade > 0:
+	if toad_age < TOAD_GATE_TIME: toad_gate.behind(self)
+	if toad_age < TOAD_GATE_TIME and toad_gate.crossing < 1.0:
+		toad_gate.through(self, ATLAS.texture, ATLAS.frame_destination(frame, Vector2.ZERO), ATLAS.frame_rects[frame], at, 1.0)
+	elif fade > 0:
 		for wing in 2:
 			var side := wing*2.0-1
 			for j in 3:
@@ -196,13 +210,14 @@ func draw_toad() -> void:
 				var tip := root + Vector2(side*(58+25*sin(toad_age*23+j*0.6)),66)
 				fx.sweep(self,root,tip,side*22,7,Color(fx.ICE,fade*0.85))
 		draw_frame(frame,at,toad_side,fade)
+	if toad_age < TOAD_GATE_TIME: toad_gate.in_front(self)
 	var mouth := at + Vector2(32*toad_side,-74)
 	var release := 1.0 - smoothstep(WINDUP+GATHER+bind_seconds-0.18,WINDUP+GATHER+bind_seconds,toad_age)
 	for post in starts:
 		if post.hp <= 0:
 			continue
 		var chest := post.position - Vector2(0,81)
-		if toad_age > 0.045 and toad_age < 0.66:
+		if toad_age > 0.10 and toad_age < 0.66:
 			for i in strand.size():
 				strand[i] = tongue_point(mouth,chest,i/24.0)
 			draw_strand(1.0-smoothstep(0.52,0.66,toad_age))
