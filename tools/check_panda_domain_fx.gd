@@ -3,12 +3,29 @@ extends "res://tools/check_panda_fx.gd"
 # Exercise the early return in CampusGame.move_player while the seal locks movement.
 func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
+	_check_layer_order()
 	_check_seal()
 	for face in [-1, 1]:
 		for hz in [30, 60, 120]:
 			await _play(face, hz)
 	print("OK: Tam Hồn Đồng Tâm, seal, trio, six signals and early exits")
 	finish()
+
+func _check_layer_order() -> void:
+	var stage := arena(Classes.PANDA, [Vector2.ZERO], true)
+	var fx := _effects(stage)
+	var ground := stage.get_node("Ground") as CanvasItem
+	var danger := stage.targets[0].get("ground_fx") as CanvasItem
+	var base := stage.arts.z_index + fx.z_index
+	check(not danger.z_as_relative and danger.z_index == ground.z_index, "Cảnh báo cùng lớp nền")
+	for layer: CanvasItem in [fx.domain, fx.attack_light, fx.floor_fx]:
+		check(base + layer.z_index == ground.z_index, "Lớp hiệu ứng trên mặt sân")
+		check(layer.is_greater_than(ground) and danger.is_greater_than(layer), "Nền → hiệu ứng → báo đòn")
+	for item: CanvasItem in [fx.domain.floor_panel, fx.domain.trio, fx.domain.shine.front, fx.attack_light.flash.front]:
+		check(item.z_index == 0 and danger.is_greater_than(item), "Giữ vệt sáng sau cảnh báo")
+	check(base + fx.domain.z_index + fx.domain.sparks.z_index == 1, "Mảnh lõi ở trước nhân vật")
+	check(base + fx.attack_light.z_index + fx.attack_light.front.z_index == 1, "Vệt ngắn trước nhân vật")
+	stage.free()
 
 func _check_seal() -> void:
 	var stage := _prepare_cast(1, 140, [Vector2.ZERO])
@@ -43,7 +60,7 @@ func _play(face: int, hz: int) -> void:
 	var rules := stage.skills.class_domain
 	var at := stage.hero.position
 	stage.progress.domain.unlocked = true
-	stage.hero.buff = 10.0
+	stage.hero.buff = 0.0 if hz == 60 else 10.0
 	stage.hero.scale.x = face
 	stage.move_player(0.0)
 	check(stage.skills.use(8).is_empty(), "Bấm ô 8 để kết ấn")

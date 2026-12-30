@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Lãnh địa Panda.** [Sàn và ba bóng lõi](../characters/panda/domain_fx.gd) nằm trên nền, dưới dấu báo đòn boss. Đạt `check_panda_domain_fx.gd` và `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz. Đã thử đủ sáu nhịp và hủy giữa chừng.
+
 **Panda ô 5.** [Thủ Thế](../.codex-attachments/tam-ky-nang/panda/live-5.mp4) mở vòm điện xanh sau tay, vệt vàng phía trước. Ánh sáng dịu theo thời gian giảm sát thương. Đạt `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz. Clip CPU 74 khung tới sau nhịp kéo.
 
 **Panda ô 4.** Giữ nguyên [hào quang vàng](../.codex-attachments/tam-ky-nang/panda/live-4.mp4). `check_panda_fx.gd -- --only=light` đạt hai hướng 30/60/120 Hz, bật đúng mốc 0,32 giây, lớp trước và sau cùng nhịp qua hai vòng rồi ẩn khi hết hiệu lực. Clip CPU 48 khung.

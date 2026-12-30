@@ -21,10 +21,10 @@ func attach(stage: CampusGame) -> void:
 	game = stage
 	prepare_stroke(CINDER, Color("a41321"))
 	# The flames rise behind the actor. Only short accents cross the silhouette.
-	z_index = -3
+	z_index = -4
 	add_child(flash)
 	add_child(front)
-	front.z_index = 2
+	front.z_index = 3
 	front.draw.connect(_front)
 	game.arts.stopped.connect(clear)
 	game.combat.skill_ended.connect(_finish)

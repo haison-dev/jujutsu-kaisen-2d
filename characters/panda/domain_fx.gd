@@ -28,7 +28,8 @@ var sealing := false
 func attach(stage: CampusGame, actor: Motion) -> void:
 	game = stage
 	motion = actor
-	z_index = -5
+	# Share Ground’s layer. Arts follows the map and precedes each boss warning.
+	z_index = -4
 	prepare_stroke(FLASH, Color("a01130"))
 	wood.shader = preload("res://characters/panda/workshop.gdshader")
 	floor_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -38,7 +39,7 @@ func attach(stage: CampusGame, actor: Motion) -> void:
 	add_child(trio)
 	add_child(shine)
 	add_child(sparks)
-	sparks.z_index = 5
+	sparks.z_index = 3
 	sparks.draw.connect(_foreground)
 	_end()
 	source = stage.skills.class_domain

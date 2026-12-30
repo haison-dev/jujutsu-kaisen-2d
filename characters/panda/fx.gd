@@ -37,7 +37,7 @@ func attach(stage: CampusGame) -> void:
 	attack_light.attach(game)
 	add_child(domain)
 	domain.attach(game, motion)
-	floor_fx.z_index = -3
+	floor_fx.z_index = -4
 	add_child(floor_fx)
 	floor_fx.draw.connect(_ground)
 	emblem.texture = preload("res://characters/panda/skills.png")

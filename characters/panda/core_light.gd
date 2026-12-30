@@ -7,6 +7,7 @@ var core := -1
 
 func _init() -> void:
 	super(Classes.PANDA)
+	front.z_index = 0
 	show_behind_parent = true
 
 func ignite(index: int, at: Vector2, age: float, size: Vector2, opacity: float) -> void:
