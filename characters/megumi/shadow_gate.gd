@@ -101,3 +101,28 @@ func through(canvas: Node2D, sheet: Texture2D, dst: Rect2, src: Rect2, at: Vecto
 	canvas.draw_set_transform(at, 0, Vector2(face, 1) * ratio)
 	canvas.draw_texture_rect_region(sheet, dst, src)
 	canvas.draw_set_transform(Vector2.ZERO)
+
+# A wing, the wheel and the elephant's articulated legs can rotate independently.
+# Intersect their textured quads with the same plane in the gate's coordinates.
+func layer(canvas: Node2D, sheet: Texture2D, dst: Rect2, src: Rect2, matrix: Transform2D) -> void:
+	if crossing <= 0: return
+	var points := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var prev := matrix * Vector2(dst.position.x, dst.end.y)
+	var previous := Vector2(src.position.x, src.end.y) / sheet.get_size()
+	for corner in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
+		var point := matrix * (dst.position + dst.size * Vector2(corner))
+		var tex := (src.position + src.size * Vector2(corner)) / sheet.get_size()
+		var a := (prev.x - foot.x) * face
+		var b := (point.x - foot.x) * face
+		if a * b < 0.0:
+			var u := a / (a - b)
+			points.append(prev.lerp(point, u))
+			uv.append(previous.lerp(tex, u))
+		if b >= 0.0:
+			points.append(point)
+			uv.append(tex)
+		prev = point
+		previous = tex
+	if points.size() >= 3:
+		canvas.draw_polygon(points, [Color.WHITE], uv, sheet)

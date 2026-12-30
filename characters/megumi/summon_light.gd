@@ -7,22 +7,26 @@ const Summon := preload("res://characters/megumi/summon_motion.gd")
 var game: CampusGame
 var seal := Surge.new()
 var dogs := [Surge.new(), Surge.new()]
+var wheel := Surge.new()
+var ink := Shadow.new()
 
 func attach(stage: CampusGame) -> void:
 	game = stage
 	z_index = -1
 	game.megumi.add_child(self)
-	for glow in [seal, dogs[0], dogs[1]]:
+	for glow in [seal, dogs[0], dogs[1], wheel]:
 		add_child(glow)
 	dogs[0].colors(Color("251651"), Color("3addff"))
 	dogs[1].colors(Color("277bd8"), Color("ecffff"))
+	wheel.colors(Color("d36921"), Color("ffe89f"))
+	wheel.z_index = -1
 	hide()
 
 func _process(_dt: float) -> void:
 	var farm := game.megumi
 	var summon := farm.summons
-	var forming := farm.action == 1
-	visible = forming or farm.pack_active
+	var forming := farm.action in [1, farm.RITUAL]
+	visible = forming or farm.pack_active or farm.mahoraga.visible
 	if not visible: return
 	if forming:
 		var time := farm.cast_age
@@ -34,6 +38,13 @@ func _process(_dt: float) -> void:
 		seal.hide()
 	_dog(dogs[0], summon)
 	_dog(dogs[1], farm.white_motion)
+	var giant := farm.mahoraga
+	if giant.visible:
+		var rise := smoothstep(0.15, 0.32, giant.age_seconds)
+		var shine := (0.39 + 0.41 * giant.slash) * rise * giant.modulate.a
+		wheel.pulse(giant.to_global(giant.body_offset()), giant.age_seconds, Vector2(1.08, 1.4), shine)
+	else:
+		wheel.hide()
 	queue_redraw()
 
 func _dog(flare: Surge, spirit: Summon) -> void:
@@ -48,7 +59,6 @@ func _dog(flare: Surge, spirit: Summon) -> void:
 
 func _draw() -> void:
 	var farm := game.megumi
-	var summon := farm.summons
 	if seal.visible:
 		var time := farm.cast_age
 		var spread := 1.0 - smoothstep(0.0, 0.31, time)
@@ -57,3 +67,9 @@ func _draw() -> void:
 			var foot := farm.player + Vector2(side * 79, -12)
 			var curl := 81 * sin(time * 19 + side)
 			seal.ribbon(self, foot, foot + Vector2(145 * side, -136), at + Vector2(curl, 0), at, 10, seal.self_modulate.a)
+	var giant := farm.mahoraga
+	if wheel.visible and giant.slash > 0:
+		var at := giant.position + Vector2(0, -262)
+		for i in 8:
+			var ray := Vector2.from_angle(giant.wheel_angle + i * TAU / 8)
+			ink.sweep(self, at + ray * 98, at + ray * 224, 43, 14, Color(farm.GOLD, giant.slash))

@@ -7,7 +7,8 @@ func run() -> void:
 	for face: int in [-1, 1]:
 		for hz: int in [30, 60, 120]:
 			await _pack(face, hz)
-		if failures == 0: print("OK: Song Khuyển, hai cổng ở 30/60/120 Hz, hướng ", face)
+			await _ritual(face, hz)
+		if failures == 0: print("OK: Song Khuyển và Ma Hư La ở 30/60/120 Hz, hướng ", face)
 	finish()
 
 func _ready_stage(face: int, dt: float) -> CampusGame:
@@ -69,3 +70,42 @@ func _pack(face: int, hz: int) -> void:
 		interrupted.megumi.fall()
 		check(black.dog_frame < 0 and white.dog_frame < 0, "Ngắt khi gục")
 	interrupted.free()
+
+func _ritual(face: int, hz: int) -> void:
+	var dt := 1.0 / hz
+	var stage := _ready_stage(face, dt)
+	# In the centre the guardian has room to charge in either direction.
+	stage.targets[0].home.x = 1180
+	stage.targets[1].home = stage.targets[0].home + Vector2(face * 116, -51)
+	stage.hero.position = stage.targets[0].home - Vector2(face * 160, 0)
+	var farm := stage.megumi
+	farm.enter()
+	farm.buff = farm.profile.BOOST_SECONDS
+	farm.advance(dt, Vector2(face, 0.25))
+	_step(stage, dt)
+	stage.progress.forest_complete = true
+	var giant := farm.mahoraga
+	var report := watch(stage)
+	check(stage.skills.use(7).is_empty(), "Chuyển chạy sang gọi Ma Hư La")
+	var door := giant.gate
+	var first := INF
+	var partial := false
+	for n in ceili(hz * 1.1):
+		_step(stage, dt)
+		var age := giant.age_seconds
+		if is_inf(first) and report.hurt[0] > 0: first = (n + 1) * dt
+		if age < giant.GATE_TIME:
+			check(giant.to_global(door.foot).distance_to(giant.entrance) < 0.01, "Điểm mở cổng cố định")
+			if door.opening > 0.95:
+				var depth := giant.body_offset().x - door.foot.x - door.radius.x
+				if absf(depth) < 75.0: partial = true
+				check(farm.flames.visible and door.radius.y > door.radius.x, "Cổng đứng khi có hào quang")
+		else:
+			check(door.opening == 0 and giant.body_offset() == Vector2.ZERO, "Ra hết trước khi chém")
+		if n == roundi(hz * 0.25) or n == hz: await process_frame
+	check(giant.facing == -face and partial, "Ma Hư La bước ra từ phía đối diện")
+	near(first, giant.FIRST_HIT, "Nhát chém đầu", dt + 0.001)
+	check(giant.wheel_steps == 1 and report.blows == [1, 1], "Bánh xe xoay một nấc, hai mục tiêu")
+	farm.fall()
+	check(not giant.visible, "Gục dọn Ma Hư La và cổng")
+	stage.free()

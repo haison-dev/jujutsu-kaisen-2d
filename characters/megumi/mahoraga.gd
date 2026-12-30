@@ -21,6 +21,9 @@ var limit: Callable
 var origin := Vector2.ZERO
 var side := 1.0
 var _stride := 0.0
+const GATE_TIME := 0.68
+var gate := preload("res://characters/megumi/shadow_gate.gd").new()
+var entrance := Vector2.ZERO
 # The sheets face right. A new heading needs a few pixels, so jitter never flips him.
 const TURN_DISTANCE := 8.0
 const SETTLE_SECONDS := 0.15
@@ -41,8 +44,12 @@ func summon(center: Vector2, caster: Vector2) -> void:
 	wheel_steps = 0
 	learned_at = -1.0
 	wheel_angle = 0
+	# Leave the player in front of the guardian even when they cross paths.
+	z_index = 0
+	show_behind_parent = true
 	show()
 	animate(0,1)
+	entrance = position - Vector2(facing * 208, 0)
 
 func follow(center: Vector2) -> void:
 	origin = center+Vector2(0,120) if limit.is_valid() else Vector2(center.x,clampf(center.y+120,645,830))
@@ -89,25 +96,39 @@ func animate(age: float, remaining: float) -> void:
 		facing = -side
 		_turning = 0.0
 	scale.x = facing
+	if age < GATE_TIME or gate.opening > 0.0:
+		gate.sample(to_local(entrance), 1.0, Vector2(92, 221), age / GATE_TIME)
 	if wheel_steps > 0:
 		wheel_angle = (wheel_steps-1+smoothstep(0.05,0.72,age-learned_at))*PI/4
 	queue_redraw()
 
+func body_offset() -> Vector2:
+	if age_seconds >= GATE_TIME: return Vector2.ZERO
+	return gate.passage(Vector2.ZERO, 190.0)
+
 func _draw() -> void:
-	fx.emerge(self,Vector2.ZERO,age_seconds/0.76,182)
+	var passing := age_seconds < GATE_TIME and gate.crossing < 1.0
+	if age_seconds < GATE_TIME: gate.behind(self)
+	var body := body_offset()
 	var added := frame >= CROWNS.size()
 	var sheet := RUN if added else ATLAS
 	var index := frame - CROWNS.size() if added else frame
 	var head: Vector2 = RUN_CROWNS[index] if added else CROWNS[index]
-	draw_set_transform(Vector2.ZERO,0,Vector2(1,0.16))
-	draw_circle(Vector2.ZERO,130,Color("11142b75"))
+	draw_set_transform(body, 0, Vector2(1, 0.16))
+	draw_circle(Vector2.ZERO, 130, Color("11142b", 0.46 * gate.crossing if passing else 0.46))
 	draw_set_transform(Vector2.ZERO)
-	draw_texture_rect_region(sheet.texture,sheet.frame_destination(index,Vector2.ZERO),sheet.frame_rects[index])
-	var crown := (head-sheet.foot_anchors[index])*sheet.frame_scale(index) - Vector2(0,25)
-	var plane := Transform2D(-0.12,Vector2(0.48,0.16),0,crown)
-	draw_set_transform_matrix(plane * Transform2D(wheel_angle,Vector2.ZERO))
-	draw_texture_rect_region(ATLAS.texture,Rect2(-Vector2(WHEEL.size)*0.5,WHEEL.size),WHEEL)
-	draw_set_transform(Vector2.ZERO)
+	var crown := body + (head - sheet.foot_anchors[index]) * sheet.frame_scale(index) - Vector2(0, 25)
+	var plane := Transform2D(-0.12, Vector2(0.48, 0.16), 0, crown) * Transform2D(wheel_angle, Vector2.ZERO)
+	var disk := Rect2(-Vector2(WHEEL.size) * 0.5, WHEEL.size)
+	if passing:
+		gate.through(self, sheet.texture, sheet.frame_destination(index, Vector2.ZERO), sheet.frame_rects[index], body, 1.0)
+		gate.layer(self, ATLAS.texture, disk, WHEEL, plane)
+	else:
+		draw_texture_rect_region(sheet.texture, sheet.frame_destination(index, Vector2.ZERO), sheet.frame_rects[index])
+		draw_set_transform_matrix(plane)
+		draw_texture_rect_region(ATLAS.texture, disk, WHEEL)
+		draw_set_transform(Vector2.ZERO)
+	if age_seconds < GATE_TIME: gate.in_front(self)
 	if wheel_steps > 0:
 		var spin := (age_seconds-learned_at)/0.76
 		if spin < 1:
