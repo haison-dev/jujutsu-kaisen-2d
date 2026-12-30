@@ -36,22 +36,40 @@ func crown(at: Vector2, t: float, reach: float, edge: Color, light: Color) -> vo
 			if i % 2 == 0: glint(head, (19 + i) * power, light, power, angle)
 			else: shard(curve[6], head + bow * 0.9, 5 * power, light, LIGHT, power)
 
-# The fracture and the two rims share the collision ellipse.
+# The pressure front drives broken paving out to the edge of the hit area.
 func shock(at: Vector2, radius: float, project: Vector2, t: float) -> void:
 	if radius <= 0.0 or t >= 1.0: return
 	draw_set_transform(at, 0.0, project)
 	var fade := 1.0 - t
 	var front := radius * (1.0 - fade ** 5)
 	halo(ZERO, radius * 1.36, PLUM, fade * 0.67)
-	if front > 1.0:
-		bands(front / 1.09, 2.8 * t, ICE, fade)
-		bands(front * 0.68, -3.1 * t, PINK, fade * 0.77)
+	if front < 1.0: return
 	for i in 13:
-		var dir := Vector2.from_angle(i * TAU / 13.0)
-		var bend := dir.rotated(0.16 if i % 2 else -0.12)
-		var tip := dir * radius * (0.72 + 0.28 * sin(i * 2.6) ** 2)
-		trace([ZERO, tip * 0.33, bend * tip.length() * 0.57, tip], PLUM, ICE, 5 * fade + 1, fade)
+		var dir := Vector2.from_angle(i * TAU / 13.0 + sin(i * 2.7) * 0.11)
+		var tip := dir * front * (0.75 + 0.25 * sin(i * 2.6) ** 2)
+		var bend := tip.rotated(0.16 if i % 2 else -0.12) * 0.58
+		var crack := PackedVector2Array([ZERO, tip * 0.33, bend, tip])
+		draw_polyline(crack, Color(INK, fade), 14 * fade, true)
+		trace(crack, PLUM, ICE, 6 * fade + 1, fade)
+		spike(bend, tip.rotated(0.31) * 0.87, 5 * fade, Color(INK, fade))
+		shard(bend, tip.rotated(0.30) * 0.87, 4 * fade, BLUE, ICE, fade)
 		if i % 2: glint(tip, 23 * fade, ICE, fade, 2 * t)
+	for i in 21:
+		var u := clampf((t - (i % 4) * 0.035) * 1.15, 0.0, 1.0)
+		if u <= 0.0 or u >= 1.0: continue
+		var dir := Vector2.from_angle(i * 2.4)
+		var ground := at + dir * project * front * (0.66 + 0.32 * sin(i * 1.74) ** 2)
+		var height := 4.0 * u * (1.0 - u) * (41 + (i * 89) % 110)
+		var size := (8 + (i * 29) % 17) * (1.0 - u * u)
+		draw_set_transform(ground, 0, Vector2(1.0, 0.43))
+		halo(ZERO, size * 1.8, INK, fade * 0.87)
+		draw_set_transform(ground, 0)
+		var stone := Vector2.UP * height
+		shard(ZERO, stone, 7 * fade, BLUE, ICE, fade)
+		draw_set_transform(ground + stone, i * 1.76 + u * 4.5, Vector2.ONE * size)
+		draw_colored_polygon([Vector2(-1, 0), Vector2(-0.4, -0.7), Vector2(0.79, -0.46), Vector2(1, 0.42), Vector2(-0.24, 0.53)], Color(INK, 1.0 - u * u))
+		draw_colored_polygon([Vector2(-0.88, -0.02), Vector2(-0.39, -0.62), Vector2(0.70, -0.42), Vector2(0.09, -0.1)], Color("7871b3", fade))
+		draw_colored_polygon([Vector2(0.09, -0.1), Vector2(0.70, -0.42), Vector2(0.84, 0.29)], Color(ICE, fade))
 
 # Red corona, black core, and a short, white-hot split that travels along the channel.
 func lightning(start: Vector2, end: Vector2, width: float, alpha: float, seed: float) -> void:

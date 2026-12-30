@@ -86,6 +86,7 @@ func _below() -> void:
 	else:
 		var t := (motion.game.clock - cast.contact) / 0.40
 		rear.shock(cast.at, cast.radius, motion.game.PROJECT, t)
+		rear.hammer_wave(cast.tip, cast.at, t * 0.40)
 		rear.crown(cast.tip, t, 362, BLUE, ICE)
 
 func _field(cast: Cast) -> void:
