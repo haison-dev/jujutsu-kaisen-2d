@@ -27,9 +27,10 @@ var area := -1
 func attach(actor: Motion) -> void:
 	motion = actor
 	source = actor.game.skills.class_domain
-	z_index = -5
-	surface.z_index = -1
-	front.z_index = 5
+	# Share Ground's depth. Arts follows Ground and precedes the enemies' warning nodes.
+	z_index = -4
+	surface.show_behind_parent = true
+	front.z_index = 4
 	surface.draw.connect(_floor)
 	front.draw.connect(_front)
 	add_child(surface)

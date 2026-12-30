@@ -55,7 +55,7 @@
 - [Đo CPU](../.codex-attachments/tam-ky-nang/nobara/profile-field.log) khi bật hào quang, lệnh vẽ hai lớp ô 7 và 8 cùng lúc trung bình 3,12 ms/khung trong 65 mẫu với ba đích. Chưa đo GPU.
 - [Ô 6 Hắc Thiểm · Búa](../.codex-attachments/tam-ky-nang/nobara/live-6.mp4) bật nhảy từ 0,12 giây, búa chạm ngực ở 0,46 và trở về chỗ cũ lúc 0,95. [Tia sét đỏ đen](../characters/nobara/crystals.gd) xòe sau lưng và thu theo đường lao. Đạt hai hướng 30/60/120 Hz khi bật ô 4, giữ đinh và chỉ đánh một người.
 - [Ô 5 Búa Chấn](../.codex-attachments/tam-ky-nang/nobara/live-5.mp4) giữ [đường vung búa](../characters/nobara/techniques.gd) từ 0,20 giây, nện nền lúc 0,30 giây. [Đá bật theo sóng đẩy](../characters/nobara/crystals.gd) và đinh lóe tại từng điểm trúng. Đạt thử hai hướng 30/60/120 Hz với ô 4.
-- Godot 4.5.1 `--headless --audio-driver Dummy` đạt [check_nobara_fx.gd](../tools/check_nobara_fx.gd) ở hai hướng, 30/60/120 Hz cùng hào quang, `check_eight_skills.gd -- --class=caster`, `check_stand.gd`, `check_structure.gd`, `preview_nobara_fx.gd -- --checks-only` và các ca chuyển động trong `check_campus.gd`. GIF dựng bằng CPU từ khớp và lệnh vẽ, chưa mở cửa sổ game.
+- [Xem tám ô và Lãnh địa](../.codex-attachments/tam-ky-nang/nobara/xem.html) dựng CPU. [Sàn, hình nhân](../characters/nobara/domain_fx.gd) và tia lớn cùng tầng −2, sau nền và trước báo đòn boss. Godot 4.5.1 `--headless --audio-driver Dummy` đạt `check_nobara_fx.gd`, `check_nobara_domain_fx.gd`, [54 lượt chạy sang đánh và kết ấn](../tools/check_nobara_motion.gd) ở hai hướng 30/60/120 Hz có hào quang, `check_eight_skills.gd -- --class=caster` và `check_structure.gd`.
 
 ### Megumi · 29/12/2026
 

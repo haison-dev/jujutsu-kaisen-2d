@@ -44,14 +44,21 @@ func trace(path: PackedVector2Array, outer: Color, inner: Color, width: float, a
 	draw_polyline(path, Color(inner, alpha), maxf(1.0, width * 0.38), true)
 
 func nail(tip: Vector2, axis: Vector2, size: float, color: Color, alpha: float) -> void:
-	var cap := tip - axis * 60.0 * size
-	var side := axis.orthogonal() * 10.0 * size
+	if alpha <= 0.0 or size < 0.01 or axis.is_zero_approx(): return
+	var along := axis.normalized() * size
+	var side := along.orthogonal()
+	var cap := tip - along * 60
+	var waist := tip - along * 14
 	halo(cap, size * 34, color, alpha)
-	spike(cap, tip, size * 8, Color(INK, alpha))
-	spike(cap + side * 0.24, tip, size * 2.7, Color(color, alpha))
-	draw_line(cap - side, cap + side, Color(INK, alpha), size * 10, true)
-	draw_line(cap - side, cap + side, Color(color, alpha), size * 4, true)
-	draw_line(cap - side * 0.6, cap + side * 0.6, Color(Color.WHITE, alpha), size * 2, true)
+	draw_colored_polygon([cap - side * 6, cap + side * 6, waist + side * 5, tip, waist - side * 5], Color(INK, alpha))
+	draw_colored_polygon([cap - side * 4, cap, tip - along * 6, waist - side * 3], Color("5d5f8e", alpha))
+	draw_colored_polygon([cap, cap + side * 4, waist + side * 3, tip - along * 5], Color(color, alpha))
+	draw_line(cap + side * 2, waist + side, Color(Color.WHITE, alpha), 1.32 * size, true)
+	draw_line(cap - side * 9, cap + side * 9, Color(INK, alpha), size * 12, true)
+	draw_line(cap - side * 8, cap + side * 8, Color(color.darkened(0.47), alpha), size * 8, true)
+	var lip := cap - along * 2
+	draw_line(lip - side * 8, lip + side * 8, Color(color, alpha), 4 * size, true)
+	draw_line(lip - side * 6, lip + side * 3, Color(Color.WHITE, alpha), 1.8 * size, true)
 
 func debris(t: float, count: int, radius: float, tint: Color, spin: float) -> void:
 	var fade := 1.0 - t
@@ -75,19 +82,31 @@ func bands(radius: float, turn: float, color: Color, alpha: float) -> void:
 		draw_arc(ZERO, radius * 1.09, start + 0.43, start + 1.83, 32, Color(color, alpha), 2, true)
 
 func effigy(alpha: float) -> void:
+	if alpha < 0.01: return
+	# Follow the woven figure on Nobara's doll painting, including the red waist tie.
 	for i in [-1, 1]:
-		_straw(Vector2(0, 4), Vector2(i * 17, 48), alpha)
-		_straw(Vector2(0, -12), Vector2(i * 41, -19), alpha)
-	_straw(Vector2(0, 23), Vector2(0, -25), alpha)
-	draw_circle(Vector2(0, -37), 15, Color(INK, alpha), true, -1, true)
-	draw_circle(Vector2(0, -37), 13, Color(GOLD, alpha), true, -1, true)
-	draw_arc(Vector2(0, -37), 11, 2.7, 5.5, 13, Color(LIGHT, alpha), 3, true)
+		_straw(Vector2(i * 4, 4), Vector2(i * 14, 46), 7, alpha)
+		_straw(Vector2(0, -18), Vector2(i * 39, -22), 7, alpha)
+	_straw(Vector2(0, -23), Vector2(0, 13), 10, alpha)
+	_straw(Vector2(0, -21), Vector2(0, -45), 11, alpha)
+	for i in [-1, 1]:
+		var tie := PackedVector2Array([Vector2.ZERO, Vector2(i * 10, -4), Vector2(i * 13, 0),
+			Vector2(i * 9, 3), Vector2.ZERO, Vector2(i * 9, 14)])
+		draw_polyline(tie, Color(INK, alpha), 5, true)
+		draw_polyline(tie, Color(FIRE, alpha), 2.5, true)
+	draw_circle(ZERO, 3, Color(PINK, alpha), true, -1, true)
 
-func _straw(a: Vector2, b: Vector2, alpha: float) -> void:
-	var normal := a.direction_to(b).orthogonal()
-	draw_line(a, b, Color(INK, alpha), 20, true)
-	draw_line(a, b, Color(GOLD, alpha), 15, true)
+func _straw(a: Vector2, b: Vector2, width: float, alpha: float) -> void:
+	var axis := a.direction_to(b)
+	var side := axis.orthogonal() * width
+	var root := a - axis * 3
+	var tip := b + axis * 3
+	draw_colored_polygon([root - side, root + side, b + side * 1.35, tip, b - side * 1.35], Color(INK, alpha))
+	draw_colored_polygon([a - side * 0.79, a + side * 0.79, b + side, b - side], Color("be7329", alpha))
+	draw_colored_polygon([a - side * 0.6, a + side * 0.29, b + side * 0.42, b - side * 0.83], Color(GOLD, alpha))
 	for i in [-1, 1]:
-		draw_line(a + normal * i * 4, b + normal * i * 5, Color(LIGHT, alpha), 2, true)
-	var tie := a.lerp(b, 0.65)
-	draw_line(tie - normal * 8, tie + normal * 8, Color(PINK, alpha), 5, true)
+		draw_line(a + side * i * 0.34, b + side * i * 0.56, Color("6d401c", alpha), 1.4, true)
+		draw_line(a + side * i * 0.2, b + side * i * 0.31, Color(LIGHT, alpha), 1.2, true)
+	var tie := a.lerp(b, 0.72 if width < 10 else 0.16)
+	draw_line(tie - side, tie + side, Color(INK, alpha), 5, true)
+	draw_line(tie - side, tie + side, Color(GOLD, alpha), 2.1, true)

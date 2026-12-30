@@ -19,7 +19,7 @@ var _harvested := false
 
 func _ready() -> void:
 	super()
-	rear.z_index = -3
+	rear.z_index = -4
 	rear.draw.connect(_behind)
 	add_child(rear)
 	motion.game.combat.skill_ended.connect(_check_forest)

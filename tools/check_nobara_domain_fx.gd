@@ -4,6 +4,7 @@ const Body := preload("res://characters/figure/body.gd")
 
 func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
+	_boss_layers()
 	for face in [-1, 1]:
 		for hz in [30, 60, 120]: await _play_domain(face, hz)
 		_interrupt_domain(face)
@@ -64,6 +65,32 @@ func _play_domain(face: int, hz: int) -> void:
 		await process_frame
 	check(blows == 6 and not domain.visible and domain.points.is_empty() and domain.dolls.is_empty(), "Thiếu nhịp hoặc chưa dọn")
 	print("Nobara domain seal and doll update CPU ", face, " @", hz, " Hz, mean ", snappedf(float(total_usec) / maxi(1, frames), 0.1), " us")
+	stage.free()
+
+func _boss_layers() -> void:
+	var stage := _prepare(1, 190, [Vector2.ZERO])
+	stage.map_index = stage.SHRINE
+	stage.load_ground()
+	var ground := stage.get_node("Ground") as CanvasItem
+	var fx := _effects(stage)
+	var danger: CanvasItem
+	for target: Target in stage.targets:
+		if target.boss:
+			danger = target.get("ground_fx")
+			break
+	check(danger != null, "Không tìm thấy báo đòn của boss ở đền")
+	if danger:
+		check(not danger.z_as_relative and danger.z_index == ground.z_index, "Sai tầng báo đòn")
+		for layer: CanvasItem in [fx.domain, fx.domain.surface, fx.spells.rear, fx.techniques.rear]:
+			var depth := 0
+			var part := layer
+			while part != stage:
+				depth += part.z_index
+				if not part.z_as_relative: break
+				part = part.get_parent() as CanvasItem
+			check(depth == ground.z_index and layer.is_greater_than(ground), "Nền khu che hiệu ứng")
+			check(danger.is_greater_than(layer), "Hiệu ứng che báo đòn")
+		check(fx.domain.surface.show_behind_parent, "Sàn che hình nhân")
 	stage.free()
 
 func _interrupt_domain(face: int) -> void:
