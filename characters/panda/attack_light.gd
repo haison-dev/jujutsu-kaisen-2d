@@ -3,7 +3,9 @@ extends "res://characters/panda/impact.gd"
 const Arts := preload("res://characters/panda/arts.gd")
 const Light := preload("res://characters/panda/core_light.gd")
 const RUSH := 3
-const COLORS := [ICE, Color("ff7830"), SUN]
+const SLAM := 4
+const CINDER := Color("ff7830")
+const COLORS := [ICE, CINDER, SUN]
 
 var game: CampusGame
 var flash := Light.new()
@@ -16,6 +18,7 @@ var axis := Vector2.RIGHT
 
 func attach(stage: CampusGame) -> void:
 	game = stage
+	prepare_stroke(CINDER, Color("a41321"))
 	# The flames rise behind the actor. Only short accents cross the silhouette.
 	z_index = -3
 	add_child(flash)
@@ -37,7 +40,7 @@ func clear() -> void:
 
 func _process(_dt: float) -> void:
 	var arts := game.arts
-	if game.revival.waiting or arts.action != RUSH:
+	if game.revival.waiting or arts.action not in [RUSH, SLAM]:
 		if visible: clear()
 		return
 	show()
@@ -53,6 +56,12 @@ func _process(_dt: float) -> void:
 		var drive := smoothstep(Arts.RUSH_FROM, arts.impact_time(), phase)
 		offset = -axis * (42.0 + drive * 53.0)
 		size.x += 0.18 * drive
+	elif id == SLAM:
+		core = 1
+		var raised := smoothstep(0.0, 0.24, phase)
+		var drop := smoothstep(0.24, arts.impact_time(), phase)
+		size = Vector2(0.88 + drop * 0.34, 1.01 + raised * (1.0 - drop) * 0.19)
+		offset = Vector2(-game.arts.facing * 19.0, 0.0)
 	var opacity := heat * (0.66 if game.hero.buff > 0.0 else 0.92)
 	flash.ignite(core, offset, phase, size, opacity)
 	queue_redraw()
@@ -61,6 +70,7 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	if not visible or heat < 0.02: return
 	if id == RUSH: _wake()
+	elif id == SLAM: _pound()
 
 func _wake() -> void:
 	var side := axis.orthogonal()
@@ -78,8 +88,40 @@ func _wake() -> void:
 	crescent(at, size, axis.angle() + PI, 3.26, 28, SUN, 1.0 - pulse)
 	crescent(at, size * 1.14, axis.angle() + PI, 2.6, 9, ICE, 1.0 - pulse)
 
+func _pound() -> void:
+	var down := smoothstep(0.21, game.arts.impact_time(), phase)
+	var fade := 1.0 - smoothstep(0.34, 0.57, phase)
+	for i in 8:
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var x := (78 + 13 * i) * side
+		var lift := 0.52 + 0.48 * sin(i * 3.11 + phase * 19.0)
+		var foot := Vector2(x, -8 - 15 * lift)
+		var high := Vector2(x * 1.19, -209.0 - 108.0 * lift)
+		var tip := high.lerp(foot, down)
+		var tail := foot.lerp(high, down)
+		streak(tail, tip, 28.0 * side, 12 + lift * 9, SUN if i % 3 == 0 else CINDER, fade * heat)
+	if not game.arts.connected: return
+	var t := clampf((phase - game.arts.impact_time()) / 0.29, 0.0, 1.0)
+	for i in 10:
+		var ray := Vector2.from_angle(i * TAU / 10 + 0.34)
+		var root := ray * game.PROJECT * 37.0
+		var air := 4.0 * t * (1.0 - t)
+		var tip := root + ray * game.PROJECT * (165.0 * t) + Vector2.UP * (69 + 8 * i) * air
+		var trail := root.lerp(tip, t * t)
+		streak(trail, tip, 14.0 * ray.x, 14.0 * (1.0 - t), SUN, (1.0 - t) * heat)
+		draw_set_transform(tip, phase * 13.0 + i)
+		draw_rect(Rect2(-4, -8, 8, 16), Color(CINDER, (1.0 - t) * heat))
+	draw_set_transform(Vector2.ZERO)
+
 func _front() -> void:
 	if not visible or heat < 0.02: return
+	if id == SLAM:
+		for i in 6:
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var u := fposmod(phase * 4.1 + i * 0.37, 1.0)
+			var at := Vector2(side * (91 + i * 11), -35 - u * 134)
+			front.streak(at, at + Vector2(7 * side, 43), side * 6, 5, SUN, heat * sin(PI * u))
+		return
 	var side := game.arts.facing
 	for i in 5:
 		var u := fposmod(phase * 3.4 + i * 0.38, 1.0)

@@ -7,6 +7,7 @@ func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
 	for face in [-1, 1]:
 		await _check_light(face)
+		if OS.get_cmdline_user_args().has("--only=light"): continue
 		await _check_guard(face)
 		await _check_horn(face)
 		await _check_quake(face)
@@ -91,7 +92,7 @@ func _prepare_cast(face: int, distance: float, offsets: Array) -> CampusGame:
 	stage.combat.tick(0.0, stage.progress)
 	return stage
 
-const LIT_SLOTS := [1]
+const LIT_SLOTS := [1, 2]
 
 func _check_light(face: int) -> void:
 	var stage := _prepare_cast(face, 128, [Vector2.ZERO, Vector2(53 * face, -31)])
@@ -142,6 +143,8 @@ func _trace_light(stage: CampusGame, fx: Effects, slot: int, hz: int, boost: boo
 			var at: float = stage.arts.moves[slot + 2].impact
 			check(stage.arts.elapsed >= at and stage.arts.elapsed <= at + dt + 0.0001, "Không lệch nhịp %d" % slot)
 			check(fx.motion.fist(0).is_finite() and fx.motion.fist(1).is_finite(), "Hai tay liền khớp")
+			if slot == 2:
+				check(light.core == 1 and light.flash.scale.x > 1.2, "Đập đất xòe lửa đỏ khi nện")
 			if slot == 1:
 				check(light.flash.position.dot(light.axis) < -60.0, "Điện tụ sau vai theo hướng lao")
 	check(seen and struck, "Có cả tụ lực và trúng đích ô %d ở %d Hz" % [slot, hz])

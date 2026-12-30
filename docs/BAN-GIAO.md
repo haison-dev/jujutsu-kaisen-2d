@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Panda ô 2.** [Đập đất](../.codex-attachments/tam-ky-nang/panda/live-2.mp4) đổi hướng lửa theo hai tay. Mảnh vàng chỉ bật khi trúng. Đạt `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz có và không có ô 4. Clip CPU 46 khung.
+
 **Panda ô 1 · 30/12/2026.** [Lao húc](../.codex-attachments/tam-ky-nang/panda/live-1.mp4) dùng dáng cũ. [Vệt điện](../characters/panda/attack_light.gd) theo hướng lao, sóng vàng chỉ bật khi trúng. Đạt `check_panda_fx.gd` hai hướng, từ chạy sang đánh, 30/60/120 Hz bật và tắt ô 4. Bản thử CPU có quái, 42 khung ở 30 hình/giây, chưa kiểm GPU.
 
 ## Yuji · 30/12/2026
