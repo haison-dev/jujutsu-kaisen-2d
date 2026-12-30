@@ -2,6 +2,9 @@ extends RefCounted
 
 const Economy := preload("res://world/equipment/hunt_economy.gd")
 const PANEL := Vector2(1112, 680)
+# These two show only their goods and one line for messages.
+const EXCHANGE_PANEL := Vector2(1112, 372)
+const QUEST_PANEL := Vector2(1112, 410)
 const COLUMNS := 2
 enum Service { BUY, EXCHANGE, QUEST }
 const SERVICE_LABELS := ["Mua hàng", "Đổi ấn chú cụ", "Nhiệm vụ phụ"]
@@ -71,8 +74,12 @@ func choose_service(point: Vector2) -> void:
 			_select_service(i as Service)
 			return
 
+func window_size() -> Vector2:
+	if not stage.shop_open: return PANEL
+	return QUEST_PANEL if quest_open else EXCHANGE_PANEL if exchanging else PANEL
+
 func origin() -> Vector2:
-	var center := ((hud.size_ui() - PANEL) * 0.5).round()
+	var center := ((hud.size_ui() - window_size()) * 0.5).round()
 	if stage.shop_open and not quest_open and not exchanging: center.x -= 70
 	return center
 
@@ -81,7 +88,7 @@ func wallet_position() -> Vector2:
 	return origin() + Vector2(PANEL.x - 268, 36)
 
 func close_button() -> Rect2:
-	return close_rect(origin(), PANEL)
+	return close_rect(origin(), window_size())
 
 func close_rect(p: Vector2, size: Vector2) -> Rect2:
 	return Rect2(p + Vector2(size.x - 45, 7), Vector2(46, 46))
@@ -99,7 +106,7 @@ func quick_button(index: int) -> Rect2:
 	return hud.shortcuts.potion(hud, index)
 
 func quest_action() -> Rect2:
-	return Rect2(origin() + Vector2(403,438),Vector2(272,54))
+	return Rect2(origin() + Vector2(774,246),Vector2(272,54))
 
 func click(point: Vector2) -> bool:
 	if stage.shop_open:
@@ -175,24 +182,26 @@ func draw_quest(nearby: bool) -> void:
 	if q.paid(quest): caption = "Đã nhận thưởng"
 	elif q.ready(quest): caption = "Nhận thưởng"
 	elif q.accepted(quest): caption = "Đang làm  ·  " + q.tally(quest)
-	hud.Look.panel(hud, Rect2(p+Vector2(72,177),Vector2(968,365)))
-	draw_maki(p + Vector2(237,357))
-	label(quest.title,p + Vector2(403,245),28,GOLD)
-	label("Hạ %d nguyền hồn thường ở Đền hoang." % quest.goal,p+Vector2(403,305),22)
-	hud.draw_line(p+Vector2(403,340),p+Vector2(959,340),BORDER,1)
-	Art.item(hud,"yen",p+Vector2(421,386),34)
-	label(quest.reward(),p+Vector2(452,393),21,GOLD)
+	hud.Look.panel(hud, Rect2(p+Vector2(36,110),Vector2(1040,212)))
+	label(quest.title,p + Vector2(72,164),28,GOLD)
+	label("Hạ %d nguyền hồn thường ở Đền hoang." % quest.goal,p+Vector2(72,206),22)
+	hud.draw_line(p+Vector2(72,228),p+Vector2(1040,228),BORDER,1)
+	Art.item(hud,"yen",p+Vector2(90,273),34)
+	label(quest.reward(),p+Vector2(121,280),21,GOLD)
 	button(quest_action(),caption,true,nearby and (not q.accepted(quest) or q.ready(quest)))
-	var hint := "Nhận nhiệm vụ ở trường để mở Đền hoang."
-	if q.accepted(q.MAIN): hint = "Đến Đền hoang rồi quay lại đây để nhận thưởng."
-	if q.paid(quest): hint = "Đã hoàn thành nhiệm vụ phụ."
-	if not nearby: hint = "Đến gần %s ở trường để nhận hoặc trả nhiệm vụ." % vendor_name()
-	centered(message if remaining > 0 else hint,Rect2(p+Vector2(0,562),Vector2(PANEL.x,40)),18,CREAM)
+	draw_note(nearby, "Đến gần %s ở trường để nhận hoặc trả nhiệm vụ.")
+
+# Empty until something happens or the seller is out of reach.
+func draw_note(nearby: bool, far: String) -> void:
+	var note := message if remaining > 0 else ""
+	if not nearby: note = far % vendor_name()
+	if note: centered(note,Rect2(origin()+Vector2(20,window_size().y-78),Vector2(PANEL.x-40,58)),19,GOLD)
 
 func vendor_name() -> String:
 	return stage.HavenStaff.NAMES[stage.HavenStaff.Person.ARAI] if stage.maki_gone else "Maki Zenin"
 
-func draw_maki(center: Vector2, extent := 246.0) -> void:
+# Only the list of services shows who is talking.
+func draw_maki(center: Vector2, extent: float) -> void:
 	var portrait: Texture2D = stage.vendor_portrait
 	var size := portrait.get_size() * (extent / maxf(portrait.get_width(), portrait.get_height()))
 	hud.draw_texture_rect(portrait,Rect2(center-size*0.5,size),false)
@@ -201,11 +210,11 @@ func draw_window() -> void:
 	var p := origin()
 	var nearby := stage.in_npc_range(stage.Npc.VENDOR)
 	if quest_open:
-		frame(p, PANEL, "NHIỆM VỤ PHỤ", close_button())
+		frame(p, QUEST_PANEL, "NHIỆM VỤ PHỤ", close_button())
 		draw_quest(nearby)
 		return
 	if exchanging:
-		frame(p, PANEL, "ĐỔI ẤN CHÚ CỤ", close_button())
+		frame(p, EXCHANGE_PANEL, "ĐỔI ẤN CHÚ CỤ", close_button())
 		draw_exchange(nearby)
 		return
 	frame(p, PANEL, "CỬA HÀNG", close_button())
@@ -233,13 +242,4 @@ func draw_exchange(nearby: bool) -> void:
 		label("%d Mảnh nguyền" % item.cost,at+Vector2(173,112),17,GOLD if shards >= item.cost else RED)
 		button(action_button(i),"Đổi 1 ấn",true,nearby and shards >= item.cost)
 		i += 1
-	hud.Look.panel(hud, Rect2(p+Vector2(36,315),Vector2(1040,265)))
-	draw_maki(p+Vector2(187,448))
-	label(vendor_name(),p+Vector2(312,379),24,GOLD)
-	label("Dùng Mảnh nguyền từ Rừng trúc để đổi ấn.",p+Vector2(312,426),20)
-	label("Mở Túi đồ, chọn ấn rồi bấm Dùng trước khi vào trận.",p+Vector2(312,467),20)
-	label("Mỗi lần dùng một ấn. Hiệu lực kéo dài 5 phút theo giờ thực.",p+Vector2(312,525),18,MUTED)
-	var note := "Chọn ấn tăng Công hoặc Phòng thủ."
-	if remaining > 0: note = message
-	if not nearby: note = "Đến gần %s ở Cao chuyên Tokyo để đổi ấn." % vendor_name()
-	centered(note,Rect2(p+Vector2(20,598),Vector2(PANEL.x-40,58)),19,GOLD)
+	draw_note(nearby, "Đến gần %s ở Cao chuyên Tokyo để đổi ấn.")
