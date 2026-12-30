@@ -1,5 +1,9 @@
 # Bàn giao
 
+**Panda · 30/12/2026.** [Tám kỹ năng và Lãnh địa](../.codex-attachments/tam-ky-nang/panda/xem.html) có ba tốc độ xem. Giữ dáng và hào quang ô 4. [Lửa và sóng vàng](../characters/panda/attack_light.gd) đi theo đòn đánh. [Tam Lõi Hợp Kích](../characters/panda/fx.gd) đổi màu qua ba nhịp, vệt xanh rộng nằm sau mặt. [Sàn và ba bóng lõi](../characters/panda/domain_fx.gd) hiện trên nền, dưới cảnh báo boss.
+
+Đạt `check_panda_fx`, `check_panda_domain_fx`, `check_eight_skills -- --class=guardian` và `check_structure` khi chạy Godot ngầm. Đã thử hai hướng 30/60/120 Hz, từ chạy sang đánh, bật và tắt ô 4. Bản dựng CPU có mục tiêu, 769 khung kiểm khớp, chưa đo GPU.
+
 **Yuji ô 5** · [Vòng đá](../.codex-attachments/tam-ky-nang/yuji/live-5.mp4) thuôn hai đầu và giảm sáng trên giày. Giữ dáng đá sẵn có. Đã thử từ di chuyển sang đá ở hai phía 30/60/120 Hz. [Ô 4](../.codex-attachments/tam-ky-nang/yuji/live-4.mp4) giữ hào quang gốc.
 
 **Yuji ô 3** · [Hắc Thiểm](../.codex-attachments/tam-ky-nang/yuji/live-3.mp4) giữ rõ nắm đấm giữa lõi đỏ đen. Đã xem bản dựng CPU hai hướng và kiểm 30/60/120 Hz.
@@ -8,27 +12,11 @@
 
 **Yuji ô 1** · [Cú lao](../.codex-attachments/tam-ky-nang/yuji/live-1.mp4) có ba đuôi điện thuôn, điểm chạm sau tay. Kiểm hai hướng bằng bản dựng CPU và chạy đầu chiêu ở 30/60/120 Hz.
 
-**Panda ô 7.** [Địa Chấn](../.codex-attachments/tam-ky-nang/panda/live-7.mp4) xòe lửa ở 0,42 và 0,82 giây. Chỉ vòng sau chạm quái xa. Đã sửa góc mảnh sáng của cả hai đòn nện. `check_panda_fx.gd -- --only=light` đạt hai hướng 30/60/120 Hz có và không có ô 4.
-
-**Panda ô 6.** [Húc Sừng](../.codex-attachments/tam-ky-nang/panda/live-6.mp4) rẽ tia theo hướng lao, lửa vàng lùi sau vai. `check_panda_fx.gd -- --only=light` đạt hai hướng 30/60/120 Hz có và không có ô 4. Đã rà 50 khung CPU khi tắt hiệu ứng.
-
 **Megumi ô 7** · [Ma Hư La](../characters/megumi/mahoraga.gd) đi qua cổng dựng đứng, cắt cả bánh xe theo mép cổng. `check_megumi_gate.gd` đạt hai hướng 30/60/120 Hz khi bật ô 4, chém ở 1 giây và dọn khi gục. [Bản CPU](../.codex-attachments/tam-ky-nang/megumi/live-7.mp4) và [chậm ×3](../.codex-attachments/tam-ky-nang/megumi/live-7-slow.mp4) trên nền game, shader mô phỏng, chưa đo GPU.
-
-**Lãnh địa Panda.** [Sàn và ba bóng lõi](../characters/panda/domain_fx.gd) nằm trên nền, dưới dấu báo đòn boss. Đạt `check_panda_domain_fx.gd` và `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz. Đã thử đủ sáu nhịp và hủy giữa chừng.
-
-**Panda ô 5.** [Thủ Thế](../.codex-attachments/tam-ky-nang/panda/live-5.mp4) mở vòm điện xanh sau tay, vệt vàng phía trước. Ánh sáng dịu theo thời gian giảm sát thương. Đạt `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz. Clip CPU 74 khung tới sau nhịp kéo.
-
-**Panda ô 4.** Giữ nguyên [hào quang vàng](../.codex-attachments/tam-ky-nang/panda/live-4.mp4). `check_panda_fx.gd -- --only=light` đạt hai hướng 30/60/120 Hz, bật đúng mốc 0,32 giây, lớp trước và sau cùng nhịp qua hai vòng rồi ẩn khi hết hiệu lực. Clip CPU 48 khung.
 
 **Megumi ô 1 · 30/12/2026.** [Song Khuyển](../.codex-attachments/tam-ky-nang/megumi/live-1.mp4) chạy qua hai [cổng bóng](../characters/megumi/shadow_gate.gd) lệch nhau. Mép trước che phần thân chưa sang, ánh sáng theo bước chạy. Đạt `check_megumi_gate.gd` hai hướng 30/60/120 Hz, từ chạy, bật ô 4, ngắt và đổi khu. [Bản chậm](../.codex-attachments/tam-ky-nang/megumi/live-1-slow.mp4) ghép CPU, chưa kiểm GPU.
 
-**Panda ô 3.** [Kích Chấn Chưởng](../.codex-attachments/tam-ky-nang/panda/live-3.mp4) cuộn lửa về hướng bàn tay. Dư chấn chỉ phát khi quái nhận đòn phụ. Đạt `check_panda_fx.gd -- --only=light` cả hai hướng 30/60/120 Hz. Clip CPU 68 khung.
-
 **[Thức tỉnh sức mạnh bốn lớp](THUC-TINH.md)** đã duyệt thiết kế ở cấp 40, 60 và 80. Chưa triển khai trong bản chơi. Giữ thứ tự ưu tiên hiện tại.
-
-**Panda ô 2.** [Đập đất](../.codex-attachments/tam-ky-nang/panda/live-2.mp4) đổi hướng lửa theo hai tay. Mảnh vàng chỉ bật khi trúng. Đạt `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz có và không có ô 4. Clip CPU 46 khung.
-
-**Panda ô 1 · 30/12/2026.** [Lao húc](../.codex-attachments/tam-ky-nang/panda/live-1.mp4) dùng dáng cũ. [Vệt điện](../characters/panda/attack_light.gd) theo hướng lao, sóng vàng chỉ bật khi trúng. Đạt `check_panda_fx.gd` hai hướng, từ chạy sang đánh, 30/60/120 Hz bật và tắt ô 4. Bản thử CPU có quái, 42 khung ở 30 hình/giây, chưa kiểm GPU.
 
 ## Phát triển sau · Khắc chế Lãnh địa
 

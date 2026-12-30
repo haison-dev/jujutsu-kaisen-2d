@@ -43,7 +43,7 @@ func _process(_dt: float) -> void:
 	var arts := game.arts
 	var left := game.combat.lasting_left(5)
 	var guard := left > 0.0 and (arts.action < RUSH or arts.action == Arts.BOOST)
-	if game.revival.waiting or (not guard and arts.action not in [RUSH, SLAM, PALM, Arts.GUARD, Arts.HORN, Arts.QUAKE]):
+	if game.revival.waiting or (not guard and arts.action not in [RUSH, SLAM, PALM, Arts.GUARD, Arts.HORN, Arts.QUAKE, Arts.CORES]):
 		if visible: clear()
 		return
 	show()
@@ -89,6 +89,14 @@ func _process(_dt: float) -> void:
 		if arts.beat > 0: recoil = 1.0 - smoothstep(0.0, 0.25, phase - beats[arts.beat - 1])
 		size = Vector2(1.04 + 0.31 * recoil, 1.01 + 0.17 * lift)
 		offset = Vector2(-arts.facing * 17.0, -37.0 * lift)
+	elif id == Arts.CORES:
+		var beats: Array = arts.moves[id].beats
+		for i in 2:
+			if phase >= lerpf(beats[i], beats[i + 1], 0.45): core += 1
+		var focus := smoothstep(beats[core] - 0.21, beats[core], phase)
+		var release := smoothstep(beats[core], beats[core] + 0.21, phase)
+		size = Vector2(0.98 + focus * 0.19, 1.03 + core * 0.04 + 0.08 * (focus - release))
+		offset = Vector2(-arts.facing * (42.0 - 28.0 * release), 0.0)
 	var opacity := heat * (0.66 if game.hero.buff > 0.0 else 0.92)
 	flash.ignite(core, offset, phase, size, opacity)
 	queue_redraw()
@@ -99,6 +107,7 @@ func _draw() -> void:
 	if id == RUSH: _wake()
 	elif id == Arts.HORN: _charge()
 	elif id == Arts.QUAKE: _tremor()
+	elif id == Arts.CORES: _converge()
 	elif id == SLAM: _pound()
 	elif id == PALM: _press()
 	elif id == Arts.GUARD: _ward()
@@ -209,8 +218,33 @@ func _tremor() -> void:
 		draw_rect(Rect2(-4, -9, 8, 18), Color(SUN, heat * (1.0 - age)))
 		draw_set_transform(Vector2.ZERO)
 
+func _converge() -> void:
+	var facing := game.arts.facing
+	var angle := phase * 5.6 * facing
+	var center := Vector2(-28.0 * facing, -123.0)
+	var times: Array = game.arts.moves[id].beats
+	var focus := smoothstep(times[core] - 0.17, times[core], phase)
+	var release := smoothstep(times[core], times[core] + 0.18, phase)
+	var size := Vector2(158, 169) * (1.0 - 0.15 * focus + 0.27 * release)
+	for i in 3:
+		var arc := angle + i * TAU / 3
+		var tint: Color = COLORS[i]
+		var point := center + Vector2.from_angle(arc) * size
+		crescent(center, size, arc, 1.81, 22 if i == core else 12, tint, heat)
+		glow(point, Vector2.ONE * 41, tint, 0.75 * heat)
+		if focus > 0.0 and release < 1.0:
+			var target := Vector2(facing * 78, -78)
+			streak(point, point.lerp(target, focus), 14.0 * facing, 18, tint, heat * (1.0 - release))
+
 func _front() -> void:
 	if not visible or heat < 0.02: return
+	if id == Arts.CORES:
+		for i in 6:
+			var u := fposmod(phase * 3.4 + i * 0.31, 1.0)
+			var side := 1.0 - 2.0 * (i % 2)
+			var at := Vector2(side * (96 + u * 83), -23 - u * (83 + 13 * i))
+			front.streak(at, at + Vector2(27 * side, -45), 11 * side, 6, COLORS[core], heat * sin(PI * u))
+		return
 	if id == Arts.QUAKE:
 		for i in 6:
 			var side := 1.0 - 2.0 * (i % 2)

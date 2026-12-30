@@ -186,6 +186,8 @@ func _ground() -> void:
 				if hit.beat == 0: floor_fx.fracture(hit.at, t, hit.radius, game.PROJECT)
 				else: floor_fx.aftershock(hit.at, minf(1.0, t * 1.65), hit.get("inner", 0.0), hit.radius, game.PROJECT)
 			Arts.CORES:
+				if hit.beat == 0:
+					floor_fx.swing(hit.at + Vector2(95 * signf(hit.axis.x), -78), hit.axis, 2, t)
 				var reach: Vector2 = game.PROJECT * hit.radius * (1.0 - pow(1.0 - t, 5.0))
 				for i in 3:
 					floor_fx.crescent(hit.at, reach, i * TAU / 3 + hit.beat + t, 2.3, 10 + 5 * hit.beat, ICE if hit.beat == 0 else SUN, 1.0 - t)
@@ -287,8 +289,10 @@ func _draw_combo() -> void:
 func _strike_core(hit: Dictionary, t: float) -> void:
 	var facing := signf(hit.axis.x)
 	match hit.beat:
-		0: swing(hit.at + Vector2(97 * facing, -91), hit.axis, 2, t)
-		1: pierce(hit.at + Vector2(82 * facing, -98), hit.axis, t, true)
+		0:
+			var fist: Vector2 = hit.at + Vector2(95 * facing, -78)
+			streak(fist, fist + hit.axis * (53.0 + 62.0 * t), 12 * facing, 9, ICE, 1.0 - t)
+		1: pierce(hit.at + Vector2(95 * facing, -97) + hit.axis * 40, hit.axis, t, true)
 		2:
 			if not hit.shielded: return
 			var chest := motion.shoulder(0).lerp(motion.shoulder(1), 0.5) + Vector2.DOWN * 18
