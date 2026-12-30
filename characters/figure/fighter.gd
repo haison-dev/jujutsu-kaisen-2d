@@ -35,6 +35,7 @@ func display(next: Body, id: String) -> void:
 			add_child(_sets[id])
 		_sets[id].show()
 		look = id
+	if _sets[id].form: pose = _sets[id].form.posture(_sets[id].set_data, pose)
 	_sets[id].show_pose(pose)
 
 func idle(seconds: float, dt := 0.0) -> void:

@@ -1,6 +1,6 @@
 # Ngoại trang theo lớp nhân vật
 
-**Bàn giao cho Claude Code · 30/12/2026.** Ngoại trang phải phù hợp với lớp nhân vật. Yuji và Megumi dùng chung hai bộ Gojo và Sukuna. Đã có hai biểu tượng và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/xem.html). Chờ Claude ghép luật mua, mặc và khôi phục theo lớp. Chỉ số, thưởng EXP, giá và điều kiện mở dưới đây là **đề xuất để thử**. Chưa bán hai bộ, chưa cộng chỉ số hay EXP cho người chơi.
+**Bàn giao cho Claude Code · 30/12/2026.** Ngoại trang phải phù hợp với lớp nhân vật. Yuji và Megumi dùng chung hai bộ Gojo và Sukuna. Đã có hai biểu tượng và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html). Chờ Claude ghép luật mua, mặc và khôi phục theo lớp. Chỉ số, thưởng EXP, giá và điều kiện mở dưới đây là **đề xuất để thử**. Chưa bán hai bộ, chưa cộng chỉ số hay EXP cho người chơi.
 
 ## Phạm vi đã thống nhất
 
@@ -20,6 +20,22 @@
 | Panda | `guardian` | Chặn | Bộ riêng giữ vóc gấu và tỷ lệ tay chân Panda |
 
 Tên và mẫu của các bộ dành riêng cho Nobara và Panda chưa chốt. Sáu bộ cũ tiếp tục dùng như trước. [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và phần hình thống nhất dùng [`Form.supports(outfit: String, class_id: StringName)`](../characters/figure/form.gd). Với hai mã biến hình, lớp trống hoặc lạ cũng bị chặn. Chưa thêm trường lớp vào `Wardrobe.entry(id)`. Khi ghép luật, dùng cùng một điều kiện cho hình, giao diện và cơ chế để tránh lệch danh sách cho phép.
+
+<a id="cach-ve"></a>
+## Cách vẽ ngoại trang biến hình
+
+- **Không cắt một tranh đứng rồi bẻ sang dáng chạy và đánh.** Mỗi động tác dùng tranh liền đã có của lớp, theo [mục 15](QUY-CHUAN-VE.md#figure-art). Tay áo và ống quần giữ nguyên một mảnh, không cắt ở khuỷu hay gối.
+- [cut_forms.gd](../characters/figure/source/cut_forms.gd) tô lại các mảnh đó theo màu vải của tranh gốc. Đầu, cổ áo, vết rách vai và dáng đứng lấy nguyên từ tranh gốc.
+- Áo của Yuji hở một khe dưới mũ đỏ. Khi mặc cả hai bộ, Yuji mượn áo kín cổ của Megumi ở động tác tương ứng. Bảng `JACKETS` nằm trong [form.gd](../characters/figure/form.gd). Riêng cú đấm chéo giữ áo của Yuji, với lớp bóng `shade` dưới mũ.
+- Ở thế thủ và cú đá của Yuji, mỗi tay chân lấy bản vẽ có độ gập gần nhất trong các bộ tranh của Yuji (`_redraw`), để nếp áo không bị xé. Khớp và độ dài giữ nguyên. Không lấy ống quần dáng chạy vì tất nằm ở giày.
+- **Gojo khi chạy** giữ nguyên từng khớp của lớp. Hai tranh nguồn `gojo_run_yuji.png`, `gojo_run_megumi.png` vẽ đè lên dáng chạy của từng lớp. [cut_gojo_run.gd](../characters/figure/source/cut_gojo_run.gd) tách layer theo đúng khuôn cắt của lớp, đặt vào đúng ô atlas rồi nhuộm vải theo tranh đứng. Đầu và cổ áo ở `forms/gojo_run`, cỡ chỉnh bằng `RUN_HEAD`, `RUN_COLLAR`. Tay, quần và giày phải trùng khuôn lớp trên 95%, `check_forms.gd` tự đo.
+- **Sukuna khi chạy** đứng thẳng lưng hơn lớp: `posture` trong [form.gd](../characters/figure/form.gd) bớt độ nghiêng thân (`UPRIGHT`) và nâng cổ (`NECK_UP`). Hông và bước chân giữ nguyên.
+- Đầu khi đứng và khi cử động lệch dưới 6%. Dáng đứng cao 94–101% dáng của lớp.
+- Vẽ lại một bộ bằng cách chạy lệnh dưới lần lượt với `own`, `yuji`, `megumi`, `stand`, rồi `jacket`. Với Gojo, chạy thêm `cut_gojo_run.gd` sau cùng vì `yuji` và `megumi` ghi đè mảnh chạy. Sau đó chạy `--import` và `check_forms.gd`.
+
+```powershell
+& $godot --headless --audio-driver Dummy --script res://characters/figure/source/cut_forms.gd -- gojo own
+```
 
 ## Dữ liệu giao diện sẽ đọc
 

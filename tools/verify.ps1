@@ -6,7 +6,7 @@ $godot = '..\Tools\Godot-4.5.1\Godot_v4.5.1-stable_win64_console.exe'
 if (-not (Test-Path -LiteralPath $godot)) { $godot = (Get-Command godot -ErrorAction Stop).Source }
 function Invoke-CampusCheck([string[]] $Options) {
     $label = $Options -join ' '
-    if ($StructureOnly -and $label -ne '--script res://tools/check_structure.gd') { return }
+    if ($StructureOnly -and $label -notin '--script res://tools/check_structure.gd', '--script res://tools/check_docs.gd') { return }
     $log = @(& $godot --headless --audio-driver Dummy @Options 2>&1 | ForEach-Object { "$_" })
     $code = $LASTEXITCODE
     if ($code -ne 0 -or $log -match 'ERROR:|Assertion failed') {
@@ -20,6 +20,8 @@ function Invoke-CampusCheck([string[]] $Options) {
 }
 Invoke-CampusCheck -Options @('--import')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_structure.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/check_docs.gd')
+Invoke-CampusCheck -Options @('--script', 'res://tools/figure/check_overlay.gd')
 Invoke-CampusCheck -Options @('--script', 'res://check_campus.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_travel.gd')
 Invoke-CampusCheck -Options @('--script', 'res://tools/check_builds.gd')

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/figure/part_atlas.gd" id="atlas"]
+[ext_resource type="Texture2D" path="res://characters/figure/forms/gojo_jackets.png" id="sheet"]
+
+[resource]
+script = ExtResource("atlas")
+texture = ExtResource("sheet")
+zoom = 0.5
+boxes = Dictionary[StringName, Rect2i]({
+&"run": Rect2i(418, 292, 500, 406),
+&"guard": Rect2i(348, 366, 372, 428),
+&"punch": Rect2i(430, 318, 354, 374),
+&"power": Rect2i(348, 418, 380, 410),
+&"kick": Rect2i(156, 330, 360, 336),
+&"stand": Rect2i(288, 378, 370, 490)
+})
+spots = Dictionary[StringName, Vector2i]({
+&"run": Vector2i(8, 8),
+&"guard": Vector2i(274, 8),
+&"punch": Vector2i(476, 8),
+&"power": Vector2i(669, 8),
+&"kick": Vector2i(875, 8),
+&"stand": Vector2i(1071, 8)
+})

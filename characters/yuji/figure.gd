@@ -55,6 +55,7 @@ func display(next: Body, id: String) -> void:
 			_canvas.add_child(_sets[id])
 		_sets[id].show()
 		look = id
+	if _sets[id].form: pose = _sets[id].form.posture(_sets[id].set_data, pose)
 	_sets[id].show_pose(pose)
 
 # Without dt the figure stands at once. With dt it settles out of the run.
