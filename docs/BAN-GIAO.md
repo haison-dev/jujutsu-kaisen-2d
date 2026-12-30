@@ -1,5 +1,7 @@
 # Bàn giao
 
+**30/12/2026 · Yuji ô 6.** [Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/live-6.mp4) dùng [thế đấm ô 3 và 2](../characters/yuji/moves.gd) luân phiên năm nhịp trong 1 giây. Vệt sáng theo tay, điện xòe sau lưng ở nhịp cuối. Đạt `check_yuji_fx.gd -- --slot=6` hai hướng 30/60/120 Hz khi bật ô 4, `check_stand.gd` và `check_eight_skills.gd -- --class=brawler`. Clip ghép CPU.
+
 **30/12/2026 · Yuji ô 7.** [Phá Địa Quyền](../.codex-attachments/tam-ky-nang/yuji/live-7.mp4) dùng [cú đấm ô 2](../characters/yuji/moves.gd). Điện từ nắm tay, [nứt đất và đá bật](../characters/yuji/skill_fx.gd) tại tâm trúng lúc 0,34 s. Đạt `check_yuji_fx.gd -- --slot=7` hai hướng 30/60/120 Hz, `check_eight_skills.gd -- --class=brawler`, `check_stand.gd` và `check_structure.gd`. Clip ghép CPU, chưa kiểm trên GPU.
 
 **29/12/2026** · Nhân viên trực tiếp phụ trách dịch vụ tại [trường](../.codex-attachments/npc-services/preview-0.png), [Phố ga Kawasaki](../.codex-attachments/npc-services/preview-7.png) và năm khu an toàn. Xem [cách đi và kiểm thử](#khu-giao-vien).

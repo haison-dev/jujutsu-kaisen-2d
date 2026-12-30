@@ -8,7 +8,7 @@ const Stand := preload("res://characters/figure/stand.gd")
 enum { JAB, CROSS, UPPERCUT, RUSH, DOUBLE, FLASH, POWER, SWEEP, FLURRY, SMASH, FLASH_CHAIN }
 # The arm that strikes: 0 is the far one, 1 the near one.
 const SIDES: Array[int] = [0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0]
-const STANDING_LOOKS := ["stand", "flurry", "black_chain"]
+const STANDING_LOOKS := ["stand", "black_chain"]
 
 # The pose exactly as painted.
 static func painted(id: String) -> Body:
@@ -328,50 +328,19 @@ static func strike_index(action: int, elapsed: float) -> int:
 		if elapsed < beats[i].y + follow: return i
 	return beats.size() - 1
 
-# Both feet stay in the standing painting. The shoulder on the near side rolls
-# across the chest as the far elbow withdraws. The second pair aims lower.
-static func _flurry(rest: Body, duration: float) -> Array:
-	var stand := Stand.pose("yuji", 0.0)
-	var keys := [[0.0, rest, "stand", ""]]
-	for i in FLURRY_BEATS.size():
-		var timing: Vector2 = FLURRY_BEATS[i]
-		var side := i % 2
-		var final := i == FLURRY_BEATS.size() - 1
-		var lower := i == 2 or i == 3
-		var turn := then(stand, Vector2(-22 if final else 16, 89 if final else 49), -0.07 if final else 0.10)
-		turn.bounce = 0.8
-		turn.head = 0.05
-		_arm(turn, 0, 0.16 if side == 0 else 0.47, 2.45, Vector2(-42, 14) if side == 0 else Vector2.ZERO)
-		_arm(turn, 1, 0.42 if side == 0 else -0.53, 2.33 if side == 0 else 1.83)
-		var drive := Vector2(106 if final else 86, 81 if lower else 49)
-		var strike := then(stand, drive, 0.34 if side == 0 else 0.46)
-		strike.bounce = -1.23
-		strike.head = -0.086 if final else -0.03
-		var line := 1.48 if lower else 1.67
-		if side == 0:
-			_arm(strike, 0, line - 0.06, line + 0.04, Vector2(19, -17), 0.04)
-			_arm(strike, 1, -0.21, 2.11, Vector2(0, -17), -0.14)
-			if final:
-				_arm(turn, 0, -0.38, 1.85)
-				_arm(strike, 0, 1.32, 2.08, Vector2(6, 8), -0.13)
-				strike.head -= 0.04
-		else:
-			_arm(strike, 0, 0.05, 2.64, Vector2(-30, 11), -0.12)
-			_arm(strike, 1, line - 0.10, line + 0.08, Vector2(166, 20), 0.06)
-		var follow := then(strike, Vector2(9, 2), 0.014)
-		follow.wrist[side] -= 0.08
-		if final:
-			follow.lower[side] += 0.16
-			follow.upper[side] += 0.08
-		follow.bounce = 1.0
-		keys.append([timing.x, turn, "flurry", "", 0.4])
-		keys.append([timing.y, strike, "flurry", "in"])
-		keys.append([timing.y + (0.055 if final else 0.032), follow, "flurry", "out"])
-	var cover := then(stand, Vector2(19, 45), 0.085)
-	_arm(cover, 0, 0.64, 2.42)
-	_arm(cover, 1, 0.32, 2.23)
-	keys.append([0.90, cover, "flurry", ""])
-	keys.append([duration, stand, "stand", "", 0.79])
+# Alternate the existing Flash jab and Double cross. Keep the painted guard,
+# impact and follow-through of each strike, retimed to the combo's hit windows.
+static func _series(rest: Body, duration: float, beats: Array, follow: float, finish: float) -> Array:
+	var keys := [[0.0, rest, "guard", ""]]
+	for i in beats.size():
+		var beat: Vector2 = beats[i]
+		var punch := jab(rest, duration, beat.y, 1.7, 0.10) if i % 2 == 0 else cross(rest, duration, beat.y, DOUBLE)
+		keys.append([beat.x, punch[1][1], "guard", "", 0.42])
+		keys.append(punch[2])
+		var through: Array = punch[3]
+		through[0] = beat.y + (finish if i == beats.size() - 1 else follow)
+		keys.append(through)
+	keys.append([duration, idle(0.0), "guard", "", 0.42])
 	return keys
 
 # Four deliberate weight transfers: low body blow, overhand, rising hook and full cross.
@@ -437,7 +406,7 @@ static func keys_for(action: int, rest: Body, d: float, hit: float) -> Array:
 		UPPERCUT: return uppercut(rest, d, hit)
 		FLASH: return jab(rest, d, hit, 1.7, 0.10)
 		SWEEP: return _sweep(rest, d, hit)
-		FLURRY: return _flurry(rest, d)
+		FLURRY: return _series(rest, d, FLURRY_BEATS, 0.032, 0.055)
 		SMASH: return cross(rest, d, hit, DOUBLE)
 		FLASH_CHAIN: return _chain(rest, d)
 	return power(rest, d)

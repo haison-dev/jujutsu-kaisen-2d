@@ -173,12 +173,7 @@ func wake(hero: Node2D, slot: int, time: float, point: Vector2, beat: int, aura:
 		5:
 			_sweep(hero, point, time, fade)
 		6:
-			var side := 1 if beat % 2 == 0 else -1
-			var y := -103.0 - side * 89.0
-			var arc := 81.0 * side
-			_arc(hero, Vector2(-133, y), wave, arc, clock, 8.2, fade, false)
-			_arc(hero, Vector2(-88, -101 + 89 * side), wave, -arc, clock + 0.6, 5.7, fade, false)
-			Paint._paint(hero, beat % 2, point, Vector2(380, 304), 0.98 * fade, -0.18 * side)
+			_flurry(hero, wave, beat, clock, age, fade)
 		7:
 			for i in 3:
 				var top := Vector2(-117 + 126 * i, -284 + 48 * sin(clock * 0.34 + i))
@@ -194,6 +189,23 @@ func wake(hero: Node2D, slot: int, time: float, point: Vector2, beat: int, aura:
 		hero.queue_streak(tail, tip, 4.8, Color(rim, alpha))
 		hero.queue_streak(tail.lerp(tip, 0.35), tip, 2.0, Color(light, alpha))
 	hero.draw_streaks()
+
+# The first pairs alternate high and low. The last punch fans out behind the fighter.
+func _flurry(hero: Node2D, fist: Vector2, beat: int, clock: float, age: float, fade: float) -> void:
+	var side := 1 if beat % 2 == 0 else -1
+	if beat == 4:
+		var open := smoothstep(-0.04, 0.06, age)
+		for i in 5:
+			var lane := float(i - 2)
+			var tail := Vector2(-166 - 92 * open + absf(lane) * 36, -122 + lane * (41 + 42 * open))
+			_arc(hero, fist, tail, 22 * lane, clock + i, 7.6, fade, false)
+			hero.queue_streak(tail, tail + Vector2(-52, lane * 18), 2.7, Color(ICE, fade))
+		Paint._paint(hero, 2, fist, Vector2(420, 317), fade)
+		return
+	var arc := 81.0 * side
+	_arc(hero, Vector2(-133, -103 - side * 89), fist, arc, clock, 8.2, fade, false)
+	_arc(hero, Vector2(-88, -101 + 89 * side), fist, -arc, clock + 0.6, 5.7, fade, false)
+	Paint._paint(hero, beat % 2, fist, Vector2(362, 278), 0.91 * fade, -0.18 * side)
 
 # The punch discharges through the target. The foot of the bolt stays on the arena floor.
 func impact_line(hero: Node2D, fist: Vector2, ground: Vector2, age: float) -> void:

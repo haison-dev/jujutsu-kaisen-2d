@@ -95,27 +95,38 @@ func _flurry(face: int, hz: int) -> void:
 	var stage := _field(face)
 	var hero := stage.hero as Painted
 	var rig := hero.rig
-	var feet := [rig.foot(0), rig.foot(1)]
+	var joints := PackedVector2Array()
 	var times := [0.12, 0.26, 0.40, 0.54, 0.76]
 	var count := 0
+	var ticks := 0
+	var total := 0
+	hero.buff = 12.0
 	stage.cast(6)
-	check(hero.action == hero.FISTS and rig.action == hero.FISTS and hero.active_slot == 6, "Liên Hoàn Quyền có chuyển động riêng")
-	for frame in ceili(1.05 * hz):
+	check(hero.action == hero.FISTS and rig.action == hero.FISTS and hero.active_slot == 6, "Sai chuỗi Liên Hoàn Quyền")
+	for frame in ceili(1.07 * hz):
 		hold(stage)
 		stage.advance(1.0 / hz)
+		ticks += 1
+		joints = _pose(hero, joints, hz)
 		if not stage.acting: break
 		var now := hero.elapsed
 		if count < times.size() and now >= times[count]:
-			var skin: Node2D = rig._sets[rig.look]
-			var fist: Vector2 = skin.to_global(skin.fist(rig.pose, count % 2))
-			check(rig.look == "flurry" and signf(hero.scale.x) == face, "Đúng hướng và dáng Liên Hoàn Quyền")
-			check(fist.distance_to(rig.mark(0)) < 0.001 and hero.fist_position().x > 88.0, "Đổi tay và chạm đúng tầm, nhịp %d" % count)
-			check(hero.targets.size() == 1 and hero.targets[0].distance_to(stage.targets[0].position) < 3.0, "Vệt trúng theo đúng mục tiêu")
+			var label := "Liên Hoàn Quyền, nhịp %d" % [count + 1]
+			check(now <= times[count] + 1.0 / hz + 0.0001, label + " chậm nhịp")
+			_strike(hero, face, count % 2)
+			check(hero.targets.size() == 1 and hero.targets[0].distance_to(stage.targets[0].position) < 3.0, label + " sai mục tiêu")
+			var contact: Vector2 = stage.targets[0].position + Vector2(0, rig.mark(0).y - hero.position.y)
+			check(hero.center.is_equal_approx(contact), label + " điểm lóe không theo chiều cao nắm đấm")
+			total += _damage(stage, 6, count)
 			count += 1
 			await process_frame
-		check(hero.beat == count and hero.blow == count - 1, "Vệt theo đúng nhịp gây sát thương")
-		for side in 2: check(feet[side].distance_to(rig.foot(side)) < 0.001, "Không trượt chân ở nhịp %d" % count)
-	check(count == 5 and rig.look == "stand", "Đủ năm đòn và trở về đứng")
+			await process_frame
+			check(hero.foreground.visible, label + " thiếu hiệu ứng tiếp xúc")
+		check(hero.beat == count and hero.blow == count - 1, "Đòn và hiệu ứng lệch nhịp")
+		check(HUGE - stage.targets[0].hp == total, "Sát thương không trùng với nhịp đánh ô 6")
+		check(stage.splash_fx._impacts.is_empty() and stage.targets[1].hp == HUGE, "Đánh lan sai nhịp")
+	near(float(ticks) / hz, 1.0, "Thời lượng ô 6", 1.0 / hz + 0.0001)
+	check(count == times.size() and rig.look == "stand", "Đủ năm đòn và trở về đứng")
 	_clean(hero)
 	stage.free()
 

@@ -47,7 +47,7 @@ func _strike_skill(slot: int, index: int, at: Vector2, radius: float, points: Ar
 		ground_contact = at
 		center = at
 		extent = CampusGame.PROJECT * radius
-	elif slot == 8 and not targets.is_empty():
+	elif slot in [6, 8] and not targets.is_empty():
 		center = at + Vector2(0.0, rig.mark(0).y - position.y)
 
 func _end_skill(slot: int) -> void:
@@ -67,7 +67,12 @@ func _draw() -> void:
 		if action != 3 or elapsed >= VANISH:
 			charge.wake(self, action - 2, elapsed, mark, index, flames.visible)
 	super._draw()
-	if active_slot == 7 and blow >= 0 and extent.x > 0 and not is_respawning():
+	if active_slot == 6 and blow >= 0 and not targets.is_empty() and not is_respawning():
+		# The impact plume passes behind the hand. Only the two thin trails cross the glove.
+		var age: float = elapsed - BEATS[FISTS][blow]
+		var span := 0.15 if blow == 4 else 0.09
+		if age < span: SkillFX.contact(self, to_local(center), age / span)
+	elif active_slot == 7 and blow >= 0 and extent.x > 0 and not is_respawning():
 		var ground := to_local(ground_contact)
 		var age := elapsed - impact_time()
 		charge.impact_line(self, fist_position(), ground, age)
@@ -125,9 +130,3 @@ func _draw_contact() -> void:
 		var timing: Vector2 = Figure.Moves.FLURRY_BEATS[index]
 		var elbow := to_local(rig.mark(2))
 		SkillFX.rapid_fist(foreground, fist_position(), elbow, elapsed, timing, index)
-		if blow >= 0 and not targets.is_empty():
-			var age: float = elapsed - BEATS[FISTS][blow]
-			var span := 0.15 if blow == 4 else 0.09
-			if age < span:
-				var target := to_local(targets[0] + Vector2.UP * (116 if blow in [2, 3] else 133))
-				SkillFX.contact(foreground, target, age / span)
