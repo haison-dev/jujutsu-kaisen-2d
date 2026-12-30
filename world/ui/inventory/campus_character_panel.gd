@@ -13,11 +13,12 @@ const EYE := preload("res://world/ui/art/visibility.svg")
 
 const FEET := Vector2(313, 436)
 const Wardrobe := preload("res://world/progression/wardrobe.gd")
+const WardrobePanel := preload("res://world/ui/inventory/wardrobe_panel.gd")
 
 var idle_time := 0.0
 var rig: Node2D
 var _stage: CampusGame
-var wardrobe := preload("res://world/ui/inventory/wardrobe_panel.gd").new()
+var wardrobe := WardrobePanel.new()
 var potential := preload("res://world/ui/inventory/campus_potential.gd").new()
 
 func attach(hud: CampusHUD) -> void:
@@ -78,7 +79,8 @@ func draw(hud: CampusHUD, origin: Vector2) -> void:
 		if wardrobe.slot == Wardrobe.MOUNT and not wardrobe.preview(progress, Wardrobe.MOUNT).is_empty():
 			Art.item(hud, wardrobe.selected, origin + Vector2(235, 330), 160)
 		if wardrobe.trying(progress):
-			shop.centered("Xem trước", Rect2(origin + Vector2(188, 452), Vector2(250, 28)), 17, Shop.GOLD)
+			var note := "Xem thử · Chưa cộng chỉ số" if wardrobe.has_tiers else "Xem trước"
+			shop.centered(note, Rect2(origin + Vector2(164, 452), Vector2(298, 28)), 17, Shop.GOLD)
 	hud.draw_set_transform(origin + _feet(), 0, Vector2(1, 0.15))
 	hud.draw_circle(Vector2.ZERO, 91, Color("1e1019a0"))
 	hud.draw_set_transform(Vector2.ZERO)
@@ -97,7 +99,9 @@ func draw(hud: CampusHUD, origin: Vector2) -> void:
 func draw_slot(hud: CampusHUD, slot: String, center: Vector2, side: float) -> void:
 	var item = hud.g.progress.collection.equipped.get(slot)
 	var box := Rect2(center - Vector2.ONE * side * 0.5, Vector2.ONE * side)
-	hud.Look.slot(hud, box, hud.Look.AMBER, item != null)
+	var outfit := wardrobe.ranked_outfit(hud.g.progress, slot)
+	var tint: Color = WardrobePanel.rarity(outfit).get("color", hud.Look.AMBER)
+	hud.Look.slot(hud, box, tint, item != null)
 	if item:
 		Art.item(hud, item.icon, center, side * 0.78)
 		return

@@ -5,6 +5,7 @@ const Chests := preload("res://world/equipment/chests.gd")
 const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Art := preload("res://world/ui/hud_art.gd")
 const Collection := preload("res://world/ui/inventory/campus_collection.gd")
+const WardrobePanel := preload("res://world/ui/inventory/wardrobe_panel.gd")
 const STATS := {"attack": "Công", "defense": "Thủ", "hp": "HP", "ce": "CE"}
 const WIDTH := 342
 const PALE := Color("f7e5c9")
@@ -132,10 +133,16 @@ static func _draw_chest(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 static func _draw_collection(hud: CampusHUD, id: String, mouse: Vector2) -> void:
 	var entry: Dictionary = Collection.ENTRIES[id]
 	var collection := hud.g.progress.collection
-	var box := bounds(mouse, hud.size_ui(), 145)
-	box.position.x = maxf(box.position.x, 12)
+	var outfit := hud.bag.character.wardrobe.ranked_outfit(hud.g.progress, id)
+	var height := 145 if outfit.is_empty() else WardrobePanel.detail_height(outfit) + 32
+	var box := bounds(mouse, hud.size_ui(), height)
+	box.position.x = maxf(box.position.x, hud.bag.origin().x + 606)
 	var p := box.position
-	hud.paper(box, Color("21140cfa"), 6, hud.GOLD)
+	hud.paper(box, Color("21140cfa"), 6, WardrobePanel.rarity(outfit).get("color", hud.GOLD))
+	if not outfit.is_empty():
+		WardrobePanel.draw_equipped(hud, outfit, Rect2(p + Vector2(12, 5), Vector2(WIDTH - 24, WardrobePanel.LINE_HEIGHT)))
+		hud.shop.centered("Chọn Xem sưu tập để so sánh.", Rect2(p + Vector2(12, height - 31), Vector2(WIDTH - 24, 24)), 16, hud.GOLD)
+		return
 	hud.shop.label(entry.name, p + Vector2(16, 26), 18, hud.GOLD)
 	hud.shop.label(collection.name_for(id), p + Vector2(16, 52), 17, PALE)
 	var status: String = "Đang sử dụng" if collection.equipped.has(id) else entry.empty

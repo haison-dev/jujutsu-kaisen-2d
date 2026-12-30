@@ -18,10 +18,11 @@ func check_size(size: Vector2i) -> void:
 		_layout()
 		tap(panel.tab(p).get_center())
 		await check_labels(["Chỉ số", "Tiềm năng", "Sưu tập", "Ngoại trang", "Thú cưỡi", "Danh hiệu", "Cần cấp 5"])
-		check(panel.active and panel.ids.size() == 6, "Chưa mở đủ mẫu ngoại trang")
+		check(panel.active and panel.ids.size() == Wardrobe.OUTFITS.size(), "Chưa mở đủ mẫu ngoại trang")
 		tap(panel.action(p).get_center())
 		check(not panel.pending and stage.progress.wardrobe.owned.is_empty(), "Mua được khi chưa đủ cấp")
 		await _test_outfits()
+		if not failed: await _test_ranked()
 		if not failed: await _test_titles()
 		if not failed: await _test_mounts()
 		if not failed: await _bag()
@@ -38,7 +39,7 @@ func _layout() -> void:
 	var bounds := Rect2(p + character.PANEL.position, character.PANEL.size)
 	var controls: Array[Rect2] = [panel.action(p), panel.alternate(p), panel.arrow(p, false), panel.arrow(p, true)]
 	for i in 3: controls.append(panel.category(p, i))
-	for i in panel.PER_PAGE: controls.append(panel.card(p, i))
+	for i in panel.page_size: controls.append(panel.card(p, i))
 	for i in controls.size():
 		check(bounds.encloses(controls[i]) and controls[i].size.y * hud.scale.y >= 44, "Vùng bấm quá nhỏ hoặc ngoài bảng %s" % controls[i])
 		for j in i: check(not controls[i].intersects(controls[j]), "Vùng bấm đè nhau")
@@ -101,7 +102,8 @@ func _test_outfits() -> void:
 	progress.story.step = progress.story.Step.COMPLETE
 	progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
 	for i in range(1, panel.ids.size()):
-		tap(panel.card(p, i).get_center())
+		if i % panel.page_size == 0: tap(panel.arrow(p, true).get_center())
+		tap(panel.card(p, i % panel.page_size).get_center())
 		var which := panel.ids[i]
 		var data := Wardrobe.entry(which)
 		var money := progress.yen
@@ -113,6 +115,71 @@ func _test_outfits() -> void:
 		tap(panel.action(p).get_center())
 		_refresh()
 		check(progress.collection.icon_for(slot) == which and _outfit(stage.hero) == Wardrobe.art_path(which), "Đổi bộ thất bại " + which)
+	_saved()
+
+func _test_ranked() -> void:
+	# Exercise the display contract without changing shop rules, save data or the shared catalog.
+	var progress := stage.progress
+	var bag := hud.bag
+	var worn: String = progress.wardrobe.worn[Wardrobe.OUTFIT]
+	var candidate := panel.ids.front() as String
+	var real := progress.wardrobe.snapshot()
+	var stats := bag.character.stats(stage)
+	var exp_before := progress.current_exp
+	panel.catalog = Wardrobe.CATALOG.duplicate(true)
+	var outfits: Dictionary = panel.catalog[Wardrobe.OUTFIT]
+	outfits[worn].tier = 5
+	outfits[worn].bonuses = {
+		"hp": 0.08, "physical_guard": 0.05, "curse_guard": 0.05, "energy_regen": 0.06, "cooldown": 0.03, "exp": 0.1,
+	}
+	outfits[candidate].tier = 5
+	outfits[candidate].bonuses = {
+		"physical_attack": 0.05, "curse_attack": 0.05, "crit": 0.03, "crit_damage": 0.08, "penetration": 0.03, "exp": 0.1,
+	}
+	panel.show(progress)
+	_layout()
+	check(panel.page > 0 and panel.selected == worn, "Mở Sưu tập không tìm trang có bộ đang mặc")
+	var tier := WardrobePanel.rarity(outfits[worn])
+	check(tier.color == WardrobePanel.Gear.RARITIES[5].color, "Sai màu phẩm ngoại trang")
+	await check_labels([tier.name, "HP +8%", "EXP +10%", "Không nhận thêm EXP"])
+	tap(panel.arrow(p, true).get_center())
+	_refresh()
+	check(panel.page == 0 and panel.selected == candidate and panel.trying(progress), "Lật trang không chọn bộ thử")
+	await check_labels(["Đang mặc", "Đang xem", "Xem thử · Chưa cộng chỉ số", "HP +8%", "Hồi CE +6%", "Sát thương chí mạng +8%", "Xuyên thủ +3%", "EXP +10%"])
+	for column in 2:
+		var x := p.x + 754 + 270 * column
+		var labels := PackedStringArray()
+		for pos in hud.captions:
+			if absf(pos.x - x) > 1 or pos.y < p.y + 399 or pos.y > p.y + 530: continue
+			var value := hud.captions[pos]
+			labels.append(value)
+			check(hud.shop.width(value, 17) < 258, "Chữ vượt cột so sánh " + value)
+		check(labels.size() == 6 and labels.has("EXP +10%"), "Thiếu dòng so sánh %s" % str(labels))
+	check(progress.wardrobe.snapshot() == real and progress.current_exp == exp_before, "Xem thử đã đổi save hoặc EXP")
+	check(bag.character.stats(stage) == stats and _outfit(stage.hero) == Wardrobe.art_path(worn), "Xem thử làm thay đổi chỉ số hoặc hình đang mặc")
+	set_level(progress.GROWTH.MAX_LEVEL - 1)
+	outfits[candidate].bonuses.exp = 0.0825
+	await check_labels(["Xanh tăng", "EXP +10%", "EXP +8,25%"])
+	check(not "\n".join(hud.labels).contains("Không nhận thêm EXP"), "Chặn EXP trước cấp tối đa")
+	set_level(progress.GROWTH.MAX_LEVEL)
+	var cell := bag.character.collection_cell(bag.origin(), 0)
+	var hover := InputEventMouseMotion.new()
+	hover.position = cell.get_center() * hud.scale
+	stage._unhandled_input(hover)
+	await check_labels(["Chọn Xem sưu tập để so sánh", "HP +8%", "Cấp tối đa · Không nhận EXP"])
+	tap(cell.get_center())
+	var menu := bag._menu_box(1)
+	check(Rect2(bag.origin(), bag.SIZE).encloses(menu), "Menu ngoại trang vượt ngoài Túi")
+	await check_labels(["Thần thoại", "Hồi CE +6%", "EXP +10%", "Xem sưu tập"])
+	tap(bag._action_rect(bag.ItemAction.COLLECTION).get_center())
+	check(panel.active and panel.selected == worn and not panel.trying(progress), "Túi chưa quay lại bộ đang mặc")
+	tap(panel.alternate(p).get_center())
+	_refresh()
+	await check_labels(["Đang ẩn", "HP +8%", "EXP +10%"])
+	check(progress.wardrobe.snapshot() == real and _outfit(stage.hero).is_empty(), "Ẩn hình đã tháo bộ đang mặc")
+	tap(panel.alternate(p).get_center())
+	panel.catalog = Wardrobe.CATALOG
+	panel.show(progress)
 	_saved()
 
 func _test_titles() -> void:

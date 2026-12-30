@@ -15,6 +15,7 @@ enum Filter { ALL, GEAR, SUPPLIES }
 enum View { ITEMS, CHARACTER }
 enum ItemAction { PRIMARY, SELL, FORGE, SALVAGE, ASSIGN, GEMS, OPEN_FORGE, COLLECTION }
 const Collection := preload("res://world/ui/inventory/campus_collection.gd")
+const WardrobePanel := preload("res://world/ui/inventory/wardrobe_panel.gd")
 const VIEW_NAMES := ["Túi đồ", "Nhân vật"]
 const Shop := preload("res://world/ui/inventory/campus_shop.gd")
 const Art := preload("res://world/ui/hud_art.gd")
@@ -204,7 +205,9 @@ func _menu_actions() -> Array[ItemAction]:
 	return actions
 
 func _menu_header() -> float:
-	if Collection.ENTRIES.has(selected): return 73.0
+	if Collection.ENTRIES.has(selected):
+		var outfit := character.wardrobe.ranked_outfit(stage.progress, selected)
+		return 73.0 if outfit.is_empty() else WardrobePanel.detail_height(outfit)
 	return 64.0 if forging else 0.0
 
 func _menu_box(count: int) -> Rect2:
@@ -212,6 +215,7 @@ func _menu_box(count: int) -> Rect2:
 	var anchor := p + _menu_anchor
 	var height := 10.0 + count * MENU_BUTTON_HEIGHT + _menu_header()
 	var x := anchor.x + 16
+	if Collection.ENTRIES.has(selected): x = p.x + 606
 	if x + MENU_WIDTH > p.x + SIZE.x - 18: x = anchor.x - MENU_WIDTH - 16
 	var y := clampf(anchor.y - 16, p.y + 134, p.y + 610 - height)
 	return Rect2(Vector2(maxf(x, p.x + 30), y), Vector2(MENU_WIDTH, height))
@@ -591,8 +595,11 @@ func _draw_menu() -> void:
 	if actions.is_empty(): return
 	var progress := stage.progress
 	var box := _menu_box(actions.size())
-	hud.Look.panel(hud, box, hud.Look.AMBER)
-	if Collection.ENTRIES.has(selected):
+	var outfit := character.wardrobe.ranked_outfit(progress, selected)
+	hud.Look.panel(hud, box, WardrobePanel.rarity(outfit).get("color", hud.Look.AMBER))
+	if not outfit.is_empty():
+		WardrobePanel.draw_equipped(hud, outfit, Rect2(box.position + Vector2(8, 5), Vector2(box.size.x - 16, WardrobePanel.LINE_HEIGHT)))
+	elif Collection.ENTRIES.has(selected):
 		var line := Rect2(box.position + Vector2(8, 5), Vector2(box.size.x - 16, 23))
 		hud.shop.centered(progress.collection.name_for(selected), line, 18, GOLD)
 		line.position.y += 23
