@@ -36,10 +36,11 @@ func _fail(problem: String) -> void:
 	push_error(problem)
 
 func _collect(folder: String, files: Array[String]) -> void:
-	for file in DirAccess.get_files_at("res://" + folder):
-		if file.get_extension() == "md": files.append(folder.path_join(file))
+	# A fresh clone has no .agents.
 	var open := DirAccess.open("res://" + folder)
 	if not open: return
+	for file in open.get_files():
+		if file.get_extension() == "md": files.append(folder.path_join(file))
 	open.include_hidden = true
 	for child in open.get_directories(): _collect(folder.path_join(child), files)
 

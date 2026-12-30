@@ -8174,14 +8174,12 @@ func check_auto(stage):
 	click_at(stage,stage.hud.auto_center())
 	assert(stage.auto_target==0)
 	var actions := {}
-	var second := false
-	for tick in 5400:
+	for tick in 1800:
 		stage.advance(1.0/60)
 		actions[stage.hero.action] = true
 		if tick==105: await snap("auto")
-		if stage.auto_target>0: second = true
-		if stage.auto_target<0: break
-	assert(second and stage.auto_target==-1 and stage.live_targets().is_empty())
+	# The dummy never falls, so Auto keeps practising on the same one.
+	assert(stage.auto_target==0 and stage.live_targets().size()==6)
 	assert(stage.training==3)
 	for action in 7: assert(actions.has(action))
 	assert(stage.auto_enabled)
@@ -8189,7 +8187,7 @@ func check_auto(stage):
 	assert(not stage.auto_enabled)
 	key(KEY_Q,true)
 	key(KEY_Q,false)
-	assert(stage.auto_enabled and stage.auto_target==-1)
+	assert(stage.auto_enabled and stage.auto_target==0)
 	key(KEY_Q,true)
 	key(KEY_Q,false)
 	assert(not stage.auto_enabled)
@@ -8215,7 +8213,7 @@ func check_auto(stage):
 	for tick in 45: stage.advance(1.0/60)
 	assert(stage.auto_target==-1 and stage.hero.action==-1)
 	print("OK: button cancels travel, empty energy fallback and Q stop")
-	print("OK: Auto toggle, movement override, full kit, retarget, stop and reset")
+	print("OK: Auto toggle, movement override, full kit on one dummy and stop")
 
 func check_punch(stage):
 	stage.hero.buff = 0

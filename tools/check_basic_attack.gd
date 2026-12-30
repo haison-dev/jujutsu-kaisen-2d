@@ -163,6 +163,12 @@ func check_blow(class_id: StringName) -> void:
 	blow.call(true)
 	check(not combat.take_basic_hit(), "Người rơm không tính")
 	target.free()
+	var post: Node2D = load("res://world/zones/campus/training_post.gd").new()
+	var shown: Array[int] = []
+	post.damaged.connect(func(amount: int, _critical: bool): shown.append(amount))
+	for i in 5: post.take_hit(400_000_000)
+	check(post.hp > 0 and shown == [400_000_000, 400_000_000, 400_000_000, 400_000_000, 400_000_000], "Người rơm không gục và hiện đủ sát thương")
+	post.free()
 	check(combat.strength(0, 1) == "100%" and combat.strength(0, 10) == "%d%%" % roundi(Growth.basic_damage(10) * 100), "Chữ sát thương cho bảng Kỹ năng")
 
 func check_saves(class_id: StringName) -> void:

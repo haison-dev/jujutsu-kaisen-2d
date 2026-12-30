@@ -110,6 +110,10 @@ func _ready() -> void:
 	setup_combat_visuals()
 	for i in 4:
 		var post := Dummy.new()
+		# Here they fall, to rehearse a group that thins out. R sets them up again.
+		post.falls = true
+		post.max_hp = 200
+		post.hp = 200
 		post.damaged.connect(hit_fx.on_damage.bind(post))
 		posts.append(post)
 		add_child(post)

@@ -155,7 +155,7 @@ Số bên cạnh tên khu là mã trong [danh mục](../world/zones/catalog.gd).
 
 ## Xác minh
 
-Sáu người rơm đứng cùng một hàng ở nửa dưới sân và dùng chung bộ đếm 6 giây, tính lại khi nhân vật đánh hoặc Auto đang theo mục tiêu. Mỗi quái trong Rừng trúc hồi sau 4 giây. Quỷ Sừng Đỏ ở Sân phong ấn hồi sau 8 giây. Quái hồi sinh tại điểm gốc với đầy HP kể cả khi Auto đang đánh. Bộ đếm tiếp tục khi mở bảng giao diện và ngừng trong lúc chờ hồi sinh hoặc dừng hình khi trúng đòn.
+Sáu người rơm đứng cùng một hàng ở nửa dưới sân và không bao giờ gục. `training_post.gd` cho chúng HP rất lớn, đầy lại trước đòn chí tử, nên mỗi đòn hiện đủ sát thương. Mỗi quái trong Rừng trúc hồi sau 4 giây. Quỷ Sừng Đỏ ở Sân phong ấn hồi sau 8 giây. Quái hồi sinh tại điểm gốc với đầy HP kể cả khi Auto đang đánh. Bộ đếm tiếp tục khi mở bảng giao diện và ngừng trong lúc chờ hồi sinh hoặc dừng hình khi trúng đòn.
 
 `check_campus.gd` kiểm tra tuần tra, quay về điểm gốc, hồi sinh lệch thời điểm, nhặt đồ khi túi đầy, trang bị duy nhất, quay lại mục tiêu sau khi nhặt và phần thưởng nhiệm vụ một lần.
 
