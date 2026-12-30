@@ -41,15 +41,21 @@ func clear() -> void:
 
 func _process(_dt: float) -> void:
 	var arts := game.arts
-	if game.revival.waiting or arts.action not in [RUSH, SLAM, PALM]:
+	var left := game.combat.lasting_left(5)
+	var guard := left > 0.0 and (arts.action < RUSH or arts.action == Arts.BOOST)
+	if game.revival.waiting or (not guard and arts.action not in [RUSH, SLAM, PALM, Arts.GUARD]):
 		if visible: clear()
 		return
 	show()
-	id = arts.action
-	phase = arts.elapsed
+	id = Arts.GUARD if guard else arts.action
+	phase = game.clock if guard else arts.elapsed
 	position = game.hero.position
 	axis = arts.shot_direction
-	heat = smoothstep(0.0, 0.11, phase) * (1.0 - smoothstep(arts.duration() - 0.18, arts.duration(), phase))
+	if guard:
+		heat = (0.42 + 0.10 * sin(phase * TAU * 2.0 / 1.35)) * smoothstep(0.0, 0.31, left)
+	else:
+		heat = smoothstep(0.0, 0.11, phase) * (1.0 - smoothstep(arts.duration() - 0.18, arts.duration(), phase))
+		if id == Arts.GUARD and left > 0.0: heat = maxf(heat, 0.48)
 	var size := Vector2(1.06, 1.02)
 	var offset := Vector2.ZERO
 	core = 0
@@ -68,6 +74,9 @@ func _process(_dt: float) -> void:
 		var extend := smoothstep(0.24, arts.impact_time(), phase)
 		offset = -axis * (31.0 + 51.0 * extend)
 		size = Vector2(0.89 + 0.17 * extend, 1.1)
+	elif id == Arts.GUARD:
+		size = Vector2(0.79, 1.03)
+		phase = game.clock
 	var opacity := heat * (0.66 if game.hero.buff > 0.0 else 0.92)
 	flash.ignite(core, offset, phase, size, opacity)
 	queue_redraw()
@@ -78,6 +87,7 @@ func _draw() -> void:
 	if id == RUSH: _wake()
 	elif id == SLAM: _pound()
 	elif id == PALM: _press()
+	elif id == Arts.GUARD: _ward()
 
 func _wake() -> void:
 	var side := axis.orthogonal()
@@ -134,8 +144,22 @@ func _press() -> void:
 			var tip := point.lerp(end, drive)
 			streak(point, tip, 19 * sin(angle), 11, SUN, heat * drive)
 
+func _ward() -> void:
+	var center := Vector2.UP * 88.0
+	for i in 6:
+		var angle := i * TAU / 6 + phase * 1.8
+		var size := Vector2(135, 149) * (0.96 + 0.06 * sin(phase * 8.0 - i))
+		crescent(center, size, angle, 0.85, 13, ICE, heat)
+		crescent(center, size * 1.05, angle + 0.10, 0.62, 5.0, SUN, heat)
+
 func _front() -> void:
 	if not visible or heat < 0.02: return
+	if id == Arts.GUARD:
+		for i in 2:
+			var side := 1.0 - 2.0 * i
+			var at := Vector2(side * 45, -70)
+			front.crescent(at, Vector2(63, 73), i * PI + 0.16 * sin(phase * 9.3), 2.09, 8, SUN, heat)
+		return
 	if id == PALM:
 		for i in 4:
 			var u := fposmod(phase * 3.0 + i * 0.43, 1.0)
