@@ -23,7 +23,8 @@ var contacts := PackedVector2Array()
 var trail := PackedVector2Array()
 
 func _ready() -> void:
-	z_index = 2
+	# The near wing crosses the caster's face as the strike lands at short range.
+	show_behind_parent = true
 	trail.resize(29)
 	hide()
 

@@ -4,7 +4,7 @@
 
 **Megumi ô 5** · [Thoát Thố](../.codex-attachments/tam-ky-nang/megumi/live-5.mp4) thả 16 thỏ qua hai cổng nhỏ, giữ nhịp né ở 0,30 giây. `check_megumi_fx.gd` kiểm cả hai hướng, hai nhánh và hủy chiêu.
 
-**Megumi ô 3** · [Nue](../.codex-attachments/tam-ky-nang/megumi/live-3.mp4) đập cánh ra khỏi cổng trước khi phóng sét ở 0,28 giây, trúng ở 0,60 giây. `check_megumi_gate.gd` kiểm cả Cóc, Nue, Ngọc Khuyển và Ma Hư La hai hướng 30/60/120 Hz.
+**Megumi ô 3** · [Nue](../.codex-attachments/tam-ky-nang/megumi/live-3.mp4) đập cánh ra khỏi cổng trước khi phóng sét ở 0,28 giây, trúng ở 0,60 giây. Cánh ở sau người để không che mặt khi đánh gần, kể cả khi bật ô 4. `check_megumi_gate.gd` kiểm cả Cóc, Nue, Ngọc Khuyển và Ma Hư La hai hướng 30/60/120 Hz.
 
 **Megumi ô 2** · [Cóc](../.codex-attachments/tam-ky-nang/megumi/live-2.mp4) nhảy qua cổng riêng, phóng lưỡi sau khi lộ miệng. Kiểm hai phía 30/60/120 Hz ở mốc 0,18 giây, có ô 4 và quay về theo người chơi.
 

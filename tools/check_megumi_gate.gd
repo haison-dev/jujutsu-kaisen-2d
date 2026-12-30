@@ -119,6 +119,8 @@ func _passage(face: int, hz: int, slot: int) -> void:
 	var frog := farm.summons
 	var bird := farm.nue
 	var door := frog.toad_gate if slot == 2 else bird.gate
+	if slot == 3:
+		check(bird.z_index <= farm.actor.z_index and bird.show_behind_parent, "Cánh Nue không che mặt khi bổ nhào")
 	var impact := Motion.WINDUP if slot == 2 else bird.IMPACT
 	var report := watch(stage)
 	check(stage.skills.use(slot).is_empty(), "Gọi thức thần khi đang chạy")
