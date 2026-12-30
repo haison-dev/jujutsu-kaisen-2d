@@ -57,18 +57,43 @@ func black_chain(hero: Node2D, elapsed: float, index: int, fist: Vector2) -> voi
 	if fade <= 0.0: return
 	var force := 0.65 + 0.12 * index
 	var time := elapsed * 25.0
-	hero.glow(fist, Vector2(127, 92) * force, Color(RED, 0.68 * fade))
+	_crescent(hero, index, gather, release, fade, time)
+	hero.glow(fist, Vector2(127, 92) * force, Color(RED, 0.48 * fade))
 	hero.glow(fist, Vector2(81, 63), Color(INK, 0.89 * fade))
 	hero.glow(Vector2(0, -6), Vector2(139, 18), Color(RED, fade * 0.71))
 	for i in 3:
 		var edge := Vector2(-124 - 16 * i, -44 - 106 * i + 14 * sin(time + 2.0 * i))
 		var root := Vector2(-54 - 25 * i, -4).lerp(edge, 0.70 + 0.3 * gather)
 		var bow := 83.0 * (i - 1) + 9 * cos(time + 1.2 * i)
-		_arc(hero, root.lerp(fist, release * 0.33), fist, bow, time + i, 5.5 * force, fade, true)
+		_arc(hero, fist, root, -bow, time + i, 5.5 * force, fade, true)
 		var tip := root + Vector2(36 * sin(i + time), -38 - 9 * i)
 		hero.queue_streak(root, tip, force * 6.0, Color(RED, fade))
 		hero.queue_streak(root, tip + Vector2(5, 0), force * 2.2, Color(HOT, fade))
 	hero.draw_streaks()
+
+# Alternate the charge above and below the rear shoulder, then open the full
+# crescent behind the last cross. Both ends taper as the current fans out.
+func _crescent(hero: Node2D, beat: int, gather: float, release: float, fade: float, clock: float) -> void:
+	var lift: float = [-0.67, 0.6, -0.32, 0.0][beat]
+	var center := Vector2(-24, -111)
+	var radius := Vector2(106 + 14 * beat, 118 + 9 * beat) * (0.71 + gather * 0.29 + release * 0.09)
+	var spread := (0.73 + 0.26 * beat) * (0.5 + gather * 0.5)
+	var turn := PI + lift * (1.0 - release * 0.52)
+	hero.glow(center + Vector2.from_angle(turn) * radius, Vector2(102, 116), Color(RED, 0.56 * fade))
+	var prev := Vector2.ZERO
+	var width := Vector2.ZERO
+	for i in 21:
+		var u := i / 20.0
+		var axis := Vector2.from_angle(turn + (u * 2.0 - 1.0) * spread)
+		var at := center + axis * radius
+		var edge := axis * sin(PI * u) * (8.1 + 1.9 * beat + 2.5 * sin(clock + i * 2.5))
+		if i > 0:
+			hero._queue_fx_quad(prev - width, prev + width, at + edge, at - edge, Color(RED, fade))
+			hero._queue_fx_quad(prev - width * 0.82, prev + width * 0.69, at + edge * 0.69, at - edge * 0.82, Color(INK, fade))
+			if i % 4 == 2:
+				hero.queue_streak(at + edge, at + edge * 2.4 + axis.orthogonal() * 13, 3.6, Color(HOT, fade))
+		prev = at
+		width = edge
 
 # Each blow has a unique angle. The game already draws the final spread from
 # the splash signal. This layer stays on the one reported victim.
@@ -80,15 +105,17 @@ func black_impact(hero: Node2D, target: Vector2, age: float, beat: int) -> void:
 	var force := 0.57 + 0.16 * beat
 	var turn: float = [0.14, 0.42, -0.64, -0.09][beat]
 	var reach := Vector2(580, 465) * force * (0.63 + 0.55 * launch)
-	hero.glow(target, Vector2(214, 168) * force, Color(RED, fade * 0.69))
-	Paint._paint(hero, 8 + mini(3, int(t * 5.0)), target, reach, fade, turn)
+	hero.glow(target, Vector2(194, 145) * force, Color(RED, fade * 0.38))
+	# Let the target's recoil and the warning below it show through the widest cel.
+	var ink := 0.69 if beat == 3 else 0.86
+	Paint._paint(hero, 8 + mini(3, int(t * 5.0)), target, reach, ink * fade, turn)
 	for ray in 4 + beat:
 		var a := turn + ray * TAU / (4.0 + beat) + 0.23 * cos(ray * 4.2 + beat)
 		var line := Vector2.from_angle(a) * reach * (0.38 + 0.11 * sin(ray * 1.37))
 		var at := target + line * t * t * 0.71
 		var tip := target + line
 		var bend := 36.0 * sin(3.6 * ray + beat)
-		hero.glow(at.lerp(tip, 0.58), Vector2(93, 89), Color(RED, 0.53 * fade))
+		hero.glow(at.lerp(tip, 0.64), Vector2(84, 80), Color(RED, 0.32 * fade))
 		_arc(hero, at, tip, bend, ray + t * 7.0, force * (10.8 - 5 * t), fade, true)
 		hero.queue_streak(tip, tip + line * (0.15 - t * 0.10), 4 * fade, Color(HOT, fade))
 	hero.draw_streaks()
@@ -104,8 +131,8 @@ func flash_hand(layer: Node2D, fist: Vector2, elbow: Vector2, elapsed: float, in
 	var across := elbow.direction_to(fist).orthogonal()
 	for side: int in [-1, 1]:
 		var edge := across * side
-		_arc(layer, elbow + edge * 7, fist + edge * 6, 5 * side, 26 * elapsed * side, 3.2 * power, fade, true)
-	Paint._paint(layer, 8, fist, Vector2(95, 89) * power, fade * 0.74, (fist - elbow).angle())
+		_arc(layer, elbow + edge * 8, fist + edge * 10, 5 * side, 26 * elapsed * side, 2.7 * power, fade, true)
+	Paint._paint(layer, 8, fist, Vector2(91, 82) * power, fade * 0.40, (fist - elbow).angle())
 
 
 # A broad, painted current follows the release. Only the last few pixels

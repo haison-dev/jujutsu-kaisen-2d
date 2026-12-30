@@ -50,18 +50,11 @@ func display(next: Body, id: String) -> void:
 		if not _sets.has(id):
 			match id:
 				"stand": _sets[id] = Stand.skin("yuji")
-				"black_chain":
-					# The back arm turns broadside on the two crosses. Keep the idle atlas unchanged.
-					var crouch := Stand.of("yuji").duplicate(true)
-					crouch.heading = Vector2(0.74, -0.25)
-					_sets[id] = Runner.new(crouch, Stand.parts)
 				"kick": _sets[id] = Runner.new(Skins.of(id), parts)
 				_: _sets[id] = Pieces.new(Skins.of(id), parts)
 			_canvas.add_child(_sets[id])
 		_sets[id].show()
 		look = id
-	if id == "black_chain":
-		_sets[id].set_arm_length(1, lerpf(0.98, 1.18, smoothstep(0.6, 1.48, pose.upper[1])))
 	_sets[id].show_pose(pose)
 
 # Without dt the figure stands at once. With dt it settles out of the run.

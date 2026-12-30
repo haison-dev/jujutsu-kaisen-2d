@@ -113,9 +113,6 @@ func _draw_contact() -> void:
 				SkillFX._paint(foreground, 1, to_local(target) + Vector2.UP * 93, Vector2(86, 76), 1.0 - age * 10.0)
 	elif action == FLASHES and active_slot == 8:
 		charge.flash_hand(foreground, fist_position(), to_local(rig.mark(2)), elapsed, Figure.Moves.strike_index(action, elapsed))
-		if blow >= 0 and not targets.is_empty():
-			var age: float = elapsed - BEATS[FLASHES][blow]
-			if age < 0.13: SkillFX.flash_core(foreground, to_local(center), age / 0.13)
 	elif action == QUAKE and active_slot == 7:
 		if blow < 0:
 			SkillFX.downstroke(foreground, fist_position(), to_local(rig.mark(2)), elapsed)
