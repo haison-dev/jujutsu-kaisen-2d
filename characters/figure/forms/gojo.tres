@@ -8,12 +8,12 @@ script = ExtResource("atlas")
 texture = ExtResource("sheet")
 zoom = 1.0
 boxes = Dictionary[StringName, Rect2i]({
-&"figure": Rect2i(35, 29, 405, 844),
 &"head": Rect2i(72, 29, 364, 312),
-&"collar": Rect2i(135, 296, 196, 95)
+&"collar": Rect2i(135, 296, 196, 95),
+&"figure": Rect2i(35, 29, 405, 904)
 })
 spots = Dictionary[StringName, Vector2i]({
-&"figure": Vector2i(8, 8),
-&"head": Vector2i(429, 8),
-&"collar": Vector2i(809, 8)
+&"head": Vector2i(8, 8),
+&"collar": Vector2i(388, 8),
+&"figure": Vector2i(600, 8)
 })

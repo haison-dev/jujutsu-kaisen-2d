@@ -253,6 +253,7 @@ func _original(skin: Pieces, id: String) -> void:
 	if not gojo:
 		original = original.get_region(Rect2i(0, 0, 512, original.get_height()))
 		original.flip_x()
+	if gojo: original = load("res://characters/figure/source/cut_forms.gd").taller(original)
 	var suit := skin.form
 	_check(suit.resting, "Sai tư thế ban đầu")
 	var box: Rect2i = suit.sheet.boxes.figure
@@ -273,5 +274,6 @@ func _original(skin: Pieces, id: String) -> void:
 	var d: Dictionary = skin.set_data
 	var own: float = (d.ground - Stand.parts.boxes[d.art.head].position.y) * d.scale
 	var tall: float = (suit.art.ground.y - box.position.y) * suit.art.figure
-	_check(absf(tall / own - 1.0) < 0.10, "%s cao %.0f, lớp cao %.0f" % [id, tall, own])
+	# Gojo stands a little taller than his wearer.
+	_check(tall / own > 0.90 and tall / own < (1.14 if gojo else 1.10), "%s cao %.0f, lớp cao %.0f" % [id, tall, own])
 	print(id, " · ", visible, " điểm giống tranh gốc · cao ", roundi(100.0 * tall / own), "% dáng lớp")

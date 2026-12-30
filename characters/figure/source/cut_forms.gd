@@ -227,16 +227,44 @@ func _buttons(piece: Image, remove: bool) -> void:
 	for p: Vector2i in hole:
 		if hole[p] is Color: piece.set_pixelv(p, hole[p])
 
-# Head, collar and the untouched standing figure, at the size of the original.
+# The painting of Gojo is short in the leg. Rows of the jacket and the trousers are drawn out, smoothly at both ends.
+# Head, collar and boots keep their size. Entries: first row, last row, how much longer.
+const TALLER := [[392.0, 570.0, 0.06], [585.0, 792.0, 0.28]]
+const TALLER_FADE := 24.0
+static func taller(img: Image) -> Image:
+	var rows := PackedFloat32Array() # Source row of every new row.
+	var at := 0.0
+	while at <= img.get_height() - 1.0:
+		rows.append(at)
+		var grow := 1.0
+		for part: Array in TALLER: grow += part[2] * smoothstep(part[0], part[0] + TALLER_FADE, at) * (1.0 - smoothstep(part[1] - TALLER_FADE, part[1], at))
+		at += 1.0 / grow
+	var out := Image.create_empty(img.get_width(), rows.size(), false, Image.FORMAT_RGBA8)
+	for y in rows.size():
+		var top := int(rows[y])
+		var share := rows[y] - top
+		for x in img.get_width():
+			var a := img.get_pixel(x, top)
+			var b := img.get_pixel(x, mini(top + 1, img.get_height() - 1))
+			var c := a.lerp(b, share)
+			# A clear pixel must not lend its colour to the edge.
+			if a.a == 0.0: c = Color(b, c.a)
+			elif b.a == 0.0: c = Color(a, c.a)
+			out.set_pixel(x, y, c)
+	return out
+
+# Head, collar and the standing figure, at the size of the original.
 func _own() -> void:
 	var box: Rect2i = ORIGINAL[form].box
-	var cuts := {"figure": look.get_region(box)}
+	var cuts := {}
 	cuts.head = _cut(P(HEAD[form]), box, PackedVector2Array())
 	cuts.collar = _cut(P(COLLAR[form]), box, P(THROAT[form]))
 	if form == "sukuna": cuts.tear = _cut(P(TEAR), box, PackedVector2Array())
 	var pieces := {}
+	var whole := taller(look) if form == "gojo" else look
+	cuts.figure = whole.get_region(Rect2i(box.position, box.size + Vector2i(0, whole.get_height() - look.get_height())))
 	for key: String in cuts:
-		var used: Rect2i = cuts[key].get_used_rect().grow(2).intersection(Rect2i(Vector2i.ZERO, box.size))
+		var used: Rect2i = cuts[key].get_used_rect().grow(2).intersection(Rect2i(Vector2i.ZERO, cuts[key].get_size()))
 		pieces[key] = [cuts[key].get_region(used), Rect2i(used.position + box.position, used.size)]
 	_pack(DEST + form, pieces, 1.0)
 

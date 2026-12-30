@@ -30,7 +30,7 @@ Tên và mẫu của các bộ dành riêng cho Nobara và Panda chưa chốt. S
 - Ở thế thủ và cú đá của Yuji, mỗi tay chân lấy bản vẽ có độ gập gần nhất trong các bộ tranh của Yuji (`_redraw`), để nếp áo không bị xé. Khớp và độ dài giữ nguyên. Không lấy ống quần dáng chạy vì tất nằm ở giày.
 - **Gojo khi chạy** giữ nguyên từng khớp của lớp. Hai tranh nguồn `gojo_run_yuji.png`, `gojo_run_megumi.png` vẽ đè lên dáng chạy của từng lớp. [cut_gojo_run.gd](../characters/figure/source/cut_gojo_run.gd) tách layer theo đúng khuôn cắt của lớp, đặt vào đúng ô atlas rồi nhuộm vải theo tranh đứng. Đầu và cổ áo ở `forms/gojo_run`, cỡ chỉnh bằng `RUN_HEAD`, `RUN_COLLAR`. Tay, quần và giày phải trùng khuôn lớp trên 95%, `check_forms.gd` tự đo.
 - **Sukuna khi chạy** đứng thẳng lưng hơn lớp: `posture` trong [form.gd](../characters/figure/form.gd) bớt độ nghiêng thân (`UPRIGHT`) và nâng cổ (`NECK_UP`). Hông và bước chân giữ nguyên.
-- Đầu khi đứng và khi cử động lệch dưới 6%. Dáng đứng cao 94–101% dáng của lớp.
+- Đầu khi đứng và khi cử động lệch dưới 6%. Dáng đứng Gojo được kéo dài chân và thân bằng `taller` trong `cut_forms.gd`, cao 106–109% dáng của lớp. Sukuna cao 94–96%.
 - Vẽ lại một bộ bằng cách chạy lệnh dưới lần lượt với `own`, `yuji`, `megumi`, `stand`, rồi `jacket`. Với Gojo, chạy thêm `cut_gojo_run.gd` sau cùng vì `yuji` và `megumi` ghi đè mảnh chạy. Sau đó chạy `--import` và `check_forms.gd`.
 
 ```powershell

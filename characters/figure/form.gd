@@ -12,9 +12,9 @@ const COMPATIBLE := {
 	KING: [Classes.YUJI, Classes.MEGUMI]
 }
 # Neck and ground in the original painting. Its size beside the class pictures, whole and for the head alone:
-# both stay within 6% of each other, and the whole figure stands as tall as the class does.
+# both stay within 6% of each other. Sukuna stands as tall as the class, Gojo a little taller.
 const ART := {
-	TEACHER: {"name": "gojo", "neck": Vector2(217, 324), "ground": Vector2(235, 863), "figure": 1.74, "size": 1.68},
+	TEACHER: {"name": "gojo", "neck": Vector2(217, 324), "ground": Vector2(235, 923), "figure": 1.74, "size": 1.68},
 	KING: {"name": "sukuna", "neck": Vector2(236, 173), "ground": Vector2(255, 516), "figure": 2.70, "size": 2.55}}
 # Yuji's jackets stop short under a hood. He borrows Megumi's, which are closed up to the neck.
 # Their runs share one joint template. Megumi's rounded back fits under the sleeve when the hood lifts.
