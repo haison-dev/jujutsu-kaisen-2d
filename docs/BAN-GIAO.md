@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Megumi ô 6** · [Mãn Tượng](../.codex-attachments/tam-ky-nang/megumi/live-6.mp4) cắt chín mảnh tại cùng mép cổng. Voi đáp ở 0,60 giây sau mục tiêu và dấu báo đòn. `check_megumi_fx.gd` đạt hai hướng 30/60/120 Hz có ô 4. [Chín clip Megumi](../.codex-attachments/tam-ky-nang/megumi/xem.html) và [chín clip Yuji](../.codex-attachments/tam-ky-nang/yuji/xem.html) dựng bằng CPU. Đã giải mã đủ tệp, chưa duyệt trên GPU.
+
 **Megumi ô 5** · [Thoát Thố](../.codex-attachments/tam-ky-nang/megumi/live-5.mp4) thả 16 thỏ qua hai cổng nhỏ, giữ nhịp né ở 0,30 giây. `check_megumi_fx.gd` kiểm cả hai hướng, hai nhánh và hủy chiêu.
 
 **Megumi ô 3** · [Nue](../.codex-attachments/tam-ky-nang/megumi/live-3.mp4) đập cánh ra khỏi cổng trước khi phóng sét ở 0,28 giây, trúng ở 0,60 giây. `check_megumi_gate.gd` kiểm cả Cóc, Nue, Ngọc Khuyển và Ma Hư La hai hướng 30/60/120 Hz.

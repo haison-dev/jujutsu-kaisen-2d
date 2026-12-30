@@ -3,15 +3,44 @@ extends "res://tools/check_eight_skills.gd"
 const Rabbits := preload("res://characters/megumi/rabbit_escape.gd")
 const Moves := preload("res://characters/megumi/moves.gd")
 const ElephantFX := preload("res://characters/megumi/max_elephant.gd")
+const Lights := preload("res://characters/megumi/summon_light.gd")
 
 func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
+	_check_domain_order()
 	for face in [-1, 1]:
 		for hz in [30, 60, 120]:
 			await _check_rabbits(face, hz)
 			await _check_elephant(face, hz)
-	print("OK: Megumi's rabbit escape and elephant, two directions at 30, 60 and 120 Hz")
+			await _check_spirits(face, hz)
+	if failures == 0: print("OK: Megumi, hào quang, triệu hồi và Lãnh địa, hai hướng ở 30/60/120 Hz")
 	finish()
+
+func _check_domain_order() -> void:
+	var stage := create_stage(Classes.MEGUMI)
+	stage.map_index = stage.SHRINE
+	stage.load_ground()
+	var ground := stage.get_node("Ground") as CanvasItem
+	var pond := stage.domain_fx
+	var alarm: CanvasItem
+	for target: Target in stage.targets:
+		if target.boss:
+			alarm = target.get("ground_fx")
+			break
+	if not alarm:
+		check(false, "Không tìm thấy dấu báo đòn của boss")
+		stage.free()
+		return
+	check(not alarm.z_as_relative and alarm.z_index == ground.z_index, "Dấu báo cùng lớp nền")
+	check(pond.z_index == ground.z_index and pond.is_greater_than(ground), "Mặt nước trên nền")
+	for layer: CanvasItem in [pond._surface, pond._banks[0], pond._banks[1]]:
+		check(layer.z_index == 0 and alarm.is_greater_than(layer), "Cả ba lớp sóng dưới dấu báo đòn")
+	for child in stage.megumi.get_children():
+		if child is ElephantFX:
+			var river: Node2D = child.water
+			check(river.z_index == ground.z_index and river.is_greater_than(pond), "Voi ở trên mặt nước Lãnh địa")
+			check(alarm.is_greater_than(river), "Dấu báo đòn nằm trước voi")
+	stage.free()
 
 func _prepare_cast(face: int, branches := {}) -> CampusGame:
 	var stage := arena(Classes.MEGUMI, [Vector2.ZERO, Vector2(84 * face, 24), Vector2(580 * face, 0)], branches)
@@ -35,6 +64,7 @@ func _check_rabbits(face: int, hz: int) -> void:
 	var center := stage.hero.position
 	var dt := 1.0 / hz
 	var report := watch(stage)
+	hero.buff = hero.profile.BOOST_SECONDS
 	check(SkillBar.new(stage).use(5).is_empty(), "Gọi Thoát Thố từ thanh chiêu")
 	check(fighter.action == Moves.RABBITS and fx.is_processing() and fx.facing == face, "Megumi kết ấn đúng chiêu và hướng")
 	var poses := {}
@@ -42,7 +72,10 @@ func _check_rabbits(face: int, hz: int) -> void:
 	for n in hz:
 		_tick_pose(stage, dt)
 		var elapsed := (n + 1) * dt
+		if fx.is_processing(): fx._process(dt)
 		if hero.action == hero.RABBIT:
+			if hero.cast_age >= 0.2 and hero.cast_age < 0.39:
+				check(fx.flash.visible and hero.flames.visible and fx.flash.scale.y > hero.flames.scale.y, "Ánh ngọc ô 5 cùng ô 4")
 			check(stage.hero.position == center, "Đứng tại chỗ trong lúc kết ấn")
 			if hero.cast_age >= 0.2 and hero.cast_age < 0.45:
 				check(fighter.look == "seal", "Kết ấn Thoát Thố tại 0,20 giây")
@@ -54,6 +87,11 @@ func _check_rabbits(face: int, hz: int) -> void:
 		if is_finite(fx.struck):
 			var age := hero.elapsed - fx.struck
 			if age > Rabbits.RUSH: break
+			if age >= 0.06 and age < 0.13:
+				check(fx.left.face < 0 and fx.right.face > 0, "Hai cổng thoát thỏ mở ngược hướng")
+				check(fx.left.opening == 1 and fx.left.crossing > 0 and fx.right.crossing < 1, "Bầy thỏ đang xuyên cổng")
+			if age > 0.26:
+				check(fx.left.opening == 0 and fx.right.opening == 0, "Khép cả hai cổng")
 			check(fx.origin == center and fx.targets.size() == 2, "Thả thỏ từ chân, chỉ lóe trên hai mục tiêu thật")
 			near(fx.radius, hero.skill_radius(hero.RABBIT), "Tầm thật của từng nhánh", 0.01)
 			var hop := Rabbits.leap(0, age, fx.radius, face, stage.PROJECT)
@@ -107,6 +145,12 @@ func _check_elephant(face: int, hz: int) -> void:
 			var ball := fighter.moves.ball(fighter.pose, "seal", 0)
 			if not foot.is_finite(): foot = ball
 			near(foot.distance_to(ball), 0.0, "Trụ chân khi hạ voi", 0.01)
+		if farm.cast_age > 0.20 and farm.cast_age < 0.33:
+			check(fx.gate.opening == 1 and fx.gate.face == face, "Mở đúng hướng khi chín mảnh voi ra khỏi cổng")
+			check(fx.gate.foot + fx.position == fx.origin, "Cổng đứng yên khi mục tiêu di chuyển")
+			check(fx.entry_offset().x * face < 0.0, "Voi chưa ở trên đích khi còn trong cổng")
+		if farm.cast_age >= 0.40:
+			check(fx.entry_offset() == Vector2.ZERO, "Đã tới đúng đích trước khi rơi")
 		if farm.cast_age < 0.40:
 			near(fx.animal.height, height, "Giữ độ cao trước khi rơi", 0.01)
 		if is_inf(fx.struck):
@@ -132,5 +176,60 @@ func _check_elephant(face: int, hz: int) -> void:
 	stage.energy = stage.progress.max_energy
 	check(SkillBar.new(stage).use(6).is_empty(), "Gọi lại trước khi gục")
 	farm.fall()
-	check(not fx.visible and not fx.tide.visible and fx.points.is_empty(), "Gục dọn nước và voi")
+	check(not fx.visible and not fx.water.visible and not fx.tide.visible and fx.points.is_empty(), "Gục dọn nước và voi")
+	if hz == 60:
+		var layer := fx.water
+		stage.load_ground()
+		check(layer.is_queued_for_deletion(), "Đổi khu dọn lớp nước cũ")
+	stage.free()
+
+func _check_spirits(face: int, hz: int) -> void:
+	var stage := _prepare_cast(face)
+	var fx: Lights
+	for child in stage.megumi.get_children():
+		if child is Lights: fx = child
+	var farm := stage.megumi
+	var dt := 1.0 / hz
+	stage.progress.domain.unlocked = true
+	stage.progress.forest_complete = true
+	var used := 0
+	var ticks := 0
+	for slot in [4, 1, 2, 3, 7, 8]:
+		stage.energy = stage.progress.max_energy
+		var reason := stage.skills.use(slot)
+		check(reason.is_empty(), "Dùng ô %d: %s" % [slot, reason])
+		var seen := false
+		for n in ceili(hz * 1.4):
+			_tick_pose(stage, dt)
+			var start := Time.get_ticks_usec()
+			fx._process(dt)
+			used += Time.get_ticks_usec() - start
+			ticks += 1
+			if not farm.flames.visible: continue
+			match slot:
+				4: seen = true
+				1: seen = seen or fx.dogs[0].visible or fx.dogs[1].visible
+				2: seen = seen or fx.toad.visible
+				3: seen = seen or fx.lightning.visible
+				7: seen = seen or fx.wheel.visible
+				8: seen = seen or (fx.seal.visible and farm.pose.fighter.action == Moves.DOMAIN and farm.domain_seal > 0.6)
+			if n == roundi(hz * 0.21): await process_frame
+			if farm.action < 0 and seen: break
+		check(seen, "Hiệu ứng riêng ô %d cùng hào quang ô 4" % slot)
+	var pulses := 0
+	for n in ceili(12.2 * hz):
+		_tick_pose(stage, dt)
+		if farm.domain_left <= 0: break
+		if farm.domain_pulse_age < dt:
+			pulses += 1
+			stage.layout()
+			check(stage.domain_fx.visible and stage.domain_fx._banks[0].visible, "Sóng Lãnh địa đi đúng nhịp")
+			await process_frame
+	check(pulses == 6, "Sáu nhịp Lãnh địa Megumi")
+	stage.layout()
+	check(not stage.domain_fx.visible, "Thu mặt nước cuối Lãnh địa")
+	farm.fall()
+	fx._process(dt)
+	check(not fx.visible, "Không còn hào quang thức thần khi gục")
+	print("Megumi ", face, " @", hz, " Hz, summon lights mean CPU ", snappedf(float(used) / ticks, 0.1), " us")
 	stage.free()
