@@ -50,7 +50,7 @@ func _init() -> void:
 		{"name": "Kanzashi", "time": 0.66, "impact": 0.30}, {"name": "Cộng Hưởng", "time": 0.90, "impact": 0.46}, {"name": "vận lực", "time": 0.72, "impact": 0.29},
 		{"name": "Búa Chấn", "time": 0.70, "launch": 0.20, "impact": 0.30},
 		{"name": "Hắc Thiểm · Búa", "time": 0.95, "launch": 0.36, "impact": 0.46},
-		{"name": "Rừng Đinh", "time": 0.80, "launch": 0.26, "impact": 0.36},
+		{"name": "Rừng Đinh", "time": 0.80, "launch": 0.19, "impact": 0.36},
 		{"name": "Cộng Hưởng Liên Kết", "time": 1.10, "launch": 0.38, "impact": 0.50},
 		{"name": "Vạn Đinh Cộng Hưởng", "time": 1.20, "impact": 1.20}]
 
@@ -107,7 +107,7 @@ func keys(action: int, rest: Body) -> Array:
 # shoulders turn. The hammer trails the elbow, the empty hand sets the aim.
 func _turn(action: int) -> Body:
 	var pose := Stand.pose(who, 0.0)
-	var heavy := action in [2, 3, 5, 8, 9, 10]
+	var heavy := action in [2, 3, 5, 8, 10]
 	pose.shift(Vector2(-8, 19), -0.03)
 	pose.ankle[0].x += 22
 	pose.head = 0.04
@@ -175,7 +175,7 @@ func _skill_keys(action: int, rest: Body) -> Array:
 	var gather: Body
 	var strike: Body
 	match slot:
-		5:
+		5, 7:
 			id = "slam"
 			gather = wind(Vector2(-16, 12), -0.10, Vector2(0.46, 1.94), Vector2(-2.34, -2.86))
 			strike = on(id, 1, Vector2(57, 117), 0.24)
@@ -184,10 +184,6 @@ func _skill_keys(action: int, rest: Body) -> Array:
 			gather = _leap(wind(Vector2(-28, 8), -0.14, Vector2(0.55, 1.96), Vector2(-2.35, -3.10)), 64)
 			strike = on(id, 1, Vector2(14, 4), 0.07, 41)
 			arm(strike, 1, 1.54, 1.48, Vector2.ZERO, -0.09)
-		7:
-			gather = wind(Vector2(-18, 46), -0.16, Vector2(1.02, 2.14), Vector2(-1.6, -1.60))
-			strike = on(id, 1)
-			arm(strike, 1, 1.54, 2.00, Vector2(3, -2), 0.21)
 		8:
 			id = "doll"
 			gather = _hammer_up(Vector2(-44, -12))
@@ -200,11 +196,10 @@ func _skill_keys(action: int, rest: Body) -> Array:
 			strike.shoulder[1] += Vector2(3, -22)
 	var wind_id := "doll" if slot == 8 else "guard"
 	sequence.append([row.launch, gather, wind_id, "", 0.12])
-	if slot in [5, 6, 8]: _lift_hammer(sequence, 2)
+	_lift_hammer(sequence, 2)
 	sequence.append([row.impact, strike, id, "in", 0.32])
 	var follow := press(strike, id, Vector2(16, 9), 0.05)
-	if slot == 7: arm(follow, 1, 1.28, 0.82)
-	if slot == 5: follow = then(strike, Vector2(0, -4))
+	if slot in [5, 7]: follow = then(strike, Vector2(0, -4))
 	if slot == 6: follow = _leap(follow, 82)
 	sequence.append([lerpf(row.impact, row.time, 0.32), follow, id, "out"])
 	sequence.append([row.time, rest, "stand", ""])

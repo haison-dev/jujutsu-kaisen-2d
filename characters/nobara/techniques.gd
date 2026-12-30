@@ -1,7 +1,7 @@
-extends "res://characters/nobara/crystals.gd"
+extends "res://characters/nobara/forest.gd"
 
 const Motion := preload("res://characters/nobara/motion.gd")
-const Crystals := preload("res://characters/nobara/crystals.gd")
+const Forest := preload("res://characters/nobara/forest.gd")
 const SHOCK := 5
 const FLASH := 6
 const FOREST := 7
@@ -21,11 +21,12 @@ class Cast:
 
 var motion: Motion
 var casts: Dictionary[int, Cast] = {}
-var rear := Crystals.new()
+var rear := Forest.new()
 
 func attach(actor: Motion) -> void:
 	motion = actor
-	rear.z_index = -3
+	# The rear row of enemies is at -1, with the camera looking down at the ground.
+	rear.z_index = -4
 	rear.draw.connect(_below)
 	add_child(rear)
 	var combat := motion.game.combat
@@ -89,26 +90,36 @@ func _below() -> void:
 
 func _field(cast: Cast) -> void:
 	var game := motion.game
+	if game.arts.action == FOREST + 2:
+		var row := motion.course.actions[FOREST + 2]
+		var u := inverse_lerp(row.launch, row.impact, game.arts.elapsed)
+		if u > 0.0 and u < 1.85:
+			var head := motion.hammer_head(game.arts.elapsed) if u < 1.0 else cast.swing[-1]
+			rear.sweep(cast.feet, cast.face, cast.swing, u, head)
 	if cast.beat < 0:
 		var t: float = game.arts.elapsed / motion.course.actions[FOREST + 2].impact
-		rear.crown(cast.feet, 0.55 * t, 320, BLUE, ICE)
+		rear.crown(cast.feet, 0.79 * t, 323, PLUM, ICE)
 		rear.plant(game.arts.aim, cast.radius, game.PROJECT, t)
 	elif game.arts.has_forest():
 		var age := game.clock - cast.contact
 		var fade := smoothstep(0, 0.29, game.combat.lasting_left(FOREST))
+		if cast.beat == 0: rear.hammer_wave(cast.tip, cast.at, age)
 		rear.grove(cast.at, cast.radius, game.PROJECT, age, cast.beat, fade)
 
 func _forest(cast: Cast) -> void:
-	if motion.game.arts.action == FOREST + 2: _arc(cast, FOREST, BLUE, ICE)
-	if cast.beat < 0: return
+	if cast.beat < 0:
+		var row := motion.course.actions[FOREST + 2]
+		var t := clampf(inverse_lerp(row.launch, row.impact, motion.game.arts.elapsed), 0, 1)
+		draw_set_transform(cast.feet, 0, Vector2(cast.face, 1))
+		if t > 0: glint(motion.hammer_head(motion.game.arts.elapsed), 39 * t, ICE, t, t * 2)
+		return
 	var t := (motion.game.clock - cast.contact) / 0.39
 	if t >= 1.0: return
-	for point in cast.points:
-		draw_set_transform(point, 0.0)
-		var root := Vector2(0, -14)
-		var tip := CHEST + Vector2.UP * (30 + t * 64)
-		shard(root.lerp(tip, t), tip, 8 * (1.0 - t), BLUE, ICE, 1.0 - t)
-		glint(CHEST, (1.0 - t) * 51, ICE, 1.0 - t, t)
+	if cast.beat == 0:
+		draw_set_transform(cast.tip, 0)
+		glint(ZERO, 52 * (1.0 - t), ICE, 1.0 - t, t)
+		debris(t, 18, 118, SKY, t)
+	for point in cast.points: puncture(point, t, cast.beat)
 
 func _weave(cast: Cast) -> void:
 	var game := motion.game

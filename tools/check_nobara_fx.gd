@@ -115,6 +115,13 @@ func _forest(face: int, hz: int) -> void:
 	var center: Vector2 = stage.targets[0].position + Vector2(20, 10)
 	stage.cast(7)
 	check(skills.casts.has(7) and fx.motion.fighter.action == 9, "Thiếu dáng cắm rừng đinh")
+	var swing := skills.casts[7].swing
+	check(swing[0].x < -20.0 and swing[0].y < -170.0, "Phải kéo búa lên sau đầu")
+	check(swing[12].y < -120 and swing[14].x > 100, "Cung nện phải đi qua đỉnh rồi mới hạ tay")
+	var contact := stage.hero.position + Vector2(95 * face, 0)
+	check(skills.rear.STAKES.size() >= 12, "Thiếu lớp đinh quanh điểm đặt rừng")
+	for stake: Vector3 in skills.rear.STAKES:
+		check(Vector2(stake.x, stake.y).length() <= 1, "Chân đinh ngoài tầm tác dụng")
 	var dt := 1.0 / hz
 	var pulses := 0
 	var planted := INF
@@ -132,6 +139,9 @@ func _forest(face: int, hz: int) -> void:
 			if is_inf(planted): planted = foot
 			near(foot, planted, "Chân trụ lúc cắm", 0.01)
 		if cast.beat < pulses: continue
+		if pulses == 0:
+			check(fx.motion.fighter.look == "slam", "Tay phải nện, không vung ngang")
+			near(cast.tip.distance_to(contact), 0, "Búa nện trượt nền")
 		check(cast.at == center and cast.radius == 230.0, "Rừng phải đứng yên khi địch di chuyển")
 		check(cast.points == report.strikes[pulses].points and cast.points.size() == (2 if pulses == 0 else 1), "Sóng lam sai đích")
 		near(cast.contact - start, 0.36 + pulses, "Nhịp sóng lam", 2.0 * dt + 0.001)

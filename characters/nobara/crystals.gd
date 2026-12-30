@@ -96,48 +96,6 @@ func black_flash(at: Vector2, face: float, t: float) -> void:
 		var splinter := tip + ray.orthogonal() * 17.0 * sin(i * 9.8)
 		shard(tip.lerp(ZERO, 0.48 * fade), splinter, 7 * fade, INK, FIRE, fade)
 
-# The falling nails follow the aim until the hammer lands. Only the ground plane is foreshortened.
-func _stake(i: int, radius: float, project: Vector2) -> Vector2:
-	if i == 0: return ZERO
-	var arc := (i - 1) * TAU / 15.0 - 0.25
-	return Vector2.from_angle(arc) * radius * (0.51 if i % 3 == 0 else 0.92) * project
-
-func plant(at: Vector2, radius: float, project: Vector2, t: float) -> void:
-	draw_set_transform(at, 0.0)
-	var u := smoothstep(0.44, 1.0, t)
-	if u <= 0.0: return
-	for i in 16:
-		var root := _stake(i, radius, project)
-		var tip := root + Vector2.UP * (1.0 - u) * (196 + i * 67 % 151)
-		var tail := tip + Vector2.UP * (119 + 52 * u)
-		shard(tip, tail, 10.0 * u, PLUM, ICE, 0.62 * u)
-		nail(tip, Vector2.DOWN, 1.54 if i == 0 else 1.04, ICE, u)
-
-func grove(at: Vector2, radius: float, project: Vector2, age: float, beat: int, fade: float) -> void:
-	var clock := age + beat
-	var wave := 1.0 - clampf(age / 0.67, 0.0, 1.0)
-	draw_set_transform(at, 0.0, project)
-	halo(ZERO, radius * 1.11, BLUE, fade * (0.27 + 0.38 * wave))
-	bands(radius / 1.09, clock * 1.9, ICE, fade * (0.62 + 0.38 * wave))
-	bands(radius * (0.89 - 0.75 * wave ** 3), -clock * 4, BLUE, wave)
-	draw_set_transform(at, 0.0)
-	for i in 16:
-		var root := _stake(i, radius, project)
-		var pulse := sin(PI * clampf((age - i % 3 * 0.026) * 1.65, 0.0, 1.0))
-		var tip := root + Vector2.UP * (1.54 if i == 0 else 1.04) * 60
-		var edge := BLUE if i % 3 else PLUM
-		var light := ICE if i % 3 else Color("ffa7fd")
-		if pulse > 0.03:
-			var ray := Vector2(29.0 * sin(i + beat), -(104 + i * 53 % 139))
-			var end := tip + ray * sqrt(pulse)
-			halo(tip.lerp(end, 0.52), 83, edge, pulse * 0.74)
-			shard(root, end, pulse * 13, edge, light, pulse * 0.95)
-			shard(tip, end - ray * 0.43 + Vector2(26, 0), pulse * 9, light, LIGHT, pulse)
-			glint(end, pulse * 27, light, pulse, age + i)
-		nail(root, Vector2.DOWN, 1.54 if i == 0 else 1.04, light, fade)
-		var flicker := 0.55 + 0.44 * sin(clock * 10.0 + i * 2.4)
-		glint(tip, flicker * 24, light, fade * flicker, clock + i)
-
 # Tension pulls the two waving strands straight and raises thorns in their wake.
 func braid(start: Vector2, end: Vector2, age: float, edge: Color, shine: Color, strength := 1.0) -> void:
 	var distance := start.distance_to(end)
