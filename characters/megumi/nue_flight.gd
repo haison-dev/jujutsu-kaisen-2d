@@ -5,6 +5,8 @@ const MASKS := [Vector2(291,228),Vector2(731,228),Vector2(1173,228),Vector2(1616
 	Vector2(287,636),Vector2(730,636),Vector2(1196,636),Vector2(1621,636)]
 const CLIP := [0,1,2,3,4,5,0,1,6,6,6,7,7,7,2,3,4,5]
 const RELEASE := 0.28
+const GATE_TIME := 0.36
+var gate := preload("res://characters/megumi/shadow_gate.gd").new()
 const IMPACT := 0.60
 const DURATION := IMPACT + 0.22
 const RADIUS := 280.0
@@ -45,6 +47,8 @@ func track(aim: Vector2) -> void:
 func advance(seconds: float) -> void:
 	age = seconds
 	visible = seconds < DURATION
+	if seconds < GATE_TIME or gate.opening > 0.0:
+		gate.sample(start + Vector2(-208 * side, 176), side, Vector2(83, 230), age / GATE_TIME)
 	queue_redraw()
 
 func bird_at(seconds: float) -> Vector2:
@@ -54,6 +58,12 @@ func bird_at(seconds: float) -> Vector2:
 	var at := start.bezier_interpolate(Vector2(start.x,crest),Vector2(dive.x,crest),dive,t)
 	var exit := smoothstep(IMPACT,DURATION,seconds)
 	return at + Vector2(125*side,-131)*exit
+
+func visible_bird() -> Vector2:
+	var flight := bird_at(age)
+	if age >= GATE_TIME or gate.crossing >= 1.0: return flight
+	# Break the plane already airborne, then flap up onto the original dive path.
+	return gate.passage(flight + Vector2(0, 152), 137, 48) - Vector2(0, 152)
 
 func bolt_at(seconds: float) -> Vector2:
 	var t := clampf((seconds-RELEASE)/(IMPACT-RELEASE),0,1)
@@ -103,21 +113,29 @@ func draw_discharge() -> void:
 func _draw() -> void:
 	var frame: int = CLIP[mini(CLIP.size()-1,int(age*CLIP.size()/DURATION))]
 	var source := Vector2(frame%4,floori(frame/4.0))*Vector2(443,443)
-	var alpha := smoothstep(0,0.085,age)*(1.0-smoothstep(IMPACT+0.03,DURATION,age))
+	var alpha := 1.0 - smoothstep(IMPACT + 0.03, DURATION, age)
+	var at := visible_bird()
+	if age < GATE_TIME: gate.behind(self)
 	var tangent := bird_at(age+0.01)-bird_at(age-0.01)
 	var tilt := atan2(tangent.y,absf(tangent.x)+1.0)*0.32
-	for i in 3:
+	for i in (3 if age >= RELEASE else 0):
 		var tail := bird_at(maxf(0,age-0.13-i*0.025))+Vector2(-side*82,-38+i*19)
 		var end := bird_at(age)+Vector2(-side*33,-42+i*22)
 		fx.sweep(self,tail,end,-side*(12+i*6),9,Color(DEEP,alpha*0.6))
 		fx.sweep(self,tail,end,-side*(12+i*6),4,Color(VIOLET,alpha))
-	draw_set_transform(bird_at(age),side*tilt,Vector2(side,1)*0.6)
-	draw_texture_rect_region(SHEET,Rect2(source-MASKS[frame],Vector2(443,443)),Rect2(source,Vector2(443,443)),Color(1,1,1,alpha))
-	draw_set_transform(Vector2.ZERO)
+	var pose := Transform2D(side * tilt, Vector2(side, 1) * 0.6, 0, at)
+	var src := Rect2(source, Vector2(443, 443))
+	var dst := Rect2(source - MASKS[frame], src.size)
+	if age < GATE_TIME and gate.crossing < 1.0:
+		gate.layer(self, SHEET, dst, src, pose)
+	else:
+		draw_set_transform_matrix(pose)
+		draw_texture_rect_region(SHEET, dst, src, Color(1, 1, 1, alpha))
+		draw_set_transform(Vector2.ZERO)
+	if age < GATE_TIME: gate.in_front(self)
 	if age < RELEASE:
-		var charge := smoothstep(0.055,RELEASE,age)
-		var at := bird_at(age)+Vector2(0,16)
-		fx.paint(self, 8, at, Vector2.ONE * (55 + 142 * charge), charge, age * 4.5)
+		var charge := smoothstep(0.14, RELEASE, age)
+		fx.paint(self, 8, at + Vector2(0, 16), Vector2.ONE * (55 + 142 * charge), charge, age * 4.5)
 	else:
 		draw_bolt()
 		if age >= IMPACT:

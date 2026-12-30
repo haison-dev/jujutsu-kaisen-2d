@@ -8,6 +8,7 @@ var game: CampusGame
 var seal := Surge.new()
 var dogs := [Surge.new(), Surge.new()]
 var toad := Surge.new()
+var lightning := Surge.new()
 var wheel := Surge.new()
 var ink := Shadow.new()
 
@@ -15,11 +16,12 @@ func attach(stage: CampusGame) -> void:
 	game = stage
 	z_index = -1
 	game.megumi.add_child(self)
-	for glow in [seal, dogs[0], dogs[1], toad, wheel]:
+	for glow in [seal, dogs[0], dogs[1], toad, lightning, wheel]:
 		add_child(glow)
 	dogs[0].colors(Color("251651"), Color("3addff"))
 	dogs[1].colors(Color("277bd8"), Color("ecffff"))
 	toad.colors(Color("124865"), Color("77ffdb"))
+	lightning.colors(Color("4920a9"), Color("d4aaff"))
 	wheel.colors(Color("d36921"), Color("ffe89f"))
 	wheel.z_index = -1
 	hide()
@@ -27,8 +29,8 @@ func attach(stage: CampusGame) -> void:
 func _process(_dt: float) -> void:
 	var farm := game.megumi
 	var summon := farm.summons
-	var forming := farm.action in [1, 2, farm.RITUAL, farm.DOMAIN]
-	visible = forming or farm.pack_active or summon.toad_age >= 0 or farm.mahoraga.visible
+	var forming := farm.action in [1, 2, 3, farm.RITUAL, farm.DOMAIN]
+	visible = forming or farm.pack_active or summon.toad_age >= 0 or farm.nue.visible or farm.mahoraga.visible
 	if not visible: return
 	if forming:
 		var time := farm.domain_seal * farm.DOMAIN_SEAL if farm.action == farm.DOMAIN else farm.cast_age
@@ -47,6 +49,13 @@ func _process(_dt: float) -> void:
 		toad.pulse(at, age, Vector2(0.93, 1.13), smoothstep(0.08, 0.17, age) * (1.0 - smoothstep(0.48, 0.82, age)))
 	else:
 		toad.hide()
+	var nue := farm.nue
+	if nue.visible:
+		var at := nue.visible_bird() + Vector2(0, 100)
+		var heat := smoothstep(0.12, 0.22, nue.age) * (1.0 - smoothstep(nue.IMPACT, nue.DURATION, nue.age))
+		lightning.pulse(at, nue.age, Vector2(1.24, 0.98), heat)
+	else:
+		lightning.hide()
 	var giant := farm.mahoraga
 	if giant.visible:
 		var rise := smoothstep(0.15, 0.32, giant.age_seconds)
@@ -88,6 +97,12 @@ func _draw() -> void:
 			if post.hp > 0 and age >= summon.WINDUP:
 				var feet: Vector2 = post.position
 				ink.sweep(self, feet + Vector2(-55, -6), feet + Vector2(50, -95), 56, 12, Color(Surge.CREST, toad.self_modulate.a))
+	var nue := farm.nue
+	if lightning.visible and nue.age >= nue.IMPACT:
+		var t := (nue.age - nue.IMPACT) / (nue.DURATION - nue.IMPACT)
+		for i in 6:
+			var stop := nue.target + Vector2.from_angle(i * TAU / 6.0) * game.PROJECT * farm.lightning_radius * sqrt(t)
+			ink.lightning(self, nue.target, stop, i * 3.1 + t * 22, 1.0 - t)
 	var giant := farm.mahoraga
 	if wheel.visible and giant.slash > 0:
 		var at := giant.position + Vector2(0, -262)

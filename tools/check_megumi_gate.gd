@@ -8,7 +8,9 @@ func run() -> void:
 		for hz: int in [30, 60, 120]:
 			await _pack(face, hz)
 			await _ritual(face, hz)
-		if failures == 0: print("OK: Song Khuyển và Ma Hư La ở 30/60/120 Hz, hướng ", face)
+			await _passage(face, hz, 2)
+			await _passage(face, hz, 3)
+		if failures == 0: print("OK: Ngọc Khuyển, Cóc, Nue và Ma Hư La ở 30/60/120 Hz, hướng ", face)
 	finish()
 
 func _ready_stage(face: int, dt: float) -> CampusGame:
@@ -108,4 +110,34 @@ func _ritual(face: int, hz: int) -> void:
 	check(giant.wheel_steps == 1 and report.blows == [1, 1], "Bánh xe xoay một nấc, hai mục tiêu")
 	farm.fall()
 	check(not giant.visible, "Gục dọn Ma Hư La và cổng")
+	stage.free()
+
+func _passage(face: int, hz: int, slot: int) -> void:
+	var dt := 1.0 / hz
+	var stage := _ready_stage(face, dt)
+	var farm := stage.megumi
+	var frog := farm.summons
+	var bird := farm.nue
+	var door := frog.toad_gate if slot == 2 else bird.gate
+	var impact := Motion.WINDUP if slot == 2 else bird.IMPACT
+	var report := watch(stage)
+	check(stage.skills.use(slot).is_empty(), "Gọi thức thần khi đang chạy")
+	var origin := door.foot
+	var first := INF
+	var crossed := false
+	for n in ceili(0.9 * hz):
+		_step(stage, dt)
+		if door.opening > 0.0:
+			check(door.foot == origin and door.face == face, "Cổng đứng yên theo hướng gọi")
+			var where := frog.visible_toad() if slot == 2 else bird.visible_bird()
+			var depth := (where.x - origin.x) * face - door.radius.x
+			if absf(depth) < 64.0 and door.opening > 0.95: crossed = true
+		if slot == 3 and bird.age >= bird.RELEASE:
+			check(bird.visible_bird() == bird.bird_at(bird.age), "Nue ra khỏi cổng trước khi phóng sét")
+		if is_inf(first) and report.hurt[0] > 0: first = (n + 1) * dt
+		if n == roundi(0.10 * hz) or n == roundi(impact * hz): await process_frame
+	check(crossed and door.opening == 0.0, "Qua cổng rồi đóng hẳn, ô %d" % slot)
+	check(farm.flames.visible and farm.spirits[slot].hover == slot, "Theo chủ sau khi xong chiêu")
+	near(first, impact, "Trúng đúng nhịp ô %d" % slot, dt + 0.001)
+	check(report.blows == [1, 1], "Hai mục tiêu cùng trúng một lần")
 	stage.free()
