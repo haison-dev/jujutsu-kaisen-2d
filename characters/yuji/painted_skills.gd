@@ -84,6 +84,8 @@ func _draw() -> void:
 		else:
 			var duration: float = TIMES[action] - impact_time() - ECHO_DELAY
 			SkillFX.contact(self, Vector2(125, -113), (age - ECHO_DELAY) / duration)
+	elif action == 5 and connected:
+		SkillFX.flash_core(self, CONTACT, _flash_phase(elapsed - impact_time()))
 	if active_slot == 6 and blow >= 0 and not targets.is_empty() and not is_respawning():
 		# The impact plume passes behind the hand. Only the two thin trails cross the glove.
 		var age: float = elapsed - BEATS[FISTS][blow]
@@ -99,16 +101,14 @@ func _draw() -> void:
 		if blow >= 0 and not targets.is_empty():
 			charge.black_impact(self, to_local(center), elapsed - BEATS[FLASHES][blow], blow)
 	if not foreground: return
-	foreground.visible = (action in [3, 4, 5] or active_slot > 0) and not is_respawning()
+	foreground.visible = active_slot > 0
 	if foreground.visible:
 		# Both viewports use the same world coordinates. Mirror around the actor only once.
 		foreground.transform = transform
 		foreground.queue_redraw()
 
 func _draw_contact() -> void:
-	if action == 5 and connected:
-		SkillFX.flash_core(foreground, CONTACT, _flash_phase(elapsed - impact_time()))
-	elif action == KICK and active_slot == 5:
+	if action == KICK and active_slot == 5:
 		var age := elapsed - impact_time()
 		var fade := smoothstep(-0.10, 0.0, age) * (1.0 - smoothstep(0.0, 0.14, age))
 		SkillFX._paint(foreground, 4, to_local(rig.foot(1)), Vector2(67, 93), fade, elapsed * 5)
