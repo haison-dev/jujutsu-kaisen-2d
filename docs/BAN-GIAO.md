@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Panda ô 3.** [Kích Chấn Chưởng](../.codex-attachments/tam-ky-nang/panda/live-3.mp4) cuộn lửa về hướng bàn tay. Dư chấn chỉ phát khi quái nhận đòn phụ. Đạt `check_panda_fx.gd -- --only=light` cả hai hướng 30/60/120 Hz. Clip CPU 68 khung.
+
 **[Thức tỉnh sức mạnh bốn lớp](THUC-TINH.md)** đã duyệt thiết kế ở cấp 40, 60 và 80. Chưa triển khai trong bản chơi. Giữ thứ tự ưu tiên hiện tại.
 
 **Panda ô 2.** [Đập đất](../.codex-attachments/tam-ky-nang/panda/live-2.mp4) đổi hướng lửa theo hai tay. Mảnh vàng chỉ bật khi trúng. Đạt `check_panda_fx.gd -- --only=light` hai hướng 30/60/120 Hz có và không có ô 4. Clip CPU 46 khung.

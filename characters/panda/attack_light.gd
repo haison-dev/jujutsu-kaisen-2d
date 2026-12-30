@@ -4,6 +4,7 @@ const Arts := preload("res://characters/panda/arts.gd")
 const Light := preload("res://characters/panda/core_light.gd")
 const RUSH := 3
 const SLAM := 4
+const PALM := 5
 const CINDER := Color("ff7830")
 const COLORS := [ICE, CINDER, SUN]
 
@@ -40,7 +41,7 @@ func clear() -> void:
 
 func _process(_dt: float) -> void:
 	var arts := game.arts
-	if game.revival.waiting or arts.action not in [RUSH, SLAM]:
+	if game.revival.waiting or arts.action not in [RUSH, SLAM, PALM]:
 		if visible: clear()
 		return
 	show()
@@ -62,6 +63,11 @@ func _process(_dt: float) -> void:
 		var drop := smoothstep(0.24, arts.impact_time(), phase)
 		size = Vector2(0.88 + drop * 0.34, 1.01 + raised * (1.0 - drop) * 0.19)
 		offset = Vector2(-game.arts.facing * 19.0, 0.0)
+	elif id == PALM:
+		core = 1
+		var extend := smoothstep(0.24, arts.impact_time(), phase)
+		offset = -axis * (31.0 + 51.0 * extend)
+		size = Vector2(0.89 + 0.17 * extend, 1.1)
 	var opacity := heat * (0.66 if game.hero.buff > 0.0 else 0.92)
 	flash.ignite(core, offset, phase, size, opacity)
 	queue_redraw()
@@ -71,6 +77,7 @@ func _draw() -> void:
 	if not visible or heat < 0.02: return
 	if id == RUSH: _wake()
 	elif id == SLAM: _pound()
+	elif id == PALM: _press()
 
 func _wake() -> void:
 	var side := axis.orthogonal()
@@ -113,8 +120,28 @@ func _pound() -> void:
 		draw_rect(Rect2(-4, -8, 8, 16), Color(CINDER, (1.0 - t) * heat))
 	draw_set_transform(Vector2.ZERO)
 
+func _press() -> void:
+	var center := Vector2.UP * 109
+	var drive := smoothstep(0.19, game.arts.impact_time(), phase)
+	for i in 5:
+		var angle := i * TAU / 5.0 + phase * 6.0
+		var hub := center - axis * 71.0
+		var orbit := Vector2(132, 147) * (1.19 - drive * 0.36)
+		var point := hub + Vector2.from_angle(angle) * orbit
+		crescent(hub, orbit, angle, 1.12, 18, CINDER, heat)
+		if drive > 0.03:
+			var end := center + axis * 91.0
+			var tip := point.lerp(end, drive)
+			streak(point, tip, 19 * sin(angle), 11, SUN, heat * drive)
+
 func _front() -> void:
 	if not visible or heat < 0.02: return
+	if id == PALM:
+		for i in 4:
+			var u := fposmod(phase * 3.0 + i * 0.43, 1.0)
+			var at := Vector2.UP * (27.0 + 49.0 * i) + axis * (221.0 * u - 129.0)
+			front.streak(at, at + axis * 37, 5.0, 4, SUN, sin(u * PI) * heat)
+		return
 	if id == SLAM:
 		for i in 6:
 			var side := 1.0 if i % 2 == 0 else -1.0
