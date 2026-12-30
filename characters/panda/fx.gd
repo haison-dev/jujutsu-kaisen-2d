@@ -15,6 +15,7 @@ const CORE_LOAD := [0.24, 0.64, 1.06]
 
 var game: CampusGame
 var motion := Motion.new()
+var attack_light := preload("res://characters/panda/attack_light.gd").new()
 var domain := preload("res://characters/panda/domain_fx.gd").new()
 var floor_fx := preload("res://characters/panda/impact.gd").new()
 var emblem := Sprite2D.new()
@@ -32,6 +33,8 @@ func attach(stage: CampusGame) -> void:
 	z_index = 2
 	game.arts.add_child(self)
 	motion.attach(game)
+	add_child(attack_light)
+	attack_light.attach(game)
 	add_child(domain)
 	domain.attach(game, motion)
 	floor_fx.z_index = -3

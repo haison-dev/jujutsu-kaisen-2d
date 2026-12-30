@@ -6,6 +6,7 @@ const LOOKS := ["punch", "power", "punch", "rush", "slam", "punch", "power"]
 func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
 	for face in [-1, 1]:
+		await _check_light(face)
 		await _check_guard(face)
 		await _check_horn(face)
 		await _check_quake(face)
@@ -89,6 +90,61 @@ func _prepare_cast(face: int, distance: float, offsets: Array) -> CampusGame:
 	stage.hero.position = stage.targets[0].home - Vector2(distance * face, 0)
 	stage.combat.tick(0.0, stage.progress)
 	return stage
+
+const LIT_SLOTS := [1]
+
+func _check_light(face: int) -> void:
+	var stage := _prepare_cast(face, 128, [Vector2.ZERO, Vector2(53 * face, -31)])
+	var fx := _effects(stage)
+	var light := fx.attack_light
+	for hz: int in [30, 60, 120]:
+		for slot: int in LIT_SLOTS:
+			for boost in [false, true]:
+				stage.arts.clear()
+				stage.hero.position = stage.targets[0].home - Vector2((350 if slot in [1, 6] else 130) * face, 0)
+				hold(stage)
+				stage.energy = stage.progress.max_energy
+				stage.hero.cooldowns.fill(0.0)
+				stage.hero.buff = stage.hero.buff_seconds if boost else 0.0
+				fx.motion.fighter.run(86, Vector2.RIGHT)
+				stage.cast(slot)
+				await _trace_light(stage, fx, slot, hz, boost)
+				stage.arts.clear()
+				check(not light.visible and not light.flash.visible, "Dọn ánh sáng sau chiêu %d" % slot)
+		stage.hero.cooldowns.fill(0.0)
+		stage.cast(1)
+		_tick_pose(stage, fx, 1.0 / hz)
+		light._process(1.0 / hz)
+		stage.arts.clear()
+		check(not light.visible, "Ngắt khi đang lấy đà")
+	stage.free()
+
+func _trace_light(stage: CampusGame, fx: Effects, slot: int, hz: int, boost: bool) -> void:
+	var dt := 1.0 / hz
+	var light := fx.attack_light
+	var seen := false
+	var struck := false
+	for frame in ceili(hz * 1.70):
+		hold(stage)
+		_tick_pose(stage, fx, dt)
+		light._process(dt)
+		if not stage.acting: break
+		if not seen and stage.arts.elapsed >= 0.18:
+			seen = true
+			stage.layout()
+			check(light.visible and light.id == slot + 2 and light.flash.visible, "Lớp sáng đúng chiêu %d" % slot)
+			check(stage.hero.flames.visible == boost, "Không thay đổi hào quang ô 4")
+			check(light.flash.scale.y >= 0.98, "Ánh sáng cao như lõi ô 4")
+			check(light.z_index + fx.z_index + light.front.z_index < 2, "Tia ngắn dưới cảnh báo boss")
+			await process_frame
+		if not struck and stage.arts.connected:
+			struck = true
+			var at: float = stage.arts.moves[slot + 2].impact
+			check(stage.arts.elapsed >= at and stage.arts.elapsed <= at + dt + 0.0001, "Không lệch nhịp %d" % slot)
+			check(fx.motion.fist(0).is_finite() and fx.motion.fist(1).is_finite(), "Hai tay liền khớp")
+			if slot == 1:
+				check(light.flash.position.dot(light.axis) < -60.0, "Điện tụ sau vai theo hướng lao")
+	check(seen and struck, "Có cả tụ lực và trúng đích ô %d ở %d Hz" % [slot, hz])
 
 func _check_cores(face: int) -> void:
 	var times := [0.34, 0.74, 1.18]
