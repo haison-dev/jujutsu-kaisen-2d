@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Phân công AI** · [29 tác vụ](PHAN-CONG-AI.md) dùng 5 subagent [Codex](../.codex/agents/) và 4 subagent [Claude Code](../.claude/agents/). Vẽ dùng Astra xhigh. Đã đối chiếu tên và mức suy luận, kiểm tra đủ 9 cấu hình và chạy `tools/verify.ps1 -StructureOnly` bằng Windows PowerShell 5.1 vì không tìm thấy `pwsh` trong PATH. Chưa thử giao việc thật trong phiên mới.
+
 **Khớp ngoại trang** · [Gojo và Sukuna](../characters/figure/form.gd) dùng riêng cho Yuji và Megumi. Mỗi bộ đứng ghép 16 lớp trùng từng điểm có màu với ảnh gốc sau nhập. Khi đánh, phần ngón tay Gojo khuất trong túi được bù từ mu bàn tay cùng ảnh. [Thử khớp](../tools/check_forms.gd) đạt 58.328 khung hai hướng ở 30/60/120 Hz. [Thử trong cảnh](../tools/check_form_field.gd) đạt khi mặc, ẩn, tháo, đổi khu và chặn cả hai bộ trên Nobara và Panda. Đã xem ảnh dựng CPU, chưa kiểm GPU.
 
 **Ngoại trang biến hình** · [Kế hoạch cho Claude](NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/xem.html). Đã thử với vật phẩm tạm. Claude phụ trách luật mua, mặc, lưu theo lớp và cộng chỉ số.
