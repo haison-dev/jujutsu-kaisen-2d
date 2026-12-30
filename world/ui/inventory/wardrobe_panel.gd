@@ -4,6 +4,7 @@ const Wardrobe := preload("res://world/progression/wardrobe.gd")
 const Progress := preload("res://world/progression/hunt_progress.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const Art := preload("res://world/ui/hud_art.gd")
+const Form := preload("res://characters/figure/form.gd")
 const PER_PAGE := 6
 const OUTFITS_PER_PAGE := 4
 const LINE_HEIGHT := 22
@@ -22,6 +23,7 @@ var has_tiers := false
 var pending := false
 var message := ""
 var _removed := false
+var _class_id: StringName
 
 func tab(p: Vector2) -> Rect2:
 	return Rect2(p + Vector2(982, 81), Vector2(184, 50))
@@ -48,10 +50,12 @@ func close() -> void:
 
 func show(progress: Progress, which := Wardrobe.OUTFIT) -> void:
 	active = true
+	_class_id = progress.gear.class_id
 	slot = which
 	ids.clear()
 	has_tiers = false
 	for id: String in catalog[slot]:
+		if slot == Wardrobe.OUTFIT and not Form.supports(id, _class_id): continue
 		if not ResourceLoader.exists(Wardrobe.art_path(id)): continue
 		ids.append(id)
 		if slot == Wardrobe.OUTFIT and catalog[slot][id].has("tier"):
@@ -75,15 +79,28 @@ func turn(step: int) -> void:
 
 # A preview is local to this tab. A hidden item stays hidden when it is worn.
 func trying(progress: Progress) -> bool:
-	return active and not _removed and not selected.is_empty() and selected != progress.wardrobe.worn.get(slot, "")
+	if not active or _class_id != progress.gear.class_id or _removed: return false
+	return selected in ids and selected != progress.wardrobe.worn.get(slot, "")
+
+# An older save can contain a form that no longer belongs to the active class.
+# Keep the save intact and show the regular empty slot until a valid item is worn.
+static func equipped_item(progress: Progress, which: String) -> Wardrobe.Collection.Item:
+	var item := progress.collection.equipped.get(which) as Wardrobe.Collection.Item
+	if item and which == Wardrobe.OUTFIT and not Form.supports(item.icon, progress.gear.class_id):
+		return null
+	return item
 
 func preview(progress: Progress, which: String) -> String:
 	if which == slot and trying(progress): return selected
-	var item := progress.collection.visible_item(which)
+	if progress.collection.is_hidden(which): return ""
+	var item := equipped_item(progress, which)
 	return item.icon if item else ""
 
 func click(stage: CampusGame, p: Vector2, point: Vector2) -> void:
 	var progress := stage.progress
+	if _class_id != progress.gear.class_id:
+		show(progress, slot)
+		return
 	var wardrobe := progress.wardrobe
 	for i in Wardrobe.SLOTS.size():
 		if category(p, i).has_point(point):
@@ -93,7 +110,7 @@ func click(stage: CampusGame, p: Vector2, point: Vector2) -> void:
 		if card(p, i).has_point(point):
 			_select(ids[page * page_size + i])
 			return
-	if selected.is_empty(): return
+	if selected not in ids: return
 	if pages() > 1:
 		for next: bool in [false, true]:
 			if arrow(p, next).has_point(point):
@@ -127,7 +144,7 @@ func click(stage: CampusGame, p: Vector2, point: Vector2) -> void:
 			return
 		pending = false
 		result = wardrobe.buy(progress, selected, save)
-		message = "Đã mua. Chọn Đổi để trang bị." if wardrobe.worn.has(slot) else "Đã mua. Chọn Dùng để trang bị."
+		message = "Đã mua. Chọn Đổi để trang bị." if equipped_item(progress, slot) else "Đã mua. Chọn Dùng để trang bị."
 	if result != OK: message = "Chưa lưu được. Hãy thử lại."
 
 func _cost(hud: CampusHUD, info: Dictionary) -> String:
@@ -143,6 +160,7 @@ func _source(info: Dictionary) -> String:
 func equipped_outfit(progress: Progress) -> Dictionary:
 	# Hiding the picture does not change which outfit is worn.
 	var id: String = progress.wardrobe.worn.get(Wardrobe.OUTFIT, "")
+	if not Form.supports(id, progress.gear.class_id): return {}
 	return catalog[Wardrobe.OUTFIT].get(id, {})
 
 func ranked_outfit(progress: Progress, which: String) -> Dictionary:
@@ -265,6 +283,7 @@ func _draw_outfit(hud: CampusHUD, p: Vector2, info: Dictionary, current: bool) -
 
 func draw(hud: CampusHUD, p: Vector2) -> void:
 	var progress := hud.g.progress
+	if _class_id != progress.gear.class_id: show(progress, slot)
 	var wardrobe := progress.wardrobe
 	for i in Wardrobe.SLOTS.size():
 		var key: String = Wardrobe.SLOTS[i]
@@ -337,7 +356,7 @@ func _draw_actions(hud: CampusHUD, p: Vector2, info: Dictionary, current: bool, 
 		hud.shop.button(alternate(p), "Hiện" if progress.collection.is_hidden(slot) else "Ẩn")
 		hud.shop.button(action(p), "Tháo", true)
 	elif owned:
-		hud.shop.button(action(p), "Đổi" if progress.wardrobe.worn.has(slot) else "Dùng", true)
+		hud.shop.button(action(p), "Đổi" if equipped_item(progress, slot) else "Dùng", true)
 	elif slot != Wardrobe.TITLE:
 		if pending: hud.shop.button(alternate(p), "Hủy")
 		hud.shop.button(action(p), "Xác nhận" if pending else "Mua  ·  " + _cost(hud, info), true, blocked.is_empty())

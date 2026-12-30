@@ -18,11 +18,14 @@ func check_size(size: Vector2i) -> void:
 		_layout()
 		tap(panel.tab(p).get_center())
 		await check_labels(["Chỉ số", "Tiềm năng", "Sưu tập", "Ngoại trang", "Thú cưỡi", "Danh hiệu", "Cần cấp 5"])
-		check(panel.active and panel.ids.size() == Wardrobe.OUTFITS.size(), "Chưa mở đủ mẫu ngoại trang")
+		check(panel.active, "Không mở được Sưu tập")
+		for id: String in Wardrobe.OUTFITS:
+			check((id in panel.ids) == WardrobePanel.Form.supports(id, profession), "Sai lớp của mẫu " + id)
 		tap(panel.action(p).get_center())
 		check(not panel.pending and stage.progress.wardrobe.owned.is_empty(), "Mua được khi chưa đủ cấp")
 		await _test_outfits()
 		if not failed: await _test_ranked()
+		if not failed: await _test_forms()
 		if not failed: await _test_titles()
 		if not failed: await _test_mounts()
 		if not failed: await _bag()
@@ -180,6 +183,69 @@ func _test_ranked() -> void:
 	tap(panel.alternate(p).get_center())
 	panel.catalog = Wardrobe.CATALOG
 	panel.show(progress)
+	_saved()
+
+func _test_forms() -> void:
+	var progress := stage.progress
+	var original := progress.wardrobe.snapshot()
+	var slot := Wardrobe.OUTFIT
+	var ids := [WardrobePanel.Form.TEACHER, WardrobePanel.Form.KING]
+	var allowed := stage.class_id in [CampusGame.Classes.YUJI, CampusGame.Classes.MEGUMI]
+	var rig := hud.bag.character.rig
+	# Mock only the missing catalog entries, leaving the rules and the save untouched.
+	panel.catalog = Wardrobe.CATALOG.duplicate(true)
+	var offers: Dictionary = panel.catalog[slot]
+	for id: String in ids:
+		var offer := Wardrobe.entry("outfit_training").duplicate()
+		offer.name = "Mẫu thử"
+		offer.tier = 5
+		offers[id] = offer
+	panel.show(progress)
+	for id: String in ids: check((id in panel.ids) == allowed, "Lẫn bộ biến hình sai lớp")
+	check("outfit_training" in panel.ids, "Mất mẫu không giới hạn lớp")
+	for id: String in offers.keys():
+		if id not in ids: offers.erase(id)
+	var other := CampusGame.Classes.PANDA if allowed else CampusGame.Classes.YUJI
+	panel.show(WardrobePanel.Progress.new(other))
+	panel.pending = true
+	check(not panel.trying(progress), "Đổi lớp vẫn thử bộ cũ")
+	panel.click(stage, p, panel.action(p).get_center())
+	check(not panel.pending, "Đổi lớp còn giữ xác nhận mua")
+	_refresh()
+	if allowed:
+		check(panel.ids == ids and panel.pages() == 1, "Không thấy đủ hai bộ biến hình")
+		for i in ids.size():
+			tap(panel.card(p, i).get_center())
+			_refresh()
+			check(panel.trying(progress) and panel.preview(progress, slot) == ids[i], "Không thử được ngoại trang")
+			check(_outfit(rig) == Wardrobe.art_path(ids[i]), "Khung xem sai bộ biến hình")
+		tap(panel.card(p, 2).get_center())
+		check(panel.selected == ids[1], "Ô trống thay đổi lựa chọn")
+	else:
+		check(panel.ids.is_empty() and panel.pages() == 0 and not panel.has_tiers, "Còn hàng dành cho lớp khác")
+		await check_labels(["Chưa có mẫu để xem."])
+		var old_item: Wardrobe.Collection.Item = progress.collection.equipped[slot]
+		var old_id: String = progress.wardrobe.worn[slot]
+		for id: String in ids:
+			progress.collection.equipped[slot] = Wardrobe.Collection.Item.new("Mẫu thử", id)
+			progress.wardrobe.worn[slot] = id
+			panel.show(progress)
+			tap(panel.card(p, 0).get_center())
+			tap(panel.action(p).get_center())
+			_refresh()
+			check(panel.selected.is_empty() and not panel.pending, "Ô trống cho phép mua")
+			check(panel.preview(progress, slot).is_empty() and _outfit(rig).is_empty(), "Còn hình sai lớp")
+			check(panel.equipped_outfit(progress).is_empty(), "Còn chỉ số sai lớp")
+		tap(hud.bag.character.collection_cell(hud.bag.origin(), 0).get_center())
+		await check_labels([Wardrobe.Collection.ENTRIES[slot].current, "Xem sưu tập"])
+		check(not "\n".join(hud.labels).contains("Mẫu thử"), "Túi còn tên ngoại trang sai lớp")
+		progress.wardrobe.worn[slot] = old_id
+		progress.collection.equipped[slot] = old_item
+		tap(hud.bag._action_rect(hud.bag.ItemAction.COLLECTION).get_center())
+	panel.catalog = Wardrobe.CATALOG
+	panel.show(progress)
+	_refresh()
+	check(progress.wardrobe.snapshot() == original, "Xem thử làm thay đổi ngoại trang thật")
 	_saved()
 
 func _test_titles() -> void:

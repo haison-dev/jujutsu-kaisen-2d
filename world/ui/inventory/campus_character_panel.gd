@@ -97,7 +97,7 @@ func draw(hud: CampusHUD, origin: Vector2) -> void:
 	draw_collection(hud, origin)
 
 func draw_slot(hud: CampusHUD, slot: String, center: Vector2, side: float) -> void:
-	var item = hud.g.progress.collection.equipped.get(slot)
+	var item := WardrobePanel.equipped_item(hud.g.progress, slot)
 	var box := Rect2(center - Vector2.ONE * side * 0.5, Vector2.ONE * side)
 	var outfit := wardrobe.ranked_outfit(hud.g.progress, slot)
 	var tint: Color = WardrobePanel.rarity(outfit).get("color", hud.Look.AMBER)

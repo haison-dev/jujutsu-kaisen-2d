@@ -144,8 +144,9 @@ static func _draw_collection(hud: CampusHUD, id: String, mouse: Vector2) -> void
 		hud.shop.centered("Chọn Xem sưu tập để so sánh.", Rect2(p + Vector2(12, height - 31), Vector2(WIDTH - 24, 24)), 16, hud.GOLD)
 		return
 	hud.shop.label(entry.name, p + Vector2(16, 26), 18, hud.GOLD)
-	hud.shop.label(collection.name_for(id), p + Vector2(16, 52), 17, PALE)
-	var status: String = "Đang sử dụng" if collection.equipped.has(id) else entry.empty
+	var item := WardrobePanel.equipped_item(hud.g.progress, id)
+	hud.shop.label(item.name if item else entry.current, p + Vector2(16, 52), 17, PALE)
+	var status: String = "Đang sử dụng" if item else entry.empty
 	if collection.is_hidden(id): status = "Đã ẩn · Tích chọn trong mục Hiển thị"
 	hud.shop.label(status, p + Vector2(16, 78), 16, PALE)
 	var source := "Mua bằng Yên hoặc điểm từ boss phó bản."

@@ -601,7 +601,8 @@ func _draw_menu() -> void:
 		WardrobePanel.draw_equipped(hud, outfit, Rect2(box.position + Vector2(8, 5), Vector2(box.size.x - 16, WardrobePanel.LINE_HEIGHT)))
 	elif Collection.ENTRIES.has(selected):
 		var line := Rect2(box.position + Vector2(8, 5), Vector2(box.size.x - 16, 23))
-		hud.shop.centered(progress.collection.name_for(selected), line, 18, GOLD)
+		var item := WardrobePanel.equipped_item(progress, selected)
+		hud.shop.centered(item.name if item else Collection.ENTRIES[selected].current, line, 18, GOLD)
 		line.position.y += 23
 		var source := "Đạt thành tích để mở" if selected == "collection_title" else "Mua bằng Yên hoặc điểm phó bản"
 		hud.shop.centered(source, line, 16, TEXT)
