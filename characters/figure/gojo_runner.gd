@@ -1,47 +1,105 @@
-extends "res://characters/figure/pieces.gd"
-# Gojo running. Each leg has two paintings with their boots: one with the knee up, one stretched out behind. A foot that trails
-# takes the second, so neither has to be bent far from how it was painted. A seat behind the thighs keeps the hips full.
-const BENT := 1.45 # Radians of knee bend from which only the bent painting fits.
-const BEHIND := -60.0 # From the hip to an ankle that trails.
-const WAIST := Vector2(-45, 70) # Down the thigh from the hip: above it the trousers hang from the hem as painted.
+extends Node2D
+# Shows Gojo running. Each limb has several paintings and shows the one made for its moment of the stride.
+const Run := preload("res://characters/figure/gojo_run.gd")
+const Body := preload("res://characters/figure/body.gd")
+const LEG_SOFT := 46.0
+const ARM_SOFT := 34.0
+const SOCK := Vector2(8, 40)
+var feet: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO] # Tips of the boots as shown.
+var short := 0.0 # How far a foot stayed behind because the leg was too short.
+var pose: Body
+var parts := {}
+var shown := {} # Painting shown by every limb.
+var _pieces: GDScript
 
-func _init(data: Dictionary, sheet: Atlas) -> void:
-	super(data, sheet)
-	_part("seat", data.art.seat, data.far_leg)
-	move_child(parts.seat, parts.arm0.get_index() + 1)
-	var axis: Vector2 = (data.neck - data.origin).normalized()
-	_give("seat", {"joint": data.origin, "axis_a": axis, "axis_b": axis, "size": data.scale, "girth": data.torso_girth})
+func _init(sheet: Resource) -> void:
+	_pieces = load("res://characters/figure/pieces.gd")
+	name = "gojo_run"
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for id: String in Run.FAR_ARM: _limb(sheet, "far_" + id, "run_far_" + id, Run.FAR_ARM[id], ["shoulder", "elbow", "wrist"], ARM_SOFT)
 	for side in 2:
-		var id := "long" + str(side)
-		for key: String in ["heel", "long"]:
-			_part(key + str(side), data.art[key], parts["leg" + str(side)].self_modulate)
-			move_child(parts[key + str(side)], parts["leg" + str(side)].get_index() + 1 if key == "long" else parts["shoe" + str(side)].get_index() + 1)
-		var sole := Vector2.from_angle(data.heel.sole)
-		_give("heel" + str(side), {"joint": data.long[2], "along": (data.long[1] - data.long[2]).normalized(), "blend": data.sock,
-			"size": data.shoe_size[side] * data.scale, "ball": data.heel.ball, "toe_axis": sole - Vector2(sole.y, -sole.x) * 0.7})
-		_bone(id, data.long[0], data.long[1], data.long[2], 1.0, data.leg_soft, data.leg_girth[side])
-		_give(id, {"size": data.scale, "root": data.long[0], "root_blend": WAIST})
+		for id: String in Run.LEGS:
+			_part(sheet, "boot_%s%d" % [id, side], "run_boot_" + id)
+			var row: Dictionary = Run.LEGS[id]
+			_give("boot_%s%d" % [id, side], {"joint": row.ankle, "along": (row.knee - row.ankle).normalized(), "blend": SOCK, "size": Run.SCALE})
+		for id: String in Run.LEGS: _limb(sheet, "leg_%s%d" % [id, side], "run_leg_" + id, Run.LEGS[id], ["hip", "knee", "ankle"], LEG_SOFT)
+	_part(sheet, "torso", "run_torso")
+	_give("torso", {"joint": Run.HIP, "size": Run.SCALE})
+	_part(sheet, "head", "run_head")
+	_give("head", {"joint": Run.NECK, "size": Run.SCALE, "sway_line": Vector4(0, 330, 0, 200)})
+	for id: String in Run.ARMS: _limb(sheet, id, "run_" + id, Run.ARMS[id], ["shoulder", "elbow", "wrist"], ARM_SOFT)
 
-func show_pose(pose: Body) -> void:
-	super(pose)
-	_give("seat", {"at": pose.hips, "turn": Vector2(pose.lean - set_data.lean, 0)})
+func _part(sheet: Resource, key: String, picture: String) -> void:
+	parts[key] = _pieces.make_layer(sheet, picture)
+	parts[key].name = key
+	add_child(parts[key])
 
-func _leg(side: int, pose: Body) -> void:
-	super(side, pose)
-	var d := set_data
-	var bent: ShaderMaterial = parts["leg" + str(side)].material
-	var turn: Vector2 = bent.get_shader_parameter("turn")
-	var thigh: Vector2 = d.knee[side] - d.hip[side]; var shin: Vector2 = d.ankle[side] - d.knee[side]
-	var upper: Vector2 = d.long[1] - d.long[0]; var lower: Vector2 = d.long[2] - d.long[1]
-	var a := wrapf(turn.x + thigh.angle() - upper.angle(), -PI, PI)
-	var b := wrapf(turn.x + turn.y + shin.angle() - lower.angle(), -PI, PI)
-	_give("long" + str(side), {"root_at": pose.hip[side], "at": bent.get_shader_parameter("at"), "turn": Vector2(a, wrapf(b - a, -PI, PI)),
-		"stretch": Vector2(thigh.length() / upper.length(), shin.length() / lower.length()) * d.leg[side]})
-	var bent_now := absf(wrapf(turn.y + thigh.angle_to(shin), -PI, PI)) > BENT or pose.ankle[side].x - pose.hip[side].x > BEHIND
-	parts["long" + str(side)].visible = not bent_now
-	parts["leg" + str(side)].visible = bent_now
-	parts["heel" + str(side)].visible = not bent_now
-	parts["shoe" + str(side)].visible = bent_now
-	var shoe: ShaderMaterial = parts["shoe" + str(side)].material
-	var tilt: float = pose.pitch[side] - d.heel.sole
-	_give("heel" + str(side), {"at": shoe.get_shader_parameter("at"), "toe": pose.toe[side], "turn": Vector2(tilt, wrapf(b - tilt, -PI, PI))})
+func _give(key: String, values: Dictionary) -> void:
+	for name_of: String in values: parts[key].material.set_shader_parameter(name_of, values[name_of])
+
+func _limb(sheet: Resource, key: String, picture: String, row: Dictionary, names: Array, soft: float) -> void:
+	_part(sheet, key, picture)
+	var a: Vector2 = (row[names[1]] - row[names[0]]).normalized(); var b: Vector2 = (row[names[2]] - row[names[1]]).normalized()
+	_give(key, {"joint": row[names[1]], "axis_a": a, "axis_b": b, "along": (a + b).normalized(), "blend": Vector2(-soft, soft), "size": Run.SCALE})
+
+# Lays a painted limb over the joints of the pose. The width of the cloth never changes.
+func _bend(key: String, row: Dictionary, names: Array, root: Vector2, joint: Vector2, end: Vector2) -> void:
+	var a: Vector2 = row[names[1]] - row[names[0]]; var b: Vector2 = row[names[2]] - row[names[1]]
+	var first := wrapf((joint - root).angle() - a.angle(), -PI, PI)
+	var second := wrapf((end - joint).angle() - b.angle(), -PI, PI)
+	_give(key, {"at": joint, "turn": Vector2(first, wrapf(second - first, -PI, PI)),
+		"stretch": Vector2(root.distance_to(joint) / a.length(), joint.distance_to(end) / b.length()) / Run.SCALE})
+
+func show_pose(next: Body) -> void:
+	pose = next
+	_give("torso", {"at": pose.hips, "turn": Vector2(pose.lean, 0), "sway": Vector2.ZERO})
+	_give("head", {"at": pose.collar, "turn": Vector2(pose.lean + pose.head, 0), "sway": Vector2(-3, 5) * pose.bounce})
+	for side in 2:
+		_leg(side)
+		_arm(side)
+
+func _pick(limb: String, keys: Array, chosen: String) -> void:
+	if shown.get(limb) == chosen: return
+	shown[limb] = chosen
+	for key: String in keys: parts[key].visible = key == chosen
+
+func _arm(side: int) -> void:
+	var joint := pose.shoulder[side] + _down(pose.upper[side]) * Run.ARM_BONES.x * Run.SCALE
+	var fore := _down(pose.lower[side]) * Run.SCALE
+	var names := ["shoulder", "elbow", "wrist"]
+	if side == 1:
+		var id := Run.arm_at(pose.upper[1])
+		_pick("arm1", Run.ARMS.keys(), id)
+		_bend(id, Run.ARMS[id], names, pose.shoulder[1], joint, joint + fore * Run.ARM_BONES.y)
+		return
+	var id := Run.far_arm_at(pose.upper[0])
+	_pick("arm0", ["far_front", "far_back"], "far_" + id)
+	# Seen at a slant, the far forearm is as short as painted.
+	var end: Vector2 = joint + fore * Run.FAR_ARM[id].elbow.distance_to(Run.FAR_ARM[id].wrist)
+	_bend("far_" + id, Run.FAR_ARM[id], names, pose.shoulder[0], joint, end)
+
+static func _down(angle: float) -> Vector2:
+	return Vector2(sin(angle), cos(angle))
+
+# Two bones from the hip to the ankle, knee forward.
+func _leg(side: int) -> void:
+	var a := Run.BONES.x * Run.SCALE; var b := Run.BONES.y * Run.SCALE
+	var root := pose.hip[side]
+	var gap := pose.ankle[side] - root
+	var span := clampf(gap.length(), absf(a - b) + 1.0, a + b - 0.5)
+	short = maxf(short, gap.length() - span)
+	var open := acos(clampf((a * a + span * span - b * b) / (2.0 * a * span), -1.0, 1.0))
+	var knee := root + gap.normalized().rotated(-open) * a
+	var foot := root + gap.normalized() * span
+	feet[side] = foot + (Run.BALL * Run.SCALE + Run.Stride.TIP).rotated(pose.pitch[side])
+	var t := fposmod(pose.phase + 0.5 * side, 1.0)
+	var id := Run.leg_at(t); var boot := Run.leg_at(t, "boot")
+	var end := str(side)
+	_pick("leg" + end, Run.LEGS.keys().map(func(key: String): return "leg_" + key + end), "leg_" + id + end)
+	_pick("boot" + end, Run.LEGS.keys().map(func(key: String): return "boot_" + key + end), "boot_" + boot + end)
+	var row: Dictionary = Run.LEGS[id]
+	_bend("leg_" + id + end, row, ["hip", "knee", "ankle"], root, knee, foot)
+	row = Run.LEGS[boot]
+	var tilt: float = pose.pitch[side] - row.sole
+	var shin := wrapf((foot - knee).angle() - (row.ankle - row.knee).angle(), -PI, PI)
+	_give("boot_" + boot + end, {"at": foot, "turn": Vector2(tilt, wrapf(shin - tilt, -PI, PI))})

@@ -36,7 +36,7 @@ var art: Dictionary
 var sheet: Atlas
 var parts := {}
 var resting := false
-var runner: Node2D # Gojo's own running figure, a second set of pieces on his own joints.
+var runner: Node2D # Gojo's own running figure, painted for every moment of the stride.
 var jacket := {} # Joints of the borrowed jacket.
 var limbs := {} # Picture set each limb is taken from.
 var _pictures := {} # Picture sets of the wearer to choose from.
@@ -68,8 +68,7 @@ func fit(source) -> void:
 	# float behind its shoulder, so both use the collar painted with the head.
 	var running: bool = source.set_data.art.torso == "run_torso"
 	if running and id == TEACHER:
-		var pieces: GDScript = load("res://characters/figure/gojo_runner.gd")
-		runner = pieces.new(GojoRun.data(load("res://characters/yuji/skins.gd").COMMON), load(FOLDER + "gojo_run.tres"))
+		runner = load("res://characters/figure/gojo_runner.gd").new(load(FOLDER + "gojo_run.tres"))
 		source.add_child(runner)
 		_show(source, false)
 		return
@@ -160,7 +159,7 @@ func posture(d: Dictionary, pose: Body) -> Body:
 
 func follow(source, pose: Body) -> void:
 	if runner:
-		runner.show_pose(GojoRun.pose_of(runner.set_data, source.set_data, pose, runner.get_script()))
+		runner.show_pose(GojoRun.pose_of(source.set_data, pose))
 		return
 	var standing := _is_rest(source, pose)
 	if standing != resting: _show(source, standing)

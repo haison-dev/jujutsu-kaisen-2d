@@ -2,15 +2,15 @@ extends RefCounted
 # How the feet of Gojo travel. He covers the ground at the pace of the class, but stays on each foot longer and pushes
 # off with a stretched leg, as in his picture. x is forward, y is down, the ground is y = 0.
 const PACE := 440.0 / 0.30 # Ground covered by one cycle: STRIDE of run_pose.gd, which loads the pieces and cannot be read here.
-const STANCE := 0.36 # Share of the cycle on the ground, side-on and at full depth.
+const STANCE := 0.40 # Share of the cycle on the ground, side-on and at full depth.
 const DEPTH_STANCE := 0.09
-const MIDDLE := -55.0 # The planted foot is behind him for longer than ahead.
+const MIDDLE := -30.0 # The planted foot is behind him for longer than ahead.
+const TIP := Vector2(40, 12) # From the ball to the tip of the boot, which stays put while the heel comes up.
 const FOLD := 0.3
 const LIFT := Vector3(1.0, 0.0, 0.4)
-const FLOOR := -16.0 # Height of the ball inside a planted boot.
+const FLOOR := -12.0 # Height of the ball inside a planted boot.
 # Swing time, ball x, ball height, pitch (toe down is positive).
-const SWING := [[0.14, -440.0, 95.0, 1.38], [0.30, -410.0, 185.0, 1.40], [0.46, -170.0, 150.0, 0.86], [0.62, 160.0, 140.0, 0.20],
-	[0.80, 400.0, 150.0, -0.40]]
+const SWING := [[0.167, -525.0, 162.0, 1.36], [0.352, -374.0, 131.0, 1.10], [0.537, 3.0, 82.0, 0.45], [0.768, 430.0, 145.0, -0.25]]
 
 static func contact_of(axis: Vector2) -> float:
 	return lerpf(STANCE, DEPTH_STANCE, minf(1.0, absf(_swing_axis(axis).y) / 0.707))
@@ -20,12 +20,6 @@ static func foot(t: float, axis: Vector2) -> Vector3:
 	var contact := contact_of(axis)
 	return _planted(t, contact, axis) if t <= contact else _swing(t, contact, axis)
 
-# The toes stay flat while the heel peels off, then straighten in the air.
-static func toe(t: float, axis: Vector2) -> float:
-	var contact := contact_of(axis)
-	if t <= contact: return maxf(foot(t, axis).z, 0.0)
-	return _planted(contact, contact, axis).z * (1.0 - smoothstep(0.0, 0.12, t - contact))
-
 # As in run_pose.gd: steep paths keep the silhouette of the diagonal.
 static func _swing_axis(axis: Vector2) -> Vector2:
 	var most := sqrt(0.5)
@@ -34,9 +28,10 @@ static func _swing_axis(axis: Vector2) -> Vector2:
 
 static func _planted(t: float, contact: float, axis: Vector2) -> Vector3:
 	var u := t / contact
-	var pitch := 1.25 * pow(maxf(0.0, (u - 0.40) / 0.60), 1.6) - 0.20 * pow(maxf(0.0, 1.0 - u / 0.22), 2.0)
+	var pitch := 1.0 * pow(maxf(0.0, (u - 0.45) / 0.55), 1.6) - 0.10 * pow(maxf(0.0, 1.0 - u / 0.22), 2.0)
 	var ball := _swing_axis(axis) * MIDDLE * contact / STANCE + axis * PACE * (contact * 0.5 - t)
-	return Vector3(ball.x, ball.y + FLOOR + minf(pitch, 0.0) * 150.0, pitch)
+	ball += TIP - TIP.rotated(maxf(pitch, 0.0))
+	return Vector3(ball.x, ball.y + FLOOR + minf(pitch, 0.0) * 110.0, pitch)
 
 static func _swing(t: float, contact: float, axis: Vector2) -> Vector3:
 	var way := _swing_axis(axis)

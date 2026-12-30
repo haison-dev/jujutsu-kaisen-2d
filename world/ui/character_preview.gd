@@ -53,5 +53,5 @@ static func _dress(rig: Node2D, id: String) -> void:
 	var skins: Array[Pieces] = []
 	for node in rig.find_children("*", "Node2D", true, false):
 		# Gojo's running figure sits inside the set that wears him. That set makes and frees it.
-		if node is Pieces and not node.get_parent() is Pieces: skins.append(node)
+		if node is Pieces: skins.append(node)
 	for skin in skins: skin.wear(garment)
