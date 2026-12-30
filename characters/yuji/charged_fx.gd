@@ -186,7 +186,7 @@ func wake(hero: Node2D, slot: int, time: float, point: Vector2, beat: int, aura:
 		1:
 			for i in 3:
 				var start := Vector2(-254 + i * 44, -224 + 106 * i)
-				_arc(hero, start, wave, -40.0 + i * 43.0, clock + i, 8, fade, false)
+				_arc(hero, wave, start, 40.0 - i * 43.0, clock + i, 8, fade, false)
 		2:
 			var turn := -1.0 if echo else 1.0
 			for i in 2:

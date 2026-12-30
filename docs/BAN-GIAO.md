@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Yuji ô 1** · [Cú lao](../.codex-attachments/tam-ky-nang/yuji/live-1.mp4) có ba đuôi điện thuôn, điểm chạm sau tay. Kiểm hai hướng bằng bản dựng CPU và chạy đầu chiêu ở 30/60/120 Hz.
+
 **Panda ô 7.** [Địa Chấn](../.codex-attachments/tam-ky-nang/panda/live-7.mp4) xòe lửa ở 0,42 và 0,82 giây. Chỉ vòng sau chạm quái xa. Đã sửa góc mảnh sáng của cả hai đòn nện. `check_panda_fx.gd -- --only=light` đạt hai hướng 30/60/120 Hz có và không có ô 4.
 
 **Panda ô 6.** [Húc Sừng](../.codex-attachments/tam-ky-nang/panda/live-6.mp4) rẽ tia theo hướng lao, lửa vàng lùi sau vai. `check_panda_fx.gd -- --only=light` đạt hai hướng 30/60/120 Hz có và không có ô 4. Đã rà 50 khung CPU khi tắt hiệu ứng.

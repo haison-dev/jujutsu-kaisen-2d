@@ -67,6 +67,16 @@ func _draw() -> void:
 		if action != 3 or elapsed >= VANISH:
 			charge.wake(self, action - 2, elapsed, mark, index, flames.visible)
 	super._draw()
+	if is_respawning():
+		if foreground: foreground.hide()
+		return
+	# Keep the impact behind the painted glove, including the follow-up.
+	if action == 3:
+		var age := elapsed - CUT_IMPACT
+		if age < 0.0:
+			SkillFX.wrap_fist(self, fist_position(), elapsed / CUT_IMPACT)
+		elif connected and age < RUSH_BURST:
+			SkillFX.contact(self, RUSH_CONTACT, age / RUSH_BURST)
 	if active_slot == 6 and blow >= 0 and not targets.is_empty() and not is_respawning():
 		# The impact plume passes behind the hand. Only the two thin trails cross the glove.
 		var age: float = elapsed - BEATS[FISTS][blow]
@@ -89,13 +99,7 @@ func _draw() -> void:
 		foreground.queue_redraw()
 
 func _draw_contact() -> void:
-	if action == 3:
-		var age := elapsed - CUT_IMPACT
-		if age < 0.0:
-			SkillFX.wrap_fist(foreground, fist_position(), elapsed / CUT_IMPACT)
-		elif connected and age < RUSH_BURST:
-			SkillFX.contact(foreground, RUSH_CONTACT, age / RUSH_BURST)
-	elif action == 4 and connected:
+	if action == 4 and connected:
 		var age := elapsed - impact_time()
 		if age < ECHO_DELAY:
 			SkillFX.wrap_fist(foreground, Vector2(125, -113), age / ECHO_DELAY)
