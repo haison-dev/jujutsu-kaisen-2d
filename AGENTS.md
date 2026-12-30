@@ -2,15 +2,16 @@
 
 Trước khi sửa mã, đọc [QUY-CHUAN-CODING.md](QUY-CHUAN-CODING.md). Dùng [mục lục](QUY-CHUAN-CODING.md#toc) để tra kiến trúc, quy tắc viết mã, lint và kiểm thử.
 
-Mọi thiết kế mới hoặc vẽ lại đều phải tuân thủ [mục 12 · Bám sát Jujutsu Kaisen](QUY-CHUAN-CODING.md#jjk-design), kể cả icon nhỏ và bản phác thảo. Thiếu ảnh mẫu thì tự tìm trên Google rồi làm tiếp, theo [cách tìm ảnh mẫu](QUY-CHUAN-CODING.md#reference-search).
+Mọi thiết kế mới hoặc vẽ lại đều phải tuân thủ [mục 12 · Bám sát Jujutsu Kaisen](docs/QUY-CHUAN-VE.md#jjk-design), kể cả icon nhỏ và bản phác thảo. Thiếu ảnh mẫu thì tự tìm trên Google rồi làm tiếp, theo [cách tìm ảnh mẫu](docs/QUY-CHUAN-VE.md#reference-search).
 
-Khi vẽ mới hoặc vẽ lại nhân vật điều khiển được, làm theo [mục 15 · Quy trình vẽ nhân vật có chuyển động](QUY-CHUAN-CODING.md#figure-art).
+Khi vẽ mới hoặc vẽ lại nhân vật điều khiển được, làm theo [mục 15 · Quy trình vẽ nhân vật có chuyển động](docs/QUY-CHUAN-VE.md#figure-art).
 
-Khi vẽ mới hoặc vẽ lại bản đồ, làm theo [mục 16 · Vẽ bản đồ không viền, màu dịu](QUY-CHUAN-CODING.md#map-art). Không vẽ viền quanh vật thể trong nền. Dùng màu dịu để nhân vật nổi bật.
+Khi vẽ mới hoặc vẽ lại bản đồ, làm theo [mục 16 · Vẽ bản đồ không viền, màu dịu](docs/QUY-CHUAN-VE.md#map-art). Không vẽ viền quanh vật thể trong nền. Dùng màu dịu để nhân vật nổi bật.
 
 # Chọn subagent trong Codex
 
 - Khi nhận việc, đọc [bảng phân công theo tác vụ](docs/PHAN-CONG-AI.md). Tách yêu cầu theo kết quả cần bàn giao rồi tự chọn subagent ở cột **Codex** cho từng phần. Dùng đúng tên, model và mức suy luận của subagent. Khi vẽ hoặc vẽ lại, dùng `game-astra-xhigh`.
+- Mở subagent với `fork_turns="none"` và ghi đủ yêu cầu, tệp, tiêu chí đạt trong tin giao. Không chép cả phiên sang.
 - Tối đa 3 subagent chạy đồng thời, mỗi tệp chỉ có một người sửa. Phiên chính phân việc và kiểm kết quả. Không tự chuyển yêu cầu sang công cụ khác vì bảng ưu tiên model của công cụ đó.
 
 # Phân công giữa Codex và Claude Code
@@ -36,7 +37,7 @@ Khi vẽ mới hoặc vẽ lại bản đồ, làm theo [mục 16 · Vẽ bản 
 
 # Ảnh mẫu quái và boss
 
-Khi làm bản đồ mới, báo cho người dùng từng loại quái thường và tên boss. Dùng ảnh người dùng gửi nếu có. Chưa có thì tự tìm theo [cách tìm ảnh mẫu](QUY-CHUAN-CODING.md#reference-search) và làm tiếp, không dừng lại chờ.
+Khi làm bản đồ mới, báo cho người dùng từng loại quái thường và tên boss. Dùng ảnh người dùng gửi nếu có. Chưa có thì tự tìm theo [cách tìm ảnh mẫu](docs/QUY-CHUAN-VE.md#reference-search) và làm tiếp, không dừng lại chờ.
 
 # Bám sát storyboard
 

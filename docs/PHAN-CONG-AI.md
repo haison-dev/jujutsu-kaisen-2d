@@ -2,7 +2,7 @@
 
 **Cách chọn** · Xác định phần việc đã được giao, tìm dòng tương ứng rồi gọi subagent ở cột của công cụ đang dùng. Cột **Ưu tiên** ghi nhóm model và mức suy luận người dùng chọn. Cột còn lại cho biết lựa chọn tương đương trong công cụ kia nếu người dùng giao trực tiếp cho công cụ đó. Phiên chính giữ nguyên model.
 
-**Vẽ và vẽ lại** · Codex dùng `game-astra-xhigh` (Astra xhigh) cho nhân vật, hoạt ảnh, hiệu ứng, bản đồ, icon và mọi tranh trong giao diện. Tách việc vẽ khỏi viết mã HUD, shader hay dựng hình. Áp dụng [quy chuẩn hình ảnh](../QUY-CHUAN-CODING.md#jjk-design) trước khi vẽ.
+**Vẽ và vẽ lại** · Codex dùng `game-astra-xhigh` (Astra xhigh) cho nhân vật, hoạt ảnh, hiệu ứng, bản đồ, icon và mọi tranh trong giao diện. Tách việc vẽ khỏi viết mã HUD, shader hay dựng hình. Áp dụng [quy chuẩn hình ảnh](QUY-CHUAN-VE.md#jjk-design) trước khi vẽ.
 
 | STT | Tác vụ | Ưu tiên | Codex | Claude Code |
 | ---: | --- | --- | --- | --- |

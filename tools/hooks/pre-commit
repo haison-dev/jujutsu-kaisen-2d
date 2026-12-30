@@ -1,0 +1,38 @@
+#!/bin/sh
+# Stops a commit that would break the guides, the folder rules or a fresh checkout.
+# Turn on once per machine: git config core.hooksPath tools/hooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+fail=0
+list=$(mktemp) || exit 1
+trap 'rm -f "$list"' EXIT
+git diff --cached --check || fail=1
+
+# Every resource a staged file names must be in git too, unless it is generated and ignored.
+git ls-files > "$list"
+for file in $(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR -- '*.gd' '*.tres' '*.tscn' '*.ps1' '*.godot'); do
+	for path in $(git show ":$file" | grep -oE 'res://[A-Za-z0-9_./-]+\.[a-z0-9]+' | sort -u | sed 's#res://##'); do
+		[ -f "$path" ] || continue
+		grep -qxF "$path" "$list" && continue
+		git check-ignore -q "$path" && continue
+		echo "CHAN COMMIT: $file goi $path nhung tep nay chua co trong git. Them bang: git add $path"
+		fail=1
+	done
+done
+
+godot=../Tools/Godot-4.5.1/Godot_v4.5.1-stable_win64_console.exe
+[ -f "$godot" ] || godot=$(command -v godot) || { echo "CHAN COMMIT: khong tim thay Godot"; exit 1; }
+check() {
+	log=$("$godot" --headless --audio-driver Dummy --script "res://tools/$1.gd" 2>&1)
+	code=$?
+	if [ $code -ne 0 ] || echo "$log" | grep -qE 'ERROR:|Assertion failed'; then
+		echo "CHAN COMMIT: tools/$1.gd"
+		echo "$log" | grep -E 'ERROR:|Assertion failed' | head -10
+		fail=1
+	fi
+}
+check check_structure
+check check_docs
+# Quick checks of the parts most often redrawn.
+if git diff --cached --name-only | grep -qE '^(characters/figure/|characters/(yuji|megumi)/)'; then check check_forms; fi
+[ $fail -eq 0 ] || echo "Sua xong roi commit lai. Kiem tra day du bang tools/verify.ps1"
+exit $fail
