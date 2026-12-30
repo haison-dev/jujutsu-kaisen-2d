@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Megumi ô 1 · 30/12/2026.** [Song Khuyển](../.codex-attachments/tam-ky-nang/megumi/live-1.mp4) chạy qua hai [cổng bóng](../characters/megumi/shadow_gate.gd) lệch nhau. Mép trước che phần thân chưa sang, ánh sáng theo bước chạy. Đạt `check_megumi_gate.gd` hai hướng 30/60/120 Hz, từ chạy, bật ô 4, ngắt và đổi khu. [Bản chậm](../.codex-attachments/tam-ky-nang/megumi/live-1-slow.mp4) ghép CPU, chưa kiểm GPU.
+
 **Panda ô 3.** [Kích Chấn Chưởng](../.codex-attachments/tam-ky-nang/panda/live-3.mp4) cuộn lửa về hướng bàn tay. Dư chấn chỉ phát khi quái nhận đòn phụ. Đạt `check_panda_fx.gd -- --only=light` cả hai hướng 30/60/120 Hz. Clip CPU 68 khung.
 
 **[Thức tỉnh sức mạnh bốn lớp](THUC-TINH.md)** đã duyệt thiết kế ở cấp 40, 60 và 80. Chưa triển khai trong bản chơi. Giữ thứ tự ưu tiên hiện tại.

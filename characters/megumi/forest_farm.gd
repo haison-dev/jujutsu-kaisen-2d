@@ -83,6 +83,7 @@ func _ready() -> void:
 	delays[4] = stage.combat.cooldown_duration(4, stage.progress)
 	stage.combat.cancel_skills()
 	setup_combat_visuals()
+	preload("res://characters/megumi/summon_light.gd").new().attach(stage)
 	preload("res://characters/megumi/rabbit_escape.gd").new().attach(stage)
 	preload("res://characters/megumi/max_elephant.gd").new().attach(stage)
 	for i in 2:

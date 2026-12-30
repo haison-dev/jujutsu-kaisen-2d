@@ -11,6 +11,13 @@ func _init() -> void:
 	show_behind_parent = true
 	trail.resize(20)
 
+func colors(dark: Color, bright: Color) -> void:
+	edge = dark
+	light = bright
+	for layer in [flow, wrap]:
+		layer.set_shader_parameter("edge", dark)
+		layer.set_shader_parameter("light_color", bright)
+
 func pulse(at: Vector2, age: float, span: Vector2, opacity: float) -> void:
 	visible = opacity > 0.01
 	if not visible: return

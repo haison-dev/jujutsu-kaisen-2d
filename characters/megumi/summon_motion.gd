@@ -27,6 +27,10 @@ var dog_at := Vector2.ZERO
 var dog_side := 1.0
 var dog_lift := 0.0
 var dog_alpha := 0.0
+const GATE_TIME := 0.38
+var gate := preload("res://characters/megumi/shadow_gate.gd").new()
+var entrance := Vector2.ZERO
+var arrival := 1.0
 var limit: Callable
 var toad_age := -1.0
 var toad_radius := TOAD_RADIUS
@@ -61,6 +65,12 @@ func release_toad() -> void:
 	queue_redraw()
 
 func animate_dog(at: Vector2, side: float, age: float, travel: Vector2, approaching: bool, contact_in: float, chasing: bool) -> void:
+	if dog_frame < 0 or age < dog_age:
+		arrival = signf(travel.x) if absf(travel.x) > 0.01 else side
+		# Their initial stride phases are a half-cycle apart. The lower gate
+		# opens farther back, so it never hides the white hound's exit.
+		var back := 184.0 if evolved else 228.0 - run_phase * 234.0
+		entrance = at - travel - Vector2(arrival * back, 0)
 	dog_age = age
 	dog_running = false
 	dog_at = at
@@ -95,6 +105,8 @@ func animate_dog(at: Vector2, side: float, age: float, travel: Vector2, approach
 		dog_frame = 2 if age < 0.12 else int(age*2.5)%2
 	if dog_running and absf(travel.x) > 0.01:
 		dog_side = signf(travel.x)
+	if dog_age < GATE_TIME or gate.opening > 0.0:
+		gate.sample(entrance, arrival, Vector2(52, 106) * (1.26 if evolved else 1.0), dog_age / GATE_TIME)
 	queue_redraw()
 
 func start_toad(aim: Vector2, side: float, posts: Array[Post], primary: Post = null) -> void:
@@ -216,20 +228,36 @@ func draw_toad() -> void:
 			var glint := strand[9] + Vector2(0,-1)
 			fx.sweep(self,glint-Vector2(11,1),glint+Vector2(8,1),-0.9,3,Color(Color.WHITE,release))
 
+func visible_dog() -> Vector2:
+	var body := dog_at - Vector2(0, dog_lift)
+	if dog_age >= GATE_TIME: return body
+	return gate.passage(body, 162.0 if evolved else 128.0, 24.0)
+
 func draw_dog() -> void:
-	fx.emerge(self,dog_at,dog_age/0.38,96)
-	draw_set_transform(dog_at,0,Vector2(1,0.16))
-	draw_circle(Vector2.ZERO,76,Color(0.05,0.04,0.14,0.32*dog_alpha))
+	var entering := dog_age < GATE_TIME
+	var passing := entering and gate.crossing < 1.0
+	var body := visible_dog()
+	var ground := dog_at
+	if entering:
+		gate.behind(self)
+		if passing: ground = gate.passage(dog_at, 162.0 if evolved else 128.0)
+	draw_set_transform(ground, 0, Vector2(1, 0.16))
+	var shadow := gate.crossing if passing else dog_alpha
+	draw_circle(Vector2.ZERO, 76, Color(0.05, 0.04, 0.14, 0.32 * shadow))
 	draw_set_transform(Vector2.ZERO)
-	var body := dog_at-Vector2(0,dog_lift)
-	if dog_frame < RUN_START and (dog_running or dog_lift > 3):
+	if not passing and dog_frame < RUN_START and (dog_running or dog_lift > 3):
 		for i in 6:
 			var wave := sin(dog_age*21+i*2.4)
 			var end := body + Vector2(-dog_side*30,-22-i*10)
 			var tail := end + Vector2(-dog_side*(84+32*wave),dog_lift*0.6+wave*14)
 			fx.sweep(self,tail,end,wave*14,16,Color(fx.INK,dog_alpha*0.86))
 			fx.sweep(self,tail,end,wave*14+4,4,Color(fx.BLUE,dog_alpha*0.84))
-	draw_frame(dog_frame,body,dog_side,dog_alpha)
+	if passing:
+		var run := 4 + int(dog_age * 20) % 4
+		gate.through(self, ATLAS.texture, ATLAS.frame_destination(run, Vector2.ZERO), ATLAS.frame_rects[run], body, 1.26 if evolved else 1.0)
+	else:
+		draw_frame(dog_frame, body, dog_side, dog_alpha)
+	if entering: gate.in_front(self)
 	if bite_age < 0.26:
 		var t := bite_age/0.26
 		fx.claws(self, bite_at, t, bite_side, bite_scale)
