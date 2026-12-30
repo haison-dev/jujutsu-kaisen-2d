@@ -1,5 +1,7 @@
 extends Node2D
 
+const Surge := preload("res://characters/megumi/surge.gd")
+
 const HOUND := preload("res://characters/megumi/hound_run_atlas.tres")
 const WATER := """
 shader_type canvas_item;
@@ -43,6 +45,8 @@ var _shadow := preload("res://characters/megumi/shadow_fx.gd").new()
 var _extent := Vector2.ZERO
 var _age := 0.0
 var _surge := 0.0
+var _banks := [Surge.new(), Surge.new()]
+var _last := false
 
 func _init() -> void:
 	z_index = -2
@@ -53,6 +57,9 @@ func _init() -> void:
 	_surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_surface.show_behind_parent = true
 	add_child(_surface)
+	for surge in _banks:
+		add_child(surge)
+		surge.show_behind_parent = false
 	hide()
 
 func sync(center: Vector2, radius: float, left: float, duration: float, projection: Vector2, pulse_age: float) -> void:
@@ -79,6 +86,12 @@ func sync(center: Vector2, radius: float, left: float, duration: float, projecti
 	# Splash once on opening, then only on the combat clock's actual damage ticks.
 	_surge = minf(age, pulse_age)
 	_flow.set_shader_parameter("beat", _surge)
+	_last = age > duration - 1.1
+	var heat := 1.0 - smoothstep(0.06, 0.67, _surge)
+	for i in 2:
+		var shore := Vector2(_extent.x * (1.0 if i == 0 else -1.0) * 0.72, -_extent.y * 0.16)
+		var lift := Vector2(1.13, 1.43) * (1.21 if _last or _age < 0.7 else 1.0)
+		_banks[i].pulse(shore, age + i * 0.43, lift, heat)
 	modulate.a = fade
 	show()
 	queue_redraw()
@@ -88,6 +101,7 @@ func _draw() -> void:
 	var size := minf(_extent.x, 520.0)
 	if _surge < .64:
 		_shadow.emerge(self, Vector2.ZERO, _surge * 1.55, size * (.42 if _age == _surge else .26))
+		_breaking_wave()
 	var flow := _age - .28
 	if flow <= 0.0: return
 	for i in 5:
@@ -102,6 +116,19 @@ func _draw() -> void:
 	_draw_echo(fposmod(flow, 2.0) * .5, 1.0)
 	if flow >= 1.0:
 		_draw_echo(fposmod(flow - 1.0, 2.0) * .5, -1.0)
+
+func _breaking_wave() -> void:
+	var rise := smoothstep(0.0, 0.42, _surge)
+	var heat := 1.0 - smoothstep(0.12, 0.64, _surge)
+	var wave: Surge = _banks[0]
+	wave.ring(self, Vector2.ZERO, _extent * (0.12 + 0.88 * rise), _age * 3.3, heat, 23 if _last else 15)
+	var count := 15 if _last or _age < 0.7 else 10
+	for i in count:
+		var ray := Vector2.from_angle(i * TAU / count + _age * 0.8)
+		var at := ray * _extent * (0.55 + rise * 0.36)
+		var crest := at + Vector2(ray.x * 33, -180 - 84 * sin(i * 3.7)) * (0.3 + 0.7 * sin(_surge * PI / 0.64))
+		wave.ribbon(self, at, at + Vector2(0, -125), crest + Vector2(88 * ray.x, -55), crest, 17 * heat, heat)
+		_shadow.sweep(self, at, crest, 36.0 * ray.x, 17.0, Color(Surge.MIST, heat))
 
 func _draw_echo(t: float, side: float) -> void:
 	# Submerge the feet and then the whole silhouette at either end of the wake.

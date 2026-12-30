@@ -25,14 +25,14 @@ func attach(stage: CampusGame) -> void:
 func _process(_dt: float) -> void:
 	var farm := game.megumi
 	var summon := farm.summons
-	var forming := farm.action in [1, farm.RITUAL]
+	var forming := farm.action in [1, farm.RITUAL, farm.DOMAIN]
 	visible = forming or farm.pack_active or farm.mahoraga.visible
 	if not visible: return
 	if forming:
-		var time := farm.cast_age
-		var duration := farm.time_of(farm.action)
+		var time := farm.domain_seal * farm.DOMAIN_SEAL if farm.action == farm.DOMAIN else farm.cast_age
+		var duration := farm.DOMAIN_SEAL if farm.action == farm.DOMAIN else farm.time_of(farm.action)
 		var fade := smoothstep(0.0, 0.10, time) * (1.0 - smoothstep(duration - 0.10, duration, time))
-		var size := Vector2(0.82, 1.05)
+		var size := Vector2(1.18, 1.32) if farm.action == farm.DOMAIN else Vector2(0.82, 1.05)
 		seal.pulse(farm.player, time, size, fade * (0.72 if farm.flames.visible else 0.9))
 	else:
 		seal.hide()
@@ -60,13 +60,16 @@ func _dog(flare: Surge, spirit: Summon) -> void:
 func _draw() -> void:
 	var farm := game.megumi
 	if seal.visible:
-		var time := farm.cast_age
+		var opening := farm.domain_seal
+		var time := opening * farm.DOMAIN_SEAL if farm.action == farm.DOMAIN else farm.cast_age
 		var spread := 1.0 - smoothstep(0.0, 0.31, time)
 		for side in [-1, 1]:
 			var at := farm.player + Vector2(side * (165 + 46 * spread), -235)
 			var foot := farm.player + Vector2(side * 79, -12)
 			var curl := 81 * sin(time * 19 + side)
-			seal.ribbon(self, foot, foot + Vector2(145 * side, -136), at + Vector2(curl, 0), at, 10, seal.self_modulate.a)
+			seal.ribbon(self, foot, foot + Vector2(145 * side, -136), at + Vector2(curl, 0), at, 10 + 4 * opening, seal.self_modulate.a)
+		if opening > 0.0:
+			seal.ring(self, farm.player, game.PROJECT * (72 + 180 * opening), -time * 3.6, 0.9, 13)
 	var giant := farm.mahoraga
 	if wheel.visible and giant.slash > 0:
 		var at := giant.position + Vector2(0, -262)

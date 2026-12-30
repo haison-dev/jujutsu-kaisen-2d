@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Megumi ô 8** · [Ám Ế Đình Viên](../.codex-attachments/tam-ky-nang/megumi/live-8.mp4) giữ ấn 1,20 giây, hai bờ nước dâng theo sáu nhịp. Sàn nằm trên nền và dưới dấu báo đòn boss. Kiểm bằng `check_megumi_fx.gd` hai hướng 30/60/120 Hz với ô 4. Clip CPU 13,4 giây, màu nước và ánh sáng mô phỏng.
+
 **Panda · 30/12/2026.** [Tám kỹ năng và Lãnh địa](../.codex-attachments/tam-ky-nang/panda/xem.html) có ba tốc độ xem. Giữ dáng và hào quang ô 4. [Lửa và sóng vàng](../characters/panda/attack_light.gd) đi theo đòn đánh. [Tam Lõi Hợp Kích](../characters/panda/fx.gd) đổi màu qua ba nhịp, vệt xanh rộng nằm sau mặt. [Sàn và ba bóng lõi](../characters/panda/domain_fx.gd) hiện trên nền, dưới cảnh báo boss.
 
 Đạt `check_panda_fx`, `check_panda_domain_fx`, `check_eight_skills -- --class=guardian` và `check_structure` khi chạy Godot ngầm. Đã thử hai hướng 30/60/120 Hz, từ chạy sang đánh, bật và tắt ô 4. Bản dựng CPU có mục tiêu, 769 khung kiểm khớp, chưa đo GPU.

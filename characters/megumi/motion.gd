@@ -37,6 +37,7 @@ var reaction := Reaction.new()
 var fighter := Fighter.new(Moves.new(), SHEET)
 var combo := -1
 var last_hit := -INF
+var seal_start := 0.0
 
 func _init() -> void:
 	position = FOOT
@@ -57,6 +58,7 @@ func breathe(clock: float) -> void:
 # The three combo poses come first. Skill IDs here are internal actions, not HUD slots.
 func begin_cast(slot: int, clock: float) -> void:
 	reaction.clear()
+	if slot + 2 == Moves.DOMAIN: seal_start = clock
 	if slot == 0:
 		combo = (combo + 1) % 3 if clock - last_hit <= 0.85 else 0
 		last_hit = clock
@@ -83,7 +85,8 @@ func support_offset() -> float:
 func sample(dt: float, clock: float, delta: Vector2, facing: float, slot: int, age: float) -> void:
 	if slot >= 0:
 		reaction.clear()
-		fighter.strike(age)
+		# The older ritual clock pauses at the clasp. This pose has a full 1.2 s track.
+		fighter.strike(clock - seal_start if fighter.action == Moves.DOMAIN else age)
 		return
 	if fighter.action >= 0: fighter.rest(clock)
 	reaction.advance(dt, facing)

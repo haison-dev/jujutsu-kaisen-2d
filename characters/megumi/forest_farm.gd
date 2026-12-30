@@ -359,7 +359,7 @@ func _begin_seal() -> void:
 	_seal_age = 0.0
 	approaching = false
 	stage.destination = Vector2.INF
-	pose.begin_cast(RITUAL, elapsed)
+	pose.begin_cast(DOMAIN, elapsed)
 
 func advance_attacks(dt: float, casting_toad: bool) -> void:
 	if action == DOMAIN:
