@@ -39,11 +39,12 @@ func _arc(layer: Node2D, start: Vector2, end: Vector2, curve: float, clock: floa
 
 # Each strip tapers to a fine point. All the strips share the actor's existing
 # triangle batch, even when the last blow lights several branches at once.
-func _ribbon(hero: Node2D, side: Vector2, width: float, color: Color, clock: float) -> void:
-	var prev := side * width
+func _ribbon(hero: Node2D, side: Vector2, width: float, color: Color, clock: float, taper_start := false) -> void:
+	var prev := Vector2.ZERO if taper_start else side * width
 	for j in range(1, SECTIONS + 1):
 		var u := float(j) / SECTIONS
 		var next := side * width * (1.0 - u) * (1.25 + 0.42 * sin(2.1 * j + clock))
+		if taper_start: next *= smoothstep(0.0, 0.28, u)
 		var a := _line[j - 1]
 		var b := _line[j]
 		hero._queue_fx_quad(a - prev, a + prev, b + next, b - next, color)
@@ -259,8 +260,8 @@ func _sweep(hero: Node2D, heel: Vector2, elapsed: float, fade: float) -> void:
 			var turn := spin + (u - 1.0) * PI * 1.29
 			var p := Vector2.from_angle(turn) * radius
 			_line[i] = Vector2(3, -106) + p.rotated(-0.29)
-		_ribbon(hero, Vector2.UP, 14.0, Color(BLUE, fade * 0.84), spin)
-		_ribbon(hero, Vector2.UP, 7.7, Color(ICE, fade), spin)
-		_ribbon(hero, Vector2.UP, 3.1, Color(Color.WHITE, fade), spin)
+		_ribbon(hero, Vector2.UP, 14.0, Color(BLUE, fade * 0.84), spin, true)
+		_ribbon(hero, Vector2.UP, 7.7, Color(ICE, fade), spin, true)
+		_ribbon(hero, Vector2.UP, 3.1, Color(Color.WHITE, fade), spin, true)
 	Paint._paint(hero, 4 + mini(3, int(phase * 4)), heel, Vector2(203, 298), fade, spin)
 	hero.glow(heel, Vector2(115, 94), Color(ICE, fade))

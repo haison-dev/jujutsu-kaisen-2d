@@ -111,7 +111,7 @@ func _draw_contact() -> void:
 	if action == KICK and active_slot == 5:
 		var age := elapsed - impact_time()
 		var fade := smoothstep(-0.10, 0.0, age) * (1.0 - smoothstep(0.0, 0.14, age))
-		SkillFX._paint(foreground, 4, to_local(rig.foot(1)), Vector2(67, 93), fade, elapsed * 5)
+		SkillFX._paint(foreground, 4, to_local(rig.foot(1)), Vector2(64, 87), fade * 0.35, elapsed * 5)
 		if blow >= 0 and age < 0.1:
 			for target in targets:
 				SkillFX._paint(foreground, 1, to_local(target) + Vector2.UP * 93, Vector2(86, 76), 1.0 - age * 10.0)
