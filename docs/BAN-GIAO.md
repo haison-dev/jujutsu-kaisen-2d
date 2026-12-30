@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Ngoại trang biến hình** · [Kế hoạch cho Claude](NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/xem.html). Đã nhập hai chân dung 304 × 304, thử mặc và tháo trong khung xem của bốn lớp, đạt `tools/verify.ps1 -StructureOnly`. Chờ chốt độ hiếm, hệ số EXP, giá và điều kiện mở. Chưa cộng chỉ số vào game.
+
 **So sánh ngoại trang** · [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và Túi đọc `tier` và `bonuses` từ [danh mục](../world/progression/wardrobe.gd). [Kiểm tra giao diện](../tools/check_wardrobe_panel.gd) đạt bốn lớp ở 720p và 1080p với hai bộ thử sáu dòng, gồm EXP và cảnh báo ở cấp tối đa. Sáu bộ hiện có vẫn chỉ đổi hình. Chờ Claude thêm danh mục Gojo, Sukuna và luật cộng chỉ số, EXP khi mặc. Chưa kiểm tra trên GPU.
 
 **Megumi ô 6** · [Mãn Tượng](../.codex-attachments/tam-ky-nang/megumi/live-6.mp4) cắt chín mảnh tại cùng mép cổng. Voi đáp ở 0,60 giây sau mục tiêu và dấu báo đòn. `check_megumi_fx.gd` đạt hai hướng 30/60/120 Hz có ô 4. [Chín clip Megumi](../.codex-attachments/tam-ky-nang/megumi/xem.html) và [chín clip Yuji](../.codex-attachments/tam-ky-nang/yuji/xem.html) dựng bằng CPU. Đã giải mã đủ tệp, chưa duyệt trên GPU.
