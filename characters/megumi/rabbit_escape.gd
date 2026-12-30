@@ -3,6 +3,7 @@ extends Node2D
 # The rush stays at the casting spot. A faint pair circles the player's feet while dodge lasts.
 const SHEET := preload("res://characters/megumi/rabbits.png")
 const Shadow := preload("res://characters/megumi/shadow_fx.gd")
+const Surge := preload("res://characters/megumi/surge.gd")
 const SLOT := 5
 const COUNT := 16
 const RUSH := 0.46
@@ -10,7 +11,11 @@ const FEET := Vector2(96, 147)
 const CELL := Vector2(192, 160)
 var game: CampusGame
 var front := Node2D.new()
+var flash := Surge.new()
 var ink := Shadow.new()
+const Gate := preload("res://characters/megumi/shadow_gate.gd")
+var right := Gate.new()
+var left := Gate.new()
 var origin := Vector2.ZERO
 var radius := 0.0
 var facing := 1.0
@@ -19,9 +24,9 @@ var targets: Array[Vector2] = []
 
 func attach(stage: CampusGame) -> void:
 	game = stage
-	show_behind_parent = true
+	z_index = -1
 	game.megumi.add_child(self)
-	front.show_behind_parent = false
+	add_child(flash)
 	game.megumi.add_child(front)
 	front.draw.connect(_foreground)
 	game.combat.skill_started.connect(_begin)
@@ -46,12 +51,21 @@ func _release(slot: int, _beat: int, at: Vector2, reach: float, points: Array[Ve
 func _stop(slot: int) -> void:
 	if slot != SLOT: return
 	set_process(false)
+	flash.hide()
 	struck = INF
 	targets.clear()
 	queue_redraw()
 	front.queue_redraw()
 
 func _process(_dt: float) -> void:
+	var age := game.megumi.elapsed - struck
+	var heat := smoothstep(0.01, 0.17, game.megumi.cast_age) if age < 0.0 else 1.0 - smoothstep(0.1, RUSH, age)
+	var rise := game.megumi.cast_age if age < 0.0 else 0.30 + age
+	flash.pulse(origin, rise, Vector2(0.86 + smoothstep(0, 0.29, age) * 0.64, 1.03), heat)
+	if rise <= 0.56 or right.opening > 0:
+		var progress := (rise - 0.26) / 0.29
+		right.sample(origin + Vector2(51, 12), 1, Vector2(23, 64), progress)
+		left.sample(origin + Vector2(-51, 12), -1, Vector2(23, 64), progress)
 	queue_redraw()
 	front.queue_redraw()
 
@@ -87,16 +101,19 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, 84 * open, Color(Shadow.INK, 0.84 * open))
 		if age >= 0.0:
 			var wave := smoothstep(0.0, 0.3, age)
-			for i in 6:
-				var angle := TAU * i / 6.0 + wave * 0.52
-				draw_arc(Vector2.ZERO, lerpf(43, radius, wave), angle, angle + 0.81, 14, Color(Shadow.BLUE, 0.68 * (1.0 - wave)), 4, true)
+			flash.ring(self, Vector2.ZERO, Vector2.ONE * lerpf(43, radius, wave), wave * 0.52, 1.0 - smoothstep(0.2, RUSH, age), 8)
 		draw_set_transform(Vector2.ZERO)
 		if age >= 0.0:
 			for point in targets: ink.burst(self, point, age / 0.18, 34, Shadow.ICE, 7)
+	left.behind(self)
+	right.behind(self)
 	_layer(self, false, age)
 
 func _foreground() -> void:
-	if is_processing(): _layer(front, true, game.megumi.elapsed - struck)
+	if not is_processing(): return
+	_layer(front, true, game.megumi.elapsed - struck)
+	left.in_front(front)
+	right.in_front(front)
 
 func _layer(canvas: Node2D, foreground: bool, age: float) -> void:
 	if age < 0.0: return
@@ -105,10 +122,28 @@ func _layer(canvas: Node2D, foreground: bool, age: float) -> void:
 			if (i < COUNT / 2) != foreground: continue
 			var hare := leap(i, age, radius, facing, game.PROJECT)
 			var ground: Vector2 = origin + hare.feet
+			var gate := right if hare.face > 0 else left
+			var at: Vector2 = origin + hare.at
+			if age < 0.32:
+				# Move the first bound out through the shared opening, then split into the original rays.
+				var offset := maxf(0.0, 104.0 - absf(at.x - origin.x))
+				var push := offset * (1.0 - smoothstep(0.16, 0.32, age)) * signf(hare.face)
+				at.x += push
+				ground.x += push
+				if gate.crossing < 1.0:
+					var reach := 21.0 + 9.0 * (i % 3)
+					var through := gate.passage(at, reach)
+					var region := Rect2(Vector2(hare.frame * CELL.x, 0), CELL)
+					gate.through(canvas, SHEET, Rect2(-FEET, CELL), region, through, hare.size)
+					continue
+			var fur := at - Vector2(0, 17)
+			var tail: Vector2 = fur.lerp(origin, 0.48)
+			ink.sweep(canvas, tail, fur, 14 * hare.face, 10, Color(Surge.MIST, 0.82 * hare.alpha))
+			ink.sweep(canvas, tail, fur, 14 * hare.face, 3, Color(Surge.CREST, hare.alpha))
 			canvas.draw_set_transform(ground, 0, Vector2(1, 0.25))
 			canvas.draw_circle(Vector2.ZERO, 19, Color(Shadow.INK, 0.55 * hare.alpha))
 			canvas.draw_set_transform(Vector2.ZERO)
-			_rabbit(canvas, origin + hare.at, hare.face, hare.frame, hare.size, hare.alpha)
+			_rabbit(canvas, at, hare.face, hare.frame, hare.size, hare.alpha)
 	else:
 		var alpha := 0.65 * smoothstep(RUSH, RUSH + 0.1, age) * smoothstep(0.0, 0.22, game.combat.lasting_left(SLOT))
 		for i in 2:
