@@ -11,6 +11,7 @@ var worst := 0.0 # Largest bend away from a painted elbow or knee, in radians.
 var worst_at := ""
 var runs := 0
 var slip := 0.0 # Largest slide of a planted boot of Gojo between two frames, in picture pixels.
+var sink := 0.0 # Fastest fall or rise of his hips, in picture pixels for a 72nd of the cycle.
 var leap := 0.0 # Largest step of a boot between two frames.
 
 func _run() -> void:
@@ -64,7 +65,7 @@ func _run() -> void:
 		other.free()
 	print("Gập xa bản vẽ nhất: %.2f rad, %s" % [worst, worst_at])
 	_check(runs > 0 or only in ["nobara", "panda"], "Chưa thử dáng chạy")
-	print("Khung chạy đã đo: ", runs, " · giày Gojo trượt nhiều nhất %.2f, bước nhanh nhất %.1f" % [slip, leap])
+	print("Khung chạy đã đo: ", runs, " · giày Gojo trượt nhiều nhất %.2f, bước nhanh nhất %.1f, hông nhún nhanh nhất %.1f" % [slip, leap, sink])
 	if failures == 0: print("OK: %d frames, %d Yuji + Megumi, Panda + Nobara rejected, 30/60/120 Hz, previews and mounts" % [frames, worn])
 	quit(int(failures != 0))
 
@@ -117,6 +118,7 @@ func _run_ground(fighter: Node2D, label: String) -> void:
 	for heading: Vector2 in [Vector2.RIGHT, Vector2(0.707, 0.5), Vector2(0.707, -0.5), Vector2(0, 0.72), Vector2(0, -0.72)]:
 		var last: Array[Vector2] = []
 		var held: Array[bool] = [false, false]
+		var height := INF
 		for frame in COUNT + 1:
 			fighter.run(Preview.Yuji.STRIDE / COUNT, heading)
 			var own: Pieces = skin_of(fighter).form.runner
@@ -134,6 +136,11 @@ func _run_ground(fighter: Node2D, label: String) -> void:
 						slip = maxf(slip, (moved + travel).length())
 						_check((moved + travel).length() < 1.0, step + " chân trượt %.2f" % (moved + travel).length())
 				held[side] = down
+			var hips := own._last_pose.hips.y
+			if height != INF:
+				sink = maxf(sink, absf(hips - height))
+				_check(absf(hips - height) < 6.0, step + " người bị ghì xuống %.1f" % (hips - height))
+			height = hips
 			_check(own.short < 1.0, step + " chân với không tới đất %.1f" % own.short)
 			last = own.feet.duplicate()
 
