@@ -8,6 +8,7 @@ var worn := 0
 var worst := 0.0 # Largest bend away from a painted elbow or knee, in radians.
 var worst_at := ""
 var runs := 0
+var stray := 0.0 # Largest distance between his boot and the foot of the class, in picture pixels.
 
 func _run() -> void:
 	# "-- --only=yuji" checks one class, so that two runs can share the work.
@@ -60,7 +61,7 @@ func _run() -> void:
 		other.free()
 	print("Gập xa bản vẽ nhất: %.2f rad, %s" % [worst, worst_at])
 	_check(runs > 0 or only in ["nobara", "panda"], "Chưa thử dáng chạy")
-	print("Khung chạy đã đo: ", runs)
+	print("Khung chạy đã đo: ", runs, " · bàn chân Gojo lệch lớp nhiều nhất %.1f" % stray)
 	if failures == 0: print("OK: %d frames, %d Yuji + Megumi, Panda + Nobara rejected, 30/60/120 Hz, previews and mounts" % [frames, worn])
 	quit(int(failures != 0))
 
@@ -81,13 +82,12 @@ func _run_arms(fighter: Node2D, i: int, label: String) -> void:
 		var original: Pieces.Body = bare.pose
 		var step := label + " bước " + str(frame)
 		_check(not skin.form.parts.has("tear"), step + " hở vai")
-		_run_collar(skin, step)
 		if skin.form.id == Preview.Form.TEACHER:
-			_run_same(skin, pose, original, step)
-			if frame == 0: _run_shape(skin, label)
-		else:
-			var jacket := skin.form.jacket if skin.form.parts.has("jacket") else skin.set_data
-			_check(jacket.art.torso == "run_torso", step + " mặc áo của dáng khác khi chạy")
+			_run_teacher(skin, original, step)
+			continue
+		_run_collar(skin, step)
+		var jacket := skin.form.jacket if skin.form.parts.has("jacket") else skin.set_data
+		_check(jacket.art.torso == "run_torso", step + " mặc áo của dáng khác khi chạy")
 		_check(pose.hips == original.hips and pose.ankle == original.ankle, step + " lệch nhịp chân")
 		for side in 2:
 			var turn: Vector2 = skin.parts["arm" + str(side)].material.get_shader_parameter("turn")
@@ -103,30 +103,29 @@ func _run_arms(fighter: Node2D, i: int, label: String) -> void:
 	actor.free()
 	fighter.rest(0.0)
 
-# Gojo runs exactly as the class does. Only the paint on the limbs differs.
-func _run_same(skin: Pieces, pose: Pieces.Body, original: Pieces.Body, step: String) -> void:
-	for key: StringName in Pieces.Body.SINGLE + Pieces.Body.PAIRS:
-		_check(pose.get(key) == original.get(key), step + " khác dáng chạy của lớp ở " + key)
-	_check(skin.parts.torso.self_modulate.a > 0.0, step + " thiếu thân áo chạy của Gojo")
-
-# Sleeves, trousers and boots cover the same place as the class's own, so both have one build.
-func _run_shape(skin: Pieces, label: String) -> void:
-	var own := skin.atlas.texture.get_image()
-	var worn_sheet: Image = skin.parts.leg1.texture.get_image()
-	for image: Image in [own, worn_sheet]: if image.is_compressed(): image.decompress()
-	for id: StringName in [&"run_arm", &"run_far_arm", &"run_leg", &"run_foot"]:
-		var area := Rect2i(skin.atlas.region(id))
-		var both := 0
-		var either := 0
-		for y in range(area.position.y, area.end.y):
-			for x in range(area.position.x, area.end.x):
-				var here := own.get_pixel(x, y).a > 0.5
-				var there := worn_sheet.get_pixel(x, y).a > 0.5
-				both += int(here and there)
-				either += int(here or there)
-		var share := float(both) / maxi(either, 1)
-		print("%s %s trùng khuôn %.1f%%" % [label, id, share * 100.0])
-		_check(share > 0.95, "%s %s lệch khuôn của lớp: %.1f%%" % [label, id, share * 100.0])
+# Gojo runs as a figure of his own, with the build of his standing painting. Only the stride is the class's.
+func _run_teacher(skin: Pieces, original: Pieces.Body, step: String) -> void:
+	var own: Pieces = skin.form.runner
+	if not own or not own.visible:
+		_check(false, step + " thiếu dáng chạy riêng của Gojo")
+		return
+	var d := own.set_data
+	var shown := own._last_pose
+	for key: String in skin.parts: _check(skin.parts[key].self_modulate.a == 0.0, step + " lộ mảnh của lớp " + key)
+	_check(is_equal_approx(d.scale, skin.form.art.figure) and is_equal_approx(d.head_size, d.scale), step + " đầu chạy và đầu đứng lệch cỡ")
+	_check(absf(shown.lean) < 0.22, step + " chạy gù %.2f" % shown.lean)
+	_check(shown.hips == original.hips and shown.pitch == original.pitch, step + " lệch nhịp hông và bàn chân")
+	for side in 2:
+		var gap: float = own.feet[side].distance_to(skin.feet[side])
+		stray = maxf(stray, gap)
+		_check(gap < 40.0, step + " bàn chân lệch lớp %.1f" % gap)
+		var turn: Vector2 = own.parts["arm" + str(side)].material.get_shader_parameter("turn")
+		_check(absf(turn.y) < 1.0, step + " khuỷu gập quá xa tranh %.2f" % turn.y)
+	# Head, collar and back stay in one piece.
+	var neck: Vector2 = own.parts.hood.material.get_shader_parameter("at")
+	_check(neck.distance_to(Pieces.trunk(d, shown, d.collar)) < 0.01, step + " cổ áo rời thân")
+	var head: Vector2 = own.parts.head.material.get_shader_parameter("at")
+	_check(absf(head.distance_to(neck) - d.chin.distance_to(d.hood_at) * d.scale) < 0.01, step + " đầu rời cổ áo")
 
 # The point where the collar was cut under the jaw must still meet the head.
 func _run_collar(skin: Pieces, step: String) -> void:
@@ -134,17 +133,13 @@ func _run_collar(skin: Pieces, step: String) -> void:
 	if not collar or skin.parts.hood.self_modulate.a != 0.0:
 		_check(false, step + " còn mũ của lớp thay vì cổ áo ngoại trang")
 		return
-	var teacher: bool = skin.form.id == Preview.Form.TEACHER
-	var cut: Vector2 = skin.form.run_neck(skin.set_data) if teacher else skin.form.art.neck
 	var mat: ShaderMaterial = collar.material
 	var joint: Vector2 = mat.get_shader_parameter("joint")
 	var turn: Vector2 = mat.get_shader_parameter("turn")
 	var size: float = mat.get_shader_parameter("size")
-	var neck: Vector2 = mat.get_shader_parameter("at") + ((cut - joint) * size).rotated(turn.x)
+	var neck: Vector2 = mat.get_shader_parameter("at") + ((skin.form.art.neck - joint) * size).rotated(turn.x)
 	var head: Vector2 = skin.form.parts.head.material.get_shader_parameter("at")
-	# Gojo's collar is a little larger than its picture, so its rim passes the neck by that much.
-	var slack := (skin.form.RUN_COLLAR - 1.0) * cut.distance_to(joint) + 0.5 if teacher else 0.01
-	_check(neck.distance_to(head) < slack, step + " khăn rời cổ %.2f" % neck.distance_to(head))
+	_check(neck.distance_to(head) < 0.01, step + " khăn rời cổ")
 
 func _ride(i: int, id: String) -> void:
 	var rider := Rider.new(CLASSES[i])
@@ -174,7 +169,11 @@ func _check_form(skin: Pieces, pose: Pieces.Body, label: String) -> void:
 	_check(skin.parts.head.self_modulate.a == 0, label + " lộ đầu của lớp")
 	if skin.set_data.art.torso == "run_torso":
 		runs += 1
-		_check(expected == Preview.Form.TEACHER or pose.lean < 0.19, label + " chạy gù %.2f" % pose.lean)
+		if expected == Preview.Form.TEACHER:
+			_check(suit.runner != null and suit.parts.is_empty() and suit.runner._last_pose != null, label + " thiếu dáng chạy riêng")
+			for key: String in skin.parts: _check(skin.parts[key].self_modulate.a == 0.0, label + " lộ mảnh của lớp " + key)
+			return
+		_check(pose.lean < 0.19, label + " chạy gù %.2f" % pose.lean)
 		# Shown again, for example when a blow starts mid-stride, the upright back stays where it is.
 		var again := suit.posture(skin.set_data, pose)
 		_check(absf(again.lean - pose.lean) < 0.01 and again.collar.distance_to(pose.collar) < 3.0, label + " lưng giật khi vào đòn")

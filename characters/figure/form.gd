@@ -3,6 +3,7 @@ extends RefCounted
 # so every blow, skill, reaction and ride is one whole painting.
 const Body := preload("res://characters/figure/body.gd")
 const Atlas := preload("res://characters/figure/part_atlas.gd")
+const GojoRun := preload("res://characters/figure/gojo_run.gd")
 const Classes := preload("res://characters/character_classes.gd")
 const FOLDER := "res://characters/figure/forms/"
 const TEACHER := "outfit_gojo"
@@ -25,12 +26,6 @@ const SHADE := Vector2(6, 26)
 const REDRAWN := ["guard", "kick"]
 const UPRIGHT := 0.28 # Radians taken from the lean of a run.
 const NECK_UP := Vector2(-38, -30) # The head comes back over the chest and out of the shoulders.
-# Gojo runs in pictures painted over the run of each class, in the same boxes as the class's own pieces.
-# Head and high collar come from there too. HOOD is how the collar stands in the picture, as in runner_skins.gd.
-const RUN_HOOD := 0.19
-# The pictures have a smaller head than the class and the standing figure. The collar grows along to hold the neck.
-const RUN_HEAD := 1.25
-const RUN_COLLAR := 1.10
 const KEEP := 0.30 # The limb shown stays until another is closer by this much, in radians.
 const GUARD_GIRTH := 1.12 # Yuji holds the lead shoulder further out than Megumi.
 # Shoulder and sleeve of the original where it is torn.
@@ -41,6 +36,7 @@ var art: Dictionary
 var sheet: Atlas
 var parts := {}
 var resting := false
+var runner: Node2D # Gojo's own running figure, a second set of pieces on his own joints.
 var jacket := {} # Joints of the borrowed jacket.
 var limbs := {} # Picture set each limb is taken from.
 var _pictures := {} # Picture sets of the wearer to choose from.
@@ -72,13 +68,15 @@ func fit(source) -> void:
 	# float behind its shoulder, so both use the collar painted with the head.
 	var running: bool = source.set_data.art.torso == "run_torso"
 	if running and id == TEACHER:
-		_add_run(source, who, "collar", RUN_COLLAR)
-		_add_run(source, who, "head", RUN_HEAD)
-	else:
-		if running or id != KING or who != "yuji": _add(source, source.parts.get("hood", source.parts.head), "collar")
-		_add(source, source.parts.head, "head")
+		var pieces: GDScript = load("res://characters/figure/pieces.gd")
+		runner = pieces.new(GojoRun.data(load("res://characters/yuji/skins.gd").COMMON), load(FOLDER + "gojo_run.tres"))
+		source.add_child(runner)
+		_show(source, false)
+		return
+	if running or id != KING or who != "yuji": _add(source, source.parts.get("hood", source.parts.head), "collar")
+	_add(source, source.parts.head, "head")
 	if id == KING and not running: _add(source, source.parts.arm1, "tear")
-	if who == "yuji" and not (running and id == TEACHER):
+	if who == "yuji":
 		# Standing, his red hood is painted on the jacket itself, so Sukuna keeps it.
 		if JACKETS.has(source.set_data.id) and not (id == KING and source.set_data.id == "stand"): _borrow(source, JACKETS[source.set_data.id])
 		elif parts.has("tear") and source.parts.has("hood"): _shade(source)
@@ -93,13 +91,6 @@ func _add(source, parent: MeshInstance2D, key: String) -> void:
 	layer.name = "Form_" + key
 	layer.material.set_shader_parameter("size", art.size)
 	parent.add_child(layer)
-	parts[key] = layer
-
-func _add_run(source, who: String, key: String, growth: float) -> void:
-	var layer: MeshInstance2D = source.get_script().make_layer(load(FOLDER + "gojo_run.tres"), who + "_" + key)
-	layer.name = "Form_" + key
-	layer.material.set_shader_parameter("size", source.set_data.scale * growth)
-	source.parts.get("hood" if key == "collar" else "head").add_child(layer)
 	parts[key] = layer
 
 func _borrow(source, move: String) -> void:
@@ -133,18 +124,23 @@ func clear(source) -> void:
 		source.parts[key].texture = _bare[key][0]
 		source.parts[key].self_modulate = _bare[key][1]
 	for piece: MeshInstance2D in parts.values(): piece.free()
+	if runner: runner.free()
+	runner = null
 	parts.clear()
 
 # At rest the original painting stands whole. Any movement shows the limbs.
 func _show(source, standing: bool) -> void:
 	resting = standing
+	if runner:
+		for piece: MeshInstance2D in source.parts.values(): piece.self_modulate.a = 0.0
+		return
 	var covered := parts.has("jacket")
 	for key: String in source.parts:
 		var hidden: bool = standing or key == "head" or (key == "hood" and parts.has("collar")) or (key == "torso" and covered)
 		source.parts[key].self_modulate.a = 0.0 if hidden else _bare[key][1].a
 	for key: String in parts: parts[key].visible = standing == (key == "figure")
 
-# Gojo keeps the run of the class to the last joint. Sukuna runs upright. Only his back, arms and collar straighten:
+# Gojo has his own figure for this, see gojo_run.gd. Sukuna runs upright. Only his back, arms and collar straighten:
 # hips and feet stay on the stride. The share grows with the lean, so nothing jumps when the run starts or ends,
 # and a pose that already stands upright is left as it is.
 func posture(d: Dictionary, pose: Body) -> Body:
@@ -163,6 +159,9 @@ func posture(d: Dictionary, pose: Body) -> Body:
 	return tall
 
 func follow(source, pose: Body) -> void:
+	if runner:
+		runner.show_pose(GojoRun.pose_of(runner.set_data, source.set_data, pose, runner.get_script()))
+		return
 	var standing := _is_rest(source, pose)
 	if standing != resting: _show(source, standing)
 	if standing:
@@ -171,11 +170,6 @@ func follow(source, pose: Body) -> void:
 		return
 	var d: Dictionary = source.set_data
 	var head: Vector2 = source.head_at(d, pose)
-	if id == TEACHER and d.art.torso == "run_torso":
-		# Both turn on the points of the class: the collar on its hood, the head on its chin.
-		_place("collar", d.collar, pose.collar, pose.hood - RUN_HOOD)
-		_place("head", run_neck(d), head, pose.head)
-		return
 	_place("head", art.neck, head, pose.head)
 	if parts.has("tear"): _place("tear", TEAR[0], pose.shoulder[1], source.down(TEAR[1] - TEAR[0]) - pose.upper[1])
 	if parts.has("jacket"):
@@ -187,10 +181,6 @@ func follow(source, pose: Body) -> void:
 		# The collar and the head keep the distance they have in the original.
 		var gap: Vector2 = ((d.chin - d.hood_at) * d.head_size).rotated(-d.hood)
 		_place("collar", art.neck - gap / art.size, pose.collar, pose.hood)
-
-# Where the class holds the head in the run picture.
-static func run_neck(d: Dictionary) -> Vector2:
-	return d.collar + ((d.chin - d.hood_at) * d.head_size / d.scale).rotated(RUN_HOOD - d.hood)
 
 func _place(key: String, joint: Vector2, at: Vector2, turn: float) -> void:
 	var material: ShaderMaterial = parts[key].material

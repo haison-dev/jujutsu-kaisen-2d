@@ -52,5 +52,6 @@ static func _dress(rig: Node2D, id: String) -> void:
 	# Switching forms frees the old meshes. Only keep the owning rigs while swapping.
 	var skins: Array[Pieces] = []
 	for node in rig.find_children("*", "Node2D", true, false):
-		if node is Pieces: skins.append(node)
+		# Gojo's running figure sits inside the set that wears him. That set makes and frees it.
+		if node is Pieces and not node.get_parent() is Pieces: skins.append(node)
 	for skin in skins: skin.wear(garment)
