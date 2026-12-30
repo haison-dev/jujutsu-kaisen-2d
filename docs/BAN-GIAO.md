@@ -1,8 +1,8 @@
 # Bàn giao
 
-**Khớp ngoại trang** · [Gojo và Sukuna](../characters/figure/form.gd) dùng hình giáo viên, tay áo đồng phục và hình boss sẵn có. Đã chỉnh vai, cổ tay, cổ áo, hông và gấu quần. [Thử khớp](../tools/check_forms.gd) đạt 58.328 khung ở hai hướng, 30/60/120 Hz, gồm kiểm riêng tay cầm búa. [Thử trong cảnh](../tools/check_form_field.gd) đạt bốn lớp khi mặc, ẩn, tháo và đổi khu với vật phẩm thử. Đã rà 116 ảnh dựng CPU, chưa kiểm GPU. Chờ danh mục thật và chỉ số của Claude.
+**Khớp ngoại trang** · [Gojo và Sukuna](../characters/figure/form.gd) dùng riêng cho Yuji và Megumi. Mỗi bộ đứng ghép 16 lớp trùng từng điểm có màu với ảnh gốc sau nhập. Khi đánh, phần ngón tay Gojo khuất trong túi được bù từ mu bàn tay cùng ảnh. [Thử khớp](../tools/check_forms.gd) đạt 58.328 khung hai hướng ở 30/60/120 Hz. [Thử trong cảnh](../tools/check_form_field.gd) đạt khi mặc, ẩn, tháo, đổi khu và chặn cả hai bộ trên Nobara và Panda. Đã xem ảnh dựng CPU, chưa kiểm GPU.
 
-**Ngoại trang biến hình** · [Kế hoạch cho Claude](NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/xem.html). Đã nhập hai chân dung 304 × 304, thử mặc và tháo trong khung xem của bốn lớp, đạt `tools/verify.ps1 -StructureOnly`. Chờ chốt độ hiếm, hệ số EXP, giá và điều kiện mở. Chưa cộng chỉ số vào game.
+**Ngoại trang biến hình** · [Kế hoạch cho Claude](NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/xem.html). Đã thử với vật phẩm tạm. Claude phụ trách luật mua, mặc, lưu theo lớp và cộng chỉ số.
 
 **So sánh ngoại trang** · [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và Túi đọc `tier` và `bonuses` từ [danh mục](../world/progression/wardrobe.gd). [Kiểm tra giao diện](../tools/check_wardrobe_panel.gd) đạt bốn lớp ở 720p và 1080p với hai bộ thử sáu dòng, gồm EXP và cảnh báo ở cấp tối đa. Sáu bộ hiện có vẫn chỉ đổi hình. Chờ Claude thêm danh mục Gojo, Sukuna và luật cộng chỉ số, EXP khi mặc. Chưa kiểm tra trên GPU.
 

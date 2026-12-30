@@ -11,22 +11,25 @@ func run() -> void:
 	for class_id in Classes.PROFILES:
 		var stage := arena(class_id, [Vector2.ZERO])
 		var items := stage.progress.collection
+		var allowed: bool = class_id in [Classes.YUJI, Classes.MEGUMI]
 		for id in ["outfit_gojo", "outfit_sukuna"]:
 			items.equipped[SLOT] = Collection.Item.new(id, id)
-			_refresh(stage, id)
+			_refresh(stage, id if allowed else "")
 			stage.cast(1 if id == "outfit_gojo" else 3)
 			for i in 88:
 				stage.advance(TICK)
 				var skin := _visible_skin(stage)
-				check(skin.form and skin.form.id == id, "Mất ngoại trang khi đổi dáng " + skin.name)
+				var actual := skin.form.id if skin.form else ""
+				check(actual == (id if allowed else ""), "Sai ngoại trang khi đổi dáng " + skin.name)
 			check(stage.class_id == class_id, "Ngoại trang thay lớp gốc")
+			check(items.equipped[SLOT].icon == id, "Kiểm tra hiển thị làm thay đổi món đã lưu")
 			items.hidden.append(SLOT)
 			_refresh(stage, "")
 			items.hidden.erase(SLOT)
-			_refresh(stage, id)
+			_refresh(stage, id if allowed else "")
 		# The old Megumi viewport is gone, but the hero's previous item is unchanged.
 		stage.load_ground()
-		_refresh(stage, "outfit_sukuna")
+		_refresh(stage, "outfit_sukuna" if allowed else "")
 		items.equipped.erase(SLOT)
 		_refresh(stage, "")
 		stage.free()

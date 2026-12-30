@@ -22,15 +22,16 @@ func _enter_tree() -> void:
 
 func wear(garment: Texture2D) -> void:
 	var id := garment.resource_path.get_file().get_basename() if garment else ""
+	if Form.COMPATIBLE.has(id) and not Form.supports(id, Form.owner_class(atlas, set_data.art.head)):
+		garment = null
+		id = ""
 	if form:
 		if form.id == id: return
 		form.clear(self)
 		form = null
 	if id == Form.TEACHER or id == Form.KING:
 		form = Form.new(id)
-		# A Rider has a different constructor. Always prepare a plain set of limbs.
-		var base: GDScript = load("res://characters/figure/pieces.gd")
-		form.fit(self, base.new(form.data, form.sheet))
+		form.fit(self)
 		if _last_pose: form.follow(self, _last_pose)
 		garment = null
 	var d := set_data
@@ -78,31 +79,36 @@ func _init(data: Dictionary, sheet: Atlas) -> void:
 
 const ALL := Rect2(0, 0, 9999, 9999)
 func _part(id: String, picture: String, tint := Color.WHITE, area := ALL) -> void:
-	var node := MeshInstance2D.new()
-	var key := atlas.resource_path + picture + str(area)
-	if not meshes.has(key): meshes[key] = _mesh(picture, area, set_data.get("web", []) if id.begins_with("leg") else [])
-	node.mesh = meshes[key]
-	node.texture = atlas.texture
+	var web: Array = set_data.get("web", []) if id.begins_with("leg") else []
+	var node := make_layer(atlas, picture, area, web, set_data.get("web_ink", Vector2.ZERO))
 	node.self_modulate = tint
+	parts[id] = node
+	add_child(node)
+
+static func make_layer(sheet: Atlas, picture: String, area := ALL, web: Array = [], ink := Vector2.ZERO) -> MeshInstance2D:
+	var node := MeshInstance2D.new()
+	var key := sheet.resource_path + picture + str(area)
+	if not meshes.has(key): meshes[key] = _mesh(sheet, picture, area, web, ink)
+	node.mesh = meshes[key]
+	node.texture = sheet.texture
 	node.material = ShaderMaterial.new()
 	node.material.shader = LIMB
 	# The shader moves the piece, so the engine must not skip it by the size of its mesh.
 	RenderingServer.canvas_item_set_custom_rect(node.get_canvas_item(), true, Rect2(-2500, -2500, 5000, 5000))
-	parts[id] = node
-	add_child(node)
+	return node
 
-func _mesh(picture: String, area: Rect2, web: Array) -> ArrayMesh:
-	var box := Rect2(atlas.boxes[picture])
+static func _mesh(sheet: Atlas, picture: String, area: Rect2, web: Array, ink: Vector2) -> ArrayMesh:
+	var box := Rect2(sheet.boxes[picture])
 	var points := PackedVector2Array(); var uvs := PackedVector2Array(); var index := PackedInt32Array()
 	# A dark patch behind the knee closes the gap when the calf folds up.
-	for p: Vector2 in web: points.append(p); uvs.append(atlas.uv(picture, set_data.web_ink))
+	for p: Vector2 in web: points.append(p); uvs.append(sheet.uv(picture, ink))
 	if web: index.append_array([0, 1, 2, 0, 2, 3])
 	var first := points.size()
 	var cols := ceili(box.size.x / CELL); var rows := ceili(box.size.y / CELL)
 	for y in rows + 1:
 		for x in cols + 1:
 			var p := (box.position + Vector2(x, y) * CELL).min(box.end)
-			points.append(p); uvs.append(atlas.uv(picture, p))
+			points.append(p); uvs.append(sheet.uv(picture, p))
 	for y in rows:
 		for x in cols:
 			var i := first + y * (cols + 1) + x

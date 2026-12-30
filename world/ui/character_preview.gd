@@ -3,6 +3,7 @@ extends RefCounted
 # Each screen owns its own idle pose, independent of the fighter in combat.
 const Classes := preload("res://characters/character_classes.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
+const Form := preload("res://characters/figure/form.gd")
 const Fighter := preload("res://characters/figure/fighter.gd")
 const Yuji := preload("res://characters/yuji/figure.gd")
 const Megumi := preload("res://characters/megumi/motion.gd")
@@ -30,6 +31,12 @@ static func outfit(rig: Node2D, id: String) -> void:
 	# The hero stores the choice for mounts. Megumi is painted in a separate
 	# viewport, recreated on each zone change even if the outfit is unchanged.
 	var stage := rig.owner as CampusGame
+	var who: StringName = &""
+	if stage and stage.hero == rig: who = stage.class_id
+	elif rig is Yuji: who = Classes.YUJI
+	elif rig is Megumi: who = Classes.MEGUMI
+	elif rig is Fighter: who = Classes.NOBARA if rig.moves is NobaraMoves else Classes.PANDA
+	if not Form.supports(id, who): id = ""
 	if stage and stage.hero == rig and stage.megumi: _dress(stage.megumi.pose, id)
 	_dress(rig, id)
 

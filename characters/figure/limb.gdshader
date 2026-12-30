@@ -16,8 +16,6 @@ uniform vec2 cuff;
 uniform float cut = 8.0;
 uniform vec3 palm;               // Middle and radius of the fist, so that no sleeve follows the wrist.
 uniform vec2 hand;               // Fist size (0 for no fist) and wrist rotation.
-uniform float grip = 0.0;        // Split a held prop and hand (+1) from a replacement sleeve (-1).
-varying float grip_alpha;
 uniform vec2 ball;
 uniform vec2 toe_axis;
 uniform float toe;
@@ -31,7 +29,6 @@ uniform vec2 sway;
 vec2 spin(vec2 v, float a) { float s = sin(a); float c = cos(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
 
 void vertex() {
-	grip_alpha = 1.0;
 	vec2 p = VERTEX;
 	p = ball + spin(p - ball, -toe * smoothstep(-34.0, 34.0, dot(p - ball, toe_axis)));
 	vec2 v = p - joint;
@@ -45,7 +42,6 @@ void vertex() {
 	if (hand.x > 0.0) {
 		vec2 wrist = (end - joint) * stretch.y;
 		float held = smoothstep(-cut, cut, dot(p - cuff, hand_axis)) * (1.0 - smoothstep(palm.z, palm.z + 8.0, distance(p, palm.xy)));
-		if (abs(grip) > 0.5) grip_alpha = grip > 0.0 ? held : 1.0 - held;
 		v = mix(v, wrist + spin(p - end, hand.y) * hand.x, held);
 		w = mix(w, 1.0, held); // The whole fist turns with the forearm.
 	}
@@ -63,7 +59,6 @@ void vertex() {
 }
 
 void fragment() {
-	if (abs(grip) > 0.5) COLOR.a *= smoothstep(0.43, 0.57, grip_alpha);
 	if (seam.y > 0.0 && COLOR.a > 0.0) {
 		vec4 fabric = texture(garment, garment_uv.xy);
 		COLOR.rgb = stitch(COLOR.rgb, texture(TEXTURE, UV).rgb, fabric);
