@@ -99,6 +99,7 @@ func _check_light(face: int) -> void:
 	var fx := _effects(stage)
 	var light := fx.attack_light
 	for hz: int in [30, 60, 120]:
+		_check_boost(stage, fx, hz)
 		for slot: int in LIT_SLOTS:
 			for boost in [false, true]:
 				stage.arts.clear()
@@ -119,6 +120,33 @@ func _check_light(face: int) -> void:
 		stage.arts.clear()
 		check(not light.visible, "Ngắt khi đang lấy đà")
 	stage.free()
+
+func _check_boost(stage: CampusGame, fx: Effects, hz: int) -> void:
+	var dt := 1.0 / hz
+	stage.hero.buff = 0.0
+	stage.hero.cooldowns.fill(0.0)
+	stage.energy = stage.progress.max_energy
+	stage.cast(4)
+	var onset := -1
+	var light := stage.hero.flames
+	for frame in ceili(hz * 3.11):
+		_tick_pose(stage, fx, dt)
+		fx.attack_light._process(dt)
+		if not light.visible: continue
+		if onset < 0:
+			onset = frame
+			check(frame * dt <= 0.32 and (frame + 1) * dt >= 0.32, "Đúng thời điểm cường hóa")
+			check(fx.emblem.visible and fx.motion.fighter.look == "power", "Lõi Gorilla xuất hiện trên vai")
+		var age := (frame - onset) * dt
+		var back: float = light.flow.get_shader_parameter("seconds")
+		var front: float = light.wrap.get_shader_parameter("seconds")
+		near(back, age * light.FLOW_RATE, "Nhịp lửa vàng", 0.001)
+		near(front, back, "Hai lớp đồng bộ", 0.001)
+		check(not fx.attack_light.visible, "Không lặp hào quang của đòn tấn công")
+	check(onset >= 0 and not fx.emblem.visible and light.visible, "Lửa qua hai vòng sau khi biểu tượng tan")
+	stage.hero.buff = dt
+	_tick_pose(stage, fx, dt)
+	check(not light.visible, "Hết cường hóa dọn cả hai lớp")
 
 func _trace_light(stage: CampusGame, fx: Effects, slot: int, hz: int, boost: bool) -> void:
 	var dt := 1.0 / hz
