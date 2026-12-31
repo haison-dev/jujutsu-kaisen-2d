@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Yuji** · [Dáng nghỉ](../characters/yuji/idle.png) khi bỏ ngoại trang. Đạt `godot --headless --script res://tools/check_stand.gd` hai hướng 30/60/120 Hz. [Ảnh CPU](../.codex-attachments/duyet-yuji-truc-tiep/idle-game-cpu.png) còn áo tím lúc chạy, đánh. Chưa thử GPU hay chơi tay.
+
 **Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
 
 **MVP RC2** · Đồ boss ở S06, S12 và S17 còn trên đất sau hồi kết. Cẩm nang và Hoạt động tự đóng khi hiện bảng hồi sinh hoặc trang truyện. Thi diệt quái, giải đấu và phó bản có nhãn riêng, với một nút **Trở về** khi thua và giữ nguyên số bùa. [Luồng hồi kết](../world/campus.gd), [bảng lượt chơi](../world/ui/dungeon_panel.gd), [bảng hồi sinh](../world/ui/campus_revival_panel.gd).
@@ -82,8 +84,6 @@ Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` ho
 - Giữ cả các tệp ngoài Git trong `.codex-attachments/`, đặc biệt bộ khớp đang dùng cho [cảnh thử CPU Yuji ô 7](../.codex-attachments/tam-ky-nang/yuji/yuji-7-arena.gif) và [cảnh thử Rừng Đinh](../.codex-attachments/tam-ky-nang/nobara/rung-dinh.mp4). Chưa đo kết xuất GPU.
 - [Bản thử Yuji 7b mới nhất](../.codex-attachments/tam-ky-nang/yuji/yuji-7b-arena.gif) chưa duyệt hoặc ghép. Đọc [ghi chú bộ khớp](../.codex-attachments/tam-ky-nang/yuji/candidate/NOTES.txt), giữ `windup.png`, `smash.png` và ba tệp cắt trong `characters/yuji/source/`.
 - Phiên sau rà và chốt riêng các thay đổi còn trên cây gồm nhãn Thi diệt quái, Rừng Đinh của Nobara và hiệu ứng Panda, Megumi. Bản nháp hình nhân cho quái thường chưa nối vào game và chưa đưa lên git.
-
-**29/12/2026** · Nhân viên trực tiếp phụ trách dịch vụ tại [trường](../.codex-attachments/npc-services/preview-0.png), [Phố ga Kawasaki](../.codex-attachments/npc-services/preview-7.png) và năm khu an toàn. Xem [cách đi và kiểm thử](BAN-GIAO-CU.md#khu-giao-vien).
 
 ## Việc còn lại
 

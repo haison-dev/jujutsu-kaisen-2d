@@ -42,6 +42,7 @@ func _run() -> void:
 		_check_widths(fighter, HEROES[i])
 		actor.free()
 	_cast_kick()
+	_check_idle_art()
 	if failures == 0: print("OK: stand, foot lock, knee paths, run, attacks and return at 30/60/120 Hz in both directions")
 	quit(int(failures != 0))
 
@@ -49,6 +50,40 @@ func _check(valid: bool, reason: String) -> void:
 	if valid: return
 	failures += 1
 	push_error(reason)
+
+func _check_idle_art() -> void:
+	var fighter := Preview.Yuji.new()
+	root.add_child(fighter)
+	var skin: Preview.Yuji.Standing = fighter._sets.stand
+	var art := skin.painting
+	_check(art.texture == preload("res://characters/yuji/idle.png") and art.flip_h, "Yuji idle picture or facing")
+	for face: int in [-1, 1]:
+		fighter.transform = Transform2D(Vector2.RIGHT * face, Vector2.DOWN, Vector2.ZERO)
+		for hz: int in [30, 60, 120]:
+			fighter.rest(0.0)
+			for tick in ceili(Stand.CYCLE * hz):
+				fighter.idle(float(tick) / hz)
+				var ground := art.to_global(art.offset + Vector2(529, 1500))
+				var height := absf(art.global_transform.y.y) * 1407.0
+				_check(art.is_visible_in_tree() and ground.length() < 0.01 and absf(height - 223.0) < 1.0, "Yuji idle anchor or height")
+			fighter.run(1.0, Vector2.RIGHT)
+			_check(not art.is_visible_in_tree(), "Yuji idle covers first stride")
+			fighter.rest(0.0)
+			fighter.attack(Hero.KICK, Hero.TIMES[Hero.KICK], Hero.BEATS[Hero.KICK][0])
+			fighter.strike(0.0)
+			_check(art.is_visible_in_tree(), "Yuji kick lost entry frame")
+			fighter.strike(1.0 / hz)
+			_check(not art.is_visible_in_tree() and skin.parts.torso.is_visible_in_tree(), "Yuji idle covers kick")
+	fighter.rest(0.0)
+	preload("res://characters/yuji/hand_seal.gd").apply(fighter, 0.5, 0.0)
+	_check(not art.visible, "Yuji idle covers seal")
+	fighter.rest(0.0)
+	for outfit: String in ["outfit_training", "outfit_gojo", "outfit_sukuna", ""]:
+		Preview.outfit(fighter, outfit)
+		_check(art.visible == outfit.is_empty(), "Yuji idle outfit " + outfit)
+		for piece: MeshInstance2D in skin.parts.values():
+			_check(piece.visible != art.visible, "Yuji idle layer overlap")
+	fighter.free()
 
 # Every runner borrows Yuji's joints. Only the selected costumes should widen.
 func _check_widths(fighter: Node2D, who: String) -> void:
