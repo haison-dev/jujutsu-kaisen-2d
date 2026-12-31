@@ -30,13 +30,13 @@ func mount(id: String) -> void:
 	vehicle.change(id)
 	vehicle.scale = Vector2.ONE * float(Carriage.FRAME[id][3]) / UNIT
 	vehicle.position = -vehicle.seat * vehicle.scale
-	if vehicle.hound and not gallop:
+	if vehicle.has_footrests() and not gallop:
 		gallop = HoundLegs.new(_character)
 		add_child(gallop)
 		move_child(gallop, vehicle.get_index())
 		gallop.attach(vehicle)
 		gallop.dress(form)
-	if gallop: gallop.set_legs(vehicle.hound != null, parts)
+	if gallop: gallop.set_legs(vehicle, parts)
 
 func wear(garment: Texture2D) -> void:
 	super(garment)
@@ -62,12 +62,10 @@ func sample(seconds: float, lift: float) -> void:
 		var sign_side := 1.0 if side == 0 else -1.0
 		body.hip[side] = body.hips + Vector2(30.0 * sign_side, 10)
 		_reach(side, Vector2(10, -4) * sign_side, 0.5)
+		if v.id == "bicycle": continue
 		var target := Vector2(3.0 + sign_side * 13.0, 105.0)
 		var tilt := 0.09
 		match v.id:
-			"bicycle":
-				target = v.pedal(side) - v.seat
-				tilt = 0.12 * sin(v.crank) * sign_side
 			"motorbike": target = Vector2(17.0 + sign_side * 6, 83.0)
 			_:
 				target.y = 65.0 / float(Carriage.FRAME[v.id][3])
@@ -98,10 +96,10 @@ func _sample_hound(index: int, breath: float) -> void:
 	show_pose(body)
 
 func _leg(side: int, pose: Body) -> void:
-	if not vehicle.hound:
+	if not vehicle.has_footrests():
 		super(side, pose)
 		return
-	targets[side] = gallop.place_foot(side, pose, vehicle.hound.frame)
+	targets[side] = gallop.place_foot(side, pose, vehicle)
 	feet[side] = gallop.feet[side]
 	if parts.has("skirt"):
 		# The hem follows the visible thigh instead of the hidden standing knee.

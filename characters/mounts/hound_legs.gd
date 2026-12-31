@@ -1,10 +1,12 @@
 extends "res://characters/figure/runner_pieces.gd"
 
-# The standing shoes face the camera. For a deep bend in the stirrup,
+# The standing shoes face the camera. For stirrups and bicycle pedals,
 # use the side-on legs from the class's run, including the matching form.
 const Stand := preload("res://characters/figure/stand.gd")
 const Carriage := preload("res://characters/mounts/carriage.gd")
 const LIMBS := ["shoe0", "leg0", "shoe1", "leg1"]
+# From the run's toe pivot to the underside of the forefoot in the painting.
+const PEDAL_CONTACT := Vector2(28, 26)
 var who: String
 var stirrup := Sprite2D.new()
 
@@ -34,18 +36,29 @@ func dress(suit: Form) -> void:
 	if suit: fabric = load(Form.FOLDER + "%s_%s.png" % [suit.art.name, who])
 	for key: String in LIMBS: parts[key].texture = fabric
 
-func set_legs(riding: bool, standing: Dictionary) -> void:
+func set_legs(vehicle: Carriage, standing: Dictionary) -> void:
+	var riding := vehicle.has_footrests()
 	for key: String in LIMBS:
 		parts[key].visible = riding
 		standing[key].visible = not riding
-	stirrup.visible = riding
+	stirrup.visible = vehicle.hound != null
 
-func place_foot(side: int, pose: Body, index: int) -> Vector2:
-	var target := (Carriage.Hound.stirrup(index, side) - Carriage.Hound.SEAT) / Carriage.Hound.RATIO
-	pose.pitch[side] = 0.084 - 0.026 * Carriage.Hound.SPRING[index]
+func place_foot(side: int, pose: Body, vehicle: Carriage) -> Vector2:
+	var target: Vector2
 	var d := set_data
+	var contact := Vector2.ZERO
+	if vehicle.hound:
+		var index := vehicle.hound.frame
+		target = (Carriage.Hound.stirrup(index, side) - Carriage.Hound.SEAT) / Carriage.Hound.RATIO
+		pose.pitch[side] = 0.084 - 0.026 * Carriage.Hound.SPRING[index]
+	else:
+		var pedal := vehicle.pedal_pose(side)
+		target = vehicle.transform * pedal.origin
+		pose.pitch[side] = pedal.get_rotation()
+		contact = PEDAL_CONTACT.rotated(pose.pitch[side]) * d.shoe_size[side] * d.scale
 	var shoe: Vector2 = (d.ball[side] - d.ankle[side]) * d.shoe_size[side] * d.scale
-	pose.ankle[side] = target - shoe.rotated(pose.pitch[side] - d.sole[side])
+	pose.ankle[side] = target - shoe.rotated(pose.pitch[side] - d.sole[side]) - contact
 	_leg(side, pose)
-	if side == 1: stirrup.position = feet[1]
+	feet[side] += contact
+	if vehicle.hound and side == 1: stirrup.position = feet[1]
 	return target

@@ -7,6 +7,8 @@ const UNIT := preload("res://characters/figure/fighter.gd").UNIT
 const AXLE := Vector2(67, 199)
 const CRANK := Vector2(142, 201)
 const ARM := Vector2(11, 27)
+# Centre of the upper edge of the gold tread in the original pedal painting.
+const TREAD := Vector2(155, 225)
 # Seat, handhold, height of floor, width in world units per source pixel.
 const FRAME := {
 	"bicycle": [Vector2(120, 105), Vector2(184, 75), 259.0, 0.56],
@@ -37,6 +39,9 @@ func change(next: String) -> void:
 func airborne() -> bool:
 	return id == "broom" or id == "ray" or id == "dragon"
 
+func has_footrests() -> bool:
+	return hound != null or id == "bicycle"
+
 func rider_offset() -> Vector2:
 	if hound: return hound.offset()
 	return Vector2(0, seat.y - float(FRAME[id][2]))
@@ -55,6 +60,24 @@ func step(travel: float, dt: float, speed: float) -> void:
 func pedal(side: int) -> Vector2:
 	return CRANK + ARM.rotated(crank + (PI if side == 0 else 0.0))
 
+func pedal_pose(side: int) -> Transform2D:
+	var pitch := sin(crank) * (0.12 if side == 0 else -0.12)
+	return Transform2D(pitch, pedal(side) - Vector2(0, 3).rotated(pitch))
+
+func _draw_pedal(side: int) -> void:
+	# Split the atlas at the tread so the crank turns under a nearly level shoe.
+	var region := ART.region(&"pedal")
+	var start := Vector2(ART.boxes[&"pedal"].position) * ART.zoom
+	var shaft := region
+	shaft.size.y = TREAD.y - start.y
+	draw_set_transform(CRANK, crank + (PI if side == 0 else 0.0), Vector2.ONE * ARM.y / (TREAD.y - CRANK.y))
+	draw_texture_rect_region(ART.texture, Rect2(start - CRANK, shaft.size), shaft)
+	region.position.y += shaft.size.y
+	region.size.y -= shaft.size.y
+	var pose := pedal_pose(side)
+	draw_set_transform(pose.origin, pose.get_rotation())
+	draw_texture_rect_region(ART.texture, Rect2(Vector2(start.x - TREAD.x, 0), region.size), region)
+
 func _part(key: StringName, pivot := Vector2.ZERO, angle := 0.0, offset := Vector2.ZERO, size := Vector2.ONE) -> void:
 	var region := ART.region(key)
 	var start := Vector2(ART.boxes[key].position) * ART.zoom
@@ -67,10 +90,11 @@ func _draw() -> void:
 			hound.draw(self, TACK)
 		"bicycle", "motorbike":
 			var rim := &"spokes" if id == "bicycle" else &"tire"
+			if id == "bicycle": _draw_pedal(0)
 			_part(rim, AXLE, wheel)
 			_part(rim, AXLE, wheel, Vector2(179, 0))
 			_part(id)
-			if id == "bicycle": _part(&"pedal", CRANK, crank)
+			if id == "bicycle": _draw_pedal(1)
 		"broom":
 			var tie := Vector2(97, 149)
 			_part(&"broom")
