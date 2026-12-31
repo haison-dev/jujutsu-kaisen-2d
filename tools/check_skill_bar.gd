@@ -15,6 +15,7 @@ func check_size(size: Vector2i) -> void:
 		await _check_slots()
 		if not stage.megumi: await _check_shared_domain()
 		_check_migration()
+		if stage.megumi: await _check_hunt_registration()
 		stage.free()
 		if failed: return
 		print("OK: %s, eight slots, keys, touch, saved layout and handbook at %dp" % [profession, size.y])
@@ -59,12 +60,85 @@ func _check_menus() -> void:
 	tap(shortcuts.menu(hud, shortcuts.Menu.ACTIVITIES).get_center())
 	check(hud.activities.open, "Chưa mở Hoạt động")
 	if not hud.activities.open: return
+	await check_labels([hud.atlas.route_requirement(stage.INSTRUCTOR_AREA), "Khu vực chưa mở"])
+	_check_activity_bounds()
+	tap(hud.activities.origin() + hud.activities.ACTION.get_center())
+	check(hud.activities.open and stage.route_target < 0 and not stage.dungeons.active, "Chưa mở Kawasaki vẫn đi thi")
 	for i in stage.EVENTS.size():
 		tap(hud.activities.origin() + hud.activities.row(i).get_center())
 		check(hud.activities.selected == i, "Chưa chọn được " + stage.EVENTS[i])
 	await check_labels(["Thi diệt quái", "Chiến bang hội", "Chiến cá nhân"])
 	tap(hud.activities.close_button().get_center())
 	check(not hud.activities.open, "Chưa đóng Hoạt động")
+
+func _check_activity_bounds() -> void:
+	var panel := hud.activities
+	check(Rect2(Vector2.ZERO, hud.size_ui()).encloses(Rect2(panel.origin(), panel.SIZE)), "Bảng Hoạt động ra ngoài màn hình")
+	for anchor in hud.captions:
+		var at := Vector2(anchor) - panel.origin()
+		if at.y < panel.DETAIL.position.y: continue
+		var value := hud.captions[anchor]
+		var detail := panel.DETAIL.has_point(at)
+		var width := panel.DETAIL.size.x if detail else panel.row(0).size.x
+		var pixels := 23 if detail else 19
+		if value in stage.EVENTS: pixels = 30 if detail else 25
+		check(hud.font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x <= width - 24, "Chữ tràn bảng Hoạt động · " + value)
+
+func _check_hunt_registration() -> void:
+	var board := stage.dungeons.activities
+	var panel := hud.activities
+	var action := panel.origin() + panel.ACTION.get_center()
+	var left := board.runs_left(stage)
+	stage.progress.story.chapter = stage.progress.story.chapters.size() - 1
+	stage.progress.story.step = stage.Story.Step.COMPLETE
+	stage.progress.s05.restore({"step": 5, "clues": 3, "identified": true}, true)
+	stage.jump_to(stage.INSTRUCTOR_AREA)
+	var teacher := stage.INSTRUCTORS[board.HUNT]
+	var feet := stage.npcs[teacher].feet
+	for i in [1, 2]:
+		var other := stage.npcs[stage.INSTRUCTORS[i]].feet
+		stage.hero.position = stage.constrain(other + Vector2(-120, 60))
+		stage.layout()
+		click(root.canvas_transform * (other - Vector2(0, 85)))
+		tap(hud.choice().get_center())
+		await check_labels([board.NO_NETWORK])
+		_check_activity_bounds()
+		tap(action)
+		check(panel.open and not stage.dungeons.active, "Hoạt động cần mạng đã cho vào thi")
+		tap(panel.origin() + panel.row(board.HUNT).get_center())
+		tap(action)
+		check(not panel.open and not stage.dungeons.active, "Đăng ký nhầm giáo viên")
+		if i == 1:
+			# The first two teachers are both in range here.
+			check(stage.dialogue and stage.speaker == teacher, "Bỏ qua giáo viên khi đứng giữa hai NPC")
+		else:
+			check(stage.approaching and stage.npc_target == teacher, "Không tự đi đến giáo viên ở xa")
+		key(KEY_ESCAPE)
+	stage.hero.position = stage.constrain(feet + Vector2(-120, 60))
+	stage.layout()
+	tap(hud.shortcuts.menu(hud, hud.shortcuts.Menu.ACTIVITIES).get_center())
+	tap(action)
+	check(stage.dialogue and stage.speaker == teacher and not stage.dungeons.active, "Bỏ qua giáo viên khi bấm Hoạt động")
+	key(KEY_ESCAPE)
+	click(root.canvas_transform * (feet - Vector2(0, 85)))
+	tap(hud.choice().get_center())
+	stage.progress.forest_complete = false
+	await check_labels(["Cần hoàn thành Rừng trúc", "Chưa thể tham gia"])
+	tap(action)
+	check(panel.open and not stage.dungeons.active and board.runs_left(stage) == left, "Chưa xong Rừng trúc vẫn vào thi")
+	stage.progress.forest_complete = true
+	await check_labels([board.list[board.HUNT].schedule(), "Mốc thưởng", "Vào thi"])
+	_check_activity_bounds()
+	stage.save.load_error = ERR_CANT_CREATE
+	tap(action)
+	stage.save.load_error = OK
+	await check_labels(["Chưa lưu được"])
+	check(panel.open and board.runs_left(stage) == left and not stage.dungeons.active, "Lưu lỗi vẫn trừ lượt thi")
+	tap(action)
+	check(stage.dungeons.hunt and not panel.open and board.runs_left(stage) == left - 1, "Không vào được lượt thi từ giáo viên")
+	stage.dungeons.leave(stage)
+	check(board.runs_left(stage) == left and stage.in_npc_range(teacher), "Rời khi chưa hạ quái bị mất lượt hoặc sai nơi về")
+	if not failed: print("OK: hunt registration via teacher, locked zone, wrong NPC, online events, save retry and return")
 
 func _check_drops() -> void:
 	var book := hud.handbook

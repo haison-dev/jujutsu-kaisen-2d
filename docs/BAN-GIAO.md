@@ -1,5 +1,7 @@
 # Bàn giao
 
+**Thi diệt quái** · Sau Rừng trúc và khi đã mở Phố ga Kawasaki, vào [Hoạt động](../world/ui/activity_panel.gd) để gặp Mori Ren, chọn **Thi diệt quái → Vào thi**. Hai mục cần mạng vẫn đóng. `godot --headless --script res://tools/check_skill_bar.gd` đạt 720p và 1080p, gồm sai giáo viên, khóa khu, lỗi lưu và hoàn lượt khi rời trước khi hạ quái. Chưa xem cửa sổ thật.
+
 **Nhân vật thử** · Trong bản debug, đăng nhập rồi bấm Yuji, Megumi, Nobara hoặc Panda ở mục **Nhân vật test**. [Màn hình chọn](../world/ui/entrance/entrance.gd) mở nhân vật cấp 80, đủ kỹ năng, Lãnh địa và khu vực. [Hồ sơ thử](../world/accounts/test_characters.gd) có tệp lưu riêng. Tài khoản có bốn ô nhân vật thường. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Đã chạy ngầm và đạt [bài thử nhân vật](../tools/check_test_characters.gd), `check_entrance` và `verify_region_ui`. Chưa xem giao diện trên cửa sổ thật hoặc thử cảm giác chơi bằng tay.
 
 **Phân công AI** · [29 tác vụ](PHAN-CONG-AI.md) dùng 5 subagent [Codex](../.codex/agents/) và 4 subagent [Claude Code](../.claude/agents/). Vẽ dùng Astra xhigh. Đã đối chiếu tên và mức suy luận, kiểm tra đủ 9 cấu hình và chạy `tools/verify.ps1 -StructureOnly` bằng Windows PowerShell 5.1 vì không tìm thấy `pwsh` trong PATH. Chưa thử giao việc thật trong phiên mới.
