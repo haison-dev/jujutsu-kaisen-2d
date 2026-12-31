@@ -498,7 +498,8 @@ func draw_minimap() -> void:
 	var badge := area_badge()
 	Look.tab(self, badge, badge.has_point(mouse))
 	var badge_title := "Boss" if g.zone.is_side_area else "Khu %d" % (g.map_index + 1)
-	if g.dungeons.active: badge_title = "Giải" if g.dungeons.tournament else "PB"
+	if g.dungeons.hunt: badge_title = "Thi"
+	elif g.dungeons.active: badge_title = "Giải" if g.dungeons.tournament else "PB"
 	text(badge_title, badge.get_center() + Vector2(0, 6), 17, Look.INK, 0)
 	var place := place_tab()
 	Look.tab(self, place, place.has_point(mouse))

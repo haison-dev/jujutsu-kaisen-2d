@@ -14,6 +14,9 @@ func bounds(hud: CampusHUD) -> Rect2:
 	return Rect2(Vector2(roundf((screen.x - SIZE.x) * 0.5), y), SIZE)
 
 func button(hud: CampusHUD, on_site: bool) -> Rect2:
+	if hud.g.dungeons.active:
+		if on_site: return Rect2()
+		return Rect2(bounds(hud).position + Vector2((SIZE.x - 292) * 0.5, 110), Vector2(292, 57))
 	return Rect2(bounds(hud).position + Vector2(342 if on_site else 30, 110), Vector2(292, 57))
 
 func click(hud: CampusHUD, point: Vector2) -> void:
@@ -29,6 +32,18 @@ func draw(hud: CampusHUD) -> void:
 	var count: int = hud.g.progress.inventory.get(Economy.REVIVE, 0)
 	hud.draw_rect(Rect2(Vector2.ZERO, hud.size_ui()), Color("130f223d"))
 	hud.Look.panel(hud, panel, hud.Look.AMBER)
+	if hud.g.dungeons.active:
+		var run := hud.g.dungeons
+		var title := "KẾT THÚC GIẢI ĐẤU" if run.tournament else "KẾT THÚC PHÓ BẢN"
+		var result := "Chưa vượt qua " + run.current().title
+		if run.hunt:
+			title = "KẾT THÚC LƯỢT THI"
+			result = run.activities.detail(hud.g)
+		shop.centered(title, Rect2(p + Vector2(0, 16), Vector2(SIZE.x, 40)), 25, Shop.GOLD)
+		shop.centered(result, Rect2(p + Vector2(0, 56), Vector2(SIZE.x, 40)), 20, Shop.CREAM)
+		shop.button(button(hud, false), "Trở về", true)
+		shop.centered("Không tốn bùa hồi sinh", Rect2(p + Vector2(0, 170), Vector2(SIZE.x, 36)), 18, Shop.CREAM)
+		return
 	if hud.g.map_index == hud.g.Story.JOGO:
 		shop.centered("ĐẤU TẬP VỚI JOGO", Rect2(p + Vector2(0,16), Vector2(SIZE.x,40)), 25, Shop.GOLD)
 		shop.centered("Bắt đầu lại từ đường núi, không tốn bùa.", Rect2(p + Vector2(0,56), Vector2(SIZE.x,40)), 20, Shop.CREAM)

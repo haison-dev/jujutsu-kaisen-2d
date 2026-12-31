@@ -118,7 +118,7 @@ func _text(g: CampusGame, goal: Goal) -> String:
 		Goal.DUNGEON: return "Phó bản · Theo cấp"
 		Goal.TACTICS: return "Đọc sổ tay · Nanami" if g.nanami_gone else "Chiến thuật · Nanami"
 		Goal.WAVE: return _run_text(g)
-		Goal.LEAVE: return "Rời phó bản"
+		Goal.LEAVE: return exit_label(g)
 		Goal.REMATCH: return "Đấu lại · " + g.progress.story.fight_at(g.map_index, true).title
 	return "Về " + g.zones[g.home_area()].title
 
@@ -143,10 +143,17 @@ func _fight_text(g: CampusGame) -> String:
 	var left := g.encounters.wave_left(director.wave)
 	return "%s · Còn %d" % [mission.search if director.wave == 0 else mission.wave_goal(director.wave), left]
 
+func exit_label(g: CampusGame) -> String:
+	if g.dungeons.over: return "Trở về"
+	if g.dungeons.hunt: return "Rời cuộc thi"
+	return "Rời giải đấu" if g.dungeons.tournament else "Rời phó bản"
+
 func _run_text(g: CampusGame) -> String:
 	var run := g.dungeons
+	if run.hunt: return run.activities.headline(g)
 	@warning_ignore("integer_division")
 	var clock := "%d:%02d" % [ceili(run.seconds_left) / 60, ceili(run.seconds_left) % 60]
+	if run.won and run.tournament: return "Vô địch · Về sau " + clock
 	if run.won: return "Đã vượt phó bản · Về sau " + clock
 	if run.over: return "Chưa vượt qua · Về sau " + clock
 	var label := "Trận" if run.tournament else "Ải"

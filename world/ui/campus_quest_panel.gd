@@ -215,7 +215,7 @@ func objectives(g: CampusGame) -> Array[String]:
 	if g.guide.covers(g):
 		var rows := g.guide.goals(g)
 		if g.dungeons.active and not g.dungeons.over and Time.get_ticks_msec() < g.hud.dungeons.confirm_until:
-			rows[1] = "Xác nhận rời phó bản"
+			rows[1] = "Xác nhận " + g.guide.exit_label(g).to_lower()
 		return rows
 	var teacher := "Takeda" if g.gojo_gone else "Gojo"
 	var vendor := "Arai" if g.maki_gone else "Maki"

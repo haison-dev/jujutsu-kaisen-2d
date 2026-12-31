@@ -127,14 +127,56 @@ func check_domain_and_tournament() -> void:
 	await check_labels(["3 trận trong 8 phút", "Vào giải đấu"])
 	press(panel.ACTION)
 	check(stage.dungeons.tournament and not domain.tournament_open(), "Giải đấu chưa trừ lượt riêng")
-	await check_labels(["Trận 1/3", "08:00"])
+	await check_labels(["Trận 1/3", "08:00", "Rời giải đấu"])
 	check(stage.progress.dungeon_log.snapshot() == before, "Lãnh địa hoặc giải đấu làm đổi lượt và điểm phó bản")
+
+func _check_return(title: String, detail: String) -> void:
+	var stock := stage.progress.inventory
+	stock[stage.Economy.REVIVE] = 2
+	var origin := stage.dungeons.origin
+	stage.revival.begin(stage)
+	var revival := hud.revival_panel
+	if stage.dungeons.hunt: detail = stage.dungeons.activities.detail(stage)
+	await check_labels([title, detail, "Trở về", "Không tốn bùa hồi sinh"])
+	check(not hud.labels.has("Hồi sinh tại chỗ") and not revival.button(hud, true).has_area(), "Vẫn cho dùng bùa trong trận đã thua")
+	tap(revival.button(hud, false).get_center())
+	check(not stage.revival.waiting and not stage.dungeons.active and stage.map_index == origin, "Chưa về nơi vào trận")
+	check(stock[stage.Economy.REVIVE] == 2, "Trở về đã trừ bùa hồi sinh")
+
+func _check_hunt() -> void:
+	var run := stage.dungeons
+	var board := run.activities
+	var progress := stage.progress
+	progress.forest_complete = true
+	set_level(10)
+	stage.jump_to(stage.INSTRUCTOR_AREA)
+	stage.hero.position = stage.constrain(stage.npcs[stage.INSTRUCTORS[board.HUNT]].feet + Vector2(-120, 60))
+	var remaining := board.runs_left(stage)
+	if not board.enter(stage, board.HUNT):
+		check(false, "Không vào được lượt thi · " + board.blocked(stage, board.HUNT))
+		return
+	await check_labels(["Thi", "Rời cuộc thi", board.headline(stage), board.detail(stage)])
+	check(hud.atlas.action_label(1) == "Rời cuộc thi" and not hud.labels.has("PB"), "Sai nhãn thi trên bản đồ")
+	check(not " ".join(hud.labels).contains("Ải 1/1") and panel.respawn_info(run).is_empty(), "Đang thi lại hiện thông tin ải")
+	var exit := panel.exit_button(hud).get_center()
+	tap(exit)
+	await check_labels(["Xác nhận rời"])
+	check(run.active and not " ".join(hud.labels).contains("rời phó bản"), "Sai bước xác nhận rời cuộc thi")
+	tap(exit)
+	check(not run.active and board.runs_left(stage) == remaining, "Chưa hạ quái mà mất lượt thi")
+	if not board.enter(stage, board.HUNT):
+		check(false, "Không vào lại được lượt thi")
+		return
+	for i in 2: stage.targets[i].hp = 0
+	run.tick(stage, 0.01)
+	await check_labels([board.headline(stage), board.detail(stage), "Chuỗi 2"])
+	await _check_return("KẾT THÚC LƯỢT THI", "")
 
 func check_size(size: Vector2i) -> void:
 	for profession: StringName in CampusGame.Classes.PROFILES:
 		await _check_class(size, profession)
 		if failed: return
-	print("OK: Ijichi, party lock, point shop, save, solo timer, HP, domain, tournament at %dp" % size.y)
+	print("OK: Ijichi, party lock, point shop, save, solo timer, HP, domain, tournament, hunt and return at %dp" % size.y)
 
 func _check_class(size: Vector2i, profession: StringName) -> void:
 	create_stage(size, profession)
@@ -151,4 +193,7 @@ func _check_class(size: Vector2i, profession: StringName) -> void:
 		await check_points()
 		await check_solo()
 	await check_domain_and_tournament()
+	if stage.megumi:
+		await _check_return("KẾT THÚC GIẢI ĐẤU", stage.dungeons.current().title)
+		await _check_hunt()
 	stage.free()

@@ -317,20 +317,21 @@ func run_title(d: Dungeons) -> String:
 	return "%s %d/%d   ·   %02d:%02d" % ["Trận" if d.tournament else "Ải", d.wave, d.waves, floori(secs / 60.0), secs % 60]
 
 func respawn_info(d: Dungeons) -> String:
-	if not d.active or d.tournament or d.over or d.wave != d.waves: return ""
+	if not d.active or d.tournament or d.hunt or d.over or d.wave != d.waves: return ""
 	return "Quái ải 1 hồi sinh %d lần  ·  HP +%d%%" % [d.returns, roundi((d.health_factor - 1.0) * 100.0)]
 
 func draw_run(hud: CampusHUD) -> void:
 	var d := hud.g.dungeons
 	var exit := exit_button(hud)
 	var banner := Rect2(exit.position - Vector2(324, 0), Vector2(316, 42))
-	var info := respawn_info(d)
+	var heading := d.activities.headline(hud.g) if d.hunt else run_title(d)
+	var info := d.activities.detail(hud.g) if d.hunt else respawn_info(d)
 	var card := banner
 	if not info.is_empty(): card.size.y += 30
 	hud.paper(card, Color("24140ff0"), 10, hud.Look.TAN)
-	hud.shop.centered(run_title(d), banner, 20, hud.GOLD)
+	hud.shop.centered(heading, banner, 20, hud.GOLD)
 	if not info.is_empty():
 		hud.shop.centered(info, Rect2(banner.position + Vector2(8, 35), Vector2(300, 30)), 18, hud.IVORY)
-	var action := "Rời giải đấu" if d.tournament else "Rời phó bản"
-	if Time.get_ticks_msec() < confirm_until: action = "Xác nhận rời"
-	hud.shop.button(exit, "Trở về" if d.over else action, d.over)
+	var action := hud.g.guide.exit_label(hud.g)
+	if not d.over and Time.get_ticks_msec() < confirm_until: action = "Xác nhận rời"
+	hud.shop.button(exit, action, d.over)
