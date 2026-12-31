@@ -2,6 +2,8 @@
 
 Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.md).
 
+**29/12/2026** · Nhân viên trực tiếp phụ trách dịch vụ tại [trường](../.codex-attachments/npc-services/preview-0.png), [Phố ga Kawasaki](../.codex-attachments/npc-services/preview-7.png) và năm khu an toàn. Xem [cách đi và kiểm thử](BAN-GIAO-CU.md#khu-giao-vien).
+
 ## Kế hoạch ngày 28/12/2026
 
 ### Kỹ năng và Sưu tập · 29/12/2026

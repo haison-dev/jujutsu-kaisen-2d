@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --script res://tools/check_regions.gd
-# Add -- --only=saves, --only=<class> or --only=auto-<class> to run one part. Classes are brawler, summoner, caster and guardian.
+# Add -- --only=saves, --only=endings, --only=<class> or --only=auto-<class> to run one part. Classes are brawler, summoner, caster and guardian.
 const CAMPUS := preload("res://world/campus.tscn")
 const BossRig := preload("res://characters/enemies/story/layers/motion.gd")
 const Loadout := preload("res://tools/combat_loadout.gd")
@@ -803,6 +803,84 @@ func check_road() -> void:
 	print("Kawasaki tới Hố sụt: %.0f giây đi bộ" % (ticks * TICK))
 	stage.free()
 
+# What the last boss of a chapter drops is still there once the closing pages are read.
+func check_spoils() -> void:
+	for id: String in ["s06", "s12", "s17"]:
+		var stage := create_stage("spoils_%s.cfg" % id)
+		finish_tokyo(stage)
+		set_level(stage, 80)
+		var story := stage.progress.story
+		story.chapter = story.index_of(id)
+		story.step = stage.Story.Step.SEARCH
+		stage.transfer(story.current.fight_area())
+		for wave in story.current.fight.last_wave + 1:
+			close_scenes(stage)
+			stage.loot.clear()
+			clear_wave(stage)
+			advance(stage, 0.05)
+		check(stage.director.scene == stage.director.Scene.RESCUE and not stage.loot.piles.is_empty(), id + ": boss không rơi đồ")
+		var fallen := stage.loot.piles.duplicate()
+		# Every drop is a matter of luck, so compare with what really fell.
+		var expected := {}
+		for pile in fallen:
+			for item: String in pile.items:
+				var amount: int = 1 if stage.loot.Gear.is_gear(item) else pile.items[item]
+				expected[item] = expected.get(item, 0) + amount
+		close_scenes(stage)
+		advance(stage, 0.05)
+		check(not stage.director.event_over and stage.loot.piles == fallen, id + ": đồ của boss biến mất sau hồi kết")
+		var yen := stage.progress.yen
+		var bag := stage.progress.inventory.duplicate()
+		var pieces := stage.progress.gear.owned.size()
+		for pile in fallen:
+			stage.hero.position = pile.point
+			stage.safe_time = 9.0
+			advance(stage, 0.4)
+		check(stage.loot.piles.is_empty() and stage.loot.reserved.is_empty(), id + ": không nhặt được đồ của boss")
+		for item: String in expected:
+			if stage.loot.Gear.is_gear(item): pieces += 1
+			elif item == stage.loot.Economy.YEN: yen += expected[item]
+			else: check(stage.progress.inventory.get(item, 0) == bag.get(item, 0) + expected[item], id + ": sai số " + item)
+		check(stage.progress.yen == yen, id + ": sai số Yên của boss")
+		check(stage.progress.gear.owned.size() == pieces, id + ": thiếu trang bị của boss")
+		# Another zone starts with a clean floor.
+		stage.loot.drop(stage.hero.position, {"yen": 5})
+		stage.transfer(stage.home_area())
+		check(stage.loot.piles.is_empty(), id + ": đồ theo sang khu khác")
+		stage.free()
+
+func click(stage: CampusGame, at: Vector2) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = at * stage.hud.scale
+	stage._unhandled_input(press)
+
+# An open guide must not swallow the clicks meant for the revival panel or a story page.
+func check_covered_panels() -> void:
+	for panel: String in ["handbook", "activities"]:
+		var stage := create_stage("covered_%s.cfg" % panel)
+		finish_tokyo(stage)
+		stage.transfer(stage.FOREST)
+		stage.hud.get(panel).toggle()
+		stage.revival.begin(stage)
+		stage.advance(TICK)
+		check(not stage.hud.get(panel).open and (panel != "handbook" or not stage.hud.handbook.search.visible), panel + " che bảng hồi sinh")
+		var home := stage.home_area()
+		click(stage, stage.hud.revival_panel.button(stage.hud, false).get_center())
+		check(not stage.revival.waiting and stage.map_index == home and home != stage.FOREST, panel + ": không về được làng")
+		check(stage.life == stage.max_life and stage.hero.position == stage.constrain(stage.hero.position), panel + ": về làng sai chỗ hoặc thiếu máu")
+		stage.hud.get(panel).toggle()
+		stage.director.scene = stage.director.Scene.RESCUE
+		stage.advance(TICK)
+		click(stage, stage.director.button(stage.hud).get_center())
+		check(stage.director.scene == stage.director.Scene.AFTERMATH, panel + " che trang truyện")
+		stage.director.proceed()
+		stage.hud.get(panel).toggle()
+		advance(stage, 0.1)
+		check(stage.hud.get(panel).open, panel + " tự đóng khi không có gì che")
+		stage.free()
+
 func run() -> void:
 	started = true
 	if check(DirAccess.make_dir_absolute(test_dir) == OK, "Không tạo được thư mục save thử"):
@@ -820,6 +898,9 @@ func run() -> void:
 			check_growth()
 			check_saves()
 			check_road()
+		if only in ["", "endings"]:
+			check_spoils()
+			check_covered_panels()
 		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
 			if only not in ["", String(class_id)]: continue
 			check_story(class_id)

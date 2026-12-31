@@ -270,7 +270,7 @@ func _go_to_zone(index: int) -> void:
 		open_map(false)
 		return
 	if g.dungeons.active:
-		hud.shop.notify_player("Hãy rời phó bản trước khi chuyển khu.")
+		hud.shop.notify_player("Hãy %s trước khi chuyển khu." % g.guide.exit_label(g).to_lower())
 		open_map(false)
 		return
 	var story := g.progress.story
@@ -685,7 +685,7 @@ func zone_title(i: int) -> String:
 	return g.zones[i].title
 
 func action_label(index: int) -> String:
-	if g.dungeons.active: return "Theo mục tiêu" if index == 0 else "Rời phó bản"
+	if g.dungeons.active: return "Theo mục tiêu" if index == 0 else g.guide.exit_label(g)
 	if index == 1: return "Cổng " + g.zones[g.zone.destination].title
 	if index == 2:
 		var next := g.FOREST_BOSS if g.map_index == g.FOREST else g.zone.gates[1].destination

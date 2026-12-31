@@ -1,16 +1,28 @@
 # Bàn giao
 
-**Nhân vật thử** · Trong bản debug, đăng nhập rồi bấm Yuji, Megumi, Nobara hoặc Panda ở mục **Nhân vật test**. [Màn hình chọn](../world/ui/entrance/entrance.gd) mở nhân vật cấp 80, đủ kỹ năng, Lãnh địa và khu vực. [Hồ sơ thử](../world/accounts/test_characters.gd) có tệp lưu riêng. Tài khoản có bốn ô nhân vật thường. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Đã chạy ngầm và đạt [bài thử nhân vật](../tools/check_test_characters.gd), `check_entrance` và `verify_region_ui`. Chưa xem giao diện trên cửa sổ thật hoặc thử cảm giác chơi bằng tay.
+**Quy trình Codex** · [29 tác vụ](PHAN-CONG-AI.md) đã đối chiếu với 5 [cấu hình subagent Codex](../.codex/agents/). Vẽ dùng Astra xhigh. `tools/verify.ps1 -StructureOnly` đạt kiểm tra cấu trúc và tài liệu. Cấu hình cũ được lưu ở bản `dedd720`.
 
-**Phân công AI** · [29 tác vụ](PHAN-CONG-AI.md) dùng 5 subagent [Codex](../.codex/agents/) và 4 subagent [Claude Code](../.claude/agents/). Vẽ dùng Astra xhigh. Đã đối chiếu tên và mức suy luận, kiểm tra đủ 9 cấu hình và chạy `tools/verify.ps1 -StructureOnly` bằng Windows PowerShell 5.1 vì không tìm thấy `pwsh` trong PATH. Chưa thử giao việc thật trong phiên mới.
+**Yuji** · [Dáng nghỉ](../characters/yuji/idle.png) khi bỏ ngoại trang. Đạt `godot --headless --script res://tools/check_stand.gd` hai hướng 30/60/120 Hz. [Ảnh CPU](../.codex-attachments/duyet-yuji-truc-tiep/idle-game-cpu.png) còn áo tím lúc chạy, đánh. Chưa thử GPU hay chơi tay.
+
+**Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
+
+**MVP RC2** · Đồ boss ở S06, S12 và S17 còn trên đất sau hồi kết. Cẩm nang và Hoạt động tự đóng khi hiện bảng hồi sinh hoặc trang truyện. Thi diệt quái, giải đấu và phó bản có nhãn riêng, với một nút **Trở về** khi thua và giữ nguyên số bùa. [Luồng hồi kết](../world/campus.gd), [bảng lượt chơi](../world/ui/dungeon_panel.gd), [bảng hồi sinh](../world/ui/campus_revival_panel.gd).
+
+Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` hoặc thêm `-StructureOnly` để kiểm tra nhanh. Godot headless đạt [hồi kết và hồi sinh](../tools/check_regions.gd) với `-- --only=endings` và [thao tác bảng lượt chơi](../tools/check_dungeon_panel.gd) ở 720p, 1080p. Chưa xem hình trên GPU hoặc thử cảm giác chơi bằng tay.
+
+**Ngọc Khuyển đen và hồ sơ lỗi** · [Sưu tập](../world/progression/wardrobe.gd) mở thú cưỡi cấp 20 sau Eishu, giá 7.000 Yên, tăng 20% tốc độ. [Bộ vẽ](../characters/mounts/hound.gd) có tám dáng chạy và một dáng đứng. [Màn hình chọn nhân vật](../world/ui/entrance/entrance.gd) giữ nguyên tệp lỗi và cho chọn ô khác. Bản sạch chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` đạt 52/52, gồm `check_entrance`, `check_wardrobe` và `check_mount_art` với 20.160 khung. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/ngoc-khuyen/mvp/ngoc-khuyen-mobile.jpg), chưa thử GPU và cảm giác chơi.
+
+**Thi diệt quái** · Sau Rừng trúc và khi đã mở Phố ga Kawasaki, vào [Hoạt động](../world/ui/activity_panel.gd) để gặp Mori Ren, chọn **Thi diệt quái → Vào thi**. Hai mục cần mạng vẫn đóng. `godot --headless --script res://tools/check_skill_bar.gd` đạt 720p và 1080p, gồm sai giáo viên, khóa khu, lỗi lưu và hoàn lượt khi rời trước khi hạ quái. Chưa xem cửa sổ thật.
+
+**Nhân vật thử** · Trong bản debug, đăng nhập rồi bấm Yuji, Megumi, Nobara hoặc Panda ở mục **Nhân vật test**. [Màn hình chọn](../world/ui/entrance/entrance.gd) mở nhân vật cấp 80, đủ kỹ năng, Lãnh địa và khu vực. [Hồ sơ thử](../world/accounts/test_characters.gd) có tệp lưu riêng. Tài khoản có bốn ô nhân vật thường. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Đã chạy ngầm và đạt [bài thử nhân vật](../tools/check_test_characters.gd), `check_entrance` và `verify_region_ui`. Chưa xem giao diện trên cửa sổ thật hoặc thử cảm giác chơi bằng tay.
 
 **Vẽ lại ngoại trang** · [Gojo và Sukuna](../characters/figure/form.gd) nay dùng chính tay, chân và khớp của Yuji, Megumi trong mọi đòn. [Bộ vẽ](../characters/figure/source/cut_forms.gd) chỉ đổi màu vải, giày, cúc, rồi gắn đầu và cổ áo từ tranh gốc. Dáng đứng là nguyên tranh gốc, không cắt. Bộ 16 mảnh cũ đã xóa vì vỡ khớp khi chạy và đánh. Khe dưới mũ, tay áo nát ở thế thủ và hông rách khi đá của Yuji đã sửa trong ngoại trang; hình Yuji gốc vẫn còn các lỗi này. Xem [đủ các đòn và chuyển động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html), [cách vẽ](NGOAI-TRANG.md#cach-ve). [Thử khớp](../tools/check_forms.gd) và [thử trong cảnh](../tools/check_form_field.gd) đạt. Ảnh dựng CPU, chưa kiểm GPU.
 
-**Dáng Gojo** · Người dùng chọn tỉ lệ dáng đứng làm chuẩn. Dáng đứng đã kéo cao khoảng 7%. Dáng chạy v29 ráp từ bốn tranh của Codex, mỗi chân đi qua bảy tranh trong một vòng, cùng nhịp với Yuji và cùng màu với dáng đứng. Khớp ở [gojo_run.gd](../characters/figure/gojo_run.gd), bước chân ở [gojo_stride.gd](../characters/figure/gojo_stride.gd). Xem [ảnh động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v29/gojo-chay.gif). `check_forms`, `check_form_field`, `check_stand` đạt. Chờ người dùng duyệt trong game. Đòn đánh của Gojo vẫn dùng khung của lớp, Sukuna giữ bản v24.
+**Dáng Gojo** · Người dùng chọn tỉ lệ dáng đứng làm chuẩn. Dáng đứng đã kéo cao khoảng 7%. Dáng chạy v29 ráp từ bốn tranh của Codex, mỗi chân đi qua bảy tranh trong một vòng, cùng nhịp với Yuji và cùng màu với dáng đứng. Khớp ở [gojo_run.gd](../characters/figure/gojo_run.gd), bước chân ở [gojo_stride.gd](../characters/figure/gojo_stride.gd). Xem [ảnh động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v29/gojo-chay.gif). `check_forms`, `check_form_field`, `check_stand` đạt. Người dùng đã duyệt tạm v29; chưa duyệt hình cuối. Đòn đánh của Gojo vẫn dùng khung của lớp, Sukuna giữ bản v24.
 
-**Ngoại trang biến hình** · [Kế hoạch cho Claude](NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html). Đã thử với vật phẩm tạm. Claude phụ trách luật mua, mặc, lưu theo lớp và cộng chỉ số.
+**Ngoại trang biến hình** · [Kế hoạch](NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html). Đã thử với vật phẩm tạm. Còn luật mua, mặc, lưu theo lớp và cộng chỉ số.
 
-**So sánh ngoại trang** · [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và Túi lọc mẫu theo lớp, bỏ lựa chọn cũ khi đổi lớp và đọc `tier`, `bonuses` từ [danh mục](../world/progression/wardrobe.gd). [Kiểm tra giao diện](../tools/check_wardrobe_panel.gd) đạt bốn lớp ở 720p và 1080p, gồm ô trống, hai bộ thử, so sánh sáu dòng và cảnh báo EXP ở cấp tối đa. Sáu bộ cũ vẫn chỉ đổi hình. Hai bộ mới chờ Claude thêm vào danh mục.
+**So sánh ngoại trang** · [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và Túi lọc mẫu theo lớp, bỏ lựa chọn cũ khi đổi lớp và đọc `tier`, `bonuses` từ [danh mục](../world/progression/wardrobe.gd). [Kiểm tra giao diện](../tools/check_wardrobe_panel.gd) đạt bốn lớp ở 720p và 1080p, gồm ô trống, hai bộ thử, so sánh sáu dòng và cảnh báo EXP ở cấp tối đa. Sáu bộ cũ vẫn chỉ đổi hình. Hai bộ mới chưa có trong danh mục.
 
 **Megumi ô 6** · [Mãn Tượng](../.codex-attachments/tam-ky-nang/megumi/live-6.mp4) cắt chín mảnh tại cùng mép cổng. Voi đáp ở 0,60 giây sau mục tiêu và dấu báo đòn. `check_megumi_fx.gd` đạt hai hướng 30/60/120 Hz có ô 4. [Chín clip Megumi](../.codex-attachments/tam-ky-nang/megumi/xem.html) và [chín clip Yuji](../.codex-attachments/tam-ky-nang/yuji/xem.html) dựng bằng CPU. Đã giải mã đủ tệp, chưa duyệt trên GPU.
 
@@ -42,7 +54,7 @@
 
 ## Phát triển sau · Khắc chế Lãnh địa
 
-**Chưa triển khai.** Người dùng sẽ tự trao đổi với Claude tối 30/12. Chưa giao thêm việc cho Claude và không chờ API.
+**Chưa triển khai.**
 
 - Khi boss mở Lãnh địa, người chơi có thể dùng ô 8 để đối kháng. Trong vùng chồng lấn, hai bên tranh chấp và vô hiệu hóa hiệu ứng tất trúng của nhau. Lãnh địa tinh luyện hơn sẽ áp đảo.
 - Giản dị Lãnh địa là cách phòng thủ riêng, chặn tất trúng nhưng người chơi vẫn phải né đòn thường. Gây đủ sát thương lên người thi triển có thể phá kết giới.
@@ -61,7 +73,7 @@
 
 1. **Động tác và hiệu ứng kỹ năng của bốn lớp, làm Yuji trước.** Với các ô 5–8, giữ động tác riêng đã tốt hoặc chọn bất kỳ động tác phù hợp từ ô 1–4 của lớp đó. Không cần ghép theo thứ tự hay vẽ thêm động tác và bộ tranh mới. Chỉ vẽ thêm hiệu ứng riêng cho từng chiêu.
    - Giữ nguyên nhịp trúng, thời lượng, tầm đánh và sát thương. Xem từng khung khi tắt hiệu ứng để phát hiện đứt khớp. Sau đó xem trong cảnh có quái, lấy hào quang ô 4 làm chuẩn độ nổi bật và giữ rõ dáng nhân vật.
-   - Claude chưa ghép `check_picture_sets`. Khi ghép, cho phép dùng lại bộ tranh hợp lệ. Không bắt buộc `flurry`, `smash` và `black_chain` có atlas riêng.
+   - Chưa ghép `check_picture_sets`. Khi ghép, cho phép dùng lại bộ tranh hợp lệ. Không bắt buộc `flurry`, `smash` và `black_chain` có atlas riêng.
 2. **Ngoại trang biến hình toàn bộ và tăng chỉ số.** Ví dụ, Yuji trang bị ngoại trang Gojo sẽ trông như Gojo và vẫn dùng bộ kỹ năng của Yuji. Chưa chốt chỉ số nào tăng và mức tăng.
 
 **Thú cưỡi** cần có liên hệ rõ ràng với thế giới anime *Jujutsu Kaisen*. Rà lại năm mẫu hiện có theo yêu cầu này.
@@ -72,8 +84,6 @@
 - Giữ cả các tệp ngoài Git trong `.codex-attachments/`, đặc biệt bộ khớp đang dùng cho [cảnh thử CPU Yuji ô 7](../.codex-attachments/tam-ky-nang/yuji/yuji-7-arena.gif) và [cảnh thử Rừng Đinh](../.codex-attachments/tam-ky-nang/nobara/rung-dinh.mp4). Chưa đo kết xuất GPU.
 - [Bản thử Yuji 7b mới nhất](../.codex-attachments/tam-ky-nang/yuji/yuji-7b-arena.gif) chưa duyệt hoặc ghép. Đọc [ghi chú bộ khớp](../.codex-attachments/tam-ky-nang/yuji/candidate/NOTES.txt), giữ `windup.png`, `smash.png` và ba tệp cắt trong `characters/yuji/source/`.
 - Phiên sau rà và chốt riêng các thay đổi còn trên cây gồm nhãn Thi diệt quái, Rừng Đinh của Nobara và hiệu ứng Panda, Megumi. Bản nháp hình nhân cho quái thường chưa nối vào game và chưa đưa lên git.
-
-**29/12/2026** · Nhân viên trực tiếp phụ trách dịch vụ tại [trường](../.codex-attachments/npc-services/preview-0.png), [Phố ga Kawasaki](../.codex-attachments/npc-services/preview-7.png) và năm khu an toàn. Xem [cách đi và kiểm thử](BAN-GIAO-CU.md#khu-giao-vien).
 
 ## Việc còn lại
 

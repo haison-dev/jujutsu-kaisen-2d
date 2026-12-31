@@ -55,8 +55,10 @@ func _pose(hero: Painted, before: PackedVector2Array, hz: int) -> PackedVector2A
 		if child.visible: shown += 1
 	var label := "Ô %d, %.3f giây, %s" % [hero.active_slot, hero.elapsed, rig.look]
 	check(shown == 1 and skin.visible and skin.atlas == atlas, label + " hiển thị sai bộ tranh")
-	for piece: MeshInstance2D in skin.get_children():
-		check(piece.visible and piece.texture == atlas.texture, label + " lẫn hoặc thiếu mảnh tranh")
+	var resting := rig.look == "stand" and hero.action < 0 and rig.run_weight == 0.0
+	check(rig._sets.stand.painting.is_visible_in_tree() == resting, label + " sai thời điểm hiện dáng nghỉ")
+	for piece: MeshInstance2D in skin.parts.values():
+		check(piece.visible != resting and piece.texture == atlas.texture, label + " lẫn hoặc thiếu mảnh tranh")
 	var body := rig.pose
 	var joints := PackedVector2Array([rig.neck(), skin.to_global(body.hips)])
 	for side in 2:

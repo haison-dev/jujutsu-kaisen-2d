@@ -32,7 +32,8 @@ func _init(path: String, class_id := Progress.Classes.YUJI) -> void:
 	if load_error != OK:
 		return
 	var loaded := Progress.new(class_id)
-	if not _decode(loaded):
+	# Every save has this section. A file without it is damaged, not new.
+	if not _config.has_section("hunt") or not _decode(loaded):
 		load_error = ERR_INVALID_DATA
 		return
 	progress = loaded

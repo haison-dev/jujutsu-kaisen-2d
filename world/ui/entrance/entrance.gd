@@ -4,6 +4,8 @@ const CAMPUS := "res://world/campus.tscn"
 const BACKDROP := preload("res://world/ui/art/entrance.png")
 const Accounts := preload("res://world/accounts/local_accounts.gd")
 const Preview := preload("res://world/ui/entrance/class_preview.gd")
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const BAD_SAVE := "Tệp lưu bị lỗi, vẫn được giữ nguyên. Hãy chọn nhân vật khác."
 const GOLD := Color("ffcf80")
 const IVORY := Color("fff3df")
 const MUTED := Color("d4bcc2")
@@ -368,6 +370,9 @@ func enter_game() -> void:
 		return
 	else:
 		message.text = account.select_character(account.characters[selected].slot)
+		# A stage with an unreadable save starts from nothing and can never write its progress.
+		if message.text.is_empty() and HuntSave.new(account.save_path, account.class_id).load_error != OK:
+			message.text = BAD_SAVE
 	if not message.text.is_empty(): return
 	submit.disabled = true
 	start_game()

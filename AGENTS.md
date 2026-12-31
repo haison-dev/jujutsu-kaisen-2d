@@ -10,17 +10,14 @@ Khi vẽ mới hoặc vẽ lại bản đồ, làm theo [mục 16 · Vẽ bản 
 
 # Chọn subagent trong Codex
 
-- Khi nhận việc, đọc [bảng phân công theo tác vụ](docs/PHAN-CONG-AI.md). Tách yêu cầu theo kết quả cần bàn giao rồi tự chọn subagent ở cột **Codex** cho từng phần. Dùng đúng tên, model và mức suy luận của subagent. Khi vẽ hoặc vẽ lại, dùng `game-astra-xhigh`.
+- Khi nhận việc, đọc [bảng phân công theo tác vụ](docs/PHAN-CONG-AI.md). Tách yêu cầu theo kết quả cần bàn giao rồi chọn subagent cho từng phần. Dùng đúng tên, model và mức suy luận của subagent. Khi vẽ hoặc vẽ lại, dùng `game-astra-xhigh`.
 - Mở subagent với `fork_turns="none"` và ghi đủ yêu cầu, tệp, tiêu chí đạt trong tin giao. Không chép cả phiên sang.
-- Tối đa 3 subagent chạy đồng thời, mỗi tệp chỉ có một người sửa. Phiên chính phân việc và kiểm kết quả. Không tự chuyển yêu cầu sang công cụ khác vì bảng ưu tiên model của công cụ đó.
+- Tối đa 3 subagent chạy đồng thời, mỗi tệp chỉ có một người sửa. Phiên chính phân việc và kiểm kết quả.
 
-# Phân công giữa Codex và Claude Code
+# Phạm vi thực hiện
 
-- Ngay khi bắt đầu một chức năng, Codex phân công theo phạm vi. Codex vẽ, thiết kế và viết mã giao diện, rồi tích hợp giao diện với game. Claude Code phát triển cơ chế và nội dung game theo phần được giao, đồng thời kiểm thử phần đó.
-- Nếu người dùng giao trực tiếp cho Codex, làm đúng phần được giao. Khi phối hợp hai bên, Codex giao việc qua phiên Claude Code trong VS Code để người dùng theo dõi. Nêu rõ phạm vi, tệp được sửa và tiêu chí kiểm tra. Không mở Terminal riêng để giao việc.
-- Mỗi bên chỉ sửa các tệp được giao. Khi phát hiện lỗi ngoài phạm vi, gửi cách tái hiện cho bên phụ trách tệp đó.
-- Mỗi tệp chỉ có một bên sửa tại một thời điểm. Claude báo kết quả và phần chưa kiểm tra. Codex xác minh trước khi báo hoàn thành.
-- Nếu mất kết nối, Codex báo người dùng và tiếp tục phần của mình. Chỉ làm thay phần Claude khi người dùng đồng ý.
+- Codex phụ trách phần việc người dùng giao, từ thiết kế, hình ảnh, giao diện đến cơ chế, nội dung và kiểm thử.
+- Khi giao từng phần, nêu phạm vi, tệp được sửa và tiêu chí kiểm tra. Báo cách tái hiện nếu phát hiện lỗi ngoài phạm vi.
 
 # Commit, push và bàn giao
 

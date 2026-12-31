@@ -1,6 +1,7 @@
 extends "res://tools/check_classes.gd"
 
 const Mount := preload("res://characters/mounts/mount.gd")
+const Hound := Mount.Carriage.Hound
 const Wardrobe := preload("res://world/progression/wardrobe.gd")
 var frames := 0
 var usec := 0
@@ -36,6 +37,13 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 	mount.sync(TICK)
 	var rider := mount.rider
 	check(mount.visible and rider.visible and not hero.visible, "Chỉ một thân đang cưỡi")
+	var hound := rider.vehicle.hound
+	if id == "mount_hound":
+		check(hound != null and not rider.vehicle.airborne(), "Ngọc Khuyển chạy trên đất")
+	if id in ["mount_bicycle", "mount_hound"]:
+		_check_saddle(stage, mount)
+	elif rider.gallop:
+		check(not rider.gallop.stirrup.visible and rider.parts.shoe1.visible, "Đổi thú trả lại chân thường")
 	var feet := 0.0
 	var hand := 0.0
 	for hz in [30, 60, 120]:
@@ -44,6 +52,7 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 			stage.movement.facing = face
 			var wheel := rider.vehicle.wheel
 			var unit := rider.scale.y * rider.vehicle.scale.y
+			var seen := 0
 			for i in 2 * hz:
 				var at := stage.hero.position + Vector2(face, 0.0) * 420.0 * dt
 				stage.hero.position = at
@@ -52,12 +61,31 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 				mount.sync(dt)
 				usec += Time.get_ticks_usec() - stamp
 				frames += 1
+				if hound:
+					var index := hound.frame
+					seen |= 1 << index
+					var paw := Hound.on_back(index, Vector2(Hound.BACK[index].x, Hound.PAW[index]))
+					var ground := mount.to_local(rider.vehicle.to_global(paw))
+					near(ground.y, -Hound.AIR[index] * unit, "Chân thú chạm đất đúng nhịp", 0.01)
+					var seat := rider.vehicle.to_global(Hound.SEAT)
+					near(seat.distance_to(rider.global_position), 0.0, "Yên nối với người khi quay đầu", 0.01)
+					var foot := rider.vehicle.to_global(Hound.stirrup(index, 1))
+					near(foot.distance_to(rider.gallop.stirrup.global_position), 0.0, "Bàn đạp khớp giày", 0.01)
 				for side in 2:
 					var grip := rider.fist(rider.body, side)
 					hand = maxf(hand, grip.distance_to(rider.handles[side]) * rider.scale.y)
 					feet = maxf(feet, rider.feet[side].distance_to(rider.targets[side]) * rider.scale.y)
+					if mount.active == "bicycle":
+						var pedal := rider.vehicle.pedal_pose(side)
+						var contact := rider.vehicle.to_global(pedal.origin)
+						near(contact.distance_to(rider.to_global(rider.feet[side])), 0, "Đế chạm bàn đạp", 0.01)
+						check(absf(pedal.get_rotation()) < 0.13, "Mặt bàn đạp không lật theo tay quay")
+						near(rider.body.pitch[side], pedal.get_rotation(), "Đế cùng góc bàn đạp", 0.001)
 				check(mount.position == at and signf(mount.scale.x) == face, "Không thay vị trí hoặc hướng")
-			if not rider.vehicle.airborne():
+			if hound:
+				check(seen == (1 << Hound.REST) - 1, "Đủ tám dáng phi ở hai hướng")
+				near(hound.distance, fposmod(840.0 / unit, Hound.STRIDE), "Nhịp phi theo quãng đường", 0.1)
+			elif not rider.vehicle.airborne():
 				var radius := 59.0 if mount.active == "bicycle" else 48.0
 				near(wrapf(rider.vehicle.wheel - wheel - 840.0 / (unit * radius), -PI, PI), 0, "Bánh lăn theo quãng đường", 0.002)
 			var held := rider.vehicle.wheel
@@ -65,6 +93,8 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 				stage.clock += dt
 				mount.sync(dt)
 			check(rider.vehicle.wheel == held and mount.effort == 0.0, "Đứng yên không trượt bánh")
+			if hound:
+				check(hound.frame == Hound.REST and hound.distance == 0.0, "Dừng giữa bước phải hạ chân")
 	var note := "%s %s foot %.2f grip %.2f" % [stage.class_id, id, feet, hand]
 	print(note)
 	check(feet < 0.6 and hand < 1.0, note)
@@ -83,3 +113,49 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 	check(hero.visible and not rider.visible, "Trúng đòn trả lại hình ngay")
 	mount.sync(0.2)
 	check(not mount.visible, "Không còn vệt lúc xuống")
+
+func _check_saddle(stage: CampusGame, mount: Mount) -> void:
+	var rider := mount.rider
+	var legs := rider.gallop
+	if not check(legs != null, "Dùng chân nhìn nghiêng khi cưỡi " + mount.active): return
+	check(legs.stirrup.visible == (mount.active == "hound"), "Chỉ hiện đai chân khi cưỡi Ngọc Khuyển")
+	for side in 2:
+		for piece: String in ["leg", "shoe"]:
+			var key := piece + str(side)
+			var layer: MeshInstance2D = legs.parts[key]
+			check(layer.visible and not rider.parts[key].visible, "Không chồng chân đứng vào chân cưỡi")
+			check((layer.get_index() < rider.vehicle.get_index()) == (side == 0), "Chân và giày ở đúng bên yên")
+		if mount.active == "bicycle": _check_sole(rider, side)
+	var supported := stage.class_id in [Classes.YUJI, Classes.MEGUMI]
+	var original := legs.parts.shoe1.texture as Texture2D
+	for outfit in ["outfit_gojo", "outfit_sukuna"]:
+		stage.hero.set_meta(&"outfit", load(Wardrobe.art_path(outfit)))
+		mount.sync(TICK)
+		check((rider.form != null) == supported, "Đúng lớp mặc " + outfit)
+		var expected := original
+		if supported:
+			var name := "%s_%s.png" % [outfit.trim_prefix("outfit_"), legs.who]
+			expected = load(rider.Form.FOLDER + name)
+		check(legs.parts.leg1.texture == expected and legs.parts.shoe0.texture == expected, "Chân theo " + outfit)
+	stage.hero.remove_meta(&"outfit")
+	mount.sync(TICK)
+	check(rider.form == null and legs.parts.shoe1.texture == original, "Tháo ngoại trang ngay trên yên")
+
+func _check_sole(rider: Mount.Rider, side: int) -> void:
+	# Sample the painted outline above and below the pedal, independently of the IK target.
+	var legs := rider.gallop
+	var shoe: MeshInstance2D = legs.parts["shoe" + str(side)]
+	var ankle: Vector2 = shoe.material.get_shader_parameter("at")
+	var turn: Vector2 = shoe.material.get_shader_parameter("turn")
+	var size: float = shoe.material.get_shader_parameter("size")
+	var tread := rider.vehicle.pedal_pose(side)
+	var at := shoe.to_local(rider.vehicle.to_global(tread.origin))
+	check(at.x > ankle.x, "Cổ chân nằm sau bàn đạp khi nhìn nghiêng")
+	var point: Vector2 = legs.set_data.ankle[side] + (at - ankle).rotated(-turn.x) / size
+	var down := Vector2.DOWN.rotated(tread.get_rotation() - turn.x) * 12.0
+	var key: StringName = legs.set_data.art.shoe[side]
+	var image := shoe.texture.get_image()
+	var above := legs.atlas.uv(key, point - down) * Vector2(image.get_size())
+	var below := legs.atlas.uv(key, point + down) * Vector2(image.get_size())
+	check(image.get_pixelv(Vector2i(above)).a > 0.5 and image.get_pixelv(Vector2i(below)).a < 0.5,
+		"Mép đế giày " + legs.who + " phải nằm trên mặt bàn đạp")

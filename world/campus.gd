@@ -774,12 +774,12 @@ func settle_targets() -> void:
 	if auto_enabled: destination = Vector2.INF
 	auto_combat.select_target(nearest_target() if auto_enabled else -1, targets)
 
-func load_ground(replay_requested := false) -> void:
+func load_ground(replay_requested := false, keep_loot := false) -> void:
 	movement.enter(zone)
 	hud.growth.clear_hits()
 	hit_fx.clear_hits()
 	splash_fx.clear()
-	loot.clear()
+	if not keep_loot: loot.clear()
 	$Ground.queue_redraw()
 	$Ground.material = ground_grade
 	ground_grade.set_shader_parameter("map_size", map_size)
@@ -1332,6 +1332,11 @@ func _process(_dt: float) -> void:
 		_pending_ticks -= 1
 		advance(1.0 / Engine.physics_ticks_per_second)
 
+# These panels take every click, so they must not stay open under the revival panel or a story page.
+func close_guides() -> void:
+	if hud.handbook.open: hud.handbook.toggle()
+	if hud.activities.open: hud.activities.toggle()
+
 func advance(dt: float) -> void:
 	settings.tick_combat_audio(dt, hero.buff > 0 and not megumi and not revival.waiting)
 	if exp_save_in > 0:
@@ -1348,6 +1353,7 @@ func advance(dt: float) -> void:
 			layout()
 			hud.queue_redraw()
 		return
+	if revival.waiting or director.scene != director.Scene.NONE: close_guides()
 	hud.growth.tick(dt)
 	hud.refresh(dt)
 	hit_fx.tick(dt)
@@ -1359,8 +1365,8 @@ func advance(dt: float) -> void:
 		layout()
 		return
 	if director.scene != director.Scene.NONE: return
-	# The farm of this zone returns once the last page of its chapter is closed.
-	if director.event_over: load_ground()
+	# The farm of this zone returns once the last page of its chapter is closed. The boss drops stay.
+	if director.event_over: load_ground(false, true)
 	dungeons.tick(self, dt)
 	if hud.bag.open: hud.bag.tick(dt)
 	economy.cooldown = maxf(0, economy.cooldown - dt)

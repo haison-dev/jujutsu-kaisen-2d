@@ -2,8 +2,8 @@ extends SceneTree
 
 # Keeps the guides short and true: links, paths, commands, size, and every test called by verify.ps1.
 # godot --headless --script res://tools/check_docs.gd
-const GUIDES := ["AGENTS.md", "CLAUDE.md", "README.md", "QUY-CHUAN-CODING.md"]
-const FOLDERS := ["docs", ".agents", ".claude"]
+const GUIDES := ["AGENTS.md", "README.md", "QUY-CHUAN-CODING.md"]
+const FOLDERS := ["docs", ".agents"]
 # Every session reads these. Move old or specialised parts to another file instead of raising a limit.
 const BYTE_LIMITS := {"AGENTS.md": 8000, "QUY-CHUAN-CODING.md": 18000, "docs/BAN-GIAO.md": 16000}
 # Named in a guide as an example of a misplaced file.

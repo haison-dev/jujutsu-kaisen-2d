@@ -19,6 +19,44 @@ const SETTLE := 0.13
 const SETTLE_DISTANCE := 50.0
 const GHOSTS := 3
 
+# The stand rig also drives kicks, seals and reactions. Only a resting,
+# unequipped Yuji shows the intact painting in place of those meshes.
+class Standing extends Runner:
+	const SOLES := Vector2(495, 1500)
+	# Match the rig's crown-to-ground height in picture pixels.
+	const RIG_HEIGHT := 1513.0
+	const PAINT_HEIGHT := 1407.0
+	var painting := Sprite2D.new()
+	var is_resting := false
+	var _is_dressed := false
+	var _rest_y := Stand.pose("yuji", 0.0).hips.y
+
+	func _init() -> void:
+		super(Stand.of("yuji"), Stand.parts)
+		painting.texture = preload("res://characters/yuji/idle.png")
+		painting.centered = false
+		painting.flip_h = true
+		painting.offset = -Vector2(painting.texture.get_width() - SOLES.x, SOLES.y)
+		add_child(painting)
+		painting.hide()
+
+	func wear(garment: Texture2D) -> void:
+		super(garment)
+		_is_dressed = garment != null
+		_refresh()
+
+	func set_resting(resting: bool, pose: Body) -> void:
+		if resting:
+			painting.scale = Vector2.ONE * (RIG_HEIGHT + _rest_y - pose.hips.y) / PAINT_HEIGHT
+		is_resting = resting
+		_refresh()
+
+	func _refresh() -> void:
+		var show_painting := is_resting and not _is_dressed
+		if painting.visible == show_painting: return
+		painting.visible = show_painting
+		for piece: MeshInstance2D in parts.values(): piece.visible = not show_painting
+
 var pose := Body.new()
 var look := ""
 var phase := 0.0
@@ -43,13 +81,13 @@ func _init() -> void:
 	add_child(_canvas)
 	idle(0.0)
 
-func display(next: Body, id: String) -> void:
+func display(next: Body, id: String, resting := false) -> void:
 	pose = next
 	if id != look:
 		if look: _sets[look].hide()
 		if not _sets.has(id):
 			match id:
-				"stand": _sets[id] = Stand.skin("yuji")
+				"stand": _sets[id] = Standing.new()
 				"kick": _sets[id] = Runner.new(Skins.of(id), parts)
 				_: _sets[id] = Pieces.new(Skins.of(id), parts)
 			_canvas.add_child(_sets[id])
@@ -57,6 +95,7 @@ func display(next: Body, id: String) -> void:
 		look = id
 	if _sets[id].form: pose = _sets[id].form.posture(_sets[id].set_data, pose)
 	_sets[id].show_pose(pose)
+	if id == "stand": _sets[id].set_resting(resting, pose)
 
 # Without dt the figure stands at once. With dt it settles out of the run.
 func idle(seconds: float, dt := 0.0) -> void:
@@ -80,7 +119,7 @@ func _travel() -> void:
 		var blend := smoothstep(0.0, 1.0, run_weight)
 		next.mix(Moves.run(phase, _stride, axis), blend)
 		if blend < 1.0: Moves.align_collar(next, "run", blend, run_weight <= 0.5)
-	display(next, "run" if run_weight > 0.5 else "stand")
+	display(next, "run" if run_weight > 0.5 else "stand", run_weight == 0.0)
 
 # Starts from the pose on screen, so an attack never snaps.
 func attack(id: int, duration: float, impact: float) -> void:
@@ -97,7 +136,8 @@ func strike(elapsed: float) -> void:
 	if action == Moves.FLURRY or action == Moves.FLASH_CHAIN:
 		_striking_side = Moves.strike_index(action, elapsed) % 2
 	var shot := Moves.sample(_keys, elapsed)
-	display(shot[0], shot[1])
+	var entry: bool = elapsed == 0.0 and look == "stand" and _sets.stand.is_resting
+	display(shot[0], shot[1], entry or elapsed >= _keys.back()[0])
 
 # Every action ends in the first moment of the idle cycle.
 func rest(seconds: float) -> void:

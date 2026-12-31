@@ -1,12 +1,12 @@
 # Ngoại trang theo lớp nhân vật
 
-**Bàn giao cho Claude Code · 30/12/2026.** Ngoại trang phải phù hợp với lớp nhân vật. Yuji và Megumi dùng chung hai bộ Gojo và Sukuna. Đã có hai biểu tượng và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html). Chờ Claude ghép luật mua, mặc và khôi phục theo lớp. Chỉ số, thưởng EXP, giá và điều kiện mở dưới đây là **đề xuất để thử**. Chưa bán hai bộ, chưa cộng chỉ số hay EXP cho người chơi.
+**Kế hoạch · 30/12/2026.** Ngoại trang phải phù hợp với lớp nhân vật. Yuji và Megumi dùng chung hai bộ Gojo và Sukuna. Đã có hai biểu tượng và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html). Còn phần luật mua, mặc và khôi phục theo lớp. Chỉ số, thưởng EXP, giá và điều kiện mở dưới đây là **đề xuất để thử**. Chưa bán hai bộ, chưa cộng chỉ số hay EXP cho người chơi.
 
 ## Phạm vi đã thống nhất
 
 - Dùng `outfit_gojo` và `outfit_sukuna` trong ô `collection_outfit`. Chân dung lấy từ khung đầu của [NPC Gojo](../characters/npcs/campus_npcs.tres) và [Sukuna](../characters/enemies/skins/sukuna.tres) có sẵn. Hình lấy qua `Wardrobe.art_path(id)`. [Nhân vật thử đồ](../world/ui/character_preview.gd) có bộ khớp riêng.
 - Mặc đổi ngoại hình nhưng giữ lớp gốc, trang bị, vũ khí, tám ô kỹ năng, Lãnh địa, cấp và tiến độ của nhân vật. Ẩn hình chỉ trả về dáng gốc, bộ phù hợp đang mặc vẫn có hiệu lực. Tháo mới mất chỉ số.
-- [Wardrobe](../world/progression/wardrobe.gd) hiện có sáu bộ, chưa có thuộc tính cộng. Giữ mã, quyền sở hữu, điều kiện và giá cũ. Hai bộ mới chỉ xuất hiện khi Claude thêm dữ liệu đã chốt. Dùng Yên hoặc điểm boss như cửa hàng hiện hành. Nên mở trước cấp 80 để còn hưởng EXP.
+- [Wardrobe](../world/progression/wardrobe.gd) hiện có sáu bộ, chưa có thuộc tính cộng. Giữ mã, quyền sở hữu, điều kiện và giá cũ. Hai bộ mới chỉ xuất hiện sau khi thêm dữ liệu đã chốt. Dùng Yên hoặc điểm boss như cửa hàng hiện hành. Nên mở trước cấp 80 để còn hưởng EXP.
 
 ## Điều kiện theo lớp
 
@@ -59,7 +59,7 @@ Giữ các trường `name`, `level`, `chapter`, `yen`, `points` của `Wardrobe
 | Gojo | `hp` +8%, `physical_guard` +5%, `curse_guard` +5%, `energy_regen` +6%, `cooldown` +3% | `exp` +10% |
 | Sukuna | `physical_attack` +5%, `curse_attack` +5%, `crit` +3%, `crit_damage` +8%, `penetration` +3% | `exp` +10% |
 
-## Việc Claude cần ghép
+## Phần cơ chế cần tích hợp
 
 1. Trong [Wardrobe](../world/progression/wardrobe.gd), kiểm tra lớp ở `buy_blocked()` trước khi `buy()` trừ tiền hoặc điểm. Chặn trực tiếp trong `wear()` kể cả khi đã sở hữu. Sai lớp phải giữ nguyên bộ đang mặc, tiền, điểm và bản lưu. Cho phép tháo. Phân biệt quyền sở hữu trong `has()` với quyền mặc.
 2. Khi tính chỉ số hoặc EXP, chỉ đọc `worn.get(OUTFIT, "")` nếu mã thuộc đúng ô, đang sở hữu và hợp lớp. Sai một trong ba điều kiện thì thưởng bằng 0, kể cả khi gọi trực tiếp hoặc dữ liệu đang mặc bị sai. Không cộng từ danh sách đã mua, mục đang xem, `collection.visible_item()` hay bản sao nhân vật thử đồ.

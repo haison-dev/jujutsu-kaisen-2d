@@ -189,7 +189,10 @@ static func _preview(view) -> void:
 	if regions.overview:
 		status = "Chọn một đảo hoặc bấm tên vùng bên phải"
 	elif status.is_empty():
-		if area == regions.chapter_target(view.g) and regions.needs_level(view.g):
+		if area == view.g.map_index and view.g.dungeons.hunt:
+			var run = view.g.dungeons
+			status = run.current().title + "    ·    " + run.activities.headline(view.g)
+		elif area == regions.chapter_target(view.g) and regions.needs_level(view.g):
 			status = "Đạt cấp %d để nhận nhiệm vụ" % view.g.progress.story.current.min_level
 			var farm: Zone = view.g.zones[view.g.guide.farm_area(view.g)]
 			if farm.encounter and absi(farm.encounter.mob_level - view.g.level) <= view.g.progress.GROWTH.LEVEL_RANGE:
@@ -220,7 +223,9 @@ static func _preview(view) -> void:
 	var action: String = regions.chapter_action(view.g, area)
 	if not action.is_empty(): jobs.insert(0, action)
 	if not regions.overview and not jobs.is_empty(): title += "    ·    " + "   /   ".join(jobs)
-	elif not locked and not regions.overview and area != view.g.map_index: title += "    ·    Bấm mốc để đi"
+	elif not locked and not regions.overview and area != view.g.map_index:
+		if view.g.dungeons.active: title += "    ·    " + view.g.guide.exit_label(view.g) + " để chuyển khu"
+		else: title += "    ·    Bấm mốc để đi"
 	var two_rows := not second_line.is_empty()
 	view.hud.text(title, Vector2(431, 611 if two_rows else 618), fitted_size(view, title, 540, 19), Look.LIGHT, 2, view)
 	view.hud.text(status, Vector2(431, 635 if two_rows else 646), fitted_size(view, status, 540, 17), Look.CREAM, 0, view)
