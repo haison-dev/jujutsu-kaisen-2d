@@ -1,6 +1,9 @@
 extends Node2D
 # The same origin and pivots as source/paint.gd, in the 320 px drawing.
 const ART := preload("res://characters/mounts/parts.tres")
+const Hound := preload("res://characters/mounts/hound.gd")
+const TACK := preload("res://characters/mounts/hound_tack.png")
+const UNIT := preload("res://characters/figure/fighter.gd").UNIT
 const AXLE := Vector2(67, 199)
 const CRANK := Vector2(142, 201)
 const ARM := Vector2(11, 27)
@@ -8,6 +11,7 @@ const ARM := Vector2(11, 27)
 const FRAME := {
 	"bicycle": [Vector2(120, 105), Vector2(184, 75), 259.0, 0.56],
 	"motorbike": [Vector2(123, 114), Vector2(188, 87), 248.0, 0.68],
+	"hound": [Hound.SEAT, Hound.GRIP, 488.0, UNIT / Hound.RATIO],
 	"broom": [Vector2(154, 146), Vector2(234, 100), 320.0, 0.64],
 	"ray": [Vector2(168, 123), Vector2(219, 90), 295.0, 0.76],
 	"dragon": [Vector2(150, 122), Vector2(200, 90), 329.0, 0.82],
@@ -19,22 +23,31 @@ var crank := 0.0
 var wheel := 0.0
 var phase := 0.0
 var effort := 0.0
+var hound: Hound
 
 func change(next: String) -> void:
 	id = next
 	seat = FRAME[id][0]
 	grip = FRAME[id][1]
+	hound = Hound.new() if id == "hound" else null
 	wheel = 0.0
 	crank = 0.0
 	phase = 0.0
 
 func airborne() -> bool:
-	return id != "bicycle" and id != "motorbike"
+	return id == "broom" or id == "ray" or id == "dragon"
+
+func rider_offset() -> Vector2:
+	if hound: return hound.offset()
+	return Vector2(0, seat.y - float(FRAME[id][2]))
 
 func step(travel: float, dt: float, speed: float) -> void:
 	effort = speed
 	phase = fposmod(phase + dt * TAU * (1.0 + 0.75 * speed) / 1.35, TAU)
-	if not airborne():
+	if hound:
+		hound.step(travel, effort)
+		grip = Hound.grip(hound.frame)
+	elif not airborne():
 		wheel = fposmod(wheel + travel / (59.0 if id == "bicycle" else 48.0), TAU)
 		crank = fposmod(crank + travel / 108.0, TAU)
 	queue_redraw()
@@ -50,6 +63,8 @@ func _part(key: StringName, pivot := Vector2.ZERO, angle := 0.0, offset := Vecto
 
 func _draw() -> void:
 	match id:
+		"hound":
+			hound.draw(self, TACK)
 		"bicycle", "motorbike":
 			var rim := &"spokes" if id == "bicycle" else &"tire"
 			_part(rim, AXLE, wheel)

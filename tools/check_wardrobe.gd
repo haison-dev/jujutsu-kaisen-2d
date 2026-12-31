@@ -165,6 +165,44 @@ func check_save_and_riding() -> void:
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path.get_basename() + "_settings.cfg")
 
+# Bought, ridden and taken off in the game, with the save file read back after every step.
+func check_hound() -> void:
+	var path := "user://wardrobe_hound_%d.cfg" % OS.get_process_id()
+	var old: Array[String] = ["mount_bicycle", "mount_broom", "mount_ray", "mount_motorbike", "mount_dragon"]
+	var veteran := Save.new(path)
+	_finish_eishu(veteran.progress)
+	veteran.progress.yen = 7000
+	check(veteran.progress.wardrobe.restore(veteran.progress, {"owned": old, "worn": {Wardrobe.MOUNT: "mount_bicycle"}}), "từ chối năm mã cũ")
+	check(veteran.checkpoint() == OK, "không ghi được save cũ")
+	var stage: CampusGame = CAMPUS.instantiate()
+	stage.save_path = path
+	root.add_child(stage)
+	stage.set_physics_process(false)
+	var progress := stage.progress
+	var closet := progress.wardrobe
+	check(not stage.save_failed and closet.owned == old and closet.worn == {Wardrobe.MOUNT: "mount_bicycle"}, "save cũ mất thú cưỡi")
+	stage.combat.engaged = 1.0
+	stage.advance(1.0 / 60)
+	var walking := stage.move_bonus()
+	check(closet.buy(progress, "mount_hound", stage.save.checkpoint) == OK and progress.yen == 0, "không mua được Ngọc Khuyển")
+	check(closet.wear(progress, "mount_hound", stage.save.checkpoint) == OK, "không cưỡi được Ngọc Khuyển")
+	check(Save.new(path).progress.wardrobe.snapshot() == {"owned": old + ["mount_hound"], "worn": {Wardrobe.MOUNT: "mount_hound"}}, "tải lại mất Ngọc Khuyển")
+	for i in 260: stage.advance(1.0 / 60)
+	check(stage.riding() and stage.move_bonus() == walking + 90, "Ngọc Khuyển sai tốc độ: %d" % (stage.move_bonus() - walking))
+	check(closet.take_off(progress, Wardrobe.MOUNT, stage.save.checkpoint) == OK and not stage.riding() and stage.move_bonus() == walking, "không xuống được Ngọc Khuyển")
+	var loaded := Save.new(path).progress.wardrobe
+	check(loaded.worn.is_empty() and loaded.owned.has("mount_hound"), "tải lại sau khi tháo bị sai")
+	stage.free()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(path.get_basename() + "_settings.cfg")
+
+func _finish_eishu(progress: Progress) -> void:
+	progress.level = 20
+	progress.earned_points = 19 * Progress.GROWTH.points_per_level
+	progress.tutorial.progress = Progress.Tutorial.Progress.COMPLETE
+	progress.story.chapter = progress.story.index_of("eishu") + 1
+	progress.story.step = progress.story.Step.OFFER
+
 func run() -> void:
 	check_catalog()
 	check_buying()
@@ -172,5 +210,6 @@ func run() -> void:
 	check_titles()
 	check_restoring()
 	check_save_and_riding()
+	check_hound()
 	if failures == 0: print("OK: mounts, outfits and titles, prices, one purchase each, failed saves and restoring")
 	quit(1 if failures > 0 else 0)

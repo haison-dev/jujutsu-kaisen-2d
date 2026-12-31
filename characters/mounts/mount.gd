@@ -71,8 +71,7 @@ func sync(dt: float) -> void:
 	var unit := rider.scale.y * v.scale.y
 	v.step(travel / unit, dt, effort)
 	var lift := 1.0 - smoothstep(0.0, ARRIVE, elapsed)
-	var floor_y: float = Carriage.FRAME[active][2]
-	rider.position = Vector2(0, (v.seat.y - floor_y) * unit)
+	rider.position = v.rider_offset() * unit
 	if v.airborne():
 		rider.position.y += 4.0 * sin(v.phase * 2.0) + lift * 28.0
 		rider.rotation = 0.023 * sin(v.phase) - effort * 0.048

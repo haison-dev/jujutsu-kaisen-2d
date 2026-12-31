@@ -1,5 +1,6 @@
 extends SceneTree
 
+const HuntSave := preload("res://world/accounts/hunt_save.gd")
 var folder := "user://entrance_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 
 func _initialize() -> void:
@@ -81,6 +82,51 @@ func check_class_previews(boot) -> void:
 			2: assert(rig is Preview.Fighter and rig.parts == Preview.NOBARA_PARTS)
 			3: assert(rig is Preview.Fighter and rig.parts == Preview.PANDA_PARTS)
 
+# A slot whose save cannot be read stays closed, keeps its file and leaves the other slots usable.
+func check_broken_save(scene: PackedScene, paths: Array) -> void:
+	var original := FileAccess.get_file_as_bytes(paths[1])
+	var future := ConfigFile.new()
+	assert(future.load(paths[1]) == OK)
+	future.set_value("campus_progress", "version", 999)
+	var boot = scene.instantiate()
+	boot.account = boot.Accounts.new(folder)
+	root.add_child(boot)
+	current_scene = boot
+	await login(boot, false)
+	var zeros := PackedByteArray()
+	zeros.resize(64)
+	for content: PackedByteArray in [future.encode_to_text().to_utf8_buffer(), "[hunt\nlevel=".to_utf8_buffer(),
+		PackedByteArray(), zeros, "[other]\nvalue=1\n".to_utf8_buffer()]:
+		write_bytes(paths[1], content)
+		boot.choices[1].pressed.emit()
+		assert(boot.message.text.is_empty())
+		# The engine reports unreadable text as an error, which is expected here.
+		Engine.print_error_messages = false
+		boot.submit.pressed.emit()
+		Engine.print_error_messages = true
+		assert(current_scene == boot and not boot.is_queued_for_deletion() and boot.page == boot.Page.CHARACTER)
+		assert(boot.message.text == boot.BAD_SAVE and not boot.submit.disabled)
+		assert(FileAccess.get_file_as_bytes(paths[1]) == content)
+	boot.choices[0].pressed.emit()
+	assert(boot.message.text.is_empty())
+	boot.submit.pressed.emit()
+	await process_frame
+	var stage = current_scene
+	stage.set_physics_process(false)
+	assert(stage.player_name == "Ánh Dương" and stage.progress.yen == 57 and not stage.save_failed)
+	stage.free()
+	# The oldest saves hold nothing but this section, and a new character has no file yet.
+	write_bytes(paths[1], "[hunt]\nlevel=7\n".to_utf8_buffer())
+	var oldest := HuntSave.new(paths[1], &"summoner")
+	assert(oldest.load_error == OK and oldest.progress.level == 7)
+	assert(HuntSave.new(folder.path_join("not_written_yet.cfg")).load_error == OK)
+	write_bytes(paths[1], original)
+
+func write_bytes(path: String, content: PackedByteArray) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(content)
+	file.close()
+
 func run() -> void:
 	var scene = load(ProjectSettings.get_setting("application/run/main_scene"))
 	var names := ["Ánh Dương", "Sương Mai", "Ban Trưa", "Hoàng Hôn"]
@@ -147,8 +193,9 @@ func run() -> void:
 			stage.free()
 		await process_frame
 		if turn == 0: await check_skip_login(scene)
+	await check_broken_save(scene, paths)
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))
 	DirAccess.remove_absolute(folder)
-	print("OK: login, roster, classes, four independent saves and bindings, F6 disabled, logout")
+	print("OK: login, roster, classes, four independent saves and bindings, broken save, F6 disabled, logout")
 	quit()

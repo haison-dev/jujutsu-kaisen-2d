@@ -1,6 +1,7 @@
 extends "res://tools/check_classes.gd"
 
 const Mount := preload("res://characters/mounts/mount.gd")
+const Hound := Mount.Carriage.Hound
 const Wardrobe := preload("res://world/progression/wardrobe.gd")
 var frames := 0
 var usec := 0
@@ -36,6 +37,12 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 	mount.sync(TICK)
 	var rider := mount.rider
 	check(mount.visible and rider.visible and not hero.visible, "Chỉ một thân đang cưỡi")
+	var hound := rider.vehicle.hound
+	if id == "mount_hound":
+		check(hound != null and not rider.vehicle.airborne(), "Ngọc Khuyển chạy trên đất")
+		_check_saddle(stage, mount)
+	elif rider.gallop:
+		check(not rider.gallop.stirrup.visible and rider.parts.shoe1.visible, "Đổi thú trả lại chân thường")
 	var feet := 0.0
 	var hand := 0.0
 	for hz in [30, 60, 120]:
@@ -44,6 +51,7 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 			stage.movement.facing = face
 			var wheel := rider.vehicle.wheel
 			var unit := rider.scale.y * rider.vehicle.scale.y
+			var seen := 0
 			for i in 2 * hz:
 				var at := stage.hero.position + Vector2(face, 0.0) * 420.0 * dt
 				stage.hero.position = at
@@ -52,12 +60,25 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 				mount.sync(dt)
 				usec += Time.get_ticks_usec() - stamp
 				frames += 1
+				if hound:
+					var index := hound.frame
+					seen |= 1 << index
+					var paw := Hound.on_back(index, Vector2(Hound.BACK[index].x, Hound.PAW[index]))
+					var ground := mount.to_local(rider.vehicle.to_global(paw))
+					near(ground.y, -Hound.AIR[index] * unit, "Chân thú chạm đất đúng nhịp", 0.01)
+					var seat := rider.vehicle.to_global(Hound.SEAT)
+					near(seat.distance_to(rider.global_position), 0.0, "Yên nối với người khi quay đầu", 0.01)
+					var foot := rider.vehicle.to_global(Hound.stirrup(index, 1))
+					near(foot.distance_to(rider.gallop.stirrup.global_position), 0.0, "Bàn đạp khớp giày", 0.01)
 				for side in 2:
 					var grip := rider.fist(rider.body, side)
 					hand = maxf(hand, grip.distance_to(rider.handles[side]) * rider.scale.y)
 					feet = maxf(feet, rider.feet[side].distance_to(rider.targets[side]) * rider.scale.y)
 				check(mount.position == at and signf(mount.scale.x) == face, "Không thay vị trí hoặc hướng")
-			if not rider.vehicle.airborne():
+			if hound:
+				check(seen == (1 << Hound.REST) - 1, "Đủ tám dáng phi ở hai hướng")
+				near(hound.distance, fposmod(840.0 / unit, Hound.STRIDE), "Nhịp phi theo quãng đường", 0.1)
+			elif not rider.vehicle.airborne():
 				var radius := 59.0 if mount.active == "bicycle" else 48.0
 				near(wrapf(rider.vehicle.wheel - wheel - 840.0 / (unit * radius), -PI, PI), 0, "Bánh lăn theo quãng đường", 0.002)
 			var held := rider.vehicle.wheel
@@ -65,6 +86,8 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 				stage.clock += dt
 				mount.sync(dt)
 			check(rider.vehicle.wheel == held and mount.effort == 0.0, "Đứng yên không trượt bánh")
+			if hound:
+				check(hound.frame == Hound.REST and hound.distance == 0.0, "Dừng giữa bước phải hạ chân")
 	var note := "%s %s foot %.2f grip %.2f" % [stage.class_id, id, feet, hand]
 	print(note)
 	check(feet < 0.6 and hand < 1.0, note)
@@ -83,3 +106,24 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 	check(hero.visible and not rider.visible, "Trúng đòn trả lại hình ngay")
 	mount.sync(0.2)
 	check(not mount.visible, "Không còn vệt lúc xuống")
+
+func _check_saddle(stage: CampusGame, mount: Mount) -> void:
+	var rider := mount.rider
+	var legs := rider.gallop
+	check(legs.parts.leg0.get_index() < rider.vehicle.get_index() and
+		legs.parts.leg1.get_index() > rider.vehicle.get_index(), "Chân xa và chân gần kẹp hai bên yên")
+	check(legs.stirrup.visible and not rider.parts.leg1.visible, "Không chồng chân đứng vào chân cưỡi")
+	var supported := stage.class_id in [Classes.YUJI, Classes.MEGUMI]
+	var original := legs.parts.shoe1.texture as Texture2D
+	for outfit in ["outfit_gojo", "outfit_sukuna"]:
+		stage.hero.set_meta(&"outfit", load(Wardrobe.art_path(outfit)))
+		mount.sync(TICK)
+		check((rider.form != null) == supported, "Đúng lớp mặc " + outfit)
+		var expected := original
+		if supported:
+			var name := "%s_%s.png" % [outfit.trim_prefix("outfit_"), legs.who]
+			expected = load(rider.Form.FOLDER + name)
+		check(legs.parts.leg1.texture == expected and legs.parts.shoe0.texture == expected, "Chân theo " + outfit)
+	stage.hero.remove_meta(&"outfit")
+	mount.sync(TICK)
+	check(rider.form == null and legs.parts.shoe1.texture == original, "Tháo ngoại trang ngay trên yên")

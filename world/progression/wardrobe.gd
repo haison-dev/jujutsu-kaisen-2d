@@ -15,6 +15,7 @@ const REMOUNT_DELAY := 3.0
 # speed: share added to the base walking speed outside a fight.
 const MOUNTS := {
 	"mount_bicycle": {"name": "Xe đạp Cao chuyên", "level": 10, "chapter": "", "yen": 3000, "points": 0, "speed": 0.15},
+	"mount_hound": {"name": "Ngọc Khuyển đen", "level": 20, "chapter": "eishu", "yen": 7000, "points": 0, "speed": 0.2},
 	"mount_broom": {"name": "Chổi bay giao lưu hội", "level": 30, "chapter": "s07", "yen": 12000, "points": 0, "speed": 0.25},
 	"mount_ray": {"name": "Chú linh cá đuối", "level": 55, "chapter": "s11", "yen": 0, "points": 120, "speed": 0.35},
 	"mount_motorbike": {"name": "Mô tô đêm Shibuya", "level": 65, "chapter": "s14", "yen": 45000, "points": 0, "speed": 0.42},
