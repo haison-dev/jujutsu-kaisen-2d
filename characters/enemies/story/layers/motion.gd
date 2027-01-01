@@ -155,7 +155,7 @@ func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, 
 		pose.lower[i] = lerpf(lower, Pieces.down(d.wrist[i] - d.elbow[i]), ready) + beat * 0.76 + 0.045 * sin(time * 3.1 - 0.6)
 	# The resting drawing already bends the wrist. Align it with the guard's grip.
 	pose.wrist[0] = profile.get("rest_wrist", 0.0) if active == stand else 0.0
-	pose.wrist[1] = 0.0
+	pose.wrist[1] = profile.get("rest_near_wrist", 0.0) * (1.0 - smoothstep(0.0, 0.5, ready))
 	active.set_arm_length(1, 1.0 if special else 1.0 + 0.20 * hit)
 	if not special:
 		# The near arm closes into a short hook. The far hand stays on guard.

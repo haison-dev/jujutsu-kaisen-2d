@@ -5,13 +5,13 @@ const BASE := preload("res://characters/yuji/skins.gd")
 const SHAPES := {
 	&"sukuna": {
 		"root": [131, 157, 257], "neck": [133, 86], "sockets": [103, 118, 163, 114],
-		"stand": [655, 109, 678, 120, 669, 144], "rest_wrist": 0.32,
+		"stand": [655, 109, 678, 120, 669, 144], "rest_wrist": 0.13, "rest_near_wrist": -0.25,
 		"far": [102, 126, 89, 139, 78, 117], "near": [413, 112, 437, 126, 437, 146],
 		"cast": [341, 378, 313, 365, 282, 361], "leg": [116, 174, 104, 200, 105, 225, 85, 255],
 		"stance": [14, 31, 7], "stride": 134.0, "lift": 18.0, "sway": 0.29},
 	&"todo": {
 		"root": [124, 154, 254], "neck": [128, 91], "sockets": [95, 125, 153, 104],
-		"stand": [661, 101, 693, 116, 693, 141], "rest_wrist": 0.38,
+		"stand": [661, 101, 693, 116, 693, 141], "rest_wrist": 0.22,
 		"far": [91, 126, 73, 141, 62, 117], "near": [405, 93, 439, 119, 444, 147],
 		"cast": [325, 362, 296, 361, 263, 360], "leg": [111, 174, 92, 202, 96, 231, 74, 253],
 		"stance": [15, 37, 6], "stride": 148.0, "lift": 20.0, "sway": 0.46},
@@ -23,7 +23,7 @@ const SHAPES := {
 		"stance": [15, 34, 6], "stride": 143.0, "lift": 21.0, "sway": 0.39},
 	&"hanami": {
 		"root": [123, 144, 246], "neck": [119, 79], "sockets": [90, 116, 163, 101],
-		"stand": [686, 96, 697, 113, 694, 129], "rest_wrist": 0.38,
+		"stand": [686, 96, 697, 113, 694, 129], "rest_wrist": 0.07,
 		"far": [88, 116, 72, 129, 58, 109], "near": [164, 101, 186, 130, 182, 157],
 		"cast": [338, 355, 312, 357, 283, 355], "leg": [101, 170, 83, 196, 82, 222, 57, 244],
 		"stance": [19, 40, 6], "stride": 153.0, "lift": 17.0, "sway": 0.31},
@@ -48,7 +48,7 @@ static func build(id: StringName, pose: String) -> Dictionary:
 	var key := String(id) + "_"
 	d.id = key + pose
 	var far := "cast" if pose == "release" else "far"
-	if pose == "stand": far = "stand" if r.has("stand") else "near"
+	if pose == "stand": far = "stand"
 	d.scale = 0.25
 	d.head_size = d.scale
 	d.origin = point(r.root)
@@ -65,7 +65,7 @@ static func build(id: StringName, pose: String) -> Dictionary:
 	d.leg_soft = 65.0
 	d.sock = Vector2(10, 62)
 	d.arm_soft = [37.0, 45.0]
-	var arm: Array = r[far]
+	var arm: Array = r.get(far, r.near)
 	for i in 3:
 		d[["shoulder", "elbow", "wrist"][i]] = [_arm_point(arm, i * 2), _arm_point(r.near, i * 2)]
 	d.hand = [d.wrist[0] - d.elbow[0], d.wrist[1] - d.elbow[1]]
