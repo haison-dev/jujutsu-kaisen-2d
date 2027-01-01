@@ -412,7 +412,7 @@ func draw_names(layer: Node2D) -> void:
 		var title := collection.visible_item("collection_title")
 		if title:
 			var zoom := get_viewport().canvas_transform.get_scale().x
-			TitleBadge.draw(layer, font, player - Vector2(0, TITLE_ABOVE_NAME), title.name, zoom)
+			TitleBadge.draw(layer, font, player - Vector2(0, TITLE_ABOVE_NAME), title.name, zoom, title.icon)
 	for entry in entities:
 		var p: Vector2 = entry[0]-Vector2(145,0)
 		world_text(layer, p, entry[1], 32, Color.WHITE)
