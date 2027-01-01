@@ -22,11 +22,15 @@ const BRIDGES := [
 	Vector2(228, 127), Vector2(443, 128), Vector2(661, 127),
 	Vector2(822, 222), Vector2(594, 335), Vector2(297, 333)
 ]
-# Painted landmarks in the 895 × 461 map frame. Tokyo uses its original layered map.
-const TERRAIN := ["", "kawasaki", "kyoto", "yasohachi", "okinawa", "outer_shibuya", "shibuya"]
+# Tokyo's terrain.png is reserved for the separate, layered route diagram.
+const TERRAIN := [
+	"tokyo/region", "kawasaki/terrain", "kyoto/terrain", "yasohachi/terrain",
+	"okinawa/terrain", "outer_shibuya/terrain", "shibuya/terrain"
+]
+# Feet of the painted landmarks in the 895 × 461 map frame.
 const POINTS := {
-	0: Vector2(413, 228), 1: Vector2(319, 363), 2: Vector2(107, 288), 3: Vector2(137, 120),
-	4: Vector2(371, 81), 6: Vector2(619, 117), 5: Vector2(734, 268), 8: Vector2(546, 370),
+	0: Vector2(413, 233), 1: Vector2(309, 375), 2: Vector2(106, 292), 3: Vector2(128, 121),
+	4: Vector2(365, 81), 6: Vector2(622, 117), 5: Vector2(736, 282), 8: Vector2(538, 371),
 	7: Vector2(163, 282), 9: Vector2(350, 169), 10: Vector2(560, 322), 11: Vector2(755, 165),
 	12: Vector2(173, 265), 13: Vector2(449, 154), 14: Vector2(734, 333),
 	15: Vector2(136, 168), 16: Vector2(341, 341), 17: Vector2(555, 128), 18: Vector2(752, 321),
@@ -35,7 +39,6 @@ const POINTS := {
 	27: Vector2(145, 313), 28: Vector2(369, 143), 29: Vector2(575, 349), 30: Vector2(747, 157)
 }
 const TEAL := Color("165359")
-const NAVY := Color("101f34ec")
 # A hunt more than ten levels away still drops loot but no longer grants experience.
 func needs_hint(g: CampusGame) -> bool:
 	if g.dungeons.active or g.director.event or not g.zone.encounter: return false
@@ -53,9 +56,17 @@ var exits: Array[Vector2i] = []
 var sliding := false
 var bosses: Dictionary[int, String] = {}
 var residents: Dictionary[int, PackedStringArray] = {}
+var _patches: Dictionary[int, ArrayMesh] = {}
 
 func tab_rect(index: int) -> Rect2:
 	return Rect2(961, 123 + index * 66, 270 if index == selected else 254, 59)
+
+func tab_at(cursor: Vector2) -> int:
+	for i in ISLANDS.size():
+		var tab := tab_rect(i)
+		var cut := 20.0 * (cursor.y - tab.position.y) / tab.size.y
+		if tab.has_point(cursor) and cursor.x < tab.end.x - cut: return i
+	return -1
 
 func slide(view, y: float) -> void:
 	var amount := clampf((TRACK.end.y - y) / TRACK.size.y, 0.0, 1.0)
@@ -86,12 +97,8 @@ func press(view, cursor: Vector2) -> void:
 	elif not overview and (cursor.distance_to(PLUS) <= 24 or cursor.distance_to(MINUS) <= 24):
 		view.magnify(view.ZOOM_STEP if cursor.y < TRACK.position.y else -view.ZOOM_STEP, view.AREA.size * 0.5)
 	elif not view.is_route:
-		for i in ISLANDS.size():
-			var tab := tab_rect(i)
-			var cut := 20.0 * (cursor.y - tab.position.y) / tab.size.y
-			if tab.has_point(cursor) and cursor.x < tab.end.x - cut:
-				select(view, i)
-				return
+		var tab := tab_at(cursor)
+		if tab >= 0: select(view, tab)
 
 # Mark encounter sites, including replayable chapters. Obstacles have no boss.
 func _boss_at(game: CampusGame, area: int) -> String:
@@ -198,17 +205,22 @@ func select(view, index: int) -> void:
 	places.clear()
 	paths.clear()
 	exits.clear()
+	_patches.clear()
 	view.selected_stop = -1
-	view.hovered_stop = -1
-	view.hovered = -1
+	view.reset_hover()
 	view.pressed = Vector2.INF
 	view.dragging = false
 	view.reset_view(false)
-	if not overview:
-		terrain = view.WORLD if index == Zone.Region.TOKYO else load("res://world/regions/%s/terrain.png" % TERRAIN[index])
+	if overview:
+		terrain = SEA
+		for i in ISLANDS.size():
+			_patches[i] = _build_patch(i, view.AREA.size)
+	else:
+		terrain = load("res://world/regions/%s.png" % TERRAIN[index])
 		for zone: Zone in view.g.zones:
 			if zone.region != selected: continue
 			places.append(zone.area)
+			_patches[zone.area] = _build_patch(zone.area, view.AREA.size)
 			# Both gates describe the same road. Keep just one copy inside a region.
 			for gate in zone.gates:
 				var edge := Vector2i(zone.area, gate.destination)
@@ -224,6 +236,62 @@ func island_at(p: Vector2) -> int:
 		var box := Rect2(ISLANDS[i] - Vector2(102, 90), Vector2(204, 202))
 		if box.has_point(p): return i
 	return -1
+
+func _patch_rect(id: int) -> Rect2:
+	if overview:
+		var half := Vector2(115, 100) if id < 4 else Vector2(144, 104)
+		return Rect2(ISLANDS[id] - half, half * 2)
+	var radius := Vector2(120, 90) if selected == Zone.Region.TOKYO else Vector2(148, 111)
+	return Rect2(POINTS[id] - Vector2(0, 40) - radius, radius * 2)
+
+# A feathered edge blends the moving landmark into its surroundings. Build once
+# per selection. Both the shadow and the painting reuse this normalized mesh.
+func _build_patch(id: int, canvas: Vector2) -> ArrayMesh:
+	const SEGMENTS := 40
+	var source := _patch_rect(id)
+	var vertices := PackedVector2Array([Vector2(0.5, 0.5)])
+	var colors := PackedColorArray([Color.WHITE])
+	var indices := PackedInt32Array()
+	var solid := 0.86 if overview else 0.62
+	for i in SEGMENTS:
+		var ray := Vector2.from_angle(TAU * i / SEGMENTS) * 0.5
+		vertices.append(vertices[0] + ray * solid)
+		vertices.append(vertices[0] + ray)
+		colors.append(Color.WHITE)
+		colors.append(Color(Color.WHITE, 0))
+		var a := 1 + i * 2
+		var b := 1 + ((i + 1) % SEGMENTS) * 2
+		indices.append_array([0, a, b, a, a + 1, b, b, a + 1, b + 1])
+	var uvs := PackedVector2Array()
+	for p in vertices:
+		uvs.append((source.position + p * source.size) / canvas)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var patch := ArrayMesh.new()
+	patch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return patch
+
+func raised_rect(view, id: int) -> Rect2:
+	var rect := _patch_rect(id)
+	var amount := smoothstep(0.0, 1.0, view.lift[id])
+	var extra := rect.size * (0.06 * amount)
+	var height := (6.0 + 2.5 * sin(view.hover_time * 5.0)) * amount
+	var at: Vector2 = view.pan + rect.position * view.zoom - extra * 0.5 - Vector2(0, height)
+	return Rect2(at, rect.size * view.zoom + extra)
+
+func paint_hover(view, layer: Control) -> void:
+	for id in _patches:
+		if view.lift[id] == 0.0: continue
+		var patch := _patches[id]
+		var base := _patch_rect(id)
+		var shade := Transform2D(0, base.size * view.zoom, 0, view.pan + base.position * view.zoom)
+		layer.draw_mesh(patch, null, shade, Color(0.07, 0.06, 0.09, 0.45 * view.lift[id]))
+		var raised := raised_rect(view, id)
+		layer.draw_mesh(patch, terrain, Transform2D(0, raised.size, 0, raised.position))
 
 func point(view, area: int) -> Vector2:
 	return view.pan + POINTS[area] * view.zoom
@@ -263,11 +331,6 @@ func paint(view) -> void:
 		_paint_islands(view)
 		return
 	var art: Control = view.art
-	var frame := Rect2(view.pan, art.size * view.zoom)
-	if selected == Zone.Region.TOKYO:
-		art.draw_texture_rect_region(terrain, frame, Rect2(490, 172, 690, 379))
-	else:
-		art.draw_texture_rect(terrain, frame, false)
 	for edge in paths:
 		_trail(art, point(view, edge.x), point(view, edge.y))
 	for edge in exits:
@@ -280,7 +343,6 @@ func paint(view) -> void:
 	var objective := chapter_target(view.g)
 	for i in places:
 		var pos := point(view, i)
-		if selected == Zone.Region.TOKYO: _tokyo_icon(view, i, pos)
 		var focus: bool = view.hovered == i or view.selected_stop == i
 		if focus: art.draw_circle(pos, 17, Color("ffdf9155"), true, -1, true)
 		AtlasPanel.draw_site(view, pos, i, objective, focus)
@@ -293,17 +355,6 @@ func _exit_style() -> StyleBoxFlat:
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(18)
 	return box
-
-func _tokyo_icon(view, area: int, pos: Vector2) -> void:
-	var zone: Zone = view.g.zones[area]
-	if area == view.g.FOREST_BOSS:
-		const Boss := preload("res://characters/enemies/forest/forest_pose_atlas.tres")
-		var src := Rect2(Boss.frame_rects[Spawn.Kind.FOREST_BOSS * 3])
-		var size: Vector2 = src.size * (68.0 * view.zoom / src.size.y)
-		view.art.draw_texture_rect_region(Boss.texture, Rect2(pos - size * Vector2(0.5, 1), size), src)
-	else:
-		var size: Vector2 = zone.landmark_size * view.AREA.size * view.CAMPUS_ZOOM * view.zoom
-		view.art.draw_texture_rect(zone.landmark_art, Rect2(pos - size * Vector2(0.5, 0.95), size), false)
 
 # Only draw trails between adjacent gates. The two control points give a soft S bend.
 func _trail(art: Control, start: Vector2, end: Vector2) -> void:
@@ -318,7 +369,6 @@ func _trail(art: Control, start: Vector2, end: Vector2) -> void:
 
 func _paint_islands(view) -> void:
 	var art: Control = view.art
-	art.draw_texture_rect(SEA, Rect2(Vector2.ZERO, art.size), false)
 	for i in BRIDGES.size():
 		art.draw_set_transform(BRIDGES[i], PI * 0.5 if i == 3 else 0.0)
 		art.draw_texture_rect(Trail.BRIDGE, Rect2(-31, -11, 62, 22), false)
@@ -326,11 +376,7 @@ func _paint_islands(view) -> void:
 	for i in Zone.REGION_TITLES.size():
 		var center: Vector2 = ISLANDS[i] + Vector2(0, 80)
 		var levels: Vector2i = Zone.REGION_LEVELS[i]
-		var box := StyleBoxFlat.new()
-		box.bg_color = view.WINE if view.g.zone.region == i else NAVY
-		box.border_color = view.GOLD if view.g.zone.region == i else Color("567993")
-		box.set_corner_radius_all(9)
-		box.set_border_width_all(2 if view.g.zone.region == i else 1)
+		var box: StyleBoxFlat = view.destination_style(view.g.zone.region == i, false, i)
 		art.draw_style_box(box, Rect2(center - Vector2(99, 26), Vector2(198, 52)))
 		view.label(art, Zone.REGION_TITLES[i], center - Vector2(0, 10), 17, view.PAPER)
 		view.label(art, "Cấp %d–%d" % [levels.x, levels.y], center + Vector2(0, 10), 15, view.GOLD)

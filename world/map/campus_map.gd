@@ -9,8 +9,7 @@ const RegionAtlas := preload("res://world/map/region_atlas.gd")
 const Trail := preload("res://world/map/trail.gd")
 const WORLD := preload("res://world/regions/tokyo/terrain.png")
 const HEADING := preload("res://world/map/heading.png")
-const PLATE := preload("res://world/map/paper.png")
-const PLATE_FOCUS := preload("res://world/map/paper_focus.png")
+const TERRAIN_GRADE := preload("res://world/map/terrain_grade.gdshader")
 const HEADING_RECT := Rect2(0, 0, 225, 83)
 const OVERVIEW := RegionAtlas.LOCAL
 const CAMPUS := Rect2(535, 75, 112, 36)
@@ -57,9 +56,11 @@ var hovered := -1
 var hovered_stop := -1
 var selected_stop := -1
 var lift := PackedFloat32Array()
+var hover_time := 0.0
 var footprints: Array[BitMap] = []
 var trails: Array[Trail] = []
 var world_areas: Array[int] = []
+var _terrain := Control.new()
 var art := Control.new()
 var _caption_widths: Dictionary[int, PackedFloat32Array] = {}
 var symbols: Array[int] = []
@@ -89,13 +90,19 @@ func region_header(region: int) -> Rect2:
 
 func _ready() -> void:
 	hide()
-	add_child(art)
-	art.position = AREA.position
-	art.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.size = AREA.size
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.clip_contents = true
+	for layer: Control in [_terrain, art]:
+		add_child(layer)
+		layer.position = AREA.position
+		layer.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		layer.size = AREA.size
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.clip_contents = true
+	var grade := ShaderMaterial.new()
+	grade.shader = TERRAIN_GRADE
+	_terrain.material = grade
+	_terrain.draw.connect(_draw_terrain)
 	art.draw.connect(draw_map)
+	hidden.connect(reset_hover)
 
 func prepare_world() -> void:
 	world = true
@@ -131,11 +138,8 @@ func open_map(global_view := false) -> void:
 	regions.active = false
 	regions.sliding = false
 	regions.selected = g.zone.region
-	hovered = -1
-	hovered_stop = -1
 	selected_stop = -1
-	lift.resize(g.zones.size())
-	lift.fill(0.0)
+	reset_hover()
 	dragging = false
 	pressed = Vector2.INF
 	show()
@@ -188,6 +192,8 @@ func reset_view(focus_campus: bool) -> void:
 func refresh() -> void:
 	if not world: _prepare_symbols()
 	position = (hud.size_ui()-Vector2(1194,650))*0.5
+	_terrain.visible = world
+	if world: _terrain.queue_redraw()
 	queue_redraw()
 	art.queue_redraw()
 
@@ -198,6 +204,7 @@ func _process(dt: float) -> void:
 		_prepare_symbols()
 		art.queue_redraw()
 		return
+	advance_hover(dt)
 	if regions.active:
 		_marker_time -= dt
 		if _marker_time <= 0.0:
@@ -205,8 +212,13 @@ func _process(dt: float) -> void:
 			regions.refresh_sites(g)
 			queue_redraw()
 			art.queue_redraw()
-		return
-	advance_hover(dt)
+
+func reset_hover() -> void:
+	hovered = -1
+	hovered_stop = -1
+	hover_time = 0.0
+	lift.resize(g.zones.size())
+	lift.fill(0.0)
 
 func advance_hover(dt: float) -> void:
 	var changed := false
@@ -215,7 +227,14 @@ func advance_hover(dt: float) -> void:
 		if lift[i] == goal: continue
 		lift[i] = move_toward(lift[i], goal, dt / LIFT_SECONDS)
 		changed = true
-	if changed: art.queue_redraw()
+	if regions.active:
+		if changed or hovered >= 0:
+			hover_time += dt
+			_terrain.queue_redraw()
+		else:
+			hover_time = 0.0
+	elif changed:
+		art.queue_redraw()
 
 func update_hover(cursor: Vector2) -> void:
 	var stop := -1
@@ -342,7 +361,7 @@ func _handle_press(cursor: Vector2) -> void:
 		prepare_world()
 		if regions.active:
 			selected_stop = -1
-			hovered = -1
+			reset_hover()
 		regions.active = false
 		reset_view(true)
 		refresh()
@@ -419,8 +438,10 @@ func on_landmark(i: int, rect: Rect2, point: Vector2) -> bool:
 	return mask.get_bitv(Vector2i(pixel))
 
 func zone_at(cursor: Vector2) -> int:
-	if not AREA.has_point(cursor): return _get_link_at(cursor)
+	if not AREA.has_point(cursor):
+		return regions.tab_at(cursor) if regions.overview else _get_link_at(cursor)
 	var point := cursor - AREA.position
+	if regions.overview: return regions.island_at(point)
 	if regions.active: return regions.area_at(self, point)
 	for i in world_areas:
 		# Keep the resting footprint active while the art moves away from the mouse.
@@ -543,6 +564,11 @@ func local_marks(node: CanvasItem,r: Rect2,mini: bool) -> void:
 func _is_focused(index: int) -> bool:
 	return hovered == index or selected_stop == index
 
+func _draw_terrain() -> void:
+	var picture := regions.terrain if regions.active else WORLD
+	_terrain.draw_texture_rect(picture, Rect2(pan, AREA.size * zoom), false)
+	if regions.active: regions.paint_hover(self, _terrain)
+
 func draw_map() -> void:
 	if regions.active:
 		regions.paint(self)
@@ -552,17 +578,13 @@ func draw_map() -> void:
 		g.draw_ground(art, r)
 		local_marks(art, r, false)
 		return
-	art.draw_texture_rect(WORLD, r, false)
 	var camera := Transform2D(0, r.size / Trail.SIZE, 0, pan)
 	for i in world_areas:
 		if i > 0: trails[i].draw_trail(art, camera, _is_focused(i))
 	for i in world_areas:
 		draw_landmark(i)
 	for i in world_areas:
-		var rect := caption_rect(i)
-		var is_focused := _is_focused(i)
-		art.draw_texture_rect(PLATE_FOCUS if is_focused else PLATE, rect.grow(3), false)
-		label(art, g.zones[i].title, rect.get_center() + Vector2.UP, caption_size(), Color("902b20") if is_focused else Color("1d1a1b"))
+		draw_destination(art, caption_rect(i), i)
 	for i in world_areas:
 		if i > 0: draw_stop(i)
 	if can_show_heading():
@@ -646,25 +668,32 @@ func draw_landmark(i: int) -> void:
 	var tint := Color.WHITE.lerp(Color(1.12, 1.08, 1.06), t)
 	art.draw_texture_rect(g.zones[i].landmark_art, raised_rect(i), false, tint)
 
-func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
-	var shared := not regions.active and g.map_index == g.FOREST_BOSS
-	var here := i == (g.zone.destination if shared else g.map_index)
-	var locked := not here and g.zone_locked(i)
-	var is_focused := _is_focused(i)
-	var center := rect.get_center()
-	var color := PAPER if here else Color("fffbeb")
+func destination_style(here: bool, locked := false, area := -1) -> StyleBoxFlat:
+	var is_focused := area >= 0 and _is_focused(area)
 	var box := StyleBoxFlat.new()
 	box.bg_color = WINE if here else Color("202535f5")
-	if locked:
-		box.bg_color = Color("323444ed")
-		color = Color("d6dce6")
-	box.border_color = GOLD if selected_stop == i else (PAPER if is_focused else (GOLD if here else Color("101928cf")))
+	if locked: box.bg_color = Color("323444ed")
+	box.border_color = GOLD if here else Color("101928cf")
+	if is_focused: box.border_color = GOLD if selected_stop == area else PAPER
 	box.set_border_width_all(2 if here or is_focused else 1)
 	box.set_corner_radius_all(6)
 	box.shadow_color = Color("10152663")
 	box.shadow_offset = Vector2(0, 2)
 	box.shadow_size = 2
+	return box
+
+func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
+	var shared := is_route and g.map_index == g.FOREST_BOSS
+	var here := i == (g.zone.destination if shared else g.map_index)
+	var locked := not here and g.zone_locked(i)
+	var center := rect.get_center()
+	var color := PAPER if here else (Color("d6dce6") if locked else Color("fffbeb"))
+	var box := destination_style(here, locked, i)
 	node.draw_style_box(box, rect)
+	var title := g.zones[i].title
+	if is_route:
+		label(node, title, center, caption_size(), color)
+		return
 	var icon := Vector2(rect.position.x + 16, roundf(center.y))
 	if locked:
 		node.draw_arc(icon + Vector2.UP * 2, 4, PI, TAU, 12, color, 2, true)
@@ -673,8 +702,6 @@ func draw_destination(node: CanvasItem, rect: Rect2, i: int) -> void:
 	elif here:
 		node.draw_colored_polygon([icon + Vector2(-6,-7), icon + Vector2(7,0), icon + Vector2(-6,7)], GOLD)
 	if here or locked: center.x += 9
-	var title := g.zones[i].title
-	if i == g.DETENTION_WING and not regions.active: title += "  ·  15–30"
 	var pixels := 17
 	while pixels > 11 and hud.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > rect.size.x - 36:
 		pixels -= 1

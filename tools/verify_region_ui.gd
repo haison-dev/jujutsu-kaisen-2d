@@ -49,6 +49,7 @@ func check_map_drag(stage: CampusGame, area: int) -> void:
 	assert(atlas.visible and not atlas.dragging and atlas.selected_stop == prior)
 	assert(atlas.hovered == area and regions.preview_area(atlas) == area)
 	assert(not stage.destination.is_finite())
+	check_map_hover(stage, area, regions.point(atlas, area))
 	click(stage, atlas.position + atlas.link(area).get_center())
 	assert(atlas.selected_stop == area and not stage.destination.is_finite())
 
@@ -163,6 +164,30 @@ func check_controls(stage: CampusGame) -> void:
 	show_world(stage)
 	print("OK: seven side tabs, zoom slider bounds, locate, markers and area map")
 
+func check_map_hover(stage: CampusGame, id: int, anchor: Vector2) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var rest := regions.raised_rect(atlas, id)
+	var motion := InputEventMouseMotion.new()
+	motion.position = (atlas.position + atlas.AREA.position + anchor) * stage.hud.scale
+	stage._unhandled_input(motion)
+	assert(atlas.hovered == id)
+	atlas.advance_hover(0.04)
+	assert(atlas.lift[id] > 0.0 and atlas.lift[id] < 1.0)
+	atlas.advance_hover(0.4)
+	var crest := regions.raised_rect(atlas, id).position.y
+	assert(crest < rest.position.y)
+	atlas.advance_hover(0.32)
+	assert(atlas.lift[id] == 1.0 and absf(regions.raised_rect(atlas, id).position.y - crest) > 0.1)
+	if regions.overview:
+		assert(regions.island_at(anchor) == id)
+	else:
+		assert(regions.point(atlas, id) == anchor and regions.area_at(atlas, anchor) == id)
+	motion.position = (atlas.position + regions.LOCATE.get_center()) * stage.hud.scale
+	stage._unhandled_input(motion)
+	atlas.advance_hover(0.4)
+	assert(atlas.lift[id] == 0.0 and regions.raised_rect(atlas, id) == rest)
+
 func check_local_controls(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
@@ -259,9 +284,12 @@ func check_regions(stage: CampusGame) -> void:
 	for i in regions.ISLANDS.size():
 		click(stage, atlas.position + regions.TAB.get_center())
 		assert(regions.overview and regions.places.is_empty())
+		check_map_hover(stage, i, regions.ISLANDS[i])
 		click(stage, atlas.position + origin + regions.ISLANDS[i])
 		assert(not regions.overview and regions.selected == i and atlas.visible)
 		assert(regions.active and not regions.places.is_empty())
+		var landmark: int = regions.places.front()
+		check_map_hover(stage, landmark, regions.point(atlas, landmark))
 		check_region_paths(stage, i)
 		roads += regions.paths.size()
 		crossings += regions.exits.size()
