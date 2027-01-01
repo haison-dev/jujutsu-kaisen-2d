@@ -13,6 +13,7 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 - [Sukuna ở Giao lộ](../characters/enemies/story/duel_boss.gd) có vệt chém khóa hướng và [Lãnh địa](../characters/enemies/story/boss_domain.gd) rộng, mạnh hơn. Với Yuji cấp 80 không đồ, đứng trong vòng chịu tổng cộng 48,6% HP qua năm nhát. Đã kiểm tra né ngang, rời khu và các pha của những boss khác bằng Godot headless.
 - [Chuyển động năm boss](../characters/enemies/story/layers/motion.gd) dùng chung quỹ đạo tay khi đổi lớp tranh và nối chuyển động giữa các nhịp Lãnh địa. [Kiểm tra vùng](../tools/check_regions.gd) với `-- --only=saves` đạt 20 ca chuyển động. Đã so ảnh dựng CPU ở 720p và 1080p.
 - [Storyboard chính](storyboard/JJK-Storyboard.json) dùng để tra cảnh S01–S19, nhiệm vụ và tuyến khu vực. [Kiến trúc](architecture.md) và [bản đồ mã](BAN-DO-MA.md) chỉ vị trí triển khai.
+- [Bảng Dev / Tester](../world/settings/dev_tester.gd) mở bằng F10 sau khi chọn Test Yuji, Test Megumi hoặc Test Nobara. Chọn một trong 31 khu, đánh lại trận cốt truyện tại khu hiện tại, chỉnh cấp, tiềm năng, Yên, hồi đầy HP/CE, đặt lại hồi chiêu hoặc bật bất tử. Từ lần mở bảng đầu tiên, tiến độ chỉ lưu trong bộ nhớ đến khi rời nhân vật.
 
 <a id="bg02"></a>
 ## BG02 · Chạy và kiểm thử
@@ -20,6 +21,7 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 - Chạy từ dự án theo [README](../README.md#chạy-game) hoặc theo [hướng dẫn gói Windows](OPEN-TEST.md).
 - Bản Windows đã qua nhập tài nguyên, đóng gói đủ 31 khu và khởi động Godot headless 720 khung. Các lần kiểm tra headless gần nhất đạt đăng nhập, khu an toàn, chuyển động và chiến đấu của Yuji, cùng các ca quái và boss. Phần hình ảnh của những thay đổi gần nhất đã được xem bằng ảnh dựng CPU.
 - Dùng `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` để kiểm thử hoặc thêm `-StructureOnly` để kiểm tra cấu trúc, tài liệu và diff.
+- Ca Dev / Tester trong [check_campus.gd](../check_campus.gd) đã qua Godot headless với dịch chuyển, đánh lại S19, chỉnh chỉ số và xác nhận save giữ nguyên. Các nút đã qua kiểm tra thao tác headless. Bộ kiểm thử chung báo lỗi số khung đi của quái ở `check_curse_poses()`. Giao diện và cảm giác chơi còn cần xem trong cửa sổ game.
 
 <a id="bg03"></a>
 ## BG03 · Kế hoạch tiếp theo

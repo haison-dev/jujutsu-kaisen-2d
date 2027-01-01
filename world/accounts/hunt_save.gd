@@ -16,6 +16,7 @@ var _config := ConfigFile.new()
 var _path: String
 var _retired_gear: Array[String] = []
 var load_error := OK
+var is_session_only := false
 
 
 # A save belongs to the class that created it. Opening it as another class fails and leaves the file alone.
@@ -205,6 +206,8 @@ func _restore_experience(loaded: Progress, exp: int, cents: int, version: int) -
 func checkpoint() -> Error:
 	if load_error != OK:
 		return load_error
+	if is_session_only:
+		return OK
 	_config.set_value("hunt", "level", progress.level)
 	_config.set_value(SECTION, "version", VERSION)
 	_config.set_value(SECTION, "tactics_seen", tactics_seen)

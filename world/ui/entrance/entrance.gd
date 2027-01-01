@@ -364,6 +364,7 @@ func show_testers() -> void:
 		var which := Accounts.TestCharacters.CLASSES[i]
 		var tester := Button.new()
 		tester.text = Accounts.TestCharacters.title(which)
+		tester.tooltip_text = "Vào game rồi nhấn F10 để mở bảng Dev / Tester."
 		@warning_ignore("integer_division")
 		place(tester, Rect2(1385 + i % 2 * 242, 924 + i / 2 * 70, 232, 62), 25, IVORY)
 		tester.add_theme_stylebox_override("normal", style(Color("462333"), GOLD))
@@ -377,7 +378,7 @@ func enter_test(which: StringName) -> void:
 	if not message.text.is_empty(): return
 	submit.disabled = true
 	for tester in testers: tester.disabled = true
-	start_game()
+	start_game(true)
 
 func pick_character(index: int) -> void:
 	selected = index
@@ -428,12 +429,13 @@ func enter_game() -> void:
 	submit.disabled = true
 	start_game()
 
-func start_game() -> void:
+func start_game(is_test_character := false) -> void:
 	set_process(false)
 	var stage = campus.instantiate()
 	stage.player_name = account.nickname
 	stage.save_path = account.save_path
 	stage.class_id = account.class_id
+	stage.is_test_character = is_test_character
 	var tree := get_tree()
 	tree.root.add_child(stage)
 	tree.current_scene = stage

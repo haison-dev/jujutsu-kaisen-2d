@@ -64,6 +64,9 @@ const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Movement := preload("res://world/movement/campus_movement.gd")
 const AutoCombat := preload("res://world/combat/campus_auto_combat.gd")
 const Strike := preload("res://world/combat/campus_strike.gd")
+const DevTester := preload("res://world/settings/dev_tester.gd")
+var is_test_character := false
+var dev_tester: DevTester
 var max_life := 100
 var hurt := 0.0
 # Seconds since the last blow, given or taken.
@@ -608,6 +611,9 @@ func _ready() -> void:
 	life = max_life
 	energy = progress.max_energy
 	hud.expanded = training > 0
+	if is_test_character and OS.is_debug_build() and save.load_error == OK:
+		dev_tester = DevTester.new(self)
+		hud.shop.notify_player("F10  ·  Bảng Dev / Tester")
 	hero.position = SPAWN
 	move_player(0)
 	layout()
@@ -850,9 +856,9 @@ func transfer(to := -1) -> void:
 	movement.arrive(hero, entry if entry else zone.gates[0])
 	_settle_in()
 
-# Dungeons are the only places reached without walking. Without a spot the player starts at the first gate.
-func jump_to(area: int, at := Vector2.INF) -> void:
-	_enter_zone(area)
+# Private runs and the test sandbox start at the first gate unless given a position.
+func jump_to(area: int, at := Vector2.INF, replay := false) -> void:
+	_enter_zone(area, replay)
 	movement.arrive(hero, zone.gates[0])
 	if at.is_finite(): hero.position = constrain(at)
 	_settle_in()
@@ -893,7 +899,13 @@ func input_axis() -> Vector2:
 	return movement.input_axis()
 
 
+func _input(event: InputEvent) -> void:
+	if dev_tester and dev_tester.handle(event):
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if dev_tester and dev_tester.is_open(): return
 	if hud.binding_panel.handle(e): return
 	if hud.handbook.open:
 		hud.handbook.handle(e)
@@ -1272,6 +1284,7 @@ func update_targets(dt: float) -> void:
 			auto_combat.select_target(nearest,targets)
 
 func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0) -> bool:
+	if dev_tester and dev_tester.is_invulnerable: return false
 	if encounters.active == null or damage<=0 or hurt>0 or hero.vanished(): return false
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.dodges(progress): return false
@@ -1324,6 +1337,7 @@ func close_guides() -> void:
 	if hud.activities.open: hud.activities.toggle()
 
 func advance(dt: float) -> void:
+	if dev_tester and dev_tester.is_open(): return
 	settings.tick_combat_audio(dt, hero.buff > 0 and not megumi and not revival.waiting)
 	if exp_save_in > 0:
 		exp_save_in -= dt

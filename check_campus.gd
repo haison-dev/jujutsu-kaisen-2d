@@ -4808,6 +4808,91 @@ func check_forest_farm() -> void:
 	late.free()
 	print("Megumi forest Auto OK: 6 skills, boss, EXP, reload, cooldown, Eishu and return")
 
+func check_dev_tester() -> void:
+	const TestCharacters := preload("res://world/accounts/test_characters.gd")
+	var path := test_dir + "/dev_tester.cfg"
+	assert(TestCharacters.prepare(path, TestCharacters.Classes.MEGUMI) == OK)
+	var before := FileAccess.get_sha256(path)
+	var stage: CampusGame = CAMPUS.instantiate()
+	stage.save_path = path
+	stage.class_id = TestCharacters.Classes.MEGUMI
+	stage.is_test_character = true
+	root.add_child(stage)
+	stage.set_physics_process(false)
+	var open_panel := InputEventKey.new()
+	open_panel.keycode = KEY_F10
+	open_panel.pressed = true
+	if not OS.is_debug_build():
+		assert(stage.dev_tester == null)
+		stage.free()
+		assert(DirAccess.remove_absolute(path) == OK)
+		return
+	stage._input(open_panel)
+	var tester := stage.dev_tester
+	var panel := tester._panel
+	assert(panel.is_open() and stage.save.is_session_only)
+	var clock_before := stage.clock
+	stage.advance(1.0)
+	assert(stage.clock == clock_before)
+	panel.level_requested.emit(0)
+	assert(stage.level == TestCharacters.LEVEL)
+	panel.level_requested.emit(20)
+	assert(stage.level == 20 and stage.progress.lessons.reached_level == 20)
+	assert(stage.max_life == stage.progress.max_life and stage.life <= stage.max_life)
+	var attribute: String = stage.Progress.ATTRIBUTES[0]
+	var points: Dictionary[String, int] = {attribute: 10}
+	panel.stats_requested.emit(points)
+	assert(stage.progress.allocated == points)
+	points[attribute] = stage.progress.earned_points + 1
+	panel.stats_requested.emit(points)
+	assert(stage.progress.allocated[attribute] == 10)
+	panel.yen_requested.emit(1234)
+	assert(stage.progress.yen == 1234)
+	stage.life = 1
+	stage.energy = 0
+	panel.refill_requested.emit()
+	assert(stage.life == stage.max_life and stage.energy == stage.progress.max_energy)
+	stage.hero.cooldowns[1] = 5
+	stage.megumi.domain_cooldown = 20
+	panel.cooldown_reset_requested.emit()
+	assert(stage.hero.cooldown(1) == 0 and stage.megumi.domain_cooldown == 0)
+	panel.invulnerability_requested.emit(true)
+	panel.teleport_requested.emit(-1)
+	assert(stage.map_index == 0 and panel.is_open())
+	stage.dungeons.active = true
+	panel.teleport_requested.emit(30)
+	assert(stage.map_index == 0 and panel.is_open())
+	stage.dungeons.active = false
+	panel.teleport_requested.emit(30)
+	assert(stage.map_index == 30 and not panel.is_open() and stage.route_target == -1)
+	stage._input(open_panel)
+	panel.replay_requested.emit()
+	assert(stage.director.replay and stage.director.event.id == "s19" and not panel.is_open())
+	stage.progress.gear.equipped.clear()
+	var life_before := stage.life
+	assert(not stage.receive_damage(80, stage.hero.position, false) and stage.life == life_before)
+	stage._input(open_panel)
+	panel.invulnerability_requested.emit(false)
+	var close_panel := InputEventKey.new()
+	close_panel.keycode = KEY_ESCAPE
+	close_panel.pressed = true
+	stage._input(close_panel)
+	assert(not panel.is_open())
+	stage.receive_damage(80, stage.hero.position, false)
+	assert(stage.life < life_before)
+	stage._input(open_panel)
+	panel.teleport_requested.emit(0)
+	assert(stage.map_index == 0 and not panel.is_open())
+	stage.checkpoint()
+	stage.free()
+	assert(FileAccess.get_sha256(path) == before)
+	var normal := create_test_stage(path, TestCharacters.Classes.MEGUMI)
+	normal._input(open_panel)
+	assert(normal.dev_tester == null and not normal.save.is_session_only)
+	normal.free()
+	assert(DirAccess.remove_absolute(path) == OK)
+	print("OK: dev tester travel, replay, combat controls and isolated save")
+
 func run():
 	check_ground_collision()
 	check_megumi_motion()
@@ -4818,6 +4903,7 @@ func run():
 	check_megumi_practice()
 	check_summon_life()
 	assert(DirAccess.make_dir_absolute(test_dir) == OK)
+	check_dev_tester()
 	check_live_combat_with_panels()
 	check_spirit_aggro()
 	check_target_lock()
