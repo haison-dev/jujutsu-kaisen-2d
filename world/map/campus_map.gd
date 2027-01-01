@@ -8,9 +8,7 @@ const Zone := preload("res://world/zones/zone.gd")
 const RegionAtlas := preload("res://world/map/region_atlas.gd")
 const Trail := preload("res://world/map/trail.gd")
 const WORLD := preload("res://world/regions/tokyo/terrain.png")
-const HEADING := preload("res://world/map/heading.png")
 const TERRAIN_GRADE := preload("res://world/map/terrain_grade.gdshader")
-const HEADING_RECT := Rect2(0, 0, 225, 83)
 const OVERVIEW := RegionAtlas.LOCAL
 const CAMPUS := Rect2(535, 75, 112, 36)
 const EAST := RegionAtlas.LOCATE
@@ -587,16 +585,6 @@ func draw_map() -> void:
 		draw_destination(art, caption_rect(i), i)
 	for i in world_areas:
 		if i > 0: draw_stop(i)
-	if can_show_heading():
-		art.draw_texture_rect(HEADING, HEADING_RECT, false)
-
-func can_show_heading() -> bool:
-	# Reserve room for the lift before hover so the heading stays stable.
-	for i in world_areas:
-		if HEADING_RECT.intersects(landmark_rect(i).grow(10 * zoom)): return false
-		if HEADING_RECT.intersects(caption_rect(i)): return false
-		if i > 0 and HEADING_RECT.grow(STOP_RADIUS).has_point(stop_center(i)): return false
-	return true
 
 func landmark_base(i: int) -> Vector2:
 	var zone := g.zones[i]
