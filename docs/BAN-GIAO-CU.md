@@ -2,6 +2,12 @@
 
 Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.md).
 
+## Yuji · 30/12/2026
+
+- [Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/live-6.mp4) và [Hắc Thiểm Liên Kích](../.codex-attachments/tam-ky-nang/yuji/live-8.mp4) luân phiên [thế đấm ô 3 và 2](../characters/yuji/moves.gd). Ô 6 xòe năm tia xanh ở cú cuối. Ô 8 dồn [vòm điện đỏ đen](../characters/yuji/charged_fx.gd) qua bốn nhịp, chỉ lan ở 1,32 giây.
+- [Phá Địa Quyền](../.codex-attachments/tam-ky-nang/yuji/live-7.mp4) dùng cú đấm ô 2. Điện từ nắm tay, [nứt đất và đá bật](../characters/yuji/skill_fx.gd) tại tâm trúng lúc 0,34 giây.
+- Đạt `check_yuji_fx.gd` hai hướng 30/60/120 Hz khi bật ô 4, `check_stand.gd`, `check_eight_skills.gd -- --class=brawler` và `check_structure.gd`. Clip ghép CPU. [Thời gian gửi lệnh vẽ](../.codex-attachments/tam-ky-nang/yuji/reuseCPU.log) chưa bao gồm GPU.
+
 **29/12/2026** · Nhân viên trực tiếp phụ trách dịch vụ tại [trường](../.codex-attachments/npc-services/preview-0.png), [Phố ga Kawasaki](../.codex-attachments/npc-services/preview-7.png) và năm khu an toàn. Xem [cách đi và kiểm thử](BAN-GIAO-CU.md#khu-giao-vien).
 
 ## Kế hoạch ngày 28/12/2026

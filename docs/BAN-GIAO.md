@@ -4,6 +4,8 @@
 
 **Màu Yuji** · Tô theo dáng nghỉ trên [atlas đánh, chạy](../characters/yuji/parts.png) và [atlas đứng, cưỡi](../characters/figure/stand_parts.png). [Dựng màu sau đóng gói](../.codex-attachments/yuji-palette/GHI-CHU.md), [ảnh CPU trước và sau](../.codex-attachments/yuji-palette/truoc-sau.png). Godot `--headless` đạt `check_stand`, `check_yuji_fx`, `check_yuji_domain`, `check_forms`, `check_outfits` và `check_mount_art`. `verify.ps1` vướng lỗi có sẵn trong [check_picture_sets](../check_campus.gd#L967), ép `Sprite2D` thành `MeshInstance2D`. Chưa thử GPU hay chơi tay.
 
+**Màu ba lớp còn lại** · Megumi, Nobara và Panda dùng cách lên sáng của Yuji trên [atlas Megumi](../characters/megumi/parts.png), [Nobara](../characters/nobara/parts.png), [Panda](../characters/panda/parts.png) và atlas đứng, cưỡi. Đồng bộ [chân dung Megumi](../characters/megumi/head.png). [Dựng màu sau đóng gói](../.codex-attachments/class-palette/GHI-CHU.md), [ảnh CPU trước và sau ở 1080p](../.codex-attachments/roster-palette-review/phai-1080.png). Godot `--headless` đạt `check_stand`, `check_classes`, `check_forms`, `check_mount_art` và `check_entrance`. Ô Yuji và độ trong suốt giữ nguyên từng pixel. Chưa thử GPU hay chơi tay.
+
 **Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
 
 **MVP RC2** · Đồ boss ở S06, S12 và S17 còn trên đất sau hồi kết. Cẩm nang và Hoạt động tự đóng khi hiện bảng hồi sinh hoặc trang truyện. Thi diệt quái, giải đấu và phó bản có nhãn riêng, với một nút **Trở về** khi thua và giữ nguyên số bùa. [Luồng hồi kết](../world/campus.gd), [bảng lượt chơi](../world/ui/dungeon_panel.gd), [bảng hồi sinh](../world/ui/campus_revival_panel.gd).
@@ -60,12 +62,6 @@ Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` ho
 - Giản dị Lãnh địa là cách phòng thủ riêng, chặn tất trúng nhưng người chơi vẫn phải né đòn thường. Gây đủ sát thương lên người thi triển có thể phá kết giới.
 - Gợi ý hình ảnh gồm hai mép kết giới va nhau, vùng giao thoa đổi màu và vết nứt khi phòng thủ vỡ. Giữ rõ dấu báo đòn, báo khi boss mở, khi tranh chấp và khi tất trúng bị vô hiệu.
 - Thử Yuji, Megumi, Nobara và Panda với boss ở trong, ngoài và khi đi qua vùng giao thoa. Kiểm hai bên ngang sức, chênh lệch độ tinh luyện, né đòn thường khi đang phòng thủ, phá kết giới và dọn hiệu ứng khi gục hoặc đổi khu.
-
-## Yuji · 30/12/2026
-
-- [Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/live-6.mp4) và [Hắc Thiểm Liên Kích](../.codex-attachments/tam-ky-nang/yuji/live-8.mp4) luân phiên [thế đấm ô 3 và 2](../characters/yuji/moves.gd). Ô 6 xòe năm tia xanh ở cú cuối. Ô 8 dồn [vòm điện đỏ đen](../characters/yuji/charged_fx.gd) qua bốn nhịp, chỉ lan ở 1,32 giây.
-- [Phá Địa Quyền](../.codex-attachments/tam-ky-nang/yuji/live-7.mp4) dùng cú đấm ô 2. Điện từ nắm tay, [nứt đất và đá bật](../characters/yuji/skill_fx.gd) tại tâm trúng lúc 0,34 giây.
-- Đạt `check_yuji_fx.gd` hai hướng 30/60/120 Hz khi bật ô 4, `check_stand.gd`, `check_eight_skills.gd -- --class=brawler` và `check_structure.gd`. Clip ghép CPU. [Thời gian gửi lệnh vẽ](../.codex-attachments/tam-ky-nang/yuji/reuseCPU.log) chưa bao gồm GPU.
 
 ## Tạm dừng cuối ngày 29/12/2026
 
