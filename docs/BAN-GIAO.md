@@ -21,4 +21,4 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 <a id="bg03"></a>
 ## BG03 · Kế hoạch tiếp theo
 
-[Kế hoạch sau MVP](KE-HOACH.md) đang chờ mục tiêu mới. Các đề xuất và vấn đề ghi nhận trước đây nằm trong [ghi chú lưu trữ](luu-tru-mvp/GHI-CHU.md). Chi tiết các đợt triển khai và lần kiểm thử trước nằm trong [nhật ký bàn giao cũ](BAN-GIAO-CU.md).
+[Kế hoạch sau MVP](KE-HOACH.md) ưu tiên chơi từ cấp 1 đến hết S04 bằng cả ba lớp và kiểm tra tải lại trước khi cân bằng S05–S19. Kế hoạch ghi tiêu chí qua từng giai đoạn tới bản chơi thử Windows và phần mở rộng đề xuất. Kiểm tra tài liệu bằng lệnh ở BG02 với `-StructureOnly`. Các đề xuất cũ nằm trong [ghi chú lưu trữ](luu-tru-mvp/GHI-CHU.md) và [nhật ký bàn giao cũ](BAN-GIAO-CU.md).
