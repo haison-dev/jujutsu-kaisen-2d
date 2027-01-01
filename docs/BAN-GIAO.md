@@ -2,7 +2,7 @@
 
 **Quy trình Codex** · [29 tác vụ](PHAN-CONG-AI.md) đã đối chiếu với 5 [cấu hình subagent Codex](../.codex/agents/). Vẽ dùng Astra xhigh. `tools/verify.ps1 -StructureOnly` đạt kiểm tra cấu trúc và tài liệu. Cấu hình cũ được lưu ở bản `dedd720`.
 
-**Yuji** · [Dáng nghỉ](../characters/yuji/idle.png) khi bỏ ngoại trang. Đạt `godot --headless --script res://tools/check_stand.gd` hai hướng 30/60/120 Hz. [Ảnh CPU](../.codex-attachments/duyet-yuji-truc-tiep/idle-game-cpu.png) còn áo tím lúc chạy, đánh. Chưa thử GPU hay chơi tay.
+**Màu Yuji** · Tô theo dáng nghỉ trên [atlas đánh, chạy](../characters/yuji/parts.png) và [atlas đứng, cưỡi](../characters/figure/stand_parts.png). [Dựng màu sau đóng gói](../.codex-attachments/yuji-palette/GHI-CHU.md), [ảnh CPU trước và sau](../.codex-attachments/yuji-palette/truoc-sau.png). Godot `--headless` đạt `check_stand`, `check_yuji_fx`, `check_yuji_domain`, `check_forms`, `check_outfits` và `check_mount_art`. `verify.ps1` vướng lỗi có sẵn trong [check_picture_sets](../check_campus.gd#L967), ép `Sprite2D` thành `MeshInstance2D`. Chưa thử GPU hay chơi tay.
 
 **Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
 
