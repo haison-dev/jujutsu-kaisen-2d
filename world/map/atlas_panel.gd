@@ -78,7 +78,9 @@ static func _header(view) -> void:
 	Look.shaded(view, title, Look.LIGHT, Color("dda044"))
 	view.draw_line(Vector2(179,-10), Vector2(139,48), Look.LIGHT, 3, true)
 	_text(view, view, "BẢN ĐỒ", Vector2(53,19), 29, Color.WHITE, 8)
-	if view.world:
+	if not view.world:
+		_local_legend(view)
+	elif not regions.overview:
 		_pin(view, Vector2(217, 22))
 		_text(view, view, "Vị trí", Vector2(261,22), 18, Look.LIGHT)
 		_badge(view, view, Vector2(340,22), false)
@@ -87,8 +89,6 @@ static func _header(view) -> void:
 		_text(view, view, "Nhiệm vụ", Vector2(554,22), 18, Look.LIGHT)
 		_quest(view, view, Vector2(653,22), true)
 		_text(view, view, "Trả nhiệm vụ", Vector2(734,22), 18, Look.LIGHT)
-	else:
-		_local_legend(view)
 	Look.cross(view, regions.CLOSE)
 	var heading := "BẢY VÙNG"
 	if not view.world:
@@ -139,6 +139,7 @@ static func _tabs(view) -> void:
 		var levels: Vector2i = Zone.REGION_LEVELS[i]
 		_text(view, view, Zone.REGION_TITLES[i], mid - Vector2(0,10), 19, Color.WHITE, 4)
 		_text(view, view, "Cấp %d–%d" % [levels.x, levels.y], mid + Vector2(0,12), 15, Look.INK if active else Look.CREAM)
+		if regions.overview: continue
 		if i == view.g.zone.region: _pin(view, rect.position + Vector2(23, 30))
 		if goal >= 0 and i == view.g.zones[goal].region:
 			_quest(view, view, rect.end - Vector2(37,30), view.g.progress.story.step == view.g.Story.Step.REPORT)
@@ -178,6 +179,11 @@ static func _local_preview(view) -> void:
 
 static func _preview(view) -> void:
 	var regions = view.regions
+	if regions.chapter_target(view.g) >= 0:
+		_button(view, regions.CHAPTER, "Tìm nhiệm vụ", true)
+	else:
+		_text(view, view, "M / Esc   ·   Đóng", regions.CHAPTER.get_center(), 17, Look.CREAM)
+	if regions.overview: return
 	var area: int = regions.preview_area(view)
 	var zone: Zone = view.g.zones[area]
 	_thumbnail(view, zone)
@@ -186,9 +192,7 @@ static func _preview(view) -> void:
 	var status: String = view.route_requirement(area)
 	var second_line := ""
 	var locked := not status.is_empty()
-	if regions.overview:
-		status = "Chọn một đảo hoặc bấm tên vùng bên phải"
-	elif status.is_empty():
+	if not locked:
 		if area == view.g.map_index and view.g.dungeons.hunt:
 			var run = view.g.dungeons
 			status = run.current().title + "    ·    " + run.activities.headline(view.g)
@@ -222,18 +226,14 @@ static func _preview(view) -> void:
 	var jobs: PackedStringArray = regions.side_jobs(view.g, area)
 	var action: String = regions.chapter_action(view.g, area)
 	if not action.is_empty(): jobs.insert(0, action)
-	if not regions.overview and not jobs.is_empty(): title += "    ·    " + "   /   ".join(jobs)
-	elif not locked and not regions.overview and area != view.g.map_index:
+	if not jobs.is_empty(): title += "    ·    " + "   /   ".join(jobs)
+	elif not locked and area != view.g.map_index:
 		if view.g.dungeons.active: title += "    ·    " + view.g.guide.exit_label(view.g) + " để chuyển khu"
 		else: title += "    ·    Bấm mốc để đi"
 	var two_rows := not second_line.is_empty()
 	view.hud.text(title, Vector2(431, 611 if two_rows else 618), fitted_size(view, title, 540, 19), Look.LIGHT, 2, view)
 	view.hud.text(status, Vector2(431, 635 if two_rows else 646), fitted_size(view, status, 540, 17), Look.CREAM, 0, view)
 	if two_rows: view.hud.text(second_line, Vector2(431, 657), 17, Look.CREAM, 0, view)
-	if regions.chapter_target(view.g) >= 0:
-		_button(view, regions.CHAPTER, "Tìm nhiệm vụ", true)
-	else:
-		_text(view, view, "M / Esc   ·   Đóng", regions.CHAPTER.get_center(), 17, Look.CREAM)
 
 static func _route_tabs(view) -> void:
 	for region: int in view.ROUTE_REGIONS:

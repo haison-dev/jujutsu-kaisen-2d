@@ -3,7 +3,6 @@ extends RefCounted
 # The seven islands are painted in two rows. Centers are in local map pixels.
 const Zone := preload("res://world/zones/zone.gd")
 const SEA := preload("res://world/map/atlas.png")
-const Trail := preload("res://world/map/trail.gd")
 const AtlasPanel := preload("res://world/map/atlas_panel.gd")
 const Spawn := preload("res://world/encounters/encounter_spawn.gd")
 const TAB := Rect2(796, 75, 137, 36)
@@ -17,10 +16,6 @@ const MINUS := Vector2(-4, 535)
 const ISLANDS := [
 	Vector2(118, 108), Vector2(333, 108), Vector2(553, 108), Vector2(772, 108),
 	Vector2(739, 318), Vector2(443, 318), Vector2(164, 318)
-]
-const BRIDGES := [
-	Vector2(228, 127), Vector2(443, 128), Vector2(661, 127),
-	Vector2(822, 222), Vector2(594, 335), Vector2(297, 333)
 ]
 # Tokyo's terrain.png is reserved for the separate, layered route diagram.
 const TERRAIN := [
@@ -252,9 +247,13 @@ func _build_patch(id: int, canvas: Vector2) -> ArrayMesh:
 	var vertices := PackedVector2Array([Vector2(0.5, 0.5)])
 	var colors := PackedColorArray([Color.WHITE])
 	var indices := PackedInt32Array()
-	var solid := 0.86 if overview else 0.62
+	var solid := 0.96 if overview else 0.62
 	for i in SEGMENTS:
-		var ray := Vector2.from_angle(TAU * i / SEGMENTS) * 0.5
+		var ray := Vector2.from_angle(TAU * i / SEGMENTS)
+		if overview:
+			# A wider shoulder keeps the bridge and the station's platform intact.
+			ray /= pow(pow(ray.x, 4) + pow(ray.y, 4), 0.25)
+		ray *= 0.5
 		vertices.append(vertices[0] + ray * solid)
 		vertices.append(vertices[0] + ray)
 		colors.append(Color.WHITE)
@@ -369,19 +368,13 @@ func _trail(art: Control, start: Vector2, end: Vector2) -> void:
 
 func _paint_islands(view) -> void:
 	var art: Control = view.art
-	for i in BRIDGES.size():
-		art.draw_set_transform(BRIDGES[i], PI * 0.5 if i == 3 else 0.0)
-		art.draw_texture_rect(Trail.BRIDGE, Rect2(-31, -11, 62, 22), false)
-	art.draw_set_transform(Vector2.ZERO)
 	for i in Zone.REGION_TITLES.size():
-		var center: Vector2 = ISLANDS[i] + Vector2(0, 80)
+		var center: Vector2 = ISLANDS[i] + Vector2(0, 86)
 		var levels: Vector2i = Zone.REGION_LEVELS[i]
 		var box: StyleBoxFlat = view.destination_style(view.g.zone.region == i, false, i)
 		art.draw_style_box(box, Rect2(center - Vector2(99, 26), Vector2(198, 52)))
-		view.label(art, Zone.REGION_TITLES[i], center - Vector2(0, 10), 17, view.PAPER)
-		view.label(art, "Cấp %d–%d" % [levels.x, levels.y], center + Vector2(0, 10), 15, view.GOLD)
-		if view.g.zone.region == i:
-			view.mark(art, center - Vector2(0, 37), 0, 9)
+		view.label(art, Zone.REGION_TITLES[i], center - Vector2(0, 10), 19, view.PAPER)
+		view.label(art, "Cấp %d–%d" % [levels.x, levels.y], center + Vector2(0, 11), 16, view.GOLD)
 
 func preview_area(view) -> int:
 	if overview: return view.g.map_index

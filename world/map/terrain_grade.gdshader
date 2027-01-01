@@ -8,6 +8,6 @@ void fragment() {
 	float chroma = high - min(paint.r, min(paint.g, paint.b));
 	float light = dot(paint, vec3(0.299, 0.587, 0.114));
 	float saturation = chroma / max(high, 0.0001);
-	float weight = light / max(light + 1.08 * chroma * saturation, 0.0001);
+	float weight = light / max(light + 1.22 * chroma * saturation, 0.0001);
 	COLOR.rgb = mix(vec3(light), paint, weight);
 }
