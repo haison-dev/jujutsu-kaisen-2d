@@ -21,7 +21,6 @@ const YUJI_SKILLS := preload("res://characters/yuji/skills.png")
 const DOMAIN_ICONS := {
 	CampusGame.Classes.YUJI: preload("res://characters/yuji/domain_icon.png"),
 	CampusGame.Classes.NOBARA: preload("res://characters/nobara/domain_icon.png"),
-	CampusGame.Classes.PANDA: preload("res://characters/panda/domain_icon.png"),
 }
 # Source centers in combat slot order, starting with the basic attack.
 const SKILL_CENTERS: Array[Vector2] = [
@@ -140,11 +139,7 @@ func _ready() -> void:
 	add_child(_growth_layer)
 	add_child(atlas)
 	bag.character.attach(self)
-	if g.class_id == g.Classes.PANDA:
-		var guardian := preload("res://characters/panda/fx.gd").new()
-		guardian.attach(g)
-		growth.hits_cleared.connect(guardian.reset)
-	elif g.class_id == g.Classes.NOBARA:
+	if g.class_id == g.Classes.NOBARA:
 		var effects := preload("res://characters/nobara/nails.gd").new()
 		effects.attach(g)
 		growth.hits_cleared.connect(effects.reset)
@@ -550,7 +545,7 @@ func show_domain_info() -> void:
 func domain_origin() -> String:
 	match g.class_id:
 		CampusGame.Classes.YUJI: return "tên do game đặt"
-		CampusGame.Classes.PANDA, CampusGame.Classes.NOBARA: return "thiết kế riêng của game"
+		CampusGame.Classes.NOBARA: return "thiết kế riêng của game"
 	return ""
 
 func domain_caption() -> String:

@@ -16,7 +16,7 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 
 - Bấm **K** để xem Đánh thường cấp 1–10 trước tám chiêu. [Bảng Kỹ năng](../world/ui/campus_lesson_panel.gd) so sánh sát thương và tốc đánh cấp kế theo [luật thành thục](../world/progression/campus_lessons.gd). Đạt `check_basic_attack.gd` và `check_basic_attack_panel.gd` cho bốn lớp, kể cả cấp tối đa.
 - Đạt cấp 40 và nhận thưởng S09, gặp Ijichi đổi 40 mảnh để học Lãnh địa. [Ô 8 mặc định](../world/combat/skill_bar.gd) của Yuji, Nobara và Panda trở về chiêu lớn đã học khi Lãnh địa đang mở hoặc hồi. Đồng hồ riêng dưới chân dung. Sân Ga Ký Ức là tên game đặt cho Yuji. Vạn Đinh Cộng Hưởng của Nobara và Tam Hồn Đồng Tâm của Panda là thiết kế riêng của game.
-- Đạt `check_player_domain.gd` với `-- --only=rules` và `-- --only=classes`, `check_skill_bar.gd`, `check_dungeon_panel.gd`. [Yuji](../tools/check_yuji_domain.gd), [Nobara](../tools/check_nobara_domain_fx.gd) và [Panda](../tools/check_panda_domain_fx.gd) giữ ấn đúng 1,20 giây qua luồng di chuyển thật. Đã kiểm sáu nhịp và đổi khu. Dáng tay Yuji là bản diễn giải của game.
+- Đạt `check_player_domain.gd` với `-- --only=rules` và `-- --only=classes`, `check_skill_bar.gd`, `check_dungeon_panel.gd`. [Yuji](../tools/check_yuji_domain.gd), [Nobara](../tools/check_nobara_domain_fx.gd) và Panda giữ ấn đúng 1,20 giây qua luồng di chuyển thật. Đã kiểm sáu nhịp và đổi khu. Dáng tay Yuji là bản diễn giải của game.
 - Bấm **C → Sưu tập** để [xem thử, mua, dùng, tháo hoặc ẩn](../world/ui/inventory/wardrobe_panel.gd) năm thú cưỡi và sáu ngoại trang. Có 13 danh hiệu theo thành tích. Thú cưỡi tăng tốc ngoài giao tranh khi đang hiện. Đạt `check_wardrobe.gd` và `check_wardrobe_panel.gd`, gồm giá, nhận danh hiệu, lỗi lưu và tải lại.
 - Chạy `godot --headless --audio-driver Dummy --script res://tools/<tên bài thử>` theo [mục 09](../QUY-CHUAN-CODING.md#tests). Các bảng đã thử ở 720p và 1080p. Chưa duyệt hình trên cửa sổ game.
 
@@ -79,11 +79,11 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 
 ### Panda · 29/12/2026
 
-- [Ô 8 Tam Lõi Hợp Kích](../.codex-attachments/tam-ky-nang/panda/panda-8.gif) đánh tay gần lúc 0,34 giây, chuyển sang tay xa lúc 0,74 giây và húc sừng lúc 1,18 giây. [Ba bóng lõi](../characters/panda/fx.gd) dùng hình tại chỗ. Ánh khiên thu về ngực theo kết quả nhịp cuối. Đã thử cả ngắt giữa chuỗi và dùng lại.
+- [Ô 8 Tam Lõi Hợp Kích](../.codex-attachments/tam-ky-nang/panda/panda-8.gif) đánh tay gần lúc 0,34 giây, chuyển sang tay xa lúc 0,74 giây và húc sừng lúc 1,18 giây. Ba bóng lõi dùng hình tại chỗ. Ánh khiên thu về ngực theo kết quả nhịp cuối. Đã thử cả ngắt giữa chuỗi và dùng lại.
 - [Ô 7 Địa Chấn](../.codex-attachments/tam-ky-nang/panda/panda-7.gif) nện hai tay lúc 0,42 giây. Dư chấn lúc 0,82 giây nối 11 vết nứt của vòng đầu, bán kính gốc tăng từ 240 lên 340. Đã kiểm tra cả mục tiêu chỉ trúng vòng ngoài và chạy thêm `check_classes.gd -- --only=moves` đạt.
-- [Ô 6 Húc Sừng](../.codex-attachments/tam-ky-nang/panda/panda-6.gif) lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. [Cặp sừng](../characters/panda/impact.gd) xoay theo cằm, vệt vàng kéo từ điểm xuất phát. [Bài thử](../tools/check_panda_fx.gd) kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.
+- [Ô 6 Húc Sừng](../.codex-attachments/tam-ky-nang/panda/panda-6.gif) lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. Cặp sừng xoay theo cằm, vệt vàng kéo từ điểm xuất phát. Bài thử kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.
 
-- [Ô 5 Thủ Thế](../.codex-attachments/tam-ky-nang/panda/panda-5.gif) khoanh tay lúc 0,28 giây, giữ chân trụ và trở lại dáng nghỉ lúc 0,70 giây. [Viền vai và cổ tay](../characters/panda/fx.gd) theo giảm sát thương trong bốn giây. [Bộ dựng hình](../characters/figure/fight_moves.gd) cho phép [Panda](../characters/panda/moves.gd) đổi thứ tự tay mà không đổi dáng nghỉ.
+- [Ô 5 Thủ Thế](../.codex-attachments/tam-ky-nang/panda/panda-5.gif) khoanh tay lúc 0,28 giây, giữ chân trụ và trở lại dáng nghỉ lúc 0,70 giây. Viền vai và cổ tay theo giảm sát thương trong bốn giây. [Bộ dựng hình](../characters/figure/fight_moves.gd) cho phép Panda đổi thứ tự tay mà không đổi dáng nghỉ.
 - Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_panda_fx.gd`, `check_stand.gd` hai hướng ở 30/60/120 Hz, `check_eight_skills.gd -- --class=guardian`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF so dáng nghỉ và khớp bằng CPU. Chưa xem hiệu ứng trong cửa sổ game.
 
 ### Thi diệt quái · 29/12/2026
@@ -259,7 +259,7 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 ## Bản chính · bốn nhân vật và trang bị theo lớp
 
 - Đã gộp `thu/ngam-ban-nobara` đến `f6ab993b8c91` vào `main`. Mở `./play.ps1` ở gốc dự án. Nếu PowerShell chặn tệp, dùng `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\play.ps1` cho lần mở đó. [Màn tạo nhân vật](../world/ui/entrance/entrance.gd) có Yuji, Megumi, Nobara và Panda. Mỗi tài khoản vẫn có ba ô lưu.
-- [Nobara](../characters/nobara/motion.gd) vừa di chuyển vừa bắn đinh bằng Space. [Panda](../characters/panda/fx.gd) có bốn chiêu và hiệu ứng Lõi Khỉ đột màu vàng. [Hào quang chiêu 4](../characters/figure/energy_aura.gd) bao quanh cả bốn lớp. Đã sửa thứ tự vẽ của Megumi và lỗi shader khi chạy headless.
+- [Nobara](../characters/nobara/motion.gd) vừa di chuyển vừa bắn đinh bằng Space. Panda có bốn chiêu và hiệu ứng Lõi Khỉ đột màu vàng. [Hào quang chiêu 4](../characters/figure/energy_aura.gd) bao quanh cả bốn lớp. Đã sửa thứ tự vẽ của Megumi và lỗi shader khi chạy headless.
 - **Cửa hàng → Trang bị** chọn sẵn lớp và khoảng cấp. [36 bộ](../world/equipment/shop_sets.gd) gồm 216 món, dùng [72 hình](../world/ui/art/shop_gear.png) theo lớp, ô và phẩm. Phẩm đổi ở cấp 10 và 30. [Bảng nhân vật](../world/ui/inventory/campus_character_panel.gd) và [hồn hồi sinh](../characters/yuji/respawn_effect.gd) dùng đúng hình Nobara và Panda. Đã ẩn đinh và vòng đỏ lúc hồn nhập lại.
 - [Nhẫn](../world/equipment/hunt_equipment.gd) từ Sử thi trở lên của Yuji và Panda cộng công thể thuật, kể cả nhẫn đã lưu. Save không phân biệt nguồn rơi. Giữ nguyên ngọc, cường hóa và dòng phụ đã có. Chỉ đổi cách chọn dòng phụ khi mua mới. Tránh dùng bản cũ `25938eb` với save có đồ mới vì bản đó không đọc được mã món.
 - Godot 4.5.1 nhập tài nguyên trên `main` không báo lỗi. Đã mở toàn màn hình từ thư mục gốc, cửa sổ vào Cao chuyên Tokyo và phản hồi. Claude báo `3fa15a3` đạt 17/17 bài, `01721ce` đã kiểm tra giao dịch 216 món và ảnh ở 720p, 1080p. Ảnh đối chiếu nằm tại `.codex-attachments/gear-portraits/` trong bản làm việc gốc.
@@ -278,7 +278,7 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 
 ## Tranh chiến đấu của ba nhân vật
 
-- 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../characters/megumi/source/), [Nobara](../characters/nobara/source/) và [Panda](../characters/panda/source/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
+- 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../characters/megumi/source/), [Nobara](../characters/nobara/source/) và Panda. Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
 - Godot 4.5.1 nhập dự án thành công. Chạy `--windowed --script res://tools/figure/preview_combat_board.gd` từ gốc dự án để xuất lại [bảng 15 dáng](../tools/figure/preview_combat_board.gd). Đã xem ảnh xuất và đối chiếu đủ 15 tệp với bản thử.
 
 ## Trang bị cấp 1–80 và đục lỗ

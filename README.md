@@ -6,7 +6,7 @@ Game hành động pixel 2D. Hoàn thành bài tập ở Cao chuyên Tokyo rồi
 
 ## Storyboard
 
-[Thiết kế nhân vật, chỉ số 4 class và bộ kỹ năng Megumi](docs/storyboard/character-classes.md)
+[Thiết kế nhân vật và bộ kỹ năng Megumi](docs/storyboard/character-classes.md)
 
 [Mở sơ đồ tương tác](docs/storyboard/JJK-Storyboard.html) · [Đọc bản PDF](docs/storyboard/JJK-Storyboard.pdf) · [Tra dữ liệu thiết kế](docs/storyboard/JJK-Storyboard.json) · [Bảng âm thanh](docs/storyboard/JJK-Audio.csv)
 
@@ -19,11 +19,11 @@ Các mục đề xuất mô tả hướng phát triển. Khi đối chiếu tín
 Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**. Màn hình tải `world/ui/entrance/entrance.tscn` mở trước sân trường.
 
 1. Chọn **Đăng ký** để tạo tài khoản trên máy. Dùng mật khẩu riêng cho bản thử, dài tối thiểu 8 ký tự.
-2. Đăng nhập rồi chọn một ô trống. Chọn **Võ đấu sư**, **Triệu hồi sư**, **Thuật sư** hoặc **Hộ vệ**, nhập tên riêng từ 2 đến 16 ký tự và bấm **Tạo và vào game**.
+2. Đăng nhập rồi chọn một ô trống. Chọn **Võ đấu sư**, **Triệu hồi sư** hoặc **Thuật sư**, nhập tên riêng từ 2 đến 16 ký tự và bấm **Tạo và vào game**.
 3. Mỗi tài khoản có tối đa bốn nhân vật. Mỗi nhân vật giữ nguyên lớp và có tiến độ, trang bị, phím tắt riêng trong `user://accounts/`. Nhân vật cũ ở ô đầu. Bản lưu `user://hunt.cfg` vẫn được giữ riêng.
 4. Chọn **Cài đặt → Lưu và đăng xuất**, đăng nhập lại rồi chọn nhân vật khác hoặc tạo nhân vật mới.
 
-Trong bản debug, sau khi đăng nhập, chọn Yuji, Megumi, Nobara hoặc Panda ở mục **Nhân vật test** để vào sân trường ở cấp 80. Mỗi nhân vật thử đã mở kỹ năng, Lãnh địa và các khu vực, có tệp lưu riêng và không chiếm ô nhân vật của tài khoản.
+Trong bản debug, sau khi đăng nhập, chọn Yuji, Megumi hoặc Nobara ở mục **Nhân vật test** để vào sân trường ở cấp 80. Mỗi nhân vật thử đã mở kỹ năng, Lãnh địa và các khu vực, có tệp lưu riêng và không chiếm ô nhân vật của tài khoản.
 
 Trên Windows, chạy `./play.ps1 -GodotPath <đường-dẫn-tới-Godot.exe>` từ PowerShell để mở toàn màn hình.
 
@@ -156,7 +156,7 @@ Biểu tượng **Nhân vật** mở thẳng bảng chỉ số để xem EXP, HP
 
 Bấm biểu tượng mắt cạnh mỗi ô để ẩn hoặc hiện riêng từng mục. Mắt gạch chéo nghĩa là đã ẩn. Tùy chọn được lưu kể cả khi ô đang trống, không tháo đồ hay đổi chỉ số. Bấm vào ô để xem chi tiết.
 
-Trong **Trang bị**, chọn **Đã có** để xem đồ trong túi hoặc **Danh mục** để tra cứu cả 16 món. Chọn nghề có chữ **(bạn)** để lọc đồ mặc được và chọn thêm độ hiếm nếu cần. Bộ lọc giữ cả đồ dùng chung. Biểu tượng khóa đánh dấu món chưa sở hữu hoặc khác nghề. Bản hiện tại chơi bằng Võ đấu sư, vẫn dùng được 12 món cũ. Bốn món mới thuộc Triệu hồi sư, Thuật sư, Hộ vệ và Hỗ trợ.
+Trong **Trang bị**, chọn **Đã có** để xem đồ trong túi hoặc **Danh mục** để tra cứu các món. Chọn nghề có chữ **(bạn)** để lọc đồ mặc được và chọn thêm độ hiếm nếu cần. Bộ lọc giữ cả đồ dùng chung. Biểu tượng khóa đánh dấu món chưa sở hữu hoặc khác nghề. Bản hiện tại chơi bằng Võ đấu sư, vẫn dùng được 12 món cũ. Đồ riêng theo nghề có thể lọc trong Danh mục.
 
 Viền ô và tên trong khung thông tin cho biết độ hiếm. Từ Thường đến Thần thoại, cấp mặc lần lượt là 1, 2, 3, 5, 7, 9 và số ô khảm là 0, 0, 1, 1, 2, 3. Các ô hiện để trống, chưa có thao tác gắn ngọc. Ngón tay Sukuna dùng lại mã lưu của Ấn chú nguyệt thực. Trang bị đang mặc từ bản cũ vẫn hoạt động. Sau khi tháo, cần đủ cấp để mặc lại.
 

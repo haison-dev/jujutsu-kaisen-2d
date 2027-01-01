@@ -24,7 +24,7 @@ func run() -> void:
 		if only in ["", "bosses"]: check_bosses()
 		if only in ["", "auto-bosses"]: check_auto_bosses()
 		if only in ["", "auto"]:
-			for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]: check_auto_fight(class_id)
+			for class_id: StringName in [&"brawler", &"summoner", &"caster"]: check_auto_fight(class_id)
 	finish()
 
 func finish() -> void:
@@ -415,7 +415,7 @@ func check_auto_bosses() -> void:
 	var picked := ""
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--class="): picked = argument.get_slice("=", 1)
-	for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+	for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 		if picked not in ["", String(class_id)]: continue
 		for place: String in PLACES:
 			var row := []

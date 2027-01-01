@@ -68,7 +68,6 @@ func run() -> void:
 		check_gate()
 		check_skills()
 		check_auto()
-		check_panda()
 		print("OK: %d Hz" % rate if failures == 0 else "Có lỗi ở %d Hz" % rate)
 	finish()
 
@@ -408,7 +407,7 @@ func check_fall() -> void:
 		stage.hurt = 0.0
 		stage.life = 1
 		stage.combat.shield = 0
-		stage.receive_damage(5000, stage.targets[0].position, false, stage.level, 0.0, stage.targets[0])
+		stage.receive_damage(5000, stage.targets[0].position, false, stage.level, 0.0)
 	var at := stage.hero.position
 	var count := thrown.size()
 	run_for(stage, 0.5)
@@ -486,14 +485,3 @@ func check_auto() -> void:
 	stage.free()
 
 # The other classes keep their feet planted.
-func check_panda() -> void:
-	var stage := arena([Vector2(120, 0)], Classes.PANDA)
-	stage.destination = stage.hero.position + Vector2(-500, 0)
-	hold(KEY_SPACE)
-	step(stage)
-	check(stage.arts.action == 0 and not stage.destination.is_finite() and not stage.arts.kites, "Panda vẫn dừng lại để đánh")
-	hold(KEY_A)
-	var at := stage.hero.position
-	run_for(stage, 0.1)
-	check(stage.hero.position == at, "Panda không chạy khi đang đánh")
-	stage.free()

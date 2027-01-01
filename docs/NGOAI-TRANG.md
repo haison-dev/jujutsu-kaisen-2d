@@ -17,9 +17,8 @@
 | Yuji | `brawler` | Cho phép | Giữ chuyển động và kỹ năng Yuji |
 | Megumi | `summoner` | Cho phép | Giữ động tác kết ấn, thức thần và kỹ năng Megumi |
 | Nobara | `caster` | Chặn | Bộ riêng giữ khớp tay và búa |
-| Panda | `guardian` | Chặn | Bộ riêng giữ vóc gấu và tỷ lệ tay chân Panda |
 
-Tên và mẫu của các bộ dành riêng cho Nobara và Panda chưa chốt. Sáu bộ cũ tiếp tục dùng như trước. [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và phần hình thống nhất dùng [`Form.supports(outfit: String, class_id: StringName)`](../characters/figure/form.gd). Với hai mã biến hình, lớp trống hoặc lạ cũng bị chặn. Chưa thêm trường lớp vào `Wardrobe.entry(id)`. Khi ghép luật, dùng cùng một điều kiện cho hình, giao diện và cơ chế để tránh lệch danh sách cho phép.
+Tên và mẫu của các bộ dành riêng cho Nobara chưa chốt. Sáu bộ cũ tiếp tục dùng như trước. [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và phần hình thống nhất dùng [`Form.supports(outfit: String, class_id: StringName)`](../characters/figure/form.gd). Với hai mã biến hình, lớp trống hoặc lạ cũng bị chặn. Chưa thêm trường lớp vào `Wardrobe.entry(id)`. Khi ghép luật, dùng cùng một điều kiện cho hình, giao diện và cơ chế để tránh lệch danh sách cho phép.
 
 <a id="cach-ve"></a>
 ## Cách vẽ ngoại trang biến hình
@@ -70,6 +69,6 @@ Giữ các trường `name`, `level`, `chapter`, `yen`, `points` của `Wardrobe
 ## Kiểm tra trước khi báo xong
 
 - Mở rộng [check_wardrobe](../tools/check_wardrobe.gd) và [check_wardrobe_panel](../tools/check_wardrobe_panel.gd). Với Yuji và Megumi, thử mua, xem trước, mặc Gojo → Sukuna → Gojo, ẩn, hiện, tháo, đổi nhân vật, đăng nhập lại và lưu thất bại. So HP hiện tại, HP tối đa, tốc độ hồi CE và chỉ số chiến đấu với bộ gốc. Đảm bảo đủ dòng không tràn ở 720p và 1080p.
-- Với Nobara và Panda, thử cả hai mã qua giao diện và gọi trực tiếp `buy()`, `wear()`. Tạo bản lưu thử có bộ sai lớp trong cả `owned` và `worn`, nạp → ghi → nạp lại. Kiểm quyền sở hữu còn nguyên, không mặc nhầm, không đổi hình, chỉ số hay EXP. Kiểm sáu bộ cũ vẫn dùng được trên bốn lớp.
+- Với Nobara, thử cả hai mã qua giao diện và gọi trực tiếp `buy()`, `wear()`. Tạo bản lưu thử có bộ sai lớp trong cả `owned` và `worn`, nạp → ghi → nạp lại. Kiểm quyền sở hữu còn nguyên, không mặc nhầm, không đổi hình, chỉ số hay EXP. Kiểm sáu bộ cũ vẫn dùng được trên ba lớp.
 - Ví dụ với EXP +10%, thưởng 100 thành 110, nhận 1,20 từ sát thương thành 1,32. Số dư 0,70 trước đó tăng thành 2,02. Xem thử hoặc tháo thì thưởng 100 vẫn là 100. Còn thiếu 0,50 để đạt cấp 80 chỉ ghi nhận 0,50. Ở cấp tối đa, bảng đồ báo không nhận thêm EXP.
 - Kiểm hình hai bộ trên Yuji và Megumi khi đứng, chạy, quay hai hướng, thi triển, cưỡi thú và đổi khu. Kiểm hai lớp còn lại giữ nguyên hình riêng. Chạy thêm `check_forms`, `check_form_field`, `check_outfits`, `check_eight_skills`, `check_player_domain`, `check_structure` với Godot `--headless --audio-driver Dummy`. Sau khi có cơ chế, chạy bộ kiểm tra theo [mục 09](../QUY-CHUAN-CODING.md).

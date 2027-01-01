@@ -28,7 +28,7 @@ func sheet(id: String) -> Resource:
 
 func run():
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	root.size = Vector2i(1080,400)
+	root.size = Vector2i(720,400)
 	var background := TextureRect.new()
 	background.texture = load("res://world/zones/campus/background.png")
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -36,11 +36,11 @@ func run():
 	background.position = Vector2(-90,-190)
 	background.modulate = Color(0.75,0.7,0.76)
 	root.add_child(background)
-	for i in 3:
-		var id: String = ["megumi","nobara","panda"][i]
+	for i in 2:
+		var id: String = ["megumi","nobara"][i]
 		var layer := Node2D.new()
 		layer.position = Vector2(170 + i*360,335)
-		layer.scale = Vector2.ONE * (0.207 if i < 2 else 0.223)
+		layer.scale = Vector2.ONE * 0.207
 		root.add_child(layer)
 		var actor := Pieces.new(RigSpec.of(id), sheet(id))
 		layer.add_child(actor)

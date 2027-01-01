@@ -8,19 +8,15 @@ const Fighter := preload("res://characters/figure/fighter.gd")
 const Yuji := preload("res://characters/yuji/figure.gd")
 const Megumi := preload("res://characters/megumi/motion.gd")
 const NobaraMoves := preload("res://characters/nobara/moves.gd")
-const PandaMoves := preload("res://characters/panda/moves.gd")
 const NOBARA_PARTS := preload("res://characters/nobara/parts.tres")
-const PANDA_PARTS := preload("res://characters/panda/parts.tres")
 
 static func create(class_id: StringName, zoom: float) -> Node2D:
 	var rig: Node2D
 	match class_id:
 		Classes.MEGUMI: rig = Megumi.new()
 		Classes.NOBARA: rig = Fighter.new(NobaraMoves.new(), NOBARA_PARTS)
-		Classes.PANDA: rig = Fighter.new(PandaMoves.new(), PANDA_PARTS)
 		_: rig = Yuji.new()
 	rig.scale = Vector2.ONE * zoom * (Fighter.UNIT if rig is Fighter else 1.0)
-	if class_id == Classes.PANDA: rig.scale *= Fighter.Stand.PANDA_SCALE
 	return rig
 
 static func idle(rig: Node2D, seconds: float) -> void:
@@ -35,7 +31,7 @@ static func outfit(rig: Node2D, id: String) -> void:
 	if stage and stage.hero == rig: who = stage.class_id
 	elif rig is Yuji: who = Classes.YUJI
 	elif rig is Megumi: who = Classes.MEGUMI
-	elif rig is Fighter: who = Classes.NOBARA if rig.moves is NobaraMoves else Classes.PANDA
+	elif rig is Fighter: who = Classes.NOBARA
 	if not Form.supports(id, who): id = ""
 	if stage and stage.hero == rig and stage.megumi: _dress(stage.megumi.pose, id)
 	_dress(rig, id)

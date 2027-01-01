@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Blows that also reach those next to the victim: Black Flash, the palm of Panda, Resonance and the bite of the hounds.
+# Blows that also reach those next to the victim: Black Flash, Resonance and the bite of the hounds.
 # godot --headless --script res://tools/check_area_skills.gd
 # Loading the campus before the scripts it shares lets Godot free them all on exit.
 const CAMPUS := preload("res://world/campus.tscn")
@@ -15,7 +15,6 @@ const SLOT := 3
 # What the user approved. The game keeps its own copy.
 const CASES: Dictionary[StringName, Dictionary] = {
 	&"brawler": {"skill": "black_flash", "radius": 145.0, "limit": 3, "share": 0.35},
-	&"guardian": {"skill": "drumming_beat", "radius": 145.0, "limit": 3, "share": 0.35},
 	&"caster": {"skill": "resonance", "radius": 135.0, "limit": 2, "share": 0.25},
 }
 const BITE := {"skill": "divine_dogs", "radius": 105.0, "limit": 1, "share": 0.20}
@@ -71,7 +70,6 @@ func run() -> void:
 			print("OK: neighbors of ", CASES[class_id].skill)
 		check_weakened()
 		check_linked_nails()
-		check_palm_echo()
 		check_bite()
 		check_hounds()
 	finish()
@@ -166,7 +164,7 @@ func check_reach(class_id: StringName, choice: String) -> void:
 	var stage := arena(class_id, choice, [Vector2.ZERO, Vector2(radius, 0), Vector2(0, radius - 0.01), Vector2(-radius - 0.5, 0), Vector2(0, radius * 1.2), Vector2(20, 0)])
 	stage.targets[5].hp = 0
 	var report := cast(stage)
-	check(report.main > 0 and report.blows[0] == (2 if class_id == Classes.PANDA and choice == "b" else 1), note + "mục tiêu chính trúng một đòn")
+	check(report.main > 0 and report.blows[0] == 1, note + "mục tiêu chính trúng một đòn")
 	for i in [1, 2]:
 		near(report.hurt[i], report.main * float(rules.share), note + "phần lan của quái %d" % i)
 		check(report.blows[i] == 1, note + "quái %d chỉ chịu một đòn lan" % i)
@@ -249,7 +247,6 @@ func check_damage(class_id: StringName, choice: String) -> void:
 	stage.hero.buff = 10.0
 	var pierce := 0.0
 	if class_id == Classes.NOBARA: pierce = stage.arts.PIERCE
-	elif class_id == Classes.PANDA: pierce = stage.arts.PIERCE + (0.20 if choice == "a" else 0.0)
 	var report := cast(stage)
 	var let_through := 1.0 - Rules.guard_fraction(Rules.rating(stage.level), stage.level, minf(stage.progress.stat("penetration") + pierce, Rules.limits["penetration"]))
 	check(let_through < 0.95, note + "quái thử phải có thủ")
@@ -328,15 +325,6 @@ func check_linked_nails() -> void:
 	check(cast(stage).splashes.is_empty(), "Chỉ còn quái đã trúng Dội khắp thì không phát tín hiệu")
 	stage.free()
 	print("OK: nails, the echo branch and splash")
-
-func check_palm_echo() -> void:
-	var stage := arena(Classes.PANDA, "b", [Vector2.ZERO, Vector2(60, 0)])
-	var report := cast(stage)
-	check(report.blows == [2, 1], "Dư chấn chỉ dội lên mục tiêu chính: %s" % [report.blows])
-	check(report.splashes.size() == 1, "Dư chấn không lan thêm")
-	check(stage.targets[0].slow_left > 0.0 and stage.targets[1].slow_left == 0.0, "Dư chấn chỉ làm chậm mục tiêu chính")
-	stage.free()
-	print("OK: aftershock stays with the victim")
 
 # The hounds call the shared functions themselves. This covers the functions alone.
 func check_bite() -> void:

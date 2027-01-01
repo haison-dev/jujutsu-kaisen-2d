@@ -6,23 +6,23 @@
 <a id="c01"></a>
 ## C01 · Chỉ số và vai trò
 
-Chốt hướng phát triển bốn class. Shoko giữ vai trò NPC y tế. Có thể xem xét lại Hỗ trợ khi có tổ đội. Giữ mã `support` và trang bị hiện có để tương thích dữ liệu cũ.
+Chốt hướng phát triển ba class. Shoko giữ vai trò NPC y tế. Có thể xem xét lại Hỗ trợ khi có tổ đội. Giữ mã `support` và trang bị hiện có để tương thích dữ liệu cũ.
 
 Các tỷ lệ dùng để cân bằng thử, với 100% là chỉ số cơ sở cùng cấp trước trang bị. S, A, B, C xếp từ mạnh nhất xuống thấp nhất. Yuji dùng chỉ số này trong bản chơi chính. Các class còn lại có dữ liệu chuẩn bị cho màn tạo nhân vật.
 
-| Chỉ số | Yuji Itadori | Megumi Fushiguro | Nobara Kugisaki | Panda |
-|---|---:|---:|---:|---:|
-| Class | Võ đấu sư | Triệu hồi sư | Thuật sư | Hộ vệ |
-| ID | `brawler` | `summoner` | `caster` | `guardian` |
-| Máu | 110% | 90% | 75% | 150% |
-| Phòng thủ | 110% | 85% | 75% | 150% |
-| Sát thương | 110% | 90% | 145% | 70% |
-| Tốc độ đánh | 120% | 95% | 100% | 80% |
-| Né tránh | 120% | 100% | 105% | 70% |
-| Farm quái | A | S | A | B |
-| Săn boss | A | A | S | B |
-| PK | A | B | A | A |
-| Sinh tồn | A | B | C | S |
+| Chỉ số | Yuji Itadori | Megumi Fushiguro | Nobara Kugisaki |
+|---|---:|---:|---:|
+| Class | Võ đấu sư | Triệu hồi sư | Thuật sư |
+| ID | `brawler` | `summoner` | `caster` |
+| Máu | 110% | 90% | 75% |
+| Phòng thủ | 110% | 85% | 75% |
+| Sát thương | 110% | 90% | 145% |
+| Tốc độ đánh | 120% | 95% | 100% |
+| Né tránh | 120% | 100% | 105% |
+| Farm quái | A | S | A |
+| Săn boss | A | A | S |
+| PK | A | B | A |
+| Sinh tồn | A | B | C |
 
 Hệ số né tránh nhân với giá trị gốc. Ví dụ, nếu xác suất gốc là 5% thì 120% tương ứng 6%. Tách hệ số PvE và PK để có thể chỉnh riêng. Mọi class đều phải tự vượt được cốt truyện.
 
@@ -31,19 +31,17 @@ Hệ số né tránh nhân với giá trị gốc. Ví dụ, nếu xác suất g
 
 | Class | Nội tại thử nghiệm | Cách chơi và đối sách |
 |---|---|---|
-| Yuji | Mỗi đòn liên tiếp trúng đích tăng 2% sát thương, tối đa 20%. | Áp sát, làm choáng và duy trì combo để ép Nobara hoặc Megumi. Ngắt chuỗi khi Panda phản đòn. |
-| Megumi | Thức thần gây thêm 30% sát thương lên quái thường, giảm 30% lên người chơi. Boss giữ nguyên. | Gom quái, đánh nhiều mục tiêu và thả diều Panda. Cho Ngọc Khuyển áp sát để ép Nobara lùi. Yuji có thể vượt qua thức thần để áp sát chủ nhân. |
-| Nobara | Cộng 15 điểm phần trăm tỷ lệ chí mạng và 30% sát thương chí mạng. | Đánh xa, đánh dấu và dồn sát thương. Xuyên giáp tạo lợi thế trước Panda. Dễ bị Yuji hạ nếu mất khoảng cách. Gặp Megumi thì hạ hoặc né Ngọc Khuyển trước, rồi dồn sát thương vào chủ nhân. |
-| Panda | Phản 20% sát thương thực nhận sau giảm trừ. Đòn phản không kích hoạt phản đòn tiếp. | Dùng giáp, giảm sát thương và khống chế để kéo dài giao tranh với Yuji. Dễ bị Megumi thả diều hoặc Nobara xuyên giáp. |
+| Yuji | Mỗi đòn liên tiếp trúng đích tăng 2% sát thương, tối đa 20%. | Áp sát, làm choáng và duy trì combo để ép Nobara hoặc Megumi. |
+| Megumi | Thức thần gây thêm 30% sát thương lên quái thường, giảm 30% lên người chơi. Boss giữ nguyên. | Gom quái, đánh nhiều mục tiêu. Cho Ngọc Khuyển áp sát để ép Nobara lùi. Yuji có thể vượt qua thức thần để áp sát chủ nhân. |
+| Nobara | Cộng 15 điểm phần trăm tỷ lệ chí mạng và 30% sát thương chí mạng. | Đánh xa, đánh dấu và dồn sát thương. Dễ bị Yuji hạ nếu mất khoảng cách. Gặp Megumi thì hạ hoặc né Ngọc Khuyển trước, rồi dồn sát thương vào chủ nhân. |
 
 **Quan hệ khắc chế trong PK**
 
 | Class | Có lợi thế trước | Bất lợi trước |
 |---|---|---|
-| Yuji | Megumi, Nobara | Panda |
-| Megumi | Panda, Nobara (nhẹ) | Yuji |
-| Nobara | Panda | Yuji, Megumi (nhẹ) |
-| Panda | Yuji | Megumi, Nobara |
+| Yuji | Megumi, Nobara | Khi mất nhịp tiếp cận |
+| Megumi | Nobara (nhẹ) | Yuji |
+| Nobara | Khi giữ được khoảng cách | Yuji, Megumi (nhẹ) |
 
 **Megumi và Nobara** · Megumi có lợi thế nhẹ vì Nobara ít máu và cần khoảng cách để đánh dấu. Ngọc Khuyển ép Nobara di chuyển nhưng không ép đổi mục tiêu hay khóa cứng. Nobara lật thế bằng cách hạ thức thần hoặc ra đòn lúc Megumi đang triệu hồi. Nobara bù lại bằng khả năng săn boss cao nhất. Khắc chế là lợi thế, không quyết định thắng thua. Chỉnh bằng hệ số PK, giữ nguyên hệ số PvE.
 
@@ -79,16 +77,16 @@ Hệ số né tránh nhân với giá trị gốc. Ví dụ, nếu xác suất g
 
 **Chỉ số gốc của từng class ở cấp 1 → cấp 80, chưa có đồ và điểm tiềm năng**
 
-| Chỉ số | Yuji | Megumi | Nobara | Panda |
-|---|---:|---:|---:|---:|
-| HP | 110 → 1.153 | 90 → 943 | 75 → 786 | 150 → 1.572 |
-| Công thể thuật và Công chú thuật | 11 → 110 | 9 → 90 | 14,5 → 145 | 7 → 70 |
-| Thủ thể thuật và Thủ chú thuật | 11 → 110 | 8,5 → 85 | 7,5 → 75 | 15 → 150 |
-| Tốc đánh | 120% | 95% | 100% | 80% |
-| Né tránh | 6% | 5% | 5,25% | 3,5% |
-| Chí mạng / sát thương chí mạng | 5% / 200% | 5% / 200% | 20% / 230% | 5% / 200% |
-| Đòn thường | Thể thuật | Thể thuật | Nửa thể thuật, nửa chú thuật | Thể thuật |
-| Tỷ trọng chú thuật trong chiêu | 65% | 80% | 80% | 40% |
+| Chỉ số | Yuji | Megumi | Nobara |
+|---|---:|---:|---:|
+| HP | 110 → 1.153 | 90 → 943 | 75 → 786 |
+| Công thể thuật và Công chú thuật | 11 → 110 | 9 → 90 | 14,5 → 145 |
+| Thủ thể thuật và Thủ chú thuật | 11 → 110 | 8,5 → 85 | 7,5 → 75 |
+| Tốc đánh | 120% | 95% | 100% |
+| Né tránh | 6% | 5% | 5,25% |
+| Chí mạng / sát thương chí mạng | 5% / 200% | 5% / 200% | 20% / 230% |
+| Đòn thường | Thể thuật | Thể thuật | Nửa thể thuật, nửa chú thuật |
+| Tỷ trọng chú thuật trong chiêu | 65% | 80% | 80% |
 
 - HP nhân hệ số C01 với công thức hiện có, 100 HP ở cấp 1 và 12 HP mỗi cấp. Công hiện chưa tăng theo cấp, cần bổ sung.
 - Hai bên cùng cấp, thủ ở mức 100% giảm 30% sát thương. Thay phép trừ thẳng hiện nay bằng tỷ lệ phần trăm để thủ không vô hiệu hóa đòn nhanh.
@@ -136,15 +134,14 @@ Giữ bốn tiềm năng và 3 điểm mỗi cấp. Mỗi điểm cộng theo **
 | Yuji | Liên hoàn 150/0/80/7 | Chú quyền, treo máy: 80/0/80/77 (94%) | 80/30/120/7 | 80/120/30/7 |
 | Megumi | Hỗn hợp 80/0/80/77 | Thức thần, treo máy: 30/0/80/127 (96%) | 40/60/80/57 (94%) | 40/120/0/77 (98%) |
 | Nobara | Hỗn hợp 80/0/80/77 | Nổ chú lực, treo máy: 0/0/80/157 (99%) | 0/70/80/87 | 0/80/80/77 |
-| Panda | Đấm nặng 150/0/80/7 | Lì đòn, PK: 40/170/20/7 (93%) | 80/70/80/7 (94%) | 80/120/30/7 |
 
 **Dồn hết vào một tiềm năng** chỉ đạt mức sau, tính theo lựa chọn dồn tốt nhất:
 
-| Mục tiêu | Yuji | Megumi | Nobara | Panda |
-|---|---:|---:|---:|---:|
-| Treo máy | 77% | 80% | 82% | 77% |
-| Săn boss | 62% | 65% | 70% | 68% |
-| PK | 61% | 68% | 61% | 76% |
+| Mục tiêu | Yuji | Megumi | Nobara |
+|---|---:|---:|---:|
+| Treo máy | 77% | 80% | 82% |
+| Săn boss | 62% | 65% | 70% |
+| PK | 61% | 68% | 61% |
 
 Đây là kết quả mô phỏng bằng công thức, thử mọi cách chia theo bước 10 điểm, chưa phải đo trong game. Mô hình giả định cùng cấp, chưa có đồ ngoài mức hút máu cố định và chưa tính khống chế do mình gây ra, CE hay từng cặp khắc chế. Nhanh nhẹn khoảng 80 điểm còn xuất hiện trong đa số cách cộng, nên theo dõi thêm khi thử.
 
@@ -227,7 +224,6 @@ Mọi phẩm có tối đa 6 lỗ, gồm cả lỗ mở sẵn. Mở **Túi đồ
 | Yuji treo máy | Lên quái, Tốc đánh, Công thể thuật, Xuyên thủ |
 | Megumi thức thần | Lên quái, Giảm hồi chiêu, HP, Công chú thuật |
 | Nobara nổ chú lực | Lên quái, Hút máu, Công chú thuật, Giảm hồi chiêu |
-| Panda lì đòn PK | Lên người chơi, Tốc đánh, Giáp, Công thể thuật |
 
 Icon ngọc trong `world/ui/art/socket_gem.png` dùng ImageGen tích hợp. Mô tả tạo ảnh dùng một tinh thể ngọc trắng đục có mặt cắt, vết mực và ánh chú lực xanh nhạt, buộc bằng giấy phong ấn và dây đỏ sẫm trên nền trong suốt. Biến thể loại ngọc dùng màu và tên trong game. [Mẫu tham khảo họa tiết chú vật](https://jujutsukaisen.jp/goods/goods5634.php)
 
@@ -238,7 +234,7 @@ Icon ngọc trong `world/ui/art/socket_gem.png` dùng ImageGen tích hợp. Mô 
 
 **Trạng thái** · Nhánh Yuji hoạt động từ cấp kỹ năng 5. Nhánh Megumi có dữ liệu để tích hợp khi class này chơi được từ đầu. Các bảng đối kháng và nội dung theo dải cấp định hướng cho các giai đoạn sau.
 
-**Kết quả mô phỏng** · Với quái thường, 124–255 trong 2.600 cách chia điểm đạt từ 90% mức tốt nhất, nên người chơi có khoảng rộng để cộng khác nhau. Nhưng khi quái đổi kháng, Yuji mang cách cộng cũ vẫn đạt 98–100%, Megumi và Nobara 90–100%. Chỉ quái đánh đau mới buộc Yuji, Megumi và Panda đổi rõ, còn 86–88%. Vì vậy **chỉ số thôi chưa đủ, cần lựa chọn làm đổi cách đánh**.
+**Kết quả mô phỏng** · Với quái thường, 124–255 trong 2.600 cách chia điểm đạt từ 90% mức tốt nhất, nên người chơi có khoảng rộng để cộng khác nhau. Nhưng khi quái đổi kháng, Yuji mang cách cộng cũ vẫn đạt 98–100%, Megumi và Nobara 90–100%. Chỉ quái đánh đau mới buộc các cách chia điểm thay đổi rõ, còn 86–88%. Vì vậy **chỉ số thôi chưa đủ, cần lựa chọn làm đổi cách đánh**.
 
 **1. Nhánh kỹ năng** · Mỗi chiêu chọn một trong hai nhánh khi đạt cấp kỹ năng 5. Bốn chiêu cho 16 cách phối. Đổi nhánh cùng lúc với tẩy điểm và lưu trong bộ điểm ở C04.
 
@@ -253,7 +249,7 @@ Icon ngọc trong `world/ui/art/socket_gem.png` dùng ImageGen tích hợp. Mô 
 | Megumi | Nue | Sét lan rộng | Dồn vào một mục tiêu và làm chậm |
 | Megumi | Chú lực | Cường hóa thức thần | Cường hóa bản thân |
 
-Nobara và Panda làm theo cùng khuôn khi có bộ chiêu. Hai nhánh của một chiêu phải ngang nhau ở ít nhất một mục tiêu và không nhánh nào hơn ở mọi mục tiêu.
+Nobara làm theo cùng khuôn khi có bộ chiêu. Hai nhánh của một chiêu phải ngang nhau ở ít nhất một mục tiêu và không nhánh nào hơn ở mọi mục tiêu.
 
 **2. Lựa chọn phải đánh đổi** · Chỉ có một mốc 120. Mỗi loại ngọc tối đa ba viên. Ngọc theo mục tiêu chỉ mạnh ở treo máy, boss hoặc PK, không mạnh ở cả ba.
 
@@ -378,7 +374,7 @@ Theo [storyboard chính](JJK-Storyboard.json), tuyến truyện hiện tại the
 - Khi có công thức C03–C04, thử lại các cách cộng ở C05 bằng Auto và đấu boss trong game. Dồn hết vào một tiềm năng phải kém cách chia tốt nhất ít nhất 15%.
 - Kiểm tra giới hạn từng chỉ số, mốc 40/80/120, hiệu lực giảm dần ở điểm 80/81 và 160/161, tẩy điểm và save cũ được hoàn điểm đúng một lần.
 - Với đồ và ngọc, kiểm tra không trùng dòng, viên thứ tư cùng loại không có tác dụng, ghép và tháo ngọc không nhân đôi hoặc làm mất vật phẩm khi lỗi ghi save.
-- Khi có PK, thử từng cặp ở cùng cấp và đổi vị trí xuất phát. Kiểm tra Panda phản đòn không tạo vòng lặp và người chơi có thể bỏ qua Ngọc Khuyển để áp sát Megumi. Cặp Megumi và Nobara cùng cấp, cùng trang bị nên nghiêng nhẹ về Megumi. Mức thử ban đầu là khoảng 55% số trận.
+- Khi có PK, thử từng cặp ở cùng cấp và đổi vị trí xuất phát. Kiểm tra người chơi có thể bỏ qua Ngọc Khuyển để áp sát Megumi. Cặp Megumi và Nobara cùng cấp, cùng trang bị nên nghiêng nhẹ về Megumi. Mức thử ban đầu là khoảng 55% số trận.
 
 <a id="m05"></a>
 ## M05 · Nghi thức Ma Hư La

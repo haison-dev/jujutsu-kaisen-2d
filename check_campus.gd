@@ -419,7 +419,6 @@ func check_skill_preview() -> void:
 		&"brawler": ["39", "20 CE", "47", "79", "13 + 18"],
 		&"summoner": ["16", "18 CE", "19,2", "32", "6"],
 		&"caster": ["40", "20 CE", "48", "80", "17"],
-		&"guardian": ["58", "20 CE", "68", "108", "28"],
 	}
 	assert(EXPECTED.size() == HuntSave.Progress.Classes.PROFILES.size())
 	for id: StringName in HuntSave.Progress.Classes.PROFILES:
@@ -2993,7 +2992,7 @@ func check_aura_layers(flames: EnergyAura, id: StringName, style: int) -> void:
 
 func check_aura_palette() -> void:
 	const Classes := HuntSave.Progress.Classes
-	const ORDER := [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA, Classes.PANDA]
+	const ORDER := [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA]
 	for style in ORDER.size():
 		var id: StringName = ORDER[style]
 		var stage := create_test_stage(test_dir + "/" + id + "_aura.cfg", id)
@@ -3018,7 +3017,6 @@ func check_aura_palette() -> void:
 			Classes.YUJI: assert(tint.b > tint.g and tint.g > tint.r)
 			Classes.MEGUMI: assert(tint.g > tint.b and tint.b > tint.r)
 			Classes.NOBARA: assert(tint.r > 0.9 and tint.b > tint.g)
-			Classes.PANDA: assert(tint.r > 0.9 and tint.g > 0.8 and tint.b < 0.4)
 		for left: float in [duration, duration - 2.0, 0.18, 0.0]:
 			if farm:
 				farm.buff = left

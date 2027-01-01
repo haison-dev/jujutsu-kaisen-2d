@@ -2,9 +2,9 @@
 
 **Quy trình Codex** · [29 tác vụ](PHAN-CONG-AI.md) đã đối chiếu với 5 [cấu hình subagent Codex](../.codex/agents/). Vẽ dùng Astra xhigh. `tools/verify.ps1 -StructureOnly` đạt kiểm tra cấu trúc và tài liệu. Cấu hình cũ được lưu ở bản `dedd720`.
 
-**Màu Yuji** · Bộ xanh đậm dùng trong [tranh nguồn](../characters/yuji/source/), [dáng đứng dùng để cắt](../characters/figure/source/stand_yuji.png), [chân dung](../world/ui/campus_icons.png) và [atlas đánh, chạy](../characters/yuji/parts.png). Cắt lại 67 mảnh khớp tọa độ và alpha. Đã dọn bản màu cũ của công đoạn này. [Quy trình dựng lại](../.codex-attachments/yuji-palette/GHI-CHU.md), [ảnh CPU](../.codex-attachments/yuji-source-navy/nguon.png). Godot headless đạt `check_entrance`, `check_stand`, `check_dungeon_panel` và `check_yuji_fx`. `verify.ps1` vướng lỗi có sẵn trong [check_picture_sets](../check_campus.gd#L967), ép `Sprite2D` thành `MeshInstance2D`. Chưa thử GPU hay chơi tay.
+**Yuji** · [Dáng nghỉ dùng các mảnh có khớp](../characters/yuji/figure.gd) và [chân dung](../world/ui/campus_icons.png) dựng từ bộ đó. [Ảnh CPU](../.codex-attachments/three-class-runtime/yuji-1080.png). Cùng bộ màu với [atlas đánh, chạy](../characters/yuji/parts.png). Chưa thử GPU hay chơi tay.
 
-**Màu ba lớp còn lại** · Megumi, Nobara và Panda dùng cách lên sáng của Yuji trên [atlas Megumi](../characters/megumi/parts.png), [Nobara](../characters/nobara/parts.png), [Panda](../characters/panda/parts.png) và atlas đứng, cưỡi. Đồng bộ [chân dung Megumi](../characters/megumi/head.png). [Dựng màu sau đóng gói](../.codex-attachments/class-palette/GHI-CHU.md), [ảnh CPU trước và sau ở 1080p](../.codex-attachments/roster-palette-review/phai-1080.png). Godot `--headless` đạt `check_stand`, `check_classes`, `check_forms`, `check_mount_art` và `check_entrance`. Ô Yuji và độ trong suốt giữ nguyên từng pixel. Chưa thử GPU hay chơi tay.
+**Ba lớp và đăng nhập** · [Yuji, Megumi và Nobara](../characters/character_classes.gd) là ba lớp chơi được. Các ô Panda trong hồ sơ cũ được giữ ở trạng thái ngừng hỗ trợ. Danh mục hoạt động lọc đồ riêng Panda. [Màn đăng nhập](../world/ui/entrance/entrance.gd) căn giữa hộp thoại và giảm độ rực của tranh nền. Ca headless `check_entrance` kiểm đăng nhập, đăng ký và vị trí hộp ở 720p, 768p, 1080p và màn hình rộng. Chưa thử GPU hay chơi tay.
 
 **Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
 
@@ -16,7 +16,7 @@ Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` ho
 
 **Thi diệt quái** · Sau Rừng trúc và khi đã mở Phố ga Kawasaki, vào [Hoạt động](../world/ui/activity_panel.gd) để gặp Mori Ren, chọn **Thi diệt quái → Vào thi**. Hai mục cần mạng vẫn đóng. `godot --headless --script res://tools/check_skill_bar.gd` đạt 720p và 1080p, gồm sai giáo viên, khóa khu, lỗi lưu và hoàn lượt khi rời trước khi hạ quái. Chưa xem cửa sổ thật.
 
-**Nhân vật thử** · Trong bản debug, đăng nhập rồi bấm Yuji, Megumi, Nobara hoặc Panda ở mục **Nhân vật test**. [Màn hình chọn](../world/ui/entrance/entrance.gd) mở nhân vật cấp 80, đủ kỹ năng, Lãnh địa và khu vực. [Hồ sơ thử](../world/accounts/test_characters.gd) có tệp lưu riêng. Tài khoản có bốn ô nhân vật thường. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Đã chạy ngầm và đạt [bài thử nhân vật](../tools/check_test_characters.gd), `check_entrance` và `verify_region_ui`. Chưa xem giao diện trên cửa sổ thật hoặc thử cảm giác chơi bằng tay.
+**Nhân vật thử** · Trong bản debug, đăng nhập rồi bấm Yuji, Megumi hoặc Nobara ở mục **Nhân vật test**. [Màn hình chọn](../world/ui/entrance/entrance.gd) mở nhân vật cấp 80, đủ kỹ năng, Lãnh địa và khu vực. [Hồ sơ thử](../world/accounts/test_characters.gd) có tệp lưu riêng. Tài khoản có bốn ô nhân vật thường. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Đã chạy ngầm và đạt [bài thử nhân vật](../tools/check_test_characters.gd), `check_entrance` và `verify_region_ui`. Chưa xem giao diện trên cửa sổ thật hoặc thử cảm giác chơi bằng tay.
 
 **Vẽ lại ngoại trang** · [Gojo và Sukuna](../characters/figure/form.gd) nay dùng chính tay, chân và khớp của Yuji, Megumi trong mọi đòn. [Bộ vẽ](../characters/figure/source/cut_forms.gd) chỉ đổi màu vải, giày, cúc, rồi gắn đầu và cổ áo từ tranh gốc. Dáng đứng là nguyên tranh gốc, không cắt. Bộ 16 mảnh cũ đã xóa vì vỡ khớp khi chạy và đánh. Khe dưới mũ, tay áo nát ở thế thủ và hông rách khi đá của Yuji đã sửa trong ngoại trang; hình Yuji gốc vẫn còn các lỗi này. Xem [đủ các đòn và chuyển động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html), [cách vẽ](NGOAI-TRANG.md#cach-ve). [Thử khớp](../tools/check_forms.gd) và [thử trong cảnh](../tools/check_form_field.gd) đạt. Ảnh dựng CPU, chưa kiểm GPU.
 
@@ -35,10 +35,6 @@ Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` ho
 **Megumi ô 2** · [Cóc](../.codex-attachments/tam-ky-nang/megumi/live-2.mp4) nhảy qua cổng riêng, phóng lưỡi sau khi lộ miệng. Kiểm hai phía 30/60/120 Hz ở mốc 0,18 giây, có ô 4 và quay về theo người chơi.
 
 **Megumi ô 8** · [Ám Ế Đình Viên](../.codex-attachments/tam-ky-nang/megumi/live-8.mp4) giữ ấn 1,20 giây, hai bờ nước dâng theo sáu nhịp. Sàn nằm trên nền và dưới dấu báo đòn boss. Kiểm bằng `check_megumi_fx.gd` hai hướng 30/60/120 Hz với ô 4. Clip CPU 13,4 giây, màu nước và ánh sáng mô phỏng.
-
-**Panda · 30/12/2026.** [Tám kỹ năng và Lãnh địa](../.codex-attachments/tam-ky-nang/panda/xem.html) có ba tốc độ xem. Giữ dáng và hào quang ô 4. [Lửa và sóng vàng](../characters/panda/attack_light.gd) đi theo đòn đánh. [Tam Lõi Hợp Kích](../characters/panda/fx.gd) đổi màu qua ba nhịp, vệt xanh rộng nằm sau mặt. [Sàn và ba bóng lõi](../characters/panda/domain_fx.gd) hiện trên nền, dưới cảnh báo boss.
-
-Đạt `check_panda_fx`, `check_panda_domain_fx`, `check_eight_skills -- --class=guardian` và `check_structure` khi chạy Godot ngầm. Đã thử hai hướng 30/60/120 Hz, từ chạy sang đánh, bật và tắt ô 4. Bản dựng CPU có mục tiêu, 769 khung kiểm khớp, chưa đo GPU.
 
 **Yuji ô 5** · [Vòng đá](../.codex-attachments/tam-ky-nang/yuji/live-5.mp4) thuôn hai đầu và giảm sáng trên giày. Giữ dáng đá sẵn có. Đã thử từ di chuyển sang đá ở hai phía 30/60/120 Hz. [Ô 4](../.codex-attachments/tam-ky-nang/yuji/live-4.mp4) giữ hào quang gốc.
 
@@ -61,13 +57,13 @@ Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` ho
 - Khi boss mở Lãnh địa, người chơi có thể dùng ô 8 để đối kháng. Trong vùng chồng lấn, hai bên tranh chấp và vô hiệu hóa hiệu ứng tất trúng của nhau. Lãnh địa tinh luyện hơn sẽ áp đảo.
 - Giản dị Lãnh địa là cách phòng thủ riêng, chặn tất trúng nhưng người chơi vẫn phải né đòn thường. Gây đủ sát thương lên người thi triển có thể phá kết giới.
 - Gợi ý hình ảnh gồm hai mép kết giới va nhau, vùng giao thoa đổi màu và vết nứt khi phòng thủ vỡ. Giữ rõ dấu báo đòn, báo khi boss mở, khi tranh chấp và khi tất trúng bị vô hiệu.
-- Thử Yuji, Megumi, Nobara và Panda với boss ở trong, ngoài và khi đi qua vùng giao thoa. Kiểm hai bên ngang sức, chênh lệch độ tinh luyện, né đòn thường khi đang phòng thủ, phá kết giới và dọn hiệu ứng khi gục hoặc đổi khu.
+- Thử Yuji, Megumi và Nobara với boss ở trong, ngoài và khi đi qua vùng giao thoa. Kiểm hai bên ngang sức, chênh lệch độ tinh luyện, né đòn thường khi đang phòng thủ, phá kết giới và dọn hiệu ứng khi gục hoặc đổi khu.
 
 ## Tạm dừng cuối ngày 29/12/2026
 
 **Việc cần làm phiên sau**
 
-1. **Động tác và hiệu ứng kỹ năng của bốn lớp, làm Yuji trước.** Với các ô 5–8, giữ động tác riêng đã tốt hoặc chọn bất kỳ động tác phù hợp từ ô 1–4 của lớp đó. Không cần ghép theo thứ tự hay vẽ thêm động tác và bộ tranh mới. Chỉ vẽ thêm hiệu ứng riêng cho từng chiêu.
+1. **Động tác và hiệu ứng kỹ năng của ba lớp, làm Yuji trước.** Với các ô 5–8, giữ động tác riêng đã tốt hoặc chọn bất kỳ động tác phù hợp từ ô 1–4 của lớp đó. Không cần ghép theo thứ tự hay vẽ thêm động tác và bộ tranh mới. Chỉ vẽ thêm hiệu ứng riêng cho từng chiêu.
    - Giữ nguyên nhịp trúng, thời lượng, tầm đánh và sát thương. Xem từng khung khi tắt hiệu ứng để phát hiện đứt khớp. Sau đó xem trong cảnh có quái, lấy hào quang ô 4 làm chuẩn độ nổi bật và giữ rõ dáng nhân vật.
    - Chưa ghép `check_picture_sets`. Khi ghép, cho phép dùng lại bộ tranh hợp lệ. Không bắt buộc `flurry`, `smash` và `black_chain` có atlas riêng.
 2. **Ngoại trang biến hình toàn bộ và tăng chỉ số.** Ví dụ, Yuji trang bị ngoại trang Gojo sẽ trông như Gojo và vẫn dùng bộ kỹ năng của Yuji. Chưa chốt chỉ số nào tăng và mức tăng.

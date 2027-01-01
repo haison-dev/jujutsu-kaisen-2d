@@ -6,9 +6,9 @@ const Preview := preload("res://world/ui/character_preview.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
 const Stand := preload("res://characters/figure/stand.gd")
 const Runner := preload("res://characters/figure/runner_pieces.gd")
-const HEROES := ["yuji", "megumi", "nobara", "panda"]
-const CLASSES := [Preview.Classes.YUJI, Preview.Classes.MEGUMI, Preview.Classes.NOBARA, Preview.Classes.PANDA]
-const HIP_TRAVEL := [5.4, 5.1, 4.5, 5.2]
+const HEROES := ["yuji", "megumi", "nobara"]
+const CLASSES := [Preview.Classes.YUJI, Preview.Classes.MEGUMI, Preview.Classes.NOBARA]
+const HIP_TRAVEL := [5.4, 5.1, 4.5]
 var failures := 0
 
 func _initialize() -> void:
@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var atlas := Stand.parts
 	var error := atlas.validation_error(atlas.boxes.keys())
-	_check(error.is_empty() and atlas.boxes.size() == 33, "stand atlas: " + error)
+	_check(error.is_empty() and atlas.boxes.size() == 25, "stand atlas: " + error)
 	for i in HEROES.size():
 		var actor := Preview.create(CLASSES[i], 1.0)
 		root.add_child(actor)
@@ -54,35 +54,23 @@ func _check(valid: bool, reason: String) -> void:
 func _check_idle_art() -> void:
 	var fighter := Preview.Yuji.new()
 	root.add_child(fighter)
-	var skin: Preview.Yuji.Standing = fighter._sets.stand
-	var art := skin.painting
-	_check(art.texture == preload("res://characters/yuji/idle.png") and art.flip_h, "Yuji idle picture or facing")
+	var skin: Runner = fighter._sets.stand
+	_check(skin.atlas == Stand.parts and skin.parts.size() == 8, "Yuji rest uses the stand atlas")
 	for face: int in [-1, 1]:
 		fighter.transform = Transform2D(Vector2.RIGHT * face, Vector2.DOWN, Vector2.ZERO)
 		for hz: int in [30, 60, 120]:
 			fighter.rest(0.0)
 			for tick in ceili(Stand.CYCLE * hz):
 				fighter.idle(float(tick) / hz)
-				var ground := art.to_global(art.offset + Vector2(529, 1500))
-				var height := absf(art.global_transform.y.y) * 1407.0
-				_check(art.is_visible_in_tree() and ground.length() < 0.01 and absf(height - 223.0) < 1.0, "Yuji idle anchor or height")
-			fighter.run(1.0, Vector2.RIGHT)
-			_check(not art.is_visible_in_tree(), "Yuji idle covers first stride")
+				_check(skin.is_visible_in_tree() and skin.parts.head.is_visible_in_tree(), "Yuji rigged idle stays visible")
+			for piece: MeshInstance2D in skin.parts.values():
+				_check(piece.texture == Stand.parts.texture, "Yuji idle piece must use the shared rig texture")
+			fighter.run(90.0, Vector2.RIGHT)
+			_check(fighter.look == "run" and not skin.is_visible_in_tree(), "Yuji idle covers running")
 			fighter.rest(0.0)
 			fighter.attack(Hero.KICK, Hero.TIMES[Hero.KICK], Hero.BEATS[Hero.KICK][0])
-			fighter.strike(0.0)
-			_check(art.is_visible_in_tree(), "Yuji kick lost entry frame")
-			fighter.strike(1.0 / hz)
-			_check(not art.is_visible_in_tree() and skin.parts.torso.is_visible_in_tree(), "Yuji idle covers kick")
-	fighter.rest(0.0)
-	preload("res://characters/yuji/hand_seal.gd").apply(fighter, 0.5, 0.0)
-	_check(not art.visible, "Yuji idle covers seal")
-	fighter.rest(0.0)
-	for outfit: String in ["outfit_training", "outfit_gojo", "outfit_sukuna", ""]:
-		Preview.outfit(fighter, outfit)
-		_check(art.visible == outfit.is_empty(), "Yuji idle outfit " + outfit)
-		for piece: MeshInstance2D in skin.parts.values():
-			_check(piece.visible != art.visible, "Yuji idle layer overlap")
+			fighter.strike(Hero.BEATS[Hero.KICK][0])
+			_check(fighter.look == "kick" and not skin.is_visible_in_tree(), "Yuji idle covers kick")
 	fighter.free()
 
 # Every runner borrows Yuji's joints. Only the selected costumes should widen.
@@ -111,7 +99,7 @@ func _cycle(actor: Node2D, fighter: Node2D, skin: Runner, i: int, hz: int) -> vo
 	var last := 0.0
 	var rises := 0
 	var drift := 0.0
-	var unit := Preview.Fighter.UNIT * (Stand.PANDA_SCALE if CLASSES[i] == Preview.Classes.PANDA else 1.0)
+	var unit := Preview.Fighter.UNIT
 	var direction := signf(actor.transform.x.x)
 	var gap := skin.to_global(skin.feet[0]) - skin.to_global(skin.feet[1])
 	_check(signf(gap.x) == direction, HEROES[i] + " facing did not flip")

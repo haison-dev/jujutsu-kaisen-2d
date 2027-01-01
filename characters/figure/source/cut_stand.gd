@@ -1,6 +1,6 @@
 extends "res://tools/figure/cutter.gd"
 # One complete painting per character. Cut first, then pack source/art with tools/figure/pack.gd.
-const HEROES := ["yuji", "megumi", "nobara", "panda"]
+const HEROES := ["yuji", "megumi", "nobara"]
 var _who := ""
 
 func _initialize() -> void:
@@ -14,20 +14,17 @@ func _initialize() -> void:
 func _cut(id: String, boundary: Array, hidden := [], fill := Color.TRANSPARENT) -> void:
 	var outline := P(boundary)
 	var under := P(hidden)
-	var ink := Color("141420") if _who == "panda" else Color("1a1229")
+	var ink := Color("1a1229")
 	var rect := Rect2(outline[0], Vector2.ZERO)
 	for point in outline: rect = rect.expand(point)
 	for point in under: rect = rect.expand(point)
 	var box := Rect2i(rect.grow(1)).intersection(Rect2i(Vector2i.ZERO, src.get_size()))
 	var out := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
-	var is_fur := _who == "panda" and id.begins_with("leg")
 	for y in range(box.position.y, box.end.y):
 		for x in range(box.position.x, box.end.x):
 			var p := Vector2(x + 0.5, y + 0.5)
 			var c := Color.TRANSPARENT
 			if Geometry2D.is_point_in_polygon(p, outline): c = src.get_pixel(x, y)
-			# The belly already carries the white tips at the top of both thighs.
-			if is_fur and y < 1110 and c.g > 0.38: c = Color(ink, c.a)
 			if under and c.a < 1.0 and Geometry2D.is_point_in_polygon(p, under):
 				c = (ink if fill == Color.TRANSPARENT else fill).blend(c)
 			if c.a > 0.0: out.set_pixel(x, y, c)
@@ -63,13 +60,3 @@ func _cut_nobara() -> void:
 	_cut("leg0", [571,947,707,938,685,1152,672,1259,599,1278,553,1102], [565,681,661,676,680,958,651,1298,608,1298,582,959], Color("372527"))
 	_cut("shoe1", [343,1271,377,1267,389,1255,405,1250,432,1256,453,1268,484,1402,314,1401])
 	_cut("shoe0", [560,1257,598,1264,608,1271,642,1275,654,1255,674,1249,706,1243,807,1330,805,1408,560,1409])
-
-func _cut_panda() -> void:
-	_cut("head", [207,0,726,0,725,396,632,396,619,441,601,478,558,453,474,429,430,406,434,422,369,381,329,367,274,374,202,376])
-	_cut("torso", [229,373,331,362,366,380,421,416,419,405,459,426,544,451,598,480,623,444,634,388,651,418,645,450,680,487,710,538,728,604,697,649,706,695,688,801,720,879,699,868,694,930,682,908,661,965,657,953,636,988,613,1013,590,1044,596,1024,559,1071,520,1099,515,1051,505,1026,502,1038,467,977,462,1002,413,947,408,965,363,905,297,925,290,915,273,903,252,900,288,800,264,736,315,677,341,595,398,510,396,412], [238,387,317,359,566,357,649,415,692,560,685,760,461,872,313,762,256,611], Color("1e1c28"))
-	_cut("arm1", [31,305,219,369,263,380,333,383,378,406,402,460,396,522,368,573,341,597,320,669,294,718,251,753,269,827,234,890,241,970,266,1001,267,1042,252,1082,239,1137,26,1149], [156,458,296,389,363,406,382,516,298,614])
-	_cut("arm0", [628,390,968,394,955,1148,743,1148,744,973,742,925,720,895,716,880,690,808,705,706,698,649,729,592,706,533,682,491,637,460], [584,437,659,422,758,617,750,909,647,822])
-	_cut("leg1", [290,920,362,902,409,963,411,936,458,998,465,969,514,1044,518,1089,489,1176,467,1203,481,1274,405,1436,208,1440,165,1290,254,1140,253,1090,265,1059,267,1000,252,970], [326,860,490,884,466,1132,382,1325,378,1384,254,1384,265,1028])
-	_cut("leg0", [514,1086,546,1076,598,1021,596,1039,648,958,660,974,681,911,711,897,770,1190,689,1394,698,1416,728,1436,484,1452,461,1314,494,1213,483,1173], [465,856,675,870,704,1058,659,1388,542,1388,480,1137])
-	_cut("shoe1", [197,1365,304,1362,389,1369,412,1432,454,1493,455,1572,165,1572])
-	_cut("shoe0", [488,1368,570,1360,649,1364,689,1360,860,1456,845,1571,470,1570])

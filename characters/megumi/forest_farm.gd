@@ -405,10 +405,10 @@ func _strike_domain() -> void:
 		stage.combat.engaged = progress.class_stat("chain_window", 2.0)
 		var limit := maxi(1, floori(mob.max_hp * (DOMAIN_BOSS_SHARE if mob.boss else DOMAIN_MOB_SHARE)))
 		var amount := stage.combat.outgoing(DOMAIN_DAMAGE, _curse_weight(DOMAIN), 1.0, mob, progress)
-		# Like reflected damage, a beat is not a blow and must not heal.
-		stage.reflecting = true
+		# A domain hit must not trigger life steal.
+		stage.is_domain_hit = true
 		mob.take_hit(mini(amount, limit))
-		stage.reflecting = false
+		stage.is_domain_hit = false
 
 func _wants_domain() -> bool:
 	if not domain_blocked().is_empty(): return false

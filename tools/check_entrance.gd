@@ -24,6 +24,20 @@ func check_layout(boot) -> void:
 		assert(bounds.encloses(boot.submit.get_global_rect()))
 	boot.size = original
 
+func check_auth_layout(boot) -> void:
+	var original: Vector2 = boot.size
+	for viewport: Vector2 in [Vector2(1920, 1080), Vector2(1280, 720), Vector2(1024, 768), Vector2(2560, 1080)]:
+		boot.size = viewport
+		var modal := boot.form.get_node("AuthModal") as Control
+		var panel := modal.get_global_rect()
+		assert(panel.get_center().distance_to(viewport / 2.0) <= 1.0)
+		assert(Rect2(Vector2.ZERO, viewport).encloses(panel))
+		for field: Control in [boot.username, boot.password, boot.submit]:
+			assert(panel.encloses(field.get_global_rect()))
+		if boot.page == boot.Page.REGISTER:
+			assert(panel.encloses(boot.confirmation.get_global_rect()))
+	boot.size = original
+
 # Development runs open the last played character. Without one, login still appears.
 func check_skip_login(scene: PackedScene) -> void:
 	var idle := ConfigFile.new()
@@ -52,7 +66,10 @@ func check_skip_login(scene: PackedScene) -> void:
 func login(boot, register: bool) -> void:
 	while boot.page == boot.Page.LOADING: await process_frame
 	assert(boot.page == boot.Page.LOGIN and boot.campus != null)
-	if register: boot.show_page(boot.Page.REGISTER)
+	if register:
+		check_auth_layout(boot)
+		boot.show_page(boot.Page.REGISTER)
+		check_auth_layout(boot)
 	boot.username.text = "campus_test"
 	boot.password.text = "test-only-123"
 	if register:
@@ -70,8 +87,8 @@ func login(boot, register: bool) -> void:
 
 func check_class_previews(boot) -> void:
 	const Preview := preload("res://world/ui/character_preview.gd")
-	assert(boot.choices.size() == 4)
-	for index in [2, 3, 1, 0]:
+	assert(boot.choices.size() == 3)
+	for index in [2, 1, 0]:
 		boot.choices[index].pressed.emit()
 		var rig: Node2D = boot.preview.rig
 		assert(boot.preview.profession == index and rig.is_visible_in_tree())
@@ -80,7 +97,6 @@ func check_class_previews(boot) -> void:
 			0: assert(rig is Preview.Yuji)
 			1: assert(rig is Preview.Megumi)
 			2: assert(rig is Preview.Fighter and rig.parts == Preview.NOBARA_PARTS)
-			3: assert(rig is Preview.Fighter and rig.parts == Preview.PANDA_PARTS)
 
 # A slot whose save cannot be read stays closed, keeps its file and leaves the other slots usable.
 func check_broken_save(scene: PackedScene, paths: Array) -> void:
@@ -131,6 +147,7 @@ func run() -> void:
 	var scene = load(ProjectSettings.get_setting("application/run/main_scene"))
 	var names := ["Ánh Dương", "Sương Mai", "Ban Trưa", "Hoàng Hôn"]
 	var keys := [KEY_R, KEY_T, KEY_Y, KEY_U]
+	var classes := [&"brawler", &"summoner", &"caster", &"brawler"]
 	var paths := []
 	for turn in 8:
 		var i := turn % 4
@@ -147,12 +164,13 @@ func run() -> void:
 			assert(boot.page == boot.Page.LOGIN and boot.password.text.is_empty())
 			await login(boot, false)
 		if turn < 4:
+			var class_index := i % 3
 			boot.choices[i].pressed.emit()
 			assert(boot.page == boot.Page.CREATE)
 			if turn == 0: check_class_previews(boot)
 			check_layout(boot)
-			boot.choices[i].pressed.emit()
-			assert(boot.preview.profession == i)
+			boot.choices[class_index].pressed.emit()
+			assert(boot.preview.profession == class_index)
 			boot.nickname.text = "" if i == 0 else " ánh   Dương "
 			boot.submit.pressed.emit()
 			assert(not boot.message.text.is_empty() and boot.page == boot.Page.CREATE)
@@ -160,13 +178,13 @@ func run() -> void:
 		else:
 			assert(not boot.account.create_character("Nhân vật năm").is_empty())
 			boot.choices[i].pressed.emit()
-			assert(boot.page == boot.Page.CHARACTER and boot.preview.profession == i)
+			assert(boot.page == boot.Page.CHARACTER and boot.preview.profession == i % 3)
 		boot.submit.pressed.emit()
 		await process_frame
 		var stage = current_scene
 		stage.set_physics_process(false)
 		assert(stage.player_name == names[i] and stage.save_path.begins_with(folder + "/"))
-		var expected: StringName = [&"brawler", &"summoner", &"caster", &"guardian"][i]
+		var expected: StringName = classes[i]
 		var key := InputEventKey.new()
 		key.pressed = true
 		key.keycode = KEY_F6

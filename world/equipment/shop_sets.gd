@@ -4,19 +4,17 @@ extends RefCounted
 const RULES := preload("res://world/equipment/equipment_affixes.tres")
 const SLOTS := ["hands", "head", "body", "feet", "charm", "ring"]
 const PRICES := [60, 60, 120, 120, 240, 240]
-const NAMES := {&"brawler": "Yuji", &"summoner": "Megumi", &"caster": "Nobara", &"guardian": "Panda"}
+const NAMES := {&"brawler": "Yuji", &"summoner": "Megumi", &"caster": "Nobara"}
 const TITLES := {
 	&"brawler": ["Băng tay", "Khăn trán", "Áo trùm", "Giày", "Bùa", "Nhẫn"],
 	&"summoner": ["Găng tay", "Mặt nạ", "Áo cổ cao", "Giày", "Bùa", "Nhẫn"],
 	&"caster": ["Búa", "Băng đô", "Áo khoác", "Bốt", "Bù nhìn", "Nhẫn"],
-	&"guardian": ["Quyền giáp", "Băng đô", "Võ phục", "Giày vuốt", "Bùa", "Nhẫn"],
 }
 # Leave room for boss rolls: mix utility into the guaranteed lines on new purchases.
 const PRIORITY := {
 	&"brawler": ["accuracy", "move_speed", "control_resist", "cooldown", "physical_guard", "physical_attack", "crit"],
 	&"summoner": ["energy_regen", "cooldown", "curse_guard", "control_resist", "curse_attack", "crit"],
 	&"caster": ["accuracy", "cooldown", "control", "crit", "control_resist", "curse_attack", "hp"],
-	&"guardian": ["control_resist", "move_speed", "control", "physical_guard", "hp", "physical_attack", "crit"],
 }
 static var bands: Array[int] = []
 static var pieces: Dictionary[String, Dictionary] = {}

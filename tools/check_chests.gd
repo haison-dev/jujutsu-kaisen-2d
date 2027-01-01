@@ -39,7 +39,7 @@ func run() -> void:
 	for wrong in ["chest_0", "chest_9", "chest_01", "gem/hp/1", ""]: check(Chests.rank_of(wrong) == 0, "nhận mã rương lạ " + wrong)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+	for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 		DirAccess.remove_absolute(path)
 		var save := Save.new(path, class_id)
 		var progress := save.progress

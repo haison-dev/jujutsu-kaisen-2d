@@ -2,13 +2,12 @@ extends Sprite2D
 
 const Classes := preload("res://characters/character_classes.gd")
 const FLOW_RATE := 1.5
-const STYLES := {Classes.YUJI: 0, Classes.MEGUMI: 1, Classes.NOBARA: 2, Classes.PANDA: 3}
+const STYLES := {Classes.YUJI: 0, Classes.MEGUMI: 1, Classes.NOBARA: 2}
 # Outer glow, luminous centre. The same pair lights the character's silhouette.
 const PALETTES := {
 	Classes.YUJI: [Color("1454ef"), Color("4ae6ff")],
 	Classes.MEGUMI: [Color("006c71"), Color("3bffd1")],
 	Classes.NOBARA: [Color("c80b51"), Color("ff6499")],
-	Classes.PANDA: [Color("f48608"), Color("ffea35")],
 }
 
 var flow := ShaderMaterial.new()

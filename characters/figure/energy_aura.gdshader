@@ -10,7 +10,6 @@ uniform vec3 light_color : source_color;
 const int YUJI = 0;
 const int MEGUMI = 1;
 const int NOBARA = 2;
-const int PANDA = 3;
 
 varying float fade_out;
 void vertex() {
@@ -64,12 +63,7 @@ vec3 accent(float r, float h, float t, float side) {
 		float shard = 1.0 - smoothstep(.87, 1.05, cut);
 		return vec3(shard, shard * (1.0 - smoothstep(-.015, .014, dx)), halo(cut * .76) * crest);
 	}
-	// Panda's broad concentric pressure waves lift from the shoulders.
-	float y = h * 5.1 - .477465 * t + side * .047;
-	float weight = .77 + .23 * sin(17.0 * h - 3.0 * t);
-	float dist = abs(fract(y + 2.65 * (r - .43) * (r - .43)) - .5);
-	float span = smoothstep(.20, .47, r) * (1.0 - smoothstep(.68, .85, r));
-	return vec3(1.0 - smoothstep(.10, .15, dist), halo(dist * 25.0), halo(dist * 6.0)) * span * weight;
+	return vec3(0.0);
 }
 
 // Signed distance below the moving tips, continuous across the centreline.
@@ -81,10 +75,6 @@ float crown_height(vec2 p, float t) {
 	if (style_id == MEGUMI) {
 		float curl = sin(17.0 * x - t + .85 * sin(32.0 * p.y - t * 4.0));
 		return arch - .064 + .11 * curl + .045 * ripple - p.y;
-	}
-	if (style_id == PANDA) {
-		float wave = abs(fract(3.2 * x + .09 * sway) - .5);
-		return arch + .04 * ripple - .48 * wave * wave - p.y;
 	}
 	if (style_id == NOBARA) {
 		float thorn = abs(fract(4.6 * x + .5) - .5);
@@ -128,7 +118,6 @@ vec4 plume(vec2 p, float t, float z, float drift, vec4 ink) {
 		color += vec3(.1, .01, .19) * jet;
 	}
 	if (style_id == YUJI) color += vec3(.08, .05, .29) * flare;
-	if (style_id == PANDA) color = mix(color, heat(.65 + detail.y * .75), detail.x);
 	if (style_id == MEGUMI) {
 		float shadow = smoothstep(.27, .68, tongues + detail.x * .32 - stroke * 1.5);
 		color = mix(color, vec3(.018, .027, .11), shadow * .94);
@@ -168,7 +157,6 @@ vec4 sweep(vec2 p, float cycle) {
 	if (style_id == YUJI) base += .018 * abs(fract(4.5 * p.x + cycle * 2.0) - .5);
 	if (style_id == MEGUMI) base += .018 * sin(w + side * r);
 	if (style_id == NOBARA) base += .008 * sin(w * 2.0) - .046 * curl;
-	if (style_id == PANDA) base += .055 * curl;
 	float d = abs(p.y - base);
 	float rise = smoothstep(.26, .69, r);
 	float stroke = .003 + rise * (.015 + .012 * sin(w));
@@ -201,7 +189,7 @@ void fragment() {
 		float r = abs(p.x);
 		float w = h * 17.0 - t * 3.0 + side * 1.5;
 		float drift = sin(w + p.x * 4.0) + .46 * sin(2.0 * w + t);
-		float spread = style_id == PANDA ? .94 : .91;
+		float spread = .91;
 		if (style_id == NOBARA) spread -= .14 * h;
 		if (style_id == MEGUMI) spread -= .045 * drift;
 		if (style_id == YUJI) spread += .07 * sin(6.0 * h - .8);
@@ -215,9 +203,6 @@ void fragment() {
 			sample_uv.x = 1.0 - sample_uv.x;
 			sample_uv.y += h * .14;
 			phase += 5.0;
-		} else if (style_id == PANDA) {
-			sample_uv.y -= h * .27;
-			phase = cycle * 16.0 + 1.0;
 		}
 		// Interpolate premultiplied paint so gaps between tongues stay clean.
 		float frame = mod(floor(phase), 8.0);

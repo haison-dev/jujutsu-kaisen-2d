@@ -4,12 +4,11 @@ const Stand := preload("res://characters/figure/stand.gd")
 const Carriage := preload("res://characters/mounts/carriage.gd")
 const HoundLegs := preload("res://characters/mounts/hound_legs.gd")
 const UNIT := preload("res://characters/figure/fighter.gd").UNIT
-const WHO := {&"brawler": "yuji", &"summoner": "megumi", &"caster": "nobara", &"guardian": "panda"}
+const WHO := {&"brawler": "yuji", &"summoner": "megumi", &"caster": "nobara"}
 var vehicle := Carriage.new()
 var body := Body.new()
 var targets: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var handles: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
-var width := 1.0
 var gallop: HoundLegs
 var _character: String
 
@@ -21,8 +20,7 @@ func _init(id: StringName) -> void:
 	data.erase("ground")
 	data.heading = Vector2(0.8, 0.96)
 	super(data, Stand.parts)
-	width = Stand.PANDA_SCALE if who == "panda" else 1.0
-	scale = Vector2.ONE * UNIT * width
+	scale = Vector2.ONE * UNIT
 	add_child(vehicle)
 	move_child(vehicle, mini(parts.shoe1.get_index(), parts.leg1.get_index()))
 

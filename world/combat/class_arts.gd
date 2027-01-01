@@ -1,6 +1,6 @@
 extends Node2D
 
-# The fights of Nobara and Panda. The stage keeps one of these for the whole session.
+# Nobara's combat actions. The stage keeps one of these for the whole session.
 # Cooldowns and the boost stay on the hero, so the skill bar reads every class the same way.
 # Actions are numbered like those of Yuji: 0–2 basic combo, 3–5 the skills, 6 the boost, 7–10 the later skills.
 # The first three signals carry the action whose pose is shown and are for the motion of the body.
@@ -63,9 +63,7 @@ var _turning_until := -1.0
 var _held_from_run := false
 
 static func create(class_id: StringName) -> Node2D:
-	match class_id:
-		Classes.NOBARA: return load("res://characters/nobara/arts.gd").new()
-		Classes.PANDA: return load("res://characters/panda/arts.gd").new()
+	if class_id == Classes.NOBARA: return load("res://characters/nobara/arts.gd").new()
 	return null
 
 func duration() -> float:

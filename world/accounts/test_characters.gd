@@ -7,7 +7,7 @@ const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const Progress := preload("res://world/progression/hunt_progress.gd")
 const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
-const CLASSES: Array[StringName] = [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA, Classes.PANDA]
+const CLASSES: Array[StringName] = [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA]
 const LEVEL := Progress.GROWTH.MAX_LEVEL
 const YEN := 5000000
 const SUPPLIES := 99
@@ -26,6 +26,7 @@ static func path_for(prefix: String, class_id: StringName) -> String:
 
 # Fills up whatever is missing, so skills added later are open in an older test save as well.
 static func prepare(path: String, class_id: StringName) -> Error:
+	if not Classes.PROFILES.has(class_id): return ERR_UNAVAILABLE
 	var save := HuntSave.new(path, class_id)
 	if save.load_error != OK:
 		# Nothing of value is lost: this file is rebuilt from nothing.

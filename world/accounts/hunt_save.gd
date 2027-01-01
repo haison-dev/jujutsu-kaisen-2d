@@ -14,11 +14,15 @@ var progress: Progress
 var tactics_seen := false
 var _config := ConfigFile.new()
 var _path: String
+var _retired_gear: Array[String] = []
 var load_error := OK
 
 
 # A save belongs to the class that created it. Opening it as another class fails and leaves the file alone.
 func _init(path: String, class_id := Progress.Classes.YUJI) -> void:
+	if not Progress.Classes.PROFILES.has(class_id):
+		load_error = ERR_UNAVAILABLE
+		return
 	progress = Progress.new(class_id)
 	_path = ProjectSettings.globalize_path(path)
 	if not progress.story.valid() or not progress.quests.valid() or not progress.s05.valid() or not Progress.BUILDS.validation_error().is_empty() \
@@ -122,22 +126,56 @@ func _decode(loaded: Progress) -> bool:
 	# Saves from before the wardrobe have no entry and own nothing yet.
 	if _config.has_section_key(SECTION, "wardrobe") and not loaded.wardrobe.restore(loaded, _config.get_value(SECTION, "wardrobe")):
 		return false
-	if _config.has_section_key(SECTION, "gear") or _config.has_section_key(SECTION, "equipped") or _config.has_section_key(SECTION, "gear_levels"):
-		if not loaded.gear.restore(_config.get_value(SECTION, "gear", -1),
-			_config.get_value(SECTION, "equipped", -1), _config.get_value(SECTION, "gear_levels", {})): return false
-		if version < AFFIX_VERSION:
-			loaded.gear.migrate_affixes(hash(_path))
-		else:
-			if not loaded.gear.restore_affixes(_config.get_value(SECTION, "gear_affixes"),
-				_config.get_value(SECTION, "gear_locks"), _config.get_value(SECTION, "gear_bands")): return false
-	# Saves from before drilling have no entry.
-	if not loaded.gear.restore_drilled(_config.get_value(SECTION, "gear_drilled", {})): return false
-	if version >= SOCKET_VERSION and not loaded.gear.restore_sockets(_config.get_value(SECTION, "gear_sockets", {})):
-		return false
+	if not _restore_gear(loaded.gear, version): return false
 	# Award level-ups only after restoring the points from disk.
 	if not loaded.at_level_cap and loaded.exp >= loaded.exp_required:
 		loaded.restore_exp(loaded.exp)
 	return true
+
+func _restore_gear(gear: Gear, version: int) -> bool:
+	if _config.has_section_key(SECTION, "gear") or _config.has_section_key(SECTION, "equipped") or _config.has_section_key(SECTION, "gear_levels"):
+		var saved = _config.get_value(SECTION, "gear", -1)
+		if not saved is Array: return false
+		for id in saved:
+			if id is String and _is_retired_gear(id) and id not in _retired_gear: _retired_gear.append(id)
+		var active: Array = saved.filter(func(id: Variant) -> bool: return id not in _retired_gear)
+		if not gear.restore(active, _gear_data("equipped", -1, true), _gear_data("gear_levels", {})): return false
+		if version < AFFIX_VERSION:
+			gear.migrate_affixes(hash(_path))
+		elif not gear.restore_affixes(_gear_data("gear_affixes"), _gear_data("gear_locks"), _gear_data("gear_bands")):
+			return false
+	# Saves from before drilling and sockets have no entry.
+	if not gear.restore_drilled(_gear_data("gear_drilled", {})): return false
+	return version < SOCKET_VERSION or gear.restore_sockets(_gear_data("gear_sockets", {}))
+
+static func _is_retired_gear(id: String) -> bool:
+	var base := Gear.template(id)
+	if base == "guardian_armor": return true
+	if not base.begins_with("shop_guardian_"): return false
+	var parts := base.split("_")
+	return parts.size() == 4 and parts[2].is_valid_int() and int(parts[2]) in Gear.ShopSets.bands and parts[3] in Gear.ShopSets.SLOTS
+
+func _gear_data(key: String, fallback: Variant = null, indexed_by_slot := false) -> Variant:
+	if not _config.has_section_key(SECTION, key): return fallback
+	var saved = _config.get_value(SECTION, key)
+	if _retired_gear.is_empty() or not saved is Dictionary: return saved
+	var active: Dictionary = saved.duplicate()
+	for id in saved:
+		if (saved[id] if indexed_by_slot else id) in _retired_gear: active.erase(id)
+	return active
+
+func _store_gear_data(key: String, active: Dictionary) -> void:
+	if _retired_gear.is_empty():
+		_config.set_value(SECTION, key, active)
+		return
+	# Keep retired pieces and their sockets in the file, outside the active bag.
+	var snapshot := {}
+	snapshot.merge(active)
+	var previous = _config.get_value(SECTION, key, {})
+	if previous is Dictionary:
+		for id in _retired_gear:
+			if previous.has(id): snapshot[id] = previous[id]
+	_config.set_value(SECTION, key, snapshot)
 
 func _restore_experience(loaded: Progress, exp: int, cents: int, version: int) -> bool:
 	var goal := loaded.exp_required
@@ -190,14 +228,14 @@ func checkpoint() -> Error:
 	_config.set_value(SECTION, "lessons", progress.lessons.snapshot())
 	_config.set_value(SECTION, "imprint", progress.tools.active)
 	_config.set_value(SECTION, "imprint_until", progress.tools.expires)
-	_config.set_value(SECTION, "gear", progress.gear.owned)
+	_config.set_value(SECTION, "gear", progress.gear.owned + _retired_gear)
 	_config.set_value(SECTION, "equipped", progress.gear.equipped)
-	_config.set_value(SECTION, "gear_levels", progress.gear.levels)
-	_config.set_value(SECTION, "gear_affixes", progress.gear.affixes)
-	_config.set_value(SECTION, "gear_locks", progress.gear.locks)
-	_config.set_value(SECTION, "gear_bands", progress.gear.bands)
-	_config.set_value(SECTION, "gear_sockets", progress.gear.sockets)
-	_config.set_value(SECTION, "gear_drilled", progress.gear.drilled)
+	_store_gear_data("gear_levels", progress.gear.levels)
+	_store_gear_data("gear_affixes", progress.gear.affixes)
+	_store_gear_data("gear_locks", progress.gear.locks)
+	_store_gear_data("gear_bands", progress.gear.bands)
+	_store_gear_data("gear_sockets", progress.gear.sockets)
+	_store_gear_data("gear_drilled", progress.gear.drilled)
 	_config.set_value(SECTION, "hidden_cosmetics", progress.collection.hidden)
 	_config.set_value(SECTION, "wardrobe", progress.wardrobe.snapshot())
 	var temporary := _path + ".tmp"

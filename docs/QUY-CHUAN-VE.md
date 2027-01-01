@@ -106,7 +106,7 @@ Thư mục `art/` là kết quả cắt nên không đưa vào git. Lưu tranh g
 Để thử ba dáng chạy trước khi duyệt, giữ cả ảnh ghép trong `art/`. Lệnh cuối xuất 32 khung ở `.codex-attachments/class-preview/` và kiểm tra tầm với của chân.
 
 ```powershell
-foreach ($id in 'megumi', 'nobara', 'panda') {
+foreach ($id in 'megumi', 'nobara') {
     $folder = "res://characters/$id/source"
     & $godot --headless --script "$folder/cut_run.gd"
     & $godot --headless --script res://tools/figure/pack.gd -- "$folder/art" "$folder/art/parts"

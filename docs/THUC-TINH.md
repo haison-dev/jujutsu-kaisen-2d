@@ -19,7 +19,6 @@ Mỗi lớp có thử thách riêng ở ba mốc. Đạt cấp tương ứng cho
 | Yuji | Hắc Thiểm liên hoàn | Tích combo bằng các đòn liên tiếp để tăng tốc đánh, sát thương và khả năng xuyên giáp. |
 | Megumi | Thuần phục Mahoraga | Megumi phải tự đánh bại Mahoraga trong thử thách thuần phục. Sau khi thuần phục, Megumi có thể triệu hồi Mahoraga chiến đấu độc lập, thích nghi với đòn của đối thủ, phản công và bảo vệ chủ nhân. |
 | Nobara | Cộng hưởng linh hồn | Liên kết các mục tiêu, truyền sát thương qua liên kết, kích nổ đinh và khống chế đối thủ. |
-| Panda | Giải phóng Tam Hồn | Đổi lõi để tăng khả năng chống chịu, phản sát thương và tăng sức mạnh cận chiến. |
 
 Mỗi lớp có hiệu ứng hình ảnh riêng. Người chơi cần nhận ra lúc thức tỉnh bắt đầu, diễn biến đặc trưng của lớp và lúc hiệu lực kết thúc. Giữ rõ nhân vật, mục tiêu và dấu báo đòn của boss.
 
@@ -30,7 +29,7 @@ Mỗi lớp có hiệu ứng hình ảnh riêng. Người chơi cần nhận ra 
 
 ## Kiểm chứng cân bằng
 
-Ở từng mốc 40, 60 và 80, cho cả bốn lớp thử cùng boss và cùng bãi quái, với mức đầu tư trang bị, kỹ năng và điều kiện xuất phát tương đương. Không bù máu trong lượt đo. Ghi kết quả từng lớp khi có và khi chưa dùng Thức tỉnh.
+Ở từng mốc 40, 60 và 80, cho cả ba lớp thử cùng boss và cùng bãi quái, với mức đầu tư trang bị, kỹ năng và điều kiện xuất phát tương đương. Không bù máu trong lượt đo. Ghi kết quả từng lớp khi có và khi chưa dùng Thức tỉnh.
 
 | Chỉ số | Cách đo |
 | --- | --- |

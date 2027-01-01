@@ -14,16 +14,13 @@ base = Dictionary[String, float]({
 classes = Dictionary[String, Dictionary]({
 "brawler": {"hp": 1.1, "attack": 1.1, "damage_first": 60.0, "damage_last": 65.0, "guard": 1.1, "attack_speed": 1.2, "dodge": 1.2,
 "skill_curse": 0.65, "pve": 1.0, "pvp": 1.0, "chain_bonus": 0.02, "chain_cap": 0.20, "chain_window": 2.0,
-"advantages": ["summoner", "caster"], "disadvantages": ["guardian"]},
+"advantages": ["summoner", "caster"], "disadvantages": []},
 "summoner": {"hp": 0.9, "attack": 0.9, "damage_first": 100.0, "damage_last": 118.0, "guard": 0.85, "attack_speed": 0.95, "dodge": 1.0,
 "basic_curse": 0.8, "skill_curse": 0.8, "pve": 1.0, "pvp": 1.0, "summon_mob_bonus": 0.30, "summon_pvp_bonus": -0.30,
-"advantages": ["guardian", "caster"], "disadvantages": ["brawler"]},
+"advantages": ["caster"], "disadvantages": ["brawler"]},
 "caster": {"hp": 0.75, "attack": 1.45, "damage_first": 50.0, "damage_last": 95.0, "guard": 0.75, "attack_speed": 1.0, "dodge": 1.05,
 "basic_curse": 0.5, "skill_curse": 0.8, "pve": 1.0, "pvp": 1.0, "crit": 0.15, "crit_damage": 0.30,
-"advantages": ["guardian"], "disadvantages": ["brawler", "summoner"]},
-"guardian": {"hp": 1.5, "attack": 0.7, "damage_first": 55.0, "damage_last": 44.0, "guard": 1.5, "attack_speed": 0.8, "dodge": 0.7,
-"skill_curse": 0.4, "pve": 1.0, "pvp": 1.0, "vitality_attack": 0.006, "reflect": 0.20,
-"advantages": ["brawler"], "disadvantages": ["summoner", "caster"]}
+"advantages": [], "disadvantages": ["brawler", "summoner"]}
 })
 limits = Dictionary[String, float]({
 "attack_speed": 2.0, "crit": 0.60, "crit_damage": 3.0, "penetration": 0.50, "accuracy": 0.30,
@@ -46,8 +43,7 @@ milestones = Dictionary[String, Dictionary]({
 suggestions = Dictionary[String, Dictionary]({
 "brawler": {"farm": [150, 0, 80, 7], "alternate": [80, 0, 80, 77], "boss": [80, 30, 120, 7], "pvp": [80, 120, 30, 7]},
 "summoner": {"farm": [80, 0, 80, 77], "alternate": [30, 0, 80, 127], "boss": [40, 60, 80, 57], "pvp": [40, 120, 0, 77]},
-"caster": {"farm": [80, 0, 80, 77], "alternate": [0, 0, 80, 157], "boss": [0, 70, 80, 87], "pvp": [0, 80, 80, 77]},
-"guardian": {"farm": [150, 0, 80, 7], "alternate": [40, 170, 20, 7], "boss": [80, 70, 80, 7], "pvp": [80, 120, 30, 7]}
+"caster": {"farm": [80, 0, 80, 77], "alternate": [0, 0, 80, 157], "boss": [0, 70, 80, 87], "pvp": [0, 80, 80, 77]}
 })
 enemy_stats = Dictionary[String, Dictionary]({
 "hopping": {"hp": 44, "physical_guard": 0.45, "curse_guard": 0.75},
@@ -123,23 +119,5 @@ branches = Dictionary[String, Dictionary]({
 "b": {"label": "Đinh nổ", "note": "Trâm kích nổ vùng như có thêm một đinh trên mỗi con.", "nails": 1}},
 "linked_resonance": {"a": {"label": "Thấu xương", "note": "Xuyên thêm 15% thủ.", "pierce": 0.15},
 "b": {"label": "Dồn đinh", "note": "Mỗi đinh ghim thêm 10% sát thương.", "nail_bonus": 0.10}}
-},
-"guardian": {
-"panda_rush": {"a": {"label": "Húc rộng", "note": "Tăng 40% bán kính cú húc.", "radius_bonus": 0.40},
-"b": {"label": "Húc choáng", "note": "Làm choáng lâu hơn 75%.", "stun_scale": 1.75}},
-"ground_slam": {"a": {"label": "Chấn động", "note": "Tăng 30% bán kính cú đập.", "radius_bonus": 0.30},
-"b": {"label": "Thủ thế", "note": "Khiên dày hơn 75%.", "shield_scale": 1.75}},
-"drumming_beat": {"a": {"label": "Xuyên giáp", "note": "Xuyên thêm 20% thủ và mạnh hơn 20%.", "pierce": 0.20, "primary_bonus": 0.20},
-"b": {"label": "Dư chấn", "note": "Dội thêm một nhịp bằng 15% sát thương và làm chậm.", "echo": 0.15, "slow": 0.30, "seconds": 1.5}},
-"gorilla_core": {"a": {"label": "Cuồng công", "note": "Tăng thêm sát thương khi bật Lõi Khỉ đột.", "damage": 0.12},
-"b": {"label": "Da dày", "note": "Bớt công, tăng giảm sát thương và hồi HP.", "defense": 0.12, "regen": 0.01, "offense_scale": 0.40}},
-"guard_stance": {"a": {"label": "Khiên dày", "note": "Khiên dày hơn 50%.", "shield_scale": 1.5},
-"b": {"label": "Thách đấu", "note": "Kéo quái xa hơn 30% và làm chậm 30% trong 2 giây.", "radius_bonus": 0.30, "slow": 0.30, "seconds": 2.0}},
-"horn_charge": {"a": {"label": "Càn rộng", "note": "Đường húc rộng hơn 50%.", "width_bonus": 0.50},
-"b": {"label": "Húc choáng", "note": "Làm choáng lâu hơn 60%.", "stun_scale": 1.6}},
-"earthquake": {"a": {"label": "Vòng rộng", "note": "Tăng 25% bán kính cả hai vòng.", "radius_bonus": 0.25},
-"b": {"label": "Dư chấn", "note": "Vòng thứ hai mạnh hơn 50%.", "finisher": 0.50}},
-"triple_core": {"a": {"label": "Hợp lực", "note": "Đòn thứ ba mạnh hơn 60%.", "finisher": 0.60},
-"b": {"label": "Khiên lõi", "note": "Khiên dựng lại dày gấp đôi.", "shield_scale": 2.0}}
 }
 })

@@ -1,5 +1,5 @@
 extends SceneTree
-# Print the 15 source poses side by side without loading a scene or a player save.
+# Print the 10 source poses side by side without loading a scene or a player save.
 # godot --windowed --script res://tools/figure/preview_combat_board.gd
 const FONT := preload("res://world/ui/art/FiraSansCondensed-Bold.ttf")
 const OUT := "res://.codex-attachments/class-preview/"
@@ -8,9 +8,8 @@ const PAPER := Color("faf6ee")
 const COLUMNS := {
 	"megumi": ["Đấm thẳng", "Đá trước", "Kết ấn", "punch", "kick", "seal"],
 	"nobara": ["Phóng đinh", "Loạt đinh", "Cộng Hưởng", "strike", "volley", "doll"],
-	"panda": ["Đấm gấu", "Lao húc", "Đập đất", "punch", "rush", "slam"],
 }
-const ACCENTS := [Color("365a87"), Color("a63338"), Color("5b455e")]
+const ACCENTS := [Color("365a87"), Color("a63338")]
 var board := Node2D.new()
 var backdrop := ShaderMaterial.new()
 
@@ -24,7 +23,7 @@ func run() -> void:
 		return
 	var view := SubViewport.new()
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	view.size = Vector2i(2160, 3600)
+	view.size = Vector2i(1456, 3600)
 	root.add_child(view)
 	view.add_child(board)
 	board.scale = Vector2(2, 2)
@@ -38,10 +37,10 @@ void fragment() {
 	COLOR = vec4(ink.rgb, ink.a * (1.0 - smoothstep(0.03, 0.96, green)));
 }
 """
-	_rect(Vector2.ZERO, Vector2(1080, 1800), PAPER)
-	_rect(Vector2.ZERO, Vector2(1080, 100), INK)
-	_text("TƯ THẾ CHIẾN ĐẤU", 540, 16, 1080, 48, PAPER)
-	for i in 3:
+	_rect(Vector2.ZERO, Vector2(728, 1800), PAPER)
+	_rect(Vector2.ZERO, Vector2(728, 100), INK)
+	_text("TƯ THẾ CHIẾN ĐẤU", 364, 16, 728, 48, PAPER)
+	for i in COLUMNS.size():
 		var who: String = COLUMNS.keys()[i]
 		var moves: Array = COLUMNS[who]
 		var x := 188 + 352 * i
@@ -58,11 +57,11 @@ void fragment() {
 				quit(1)
 				return
 			_text(caption, x, y + 270, 350, 32, INK)
-	for i in 2:
+	for i in COLUMNS.size() - 1:
 		_rect(Vector2(364 + 352 * i, 172), Vector2(1, 1620), Color("d6cfc5"))
 	for frame in 3: await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
-	image.resize(1080, 1800, Image.INTERPOLATE_LANCZOS)
+	image.resize(728, 1800, Image.INTERPOLATE_LANCZOS)
 	if image.get_pixel(5, 500).r < 0.9:
 		printerr("The preview did not render.")
 		quit(1)
@@ -70,7 +69,7 @@ void fragment() {
 	var folder := ProjectSettings.globalize_path(OUT)
 	var result := DirAccess.make_dir_recursive_absolute(folder)
 	if result == OK: result = image.save_jpg(folder.path_join("combat.jpg"), 0.92)
-	if result == OK: print("OK: 15 poses in ", folder)
+	if result == OK: print("OK: 10 poses in ", folder)
 	else: printerr(error_string(result))
 	quit(result)
 

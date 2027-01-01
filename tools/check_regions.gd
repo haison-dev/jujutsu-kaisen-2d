@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --script res://tools/check_regions.gd
-# Add -- --only=saves, --only=endings, --only=<class> or --only=auto-<class> to run one part. Classes are brawler, summoner, caster and guardian.
+# Add -- --only=saves, --only=endings, --only=<class> or --only=auto-<class> to run one part. Classes are brawler, summoner and caster.
 const CAMPUS := preload("res://world/campus.tscn")
 const BossRig := preload("res://characters/enemies/story/layers/motion.gd")
 const Loadout := preload("res://tools/combat_loadout.gd")
@@ -901,11 +901,11 @@ func run() -> void:
 		if only in ["", "endings"]:
 			check_spoils()
 			check_covered_panels()
-		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 			if only not in ["", String(class_id)]: continue
 			check_story(class_id)
 			check_hunts(class_id)
-		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 			if only in ["", "auto-" + String(class_id)]: check_auto(class_id)
 	finish()
 

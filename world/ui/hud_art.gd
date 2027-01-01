@@ -17,7 +17,7 @@ const CHESTS := {
 }
 
 const SHOP_GEAR := preload("res://world/ui/art/shop_gear.png")
-const SHOP_ROWS := [&"brawler", &"summoner", &"caster", &"guardian"]
+const SHOP_ROWS := [&"brawler", &"summoner", &"caster"]
 
 # Atlas positions are independent of bag order, rarity and prices.
 const SHEETS := [
@@ -28,7 +28,7 @@ const SHEETS := [
 		"wraps": Vector2(0,0), "jacket": Vector2(1,0), "amulet": Vector2(2,0), "gauntlets": Vector2(3,0),
 		"mantle": Vector2(0,1), "seal": Vector2(1,1), "headband": Vector2(2,1), "tabi": Vector2(3,1),
 		"jade_ring": Vector2(0,2), "tengu": Vector2(1,2), "wing_boots": Vector2(2,2), "ruby_ring": Vector2(3,2),
-		"fox_charm": Vector2(0,3), "moon_ring": Vector2(1,3), "guardian_armor": Vector2(2,3), "lotus_glove": Vector2(3,3),
+		"fox_charm": Vector2(0,3), "moon_ring": Vector2(1,3), "lotus_glove": Vector2(3,3),
 	}},
 	{"texture": preload("res://world/ui/art/supplies.png"), "grid": Vector2(3,3), "cells": {
 		"hp_potion": Vector2(0,0), "ce_potion": Vector2(1,0), "curse_shard": Vector2(2,0),
@@ -37,7 +37,7 @@ const SHEETS := [
 	}},
 ]
 
-# Each rarity occupies four rows. All level bands of that rarity share the drawing.
+# Each rarity has one row per class. All level bands of that rarity share the drawing.
 static func shop_region(row: Dictionary) -> Rect2:
 	var column := Gear.ShopSets.SLOTS.find(row.slot)
 	var line: int = row.tier * SHOP_ROWS.size() + SHOP_ROWS.find(row.classes[0])

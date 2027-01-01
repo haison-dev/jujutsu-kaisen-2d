@@ -6,11 +6,10 @@ const Master := preload("res://characters/yuji/skins.gd")
 const Runs := preload("res://characters/figure/runner_skins.gd")
 const Atlas := preload("res://characters/figure/part_atlas.gd")
 const CYCLE := 1.35
-const PANDA_SCALE := 1.132
 # Hip travel, reserve at the top, screen fractions of the far and near knee swings.
 const BENDS := {
 	"yuji": Vector4(5.4, 7.0, 0.44, 0.0), "megumi": Vector4(5.1, 6.5, 0.49, 0.015),
-	"nobara": Vector4(4.5, 4.0, 0.56, -0.02), "panda": Vector4(5.2, 6.7, 0.46, 0.055)}
+	"nobara": Vector4(4.5, 4.0, 0.56, -0.02)}
 const DATA := {
 	"yuji": {
 		"origin": Vector2(547, 778), "collar": Vector2(549, 382), "ground": 1380.0,
@@ -35,14 +34,7 @@ const DATA := {
 		"knee": [Vector2(629, 1025), Vector2(428, 1020)], "ankle": [Vector2(636, 1269), Vector2(409, 1267)],
 		"ball": [Vector2(752, 1379), Vector2(407, 1394)], "scale": 1.022, "head_size": 1.245,
 		"shoe_size": [1.122, 1.13], "fist": [1.08, 1.04],
-		"skirt": {"waist": Vector2(550, 683), "size": 1.0, "front": Vector2(700, 686), "thighs": Vector2(1.52, 1.72)}},
-	"panda": {
-		"origin": Vector2(491, 920), "collar": Vector2(493, 409), "ground": 1549.0,
-		"shoulder": [Vector2(681, 526), Vector2(298, 495)], "elbow": [Vector2(780, 715), Vector2(164, 729)],
-		"wrist": [Vector2(818, 962), Vector2(151, 966)], "hip": [Vector2(597, 946), Vector2(375, 946)],
-		"knee": [Vector2(617, 1173), Vector2(337, 1173)], "ankle": [Vector2(605, 1440), Vector2(311, 1451)],
-		"ball": [Vector2(762, 1549), Vector2(323, 1563)], "scale": 0.966, "head_size": 0.984,
-		"shoe_size": [1.015, 1.015], "fist": [0.97, 0.965], "arm_girth": [1.015, 0.985]}
+		"skirt": {"waist": Vector2(550, 683), "size": 1.0, "front": Vector2(700, 686), "thighs": Vector2(1.52, 1.72)}}
 }
 
 static var parts: Atlas = load("res://characters/figure/stand_parts.tres")
@@ -82,12 +74,7 @@ static func _prepare(who: String) -> Dictionary:
 	d.heading = Vector2(bends.z, bends.w)
 	for side in 2:
 		d.leg[side] = _leg_length(run, side) * run.leg[side] * run.scale / (_leg_length(d, side) * d.scale)
-		d.arm[side] = 0.91 if who == "panda" else 0.98
-	if who == "panda":
-		d.shoe_over = false
-		d.sock = Vector2(-45, 85)
-		d.spine *= 1.047
-		for side in 2: d.leg[side] *= 1.036
+		d.arm[side] = 0.98
 	d.art = {"arm": [who + "_arm0", who + "_arm1"], "leg": [who + "_leg0", who + "_leg1"],
 		"shoe": [who + "_shoe0", who + "_shoe1"], "head": who + "_head", "torso": who + "_torso"}
 	if d.has("skirt"): d.art.skirt = who + "_skirt"
@@ -111,7 +98,6 @@ static func pose(who: String, seconds: float) -> Body:
 	result.lean = 0.008 * sin(phase - 0.34)
 	result.collar = Runner.trunk(d, result, d.collar)
 	if who == "nobara": result.collar += Vector2(-3, 15)
-	if who == "panda": result.collar.y -= 10
 	result.head = 0.008 * sin(phase * 2.0 - 0.5)
 	for i in 2:
 		var side := 1.0 if i == 0 else -1.0
@@ -119,7 +105,6 @@ static func pose(who: String, seconds: float) -> Body:
 		if i == 0: result.shoulder[i].x -= 5.0
 		result.upper[i] = Runner.down(d.elbow[i] - d.shoulder[i]) + side * swing
 		result.lower[i] = Runner.down(d.wrist[i] - d.elbow[i]) + side * 1.2 * swing
-		if who == "panda": result.upper[i] += side * 0.028
 		result.wrist[i] = -side * 0.016 * sin(phase - 0.15)
 	return result
 

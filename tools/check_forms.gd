@@ -66,10 +66,10 @@ func _run() -> void:
 		actor.free()
 		other.free()
 	print("Gập xa bản vẽ nhất: %.2f rad, %s" % [worst, worst_at])
-	_check(runs > 0 or only in ["nobara", "panda"], "Chưa thử dáng chạy")
+	_check(runs > 0 or only == "nobara", "Chưa thử dáng chạy")
 	print("Khớp chạy Gojo gập xa tranh nhất: %.2f rad, %s" % bent)
 	print("Khung chạy đã đo: ", runs, " · giày Gojo trượt nhiều nhất %.2f, bước nhanh nhất %.1f, hông nhún nhanh nhất %.1f" % [slip, leap, sink])
-	if failures == 0: print("OK: %d frames, %d Yuji + Megumi, Panda + Nobara rejected, 30/60/120 Hz, previews and mounts" % [frames, worn])
+	if failures == 0: print("OK: %d frames, %d Yuji + Megumi, Nobara rejected, 30/60/120 Hz, previews and mounts" % [frames, worn])
 	quit(int(failures != 0))
 
 # Every phase, including the wrap. Compare against the class in the same

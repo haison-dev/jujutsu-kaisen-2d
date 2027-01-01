@@ -32,15 +32,15 @@ func open_page() -> Node:
 	return boot
 
 func check_page(boot) -> void:
-	check(boot.testers.size() == 4, "thiếu nhân vật test")
+	check(boot.testers.size() == 3, "thiếu nhân vật test")
 	var original: Vector2 = boot.size
 	for viewport in [Vector2(1280, 720), Vector2(1024, 768), Vector2(2560, 1080)]:
 		boot.size = viewport
-		for i in 4:
+		for i in boot.testers.size():
 			var box: Rect2 = boot.testers[i].get_global_rect()
 			check(Rect2(Vector2.ZERO, viewport).encloses(box), "nút test ra ngoài màn hình %s" % viewport)
 			check(not box.intersects(boot.submit.get_global_rect()), "nút test đè nút vào game")
-			for other in range(i + 1, 4): check(not box.intersects(boot.testers[other].get_global_rect()), "hai nút test đè nhau")
+			for other in range(i + 1, boot.testers.size()): check(not box.intersects(boot.testers[other].get_global_rect()), "hai nút test đè nhau")
 			for card in boot.choices: check(not box.intersects(card.get_global_rect()), "nút test đè ô nhân vật")
 	boot.size = original
 
@@ -79,7 +79,7 @@ func run() -> void:
 	check(own.checkpoint() == OK, "không lưu được nhân vật thật")
 	var before := FileAccess.get_file_as_string(accounts.save_path)
 	var paths := {}
-	for i in 4:
+	for i in accounts.TestCharacters.CLASSES.size():
 		var boot = await open_page()
 		if i == 0: check_page(boot)
 		var class_id: StringName = boot.Accounts.TestCharacters.CLASSES[i]

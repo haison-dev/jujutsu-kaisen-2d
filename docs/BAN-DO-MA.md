@@ -15,7 +15,7 @@ Tìm dòng theo chức năng cần sửa, không cần đọc cả bảng. Quy t
 | Boss cốt truyện, đấu tập và lịch hồi Sukuna | `characters/enemies/story/duel_boss.gd`, `world/story/story_director.gd`, `world/story/sukuna_hunt.gd` |
 | Lãnh địa và pha đặc biệt của boss | `characters/enemies/story/boss_domain.gd`, `characters/enemies/story/boss_fx.gd`, `tools/check_boss_domain.gd` |
 | Lãnh địa người chơi và giải đấu sức mạnh | `world/progression/player_domain.gd`, `world/dungeons/tournament_*.tres`, `world/ui/dungeon_panel.gd`, `characters/megumi/forest_farm.gd`, `characters/megumi/domain_fx.gd`, `tools/check_player_domain.gd` |
-| Vệt sáng và lóe va chạm dùng chung cho Panda và boss | `characters/figure/energy_stroke.gd`, `characters/panda/impact.gd`, `characters/enemies/story/boss_fx.gd` |
+| Vệt sáng và lóe va chạm của boss | `characters/figure/energy_stroke.gd`, `characters/enemies/story/boss_fx.gd` |
 | Sinh quái, hồi sinh quái, dữ liệu quái cần | `world/encounters/campus_encounters.gd`, `world/encounters/enemy_field.gd` |
 | Dịch vụ từng vùng và chỉ đường | `characters/npcs/zone_npc.gd`, `characters/npcs/haven_staff.gd`, `world/story/region_guide.gd`, `world/ui/station_panel.gd`, `world/campus.gd` |
 | Phó bản cá nhân, quái hồi sinh, lượt mỗi ngày và đổi điểm tại Ijichi | `world/dungeons/dungeon.gd`, `world/dungeons/dungeons.gd`, `world/zones/*/dungeon.tres`, `world/dungeons/dungeon_log.gd`, `world/dungeons/point_shop.gd`, `world/ui/dungeon_panel.gd`, `tools/check_dungeons.gd`, `tools/check_dungeon_panel.gd` |

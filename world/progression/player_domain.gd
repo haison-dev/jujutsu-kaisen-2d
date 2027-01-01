@@ -8,18 +8,16 @@ const CHAPTER := "s09"
 const PRICE := 40
 const DUNGEON_SHARDS := 8
 const TOURNAMENT_SHARDS := 8
-# The story never names the domain of Yuji and shows none for Nobara and Panda.
+# The story never names the domain of Yuji and shows none for Nobara.
 const TITLES: Dictionary[StringName, String] = {
 	Classes.YUJI: "Sân Ga Ký Ức",
 	Classes.MEGUMI: "Ám Ế Đình Viên",
 	Classes.NOBARA: "Vạn Đinh Cộng Hưởng",
-	Classes.PANDA: "Tam Hồn Đồng Tâm",
 }
 const NOTES: Dictionary[StringName, String] = {
 	Classes.YUJI: "Mỗi nhịp đánh thẳng vào linh hồn ba địch gần Yuji nhất, mạnh hơn khi áp sát. Nhịp cuối là Hắc Thiểm. Truyện chưa đặt tên cho Lãnh địa này, tên và hiệu quả là của game.",
 	Classes.MEGUMI: "Bóng tối dâng lên quanh chỗ kết ấn. Mỗi nhịp gây sát thương lên mọi địch trong vùng.",
 	Classes.NOBARA: "Mỗi nhịp ghim một đinh vào mọi địch trong vùng rồi cộng hưởng, càng nhiều đinh càng đau. Đinh còn lại dùng được cho Trâm và Cộng Hưởng. Đây là thiết kế riêng của game.",
-	Classes.PANDA: "Ba lõi thay phiên theo nhịp. Gấu trúc dựng khiên, Khỉ đột giáng đòn nặng, Tam Giác Long kéo địch vào giữa và làm choáng. Mọi nhịp đều làm chậm. Đây là thiết kế riêng của game.",
 }
 
 var shards := 0
