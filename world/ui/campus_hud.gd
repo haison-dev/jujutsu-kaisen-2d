@@ -6,6 +6,9 @@ signal walk_requested(point: Vector2)
 const Target := preload("res://world/combat/combat_target.gd")
 const Look := preload("res://world/ui/hud_look.gd")
 const FONT := preload("res://world/ui/art/FiraSansCondensed-Bold.ttf")
+const TitleBadge := preload("res://world/ui/title_badge.gd")
+const PLAYER_NAME_HEIGHT := 230.0
+const TITLE_ABOVE_NAME := 64.0
 const ATLAS := preload("res://world/ui/campus_icons.png")
 const INK := Color("4b2824")
 const COPPER := Color("835037")
@@ -388,7 +391,7 @@ func service_label(resident: CampusGame.ZoneNpc) -> String:
 	return resident.role
 
 func draw_names(layer: Node2D) -> void:
-	var player: Vector2 = g.hero.position-Vector2(0,209)
+	var player := g.hero.position - Vector2(0, PLAYER_NAME_HEIGHT)
 	var entities := []
 	for id in g.npcs:
 		if id == g.Npc.TEACHER and not show_bubble(): continue
@@ -408,8 +411,8 @@ func draw_names(layer: Node2D) -> void:
 		var collection := g.progress.collection
 		var title := collection.visible_item("collection_title")
 		if title:
-			var at := player - Vector2(145, 37)
-			world_text(layer, at, title.name, 24, Color("ffd75e"))
+			var zoom := get_viewport().canvas_transform.get_scale().x
+			TitleBadge.draw(layer, font, player - Vector2(0, TITLE_ABOVE_NAME), title.name, zoom)
 	for entry in entities:
 		var p: Vector2 = entry[0]-Vector2(145,0)
 		world_text(layer, p, entry[1], 32, Color.WHITE)

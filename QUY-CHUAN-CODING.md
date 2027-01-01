@@ -46,6 +46,7 @@ Tra tệp bắt đầu của từng chức năng trong [bản đồ mã](docs/BA
 - HUD hiển thị và phát yêu cầu. Module nghiệp vụ quyết định điều kiện, chi phí và phần thưởng.
 - Vẽ khung, thanh, nút và icon nét của HUD bằng `hud_look.gd` để cùng bảng màu và không vỡ khi đổi độ phân giải. Icon mới thêm một ô vào `world/ui/art/glyphs.svg` và một tên vào `Glyph`.
 - Chữ trên HUD dùng `CampusHUD.text()`. Tên và nhãn trong thế giới dùng `world_text()` hoặc `Target.draw_name()`. Các hàm này căn chữ theo pixel màn hình hoặc mức phóng của camera để chữ sắc nét. Font chung là `CampusHUD.FONT`, có đủ dấu tiếng Việt.
+- Huy hiệu danh hiệu trên tên nhân vật dùng [title_badge.gd](world/ui/title_badge.gd), chung font HUD và mức phóng camera. Đặt khoảng cách với đầu nhân vật và tên ở `CampusHUD`.
 
 <a id="types"></a>
 ## 03 · Giảm phụ thuộc và kiểu động
