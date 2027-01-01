@@ -1,6 +1,6 @@
 # Jujutsu Kaisen 2D
 
-Game hành động pixel 2D. Hoàn thành bài tập ở Cao chuyên Tokyo rồi nói chuyện với Gojo để đi Roppongi, trại cải tạo Eishu và đường núi. Người chơi tự chiến đấu. Đồng đội và Sukuna chỉ xuất hiện trong lời kể.
+Game hành động pixel 2D. Hoàn thành bài tập ở Cao chuyên Tokyo rồi nói chuyện với Gojo để đi Roppongi, trại cải tạo Eishu và đường núi. Người chơi tự chiến đấu. Đồng đội xuất hiện trong lời kể.
 
 [Tra cứu 31 khu, nhân vật và các thư mục dùng chung](docs/architecture.md#folders) · [Quy chuẩn và kiểm thử](QUY-CHUAN-CODING.md#tests)
 
@@ -99,6 +99,8 @@ Rê chuột lên mốc để xem ảnh, NPC, tên boss hoặc điều kiện m�
 Khi chênh quá 10 cấp với quái ở bãi săn, bấm **Gợi ý bãi săn** dưới bản đồ nhỏ. Mỗi vùng từ Kawasaki có nơi nhận nhiệm vụ, bảng việc săn, máy tiếp tế và bảng phó bản. Khi gục, có thể về khu an toàn trong vùng.
 
 Sau trận S13, bấm **Bảng liên lạc** tại chỗ Gojo để học kỹ năng, trả việc ở đền hoặc đấu lại Jogo. Sau trận S16, **Tủ tiếp tế** thay Maki ở vị trí cũ. Bạn vẫn có thể mua đồ, đổi ấn, nhận và trả nhiệm vụ phụ tại đây. Để bán đồ, đứng gần tủ rồi mở Túi đồ.
+
+Sau khi trả S17, có thể săn Sukuna ở **Giao lộ Shibuya**. Khi mặt đất hiện dải đỏ, bước sang bên trước khi nhát chém tới. Ở nửa máu, Sukuna mở **Phục Ma Ngự Trù Tử**. Chạy khỏi vòng chém rồi áp sát lại khi hắn thu thế.
 
 **Gợi ý khi mới tới Cống ngầm** · Ở cấp 25, thử cộng 40 điểm Thể lực để mở hồi máu. Dùng 32 điểm còn lại cho Sức mạnh nếu chơi Võ đấu sư hoặc Tinh thần nếu chơi Triệu hồi sư. Trong lần thử Auto 10 phút với chiêu cấp 1 và không trang bị, cả hai lớp đều trụ được với cách chia này.
 

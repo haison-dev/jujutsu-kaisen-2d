@@ -153,8 +153,9 @@ func pursue_target(curse: Curse, dt: float) -> int:
 	var inflicted := curse.pursue(dt)
 	if slamming and curse.recovery > 0:
 		for spirit in spirits:
-			if spirit.hp > 0 and ((spirit.position-curse.mark)/stage.PROJECT).length() <= curse.SLAM_RADIUS:
-				spirit.take_hit(roundi(curse.SLAM_DAMAGE * curse.power))
+			if spirit.hp <= 0: continue
+			var damage := curse.cast_damage_at(spirit.position)
+			if damage > 0: spirit.take_hit(roundi(damage * curse.power))
 	return inflicted
 
 func sync_player() -> void:

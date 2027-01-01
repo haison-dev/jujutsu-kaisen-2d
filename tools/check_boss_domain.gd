@@ -18,6 +18,7 @@ func run() -> void:
 			check_clock()
 			check_opening()
 			check_cuts()
+			check_crossing_slash()
 			check_cleanup()
 			check_reload()
 			check_owners()
@@ -169,6 +170,34 @@ func check_cuts() -> void:
 	stage.destination = boss.boss_domain.center - Vector2(boss.boss_domain.radius + 60.0, 0)
 	while boss.boss_domain.phase == Phase.WINDUP: stage.advance(TICK)
 	check(not boss.boss_domain.contains(stage.hero.position, stage.PROJECT) and stage.life == stage.max_life, "Phản ứng sau 0,4 giây vẫn không kịp chạy ra")
+	stage.free()
+
+func check_crossing_slash() -> void:
+	var stage := duel("crossing_slash.cfg")
+	var boss := stage.encounters.sukuna
+	for rate: int in [30, 60, 120]:
+		for sidestep in [false, true]:
+			boss.reset()
+			boss.cooldown = 0.0
+			stage.hero.position = boss.position - Vector2(410, 0)
+			var tick := 1.0 / rate
+			check(boss.pursue(tick) == 0 and boss.charging > 0.0, "Sukuna không báo đòn chém tầm xa")
+			var end := boss.mark
+			if sidestep:
+				stage.hero.position.y += (boss.CUT_HALF_WIDTH + 8.0) * stage.PROJECT.y
+				boss.lock_target(null)
+			var hits := 0
+			while boss.charging > 0.0:
+				if boss.pursue(tick) > 0: hits += 1
+			check(boss.mark == end, "Vệt báo đòn đổi hướng sau khi người chơi né")
+			check(hits == (0 if sidestep else 1), "Sai số lần trúng vệt chém ở %d Hz" % rate)
+			check(boss.recovery > 0.0 and boss.pursue(tick) == 0, "Vệt chém gây trúng thêm trong hậu đòn")
+	boss.reset()
+	boss.cooldown = 0.0
+	stage.hero.position = boss.position - Vector2(410, 0)
+	boss.pursue(TICK)
+	stage.jump_to(27)
+	check(not boss.visible and boss.charging == 0.0 and boss.recovery == 0.0, "Rời khu vẫn giữ vệt chém")
 	stage.free()
 
 func check_cleanup() -> void:

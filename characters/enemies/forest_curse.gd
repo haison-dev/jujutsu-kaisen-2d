@@ -283,9 +283,10 @@ func pursue(dt: float) -> int:
 				cooldown = TIMING.post_slam_attack_cooldown
 				slam_cd = TIMING.slam_cooldown
 				open_guard()
-				if ((field.hero.position-mark)/field.projection).length()<=SLAM_RADIUS:
+				var damage := cast_damage_at(field.hero.position)
+				if damage > 0:
 					hit_curse_weight = 1.0
-					return roundi(SLAM_DAMAGE * power)
+					return roundi(damage * power)
 			return 0
 		if recovery>0:
 			recovery = maxf(0,recovery-dt)
@@ -318,10 +319,10 @@ func pursue(dt: float) -> int:
 		return amount if can_target_hero else 0
 	if attack_time>0 or (flash>0 and not boss): return 0
 	var engaged: bool = distance<(495 if boss else 362) and (victim-home).length()<615
-	if boss and engaged and distance<=SLAM_REACH and slam_cd<=0 and cooldown<=0 and (attacking_spirit or can_target_hero):
+	if boss and engaged and distance<=cast_reach() and slam_cd<=0 and cooldown<=0 and (attacking_spirit or can_target_hero):
 		_targets_summon = attacking_spirit
-		mark = victim
 		facing = 1 if gap.x<0 else -1
+		mark = cast_mark(victim)
 		charging = TIMING.slam_charge_duration
 		_redraw_cast()
 		return 0
@@ -339,6 +340,15 @@ func pursue(dt: float) -> int:
 	else:
 		patrol(dt)
 	return 0
+
+func cast_reach() -> float:
+	return SLAM_REACH
+
+func cast_mark(victim: Vector2) -> Vector2:
+	return victim
+
+func cast_damage_at(point: Vector2) -> int:
+	return SLAM_DAMAGE if ((point - mark) / field.projection).length() <= SLAM_RADIUS else 0
 
 func _can_open_domain() -> bool:
 	if not boss_domain or not boss_domain.ready(hp, max_hp) or attack_time > 0.0 or field.hero.vanished(): return false

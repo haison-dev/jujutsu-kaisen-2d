@@ -11,7 +11,7 @@ const HP_SHARE := 0.5
 # around_player: the circle opens under the player instead of the boss.
 # blink: the boss swaps to the other side of the circle when the warning ends.
 const RULES := {
-	&"sukuna": {"seconds": [1.5, 4.0, 0.9], "radius": 420.0, "beats": [0.0, 0.8, 1.6, 2.4, 3.2], "damage": 12, "curse": 1.0},
+	&"sukuna": {"seconds": [1.5, 4.0, 0.9], "radius": 470.0, "beats": [0.0, 0.8, 1.6, 2.4, 3.2], "damage": 19, "curse": 1.0},
 	&"todo": {"seconds": [1.1, 0.8, 1.2], "radius": 200.0, "beats": [0.4], "damage": 24, "curse": 0.0, "around_player": true, "blink": true},
 	&"toji": {"seconds": [1.0, 1.4, 0.9], "radius": 270.0, "beats": [0.0, 0.8], "damage": 18, "curse": 0.0},
 	&"hanami": {"seconds": [1.3, 3.2, 1.0], "radius": 360.0, "beats": [0.0, 0.9, 1.8, 2.7], "damage": 12, "curse": 1.0},

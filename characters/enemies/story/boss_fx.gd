@@ -72,6 +72,12 @@ func domain(rig: Rig, effect: Domain, center: Vector2, projection: Vector2) -> v
 		return
 	var strength := smoothstep(0.0, 0.65, progress) if winding else 1.0
 	if recovery: strength = 1.0 - smoothstep(0.0, 0.85, progress)
+	if rig.who == &"sukuna":
+		var boundary := 0.4 + 0.47 * strength if winding else 0.87 * strength
+		draw_set_transform(center, 0.0, projection)
+		draw_arc(Vector2.ZERO, effect.radius, 0.0, TAU, 80, Color(palette[2], boundary), 8.0, true)
+		draw_arc(Vector2.ZERO, effect.radius, 0.0, TAU, 80, Color(palette[0], boundary), 3.0, true)
+		draw_set_transform(Vector2.ZERO)
 	_residue(rig, center, projection, effect.radius, strength, palette)
 	if pulse < 1.0:
 		_spread(rig.who, center, projection, effect.radius, side, pulse, palette, beat * 0.21)
