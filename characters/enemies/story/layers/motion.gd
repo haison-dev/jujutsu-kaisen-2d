@@ -16,6 +16,8 @@ var profile: Dictionary
 var who: StringName
 var size: float
 var time := 0.0
+var _guard_arm: Vector2
+var _cast_arm: Vector2
 
 func _init(id: StringName, factor: float) -> void:
 	who = id
@@ -23,10 +25,16 @@ func _init(id: StringName, factor: float) -> void:
 	profile = Skins.SHAPES[who]
 	guard = Pieces.new(Skins.build(id, false), SHEET)
 	release = Pieces.new(Skins.build(id, true), SHEET)
+	_guard_arm = _arm_lengths(guard.set_data)
+	_cast_arm = _arm_lengths(release.set_data)
 	add_child(guard)
 	add_child(release)
 	active = guard
 	release.hide()
+
+func _arm_lengths(d: Dictionary) -> Vector2:
+	var elbow: Vector2 = d.elbow[0]
+	return Vector2(elbow.distance_to(d.shoulder[0]), elbow.distance_to(d.wrist[0])) * d.scale
 
 func reset(at: Vector2, facing: int) -> void:
 	time = 0.0
@@ -47,16 +55,27 @@ func advance(dt: float, enemy, on_screen: bool) -> void:
 	sample(side, enemy.attack_phase(), special, distance)
 
 func _domain_pose(domain: Domain) -> float:
-	if domain.phase == Domain.Phase.WINDUP: return 0.92 * domain.phase_progress
-	if domain.phase == Domain.Phase.ACTIVE:
-		if is_inf(domain.pulse_age): return 0.92
-		return 1.0 + 0.56 * smoothstep(0.0, 0.36, domain.pulse_age)
-	return lerpf(1.56, 2.0, domain.phase_progress)
+	var beats: Array = domain.rules.beats
+	var charge: float = domain.rules.seconds[0]
+	var duration: float = domain.rules.seconds[1]
+	if domain.phase == Domain.Phase.WINDUP:
+		return domain.phase_progress * charge / (charge + beats[0])
+	if domain.phase == Domain.Phase.RECOVERY:
+		return lerpf(1.56, 2.0, smoothstep(0.0, 1.0, domain.phase_progress))
+	var elapsed := domain.phase_progress * duration
+	if is_inf(domain.pulse_age): return (charge + elapsed) / (charge + beats[0])
+	# Ease back into contact on the next beat instead of snapping from recovery to a new cut.
+	var next := beats.bsearch(elapsed, false)
+	if next < beats.size():
+		var interval: float = beats[next] - beats[next - 1]
+		return 1.0 + 0.24 * (1.0 - cos(TAU * domain.pulse_age / interval))
+	return 1.0 + 0.56 * smoothstep(0.0, duration - beats[-1], domain.pulse_age)
 
 # The old combat clock is authoritative. Both kinds of hit connect at phase 1.
 func sample(side: float, phase: float, special: bool, distance: float) -> void:
 	scale = Vector2(side, 1.0) * size
-	var next := release if special and phase >= 0.88 and phase < 1.53 else guard
+	var hit := smoothstep(0.70, 1.0, phase) * (1.0 - smoothstep(1.04, 2.0, phase))
+	var next := release if special and hit >= 0.5 else guard
 	if next != active:
 		active.hide()
 		active = next
@@ -66,7 +85,6 @@ func sample(side: float, phase: float, special: bool, distance: float) -> void:
 	var swing := gait.swing
 	var weight := gait.weight
 	var wind := smoothstep(0.0, 0.68, phase) * (1.0 - smoothstep(0.75, 1.0, phase))
-	var hit := smoothstep(0.76, 1.0, phase) * (1.0 - smoothstep(1.13, 1.93, phase))
 	var drive := 1.0 if special else 0.65
 	var body_x := 0.0 if special else 39.0 * hit
 	if special and who in [&"todo", &"toji"]:
@@ -82,7 +100,7 @@ func sample(side: float, phase: float, special: bool, distance: float) -> void:
 	pose.spine = 1.0 + 0.018 * breath
 	_legs(d, wind, hit * drive)
 	pose.collar = Pieces.trunk(d, pose, d.neck)
-	_arms(d, swing, breath, wind, hit, special, phase)
+	_arms(guard.set_data, swing, breath, wind, hit, special, phase)
 	active.short = 0.0
 	active.show_pose(pose)
 
@@ -126,6 +144,7 @@ func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, 
 		pose.wrist[i] = 0.0
 	active.set_arm_length(1, 1.0 if special else 1.0 + 0.20 * hit)
 	if not special:
+		active.set_arm_length(0, 1.0)
 		# The near arm closes into a short hook. The far hand stays on guard.
 		pose.shoulder[1] += Vector2(17, 7) * hit
 		pose.upper[1] = lerpf(pose.upper[1] - 0.54 * wind, 1.32, hit)
@@ -135,20 +154,21 @@ func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, 
 		return
 	pose.upper[1] += 0.64 * wind - 0.53 * hit
 	pose.lower[1] += 1.44 * wind + 0.32 * hit
-	pose.upper[0] += 0.44 * wind
 	pose.head -= 0.10 * wind
-	if active == guard and phase > 1.0:
-		pose.upper[0] += 0.42 * hit
-		pose.lower[0] -= 0.50 * hit
-	pose.lower[0] -= 0.27 * wind
-	if active == release:
-		var arc := 0.15 - 0.52 * smoothstep(1.0, 1.48, phase)
-		match who:
-			&"hanami": arc = 0.24 - 0.90 * smoothstep(0.88, 1.06, phase)
-			&"toji": arc = 0.42 - 0.80 * smoothstep(0.88, 1.15, phase)
-			&"todo": arc = -0.08
-			&"mahito": arc = 0.25
-		pose.shoulder[0].x -= (7.0 if who in [&"toji", &"mahito"] else 0.0) * hit
-		pose.upper[0] = 1.50 + arc - 1.54 * (1.0 - hit)
-		pose.lower[0] = 1.65 + arc + (1.0 - hit) * 0.78
-		pose.wrist[0] = -0.18 * hit
+	var arc := 0.15 - 0.52 * smoothstep(1.0, 1.48, phase)
+	match who:
+		&"hanami": arc = 0.24 - 0.90 * smoothstep(0.88, 1.06, phase)
+		&"toji": arc = 0.42 - 0.80 * smoothstep(0.88, 1.15, phase)
+		&"todo": arc = -0.08
+		&"mahito": arc = 0.25
+	pose.shoulder[0].x -= (7.0 if who in [&"toji", &"mahito"] else 0.0) * hit
+	pose.upper[0] = lerpf(pose.upper[0] + 0.44 * wind, 1.50 + arc, hit)
+	pose.lower[0] = lerpf(pose.lower[0] - 0.27 * wind, 1.65 + arc, hit)
+	pose.wrist[0] = -0.18 * hit
+	# Match the forearm first, then hide the small upper-arm difference under the torso.
+	# This keeps both the elbow and the wrist on one path as the drawing changes.
+	var lengths := _guard_arm.lerp(_cast_arm, hit)
+	var painted := _cast_arm if active == release else _guard_arm
+	var stretch := lengths.y / painted.y
+	active.set_arm_length(0, stretch)
+	pose.shoulder[0] += Vector2.DOWN.rotated(-pose.upper[0]) * (lengths.x - painted.x * stretch)

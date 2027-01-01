@@ -239,7 +239,6 @@ func check_potions() -> void:
 		check(stage.life == 1 + amount and not stage.progress.inventory.has(economy.HP), "Dùng thuốc không hồi đúng lượng")
 	stage.free()
 
-# Nanami is gone once S18 is accepted. The notebook keeps the two pages and never offers a talk.
 func check_boss_motion() -> void:
 	for id in [&"sukuna", &"todo", &"toji", &"hanami", &"mahito"]:
 		var rig := BossRig.new(id, load("res://characters/enemies/skins/%s.tres" % id).scale)
@@ -273,7 +272,40 @@ func check_boss_motion() -> void:
 			check(is_equal_approx(rig.active.set_data.arm[1], 1.0), "%s chưa thu tay sau đòn thường" % id)
 			rig.sample(side, 1.0, true, 160.0)
 			check(rig.active == rig.release and absf(hook - rig.pose.upper[1]) > 0.1, "%s trùng dáng hai đòn" % id)
+			check_boss_swings(rig, side)
 		rig.free()
+
+func check_boss_swings(rig: BossRig, side: int) -> void:
+	const TIMING := preload("res://characters/enemies/forest_attack_timing.tres")
+	const DT := 1.0 / 120.0
+	var domain := BossRig.Domain.new(rig.who)
+	var cast_duration := TIMING.slam_charge_duration + TIMING.slam_recovery_duration
+	for is_domain: bool in [false, true]:
+		rig.reset(Vector2.ZERO, -side)
+		var last_hand := rig.transform * rig.active.fist(rig.pose, 0)
+		var last_elbow := rig.transform * rig.active.elbow(rig.pose, 0)
+		var max_step := 0.0
+		var strikes := 0
+		if is_domain: domain.open(Vector2.ZERO, Vector2.ZERO)
+		while (domain.running if is_domain else rig.time < cast_duration):
+			rig.time += DT
+			var phase := rig.time / TIMING.slam_charge_duration
+			if is_domain:
+				var cuts := domain.advance(DT)
+				phase = rig._domain_pose(domain) if domain.running else 2.0
+				if cuts > 0 and absf(phase - 1.0) < 0.01: strikes += cuts
+			elif phase > 1.0:
+				phase = 1.0 + (rig.time - TIMING.slam_charge_duration) / TIMING.slam_recovery_duration
+			rig.sample(side, phase, true, 220.0)
+			var hand := rig.transform * rig.active.fist(rig.pose, 0)
+			var elbow := rig.transform * rig.active.elbow(rig.pose, 0)
+			max_step = maxf(max_step, maxf(last_hand.distance_to(hand), last_elbow.distance_to(elbow)))
+			last_hand = hand
+			last_elbow = elbow
+		var attack := "pha đặc biệt" if is_domain else "tung chiêu"
+		check(max_step < 10.0, "%s %s hướng %d giật tay %.2f trong một bước 120 Hz" % [rig.who, attack, side, max_step])
+		check(rig.active == rig.guard and is_equal_approx(rig.active.set_data.arm[0], 1.0), "%s chưa thu tay sau %s" % [rig.who, attack])
+		if is_domain: check(strikes == domain.rules.beats.size(), "%s không khớp động tác với từng nhịp" % rig.who)
 
 # Boss health follows the boss level and the difficulty of its fight, never the player.
 func check_boss_health() -> void:

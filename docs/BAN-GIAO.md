@@ -11,6 +11,7 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 - [Màn đăng nhập](../world/ui/entrance/entrance.gd) có hộp thoại giữa màn hình. [Yuji](../characters/yuji/figure.gd) dùng bộ khớp cùng màu khi nghỉ, chạy và đánh. [Atlas NPC](../characters/npcs/) và [bộ dựng đối thủ](../characters/enemies/) đã được đồng bộ màu.
 - Bản nguồn sau MVP đã nâng hàng tên và thêm [13 mẫu huy hiệu danh hiệu](../world/ui/title_badge.gd) với màu, dáng khung và họa tiết riêng. Cùng một mẫu hiện trên đầu nhân vật và trong Sưu tập. Đã kiểm tra cấu trúc, vẽ đủ 13 mẫu bằng Godot headless và thử Sưu tập cho cả ba lớp ở 720p và 1080p. Phần hiển thị trực tiếp còn cần xem trong cửa sổ game.
 - [Sukuna ở Giao lộ](../characters/enemies/story/duel_boss.gd) có vệt chém khóa hướng và [Lãnh địa](../characters/enemies/story/boss_domain.gd) rộng, mạnh hơn. Với Yuji cấp 80 không đồ, đứng trong vòng chịu tổng cộng 48,6% HP qua năm nhát. Đã kiểm tra né ngang, rời khu và các pha của những boss khác bằng Godot headless.
+- [Chuyển động năm boss](../characters/enemies/story/layers/motion.gd) dùng chung quỹ đạo tay khi đổi lớp tranh và nối chuyển động giữa các nhịp Lãnh địa. [Kiểm tra vùng](../tools/check_regions.gd) với `-- --only=saves` đạt 20 ca chuyển động. Đã so ảnh dựng CPU ở 720p và 1080p.
 - [Storyboard chính](storyboard/JJK-Storyboard.json) dùng để tra cảnh S01–S19, nhiệm vụ và tuyến khu vực. [Kiến trúc](architecture.md) và [bản đồ mã](BAN-DO-MA.md) chỉ vị trí triển khai.
 
 <a id="bg02"></a>
