@@ -3,9 +3,12 @@ extends RefCounted
 const Look := preload("res://world/ui/hud_look.gd")
 const Zone := preload("res://world/zones/zone.gd")
 const BODY := Rect2(-48, -8, 1010, 686)
-const FOREST := Color("166756")
-const RED := Color("96253b")
 const LIME := Color("aeef56")
+enum Site { NPC, FARM, BOSS, WORLD_BOSS }
+const SITE_TITLES := ["NPC", "Bãi quái", "Boss", "Boss thế giới"]
+const SITE_WIDTHS := [48.0, 84.0, 52.0, 104.0]
+const SITE_LIGHT := [Color("249a74"), Color("da8e24"), Color("dc5050"), Color("a75dd7")]
+const SITE_DARK := [Color("166756"), Color("995015"), Color("96253b"), Color("572b8d")]
 
 static func _text(view, layer: CanvasItem, caption: String, center: Vector2, pixels: int, color: Color, edge := 0) -> void:
 	view.hud.text(caption, center + Vector2(0, pixels * 0.34), pixels, color, edge, layer)
@@ -28,17 +31,39 @@ static func _pin(layer: CanvasItem, at: Vector2) -> void:
 	Look.ring(layer, at - Vector2(0, 5), 14, Look.AMBER)
 	Look.glyph(layer, Look.Glyph.PIN, at - Vector2(0, 5), 19)
 
-static func _badge(view, layer: CanvasItem, at: Vector2, is_boss: bool, live := false) -> void:
-	var box := Rect2(at - Vector2(24, 12), Vector2(48, 24))
-	Look.plate(layer, box, 5, Color("dc5050") if is_boss else Color("249a74"), RED if is_boss else FOREST, Look.CREAM, 1.4)
-	_text(view, layer, "BOSS" if is_boss else "NPC", at, 15, Color.WHITE, 3)
+static func _badge(view, layer: CanvasItem, left: Vector2, kind: Site, level := 0, live := false) -> void:
+	var size := Vector2(SITE_WIDTHS[kind], 24)
+	var box := Rect2(left - Vector2(0, size.y * 0.5), size)
+	var title: String = "Quái cấp %d" % level if level > 0 else SITE_TITLES[kind]
+	var rim := Look.AMBER if kind == Site.WORLD_BOSS else Look.CREAM
+	Look.plate(layer, box, 5, SITE_LIGHT[kind], SITE_DARK[kind], rim, 1.4)
+	_text(view, layer, title, box.get_center(), 15, Color.WHITE, 3)
 	if live:
-		layer.draw_circle(box.end, 6, Look.INK)
-		layer.draw_circle(box.end, 4, LIME)
+		var dot := Vector2(box.end.x, box.position.y)
+		layer.draw_circle(dot, 6, Look.INK)
+		layer.draw_circle(dot, 4, LIME)
 
 static func _quest(view, layer: CanvasItem, at: Vector2, report: bool) -> void:
 	Look.ring(layer, at, 14, LIME if report else Color("ffba30"))
 	_text(view, layer, "?" if report else "!", at, 21, Look.INK)
+
+static func _site_badges(view, area: int, caption: Rect2) -> void:
+	var regions = view.regions
+	var has_boss: bool = area in regions.bosses
+	var has_service_or_farm: bool = area in regions.residents or area in regions.farm_levels
+	if not has_service_or_farm and not has_boss: return
+	var kind := Site.FARM if area in regions.farm_levels else Site.NPC
+	var boss := Site.WORLD_BOSS if area == regions.world_boss_area else Site.BOSS
+	var width: float = SITE_WIDTHS[kind] if has_service_or_farm else 0.0
+	if has_boss: width += SITE_WIDTHS[boss] + (6.0 if has_service_or_farm else 0.0)
+	var left := Vector2(caption.get_center().x - width * 0.5, caption.end.y + 16)
+	# Leave the downhill bend to the right of the detention wing clear.
+	if area == view.g.DETENTION_WING: left.x -= 18
+	if has_service_or_farm:
+		_badge(view, view.art, left, kind, regions.farm_levels.get(area, 0))
+		left.x += SITE_WIDTHS[kind] + 6.0
+	if has_boss:
+		_badge(view, view.art, left, boss, 0, regions.live_boss(view.g, area))
 
 static func draw_site(view, pos: Vector2, area: int, target: int, focus: bool) -> void:
 	var art: Control = view.art
@@ -49,9 +74,9 @@ static func draw_site(view, pos: Vector2, area: int, target: int, focus: bool) -
 	art.draw_circle(pos, size, fill, true, -1, true)
 	art.draw_circle(pos + Vector2(-1, -1), size * 0.48, Look.LIGHT, true, -1, true)
 	if here: _pin(art, pos + Vector2(0, -38))
-	var badge := pos + Vector2(47, -20)
-	if area in view.regions.bosses: _badge(view, art, badge, true, view.regions.live_boss(view.g, area))
-	elif area in view.regions.residents: _badge(view, art, badge, false)
+	var caption: Rect2 = view.regions.caption(view, area)
+	view.draw_destination(art, caption, area)
+	_site_badges(view, area, caption)
 	if area == target:
 		var spot := pos + Vector2(-43, -23)
 		if view.regions.needs_level(view.g):
@@ -80,15 +105,17 @@ static func _header(view) -> void:
 	_text(view, view, "BẢN ĐỒ", Vector2(53,19), 29, Color.WHITE, 8)
 	if not view.world:
 		_local_legend(view)
-	elif not regions.overview:
-		_pin(view, Vector2(217, 22))
-		_text(view, view, "Vị trí", Vector2(261,22), 18, Look.LIGHT)
-		_badge(view, view, Vector2(340,22), false)
-		_badge(view, view, Vector2(412,22), true)
-		_quest(view, view, Vector2(486,22), false)
-		_text(view, view, "Nhiệm vụ", Vector2(554,22), 18, Look.LIGHT)
-		_quest(view, view, Vector2(653,22), true)
-		_text(view, view, "Trả nhiệm vụ", Vector2(734,22), 18, Look.LIGHT)
+	elif regions.active and not regions.overview:
+		_pin(view, Vector2(207, 22))
+		_text(view, view, "Vị trí", Vector2(248,22), 17, Look.LIGHT)
+		_badge(view, view, Vector2(283,22), Site.NPC)
+		_badge(view, view, Vector2(343,22), Site.FARM)
+		_badge(view, view, Vector2(439,22), Site.BOSS)
+		_badge(view, view, Vector2(503,22), Site.WORLD_BOSS)
+		_quest(view, view, Vector2(639,22), false)
+		_text(view, view, "Nhiệm vụ", Vector2(695,22), 17, Look.LIGHT)
+		_quest(view, view, Vector2(761,22), true)
+		_text(view, view, "Trả nhiệm vụ", Vector2(833,22), 17, Look.LIGHT)
 	Look.cross(view, regions.CLOSE)
 	var heading := "BẢY VÙNG"
 	if not view.world:
@@ -208,20 +235,20 @@ static func _preview(view) -> void:
 				var split := ceili(names.size() * 0.5)
 				status = "NPC    ·    " + "  •  ".join(names.slice(0, split))
 				second_line = "  •  ".join(names.slice(split))
+		elif area == regions.world_boss_area:
+			var hunt = view.g.progress.sukuna
+			status = "Boss thế giới    ·    " + (hunt.label() if hunt.seconds_left() > 0 else regions.bosses[area])
+			if regions.live_boss(view.g, area): status += "    ·    Đang xuất hiện"
 		elif area in regions.bosses:
 			var replay: bool = view.g.progress.story.completed(area) and view.g.progress.story.fight_at(area) == null
 			var kind := "Đấu lại" if replay else "Boss"
 			if area == view.g.Story.JOGO: kind = "Mô phỏng"
-			if zone.encounter and zone.encounter.individual_respawn and not zone.is_side_area:
-				kind = "Bãi săn cấp %d    ·    %s" % [zone.encounter.mob_level, kind]
+			if area in regions.farm_levels: kind = "Bãi săn cấp %d    ·    %s" % [regions.farm_levels[area], kind]
 			if view.g.dungeons.active: kind = "Giải đấu" if view.g.dungeons.tournament else "Phó bản"
 			if regions.live_boss(view.g, area): kind = "Đang xuất hiện"
 			status = kind + "    ·    " + regions.bosses[area]
-			var hunt = view.g.progress.sukuna
-			if area == hunt.AREA and regions.bosses[area] == view.g.encounters.sukuna.boss_name and hunt.seconds_left() > 0:
-				status = hunt.label()
 		elif zone.is_haven: status = "Khu an toàn    ·    Dịch vụ"
-		elif zone.encounter and zone.encounter.individual_respawn: status = "Bãi săn    ·    Quái cấp %d" % zone.encounter.mob_level
+		elif area in regions.farm_levels: status = "Bãi săn    ·    Quái cấp %d" % regions.farm_levels[area]
 		else: status = "Khu nhiệm vụ"
 	var jobs: PackedStringArray = regions.side_jobs(view.g, area)
 	var action: String = regions.chapter_action(view.g, area)

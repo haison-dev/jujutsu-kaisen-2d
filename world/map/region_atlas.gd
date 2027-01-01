@@ -107,6 +107,8 @@ var _roads: Array[PackedVector2Array] = []
 var sliding := false
 var bosses: Dictionary[int, String] = {}
 var residents: Dictionary[int, PackedStringArray] = {}
+var farm_levels: Dictionary[int, int] = {}
+var world_boss_area := -1
 var _patches: Dictionary[int, ArrayMesh] = {}
 
 func tab_rect(index: int) -> Rect2:
@@ -155,8 +157,7 @@ func press(view, cursor: Vector2) -> void:
 func _boss_at(game: CampusGame, area: int) -> String:
 	if game.dungeons.active:
 		return game.dungeons.boss(game.dungeons.band) if area == game.map_index else ""
-	if area == game.progress.sukuna.AREA and game.progress.story.finished("s17") and (area != game.map_index or not game.director.event):
-		return game.encounters.sukuna.boss_name
+	if area == world_boss_area: return game.encounters.sukuna.boss_name
 	if area == game.map_index:
 		for actor in game.targets:
 			if actor.boss and actor.hp > 0: return actor.boss_name
@@ -198,7 +199,16 @@ func needs_level(g: CampusGame) -> bool:
 
 func refresh_sites(g: CampusGame) -> void:
 	bosses.clear()
+	farm_levels.clear()
+	world_boss_area = -1
+	var hunt := g.progress.sukuna
+	if hunt.AREA in places and not g.dungeons.active and g.progress.story.finished("s17"):
+		# A story encounter temporarily replaces the hunt. Its cooldown does not.
+		if hunt.AREA != g.map_index or not g.director.event: world_boss_area = hunt.AREA
 	for area in places:
+		var zone := g.zones[area]
+		if not g.dungeons.active and not zone.is_side_area and zone.encounter and zone.encounter.individual_respawn:
+			farm_levels[area] = zone.encounter.mob_level
 		var boss := _boss_at(g, area)
 		if not boss.is_empty(): bosses[area] = boss
 	_collect_residents(g)
@@ -420,7 +430,6 @@ func paint(view) -> void:
 		var focus: bool = view.hovered == i or view.selected_stop == i
 		if focus: art.draw_circle(pos, 17, Color("ffdf9155"), true, -1, true)
 		AtlasPanel.draw_site(view, pos, i, objective, focus)
-		view.draw_destination(art, caption(view, i), i)
 
 func _exit_style() -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
