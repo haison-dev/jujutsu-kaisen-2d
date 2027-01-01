@@ -78,7 +78,6 @@ Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` ho
 
 - `d7d806c` đã qua nhập sạch, `check_structure.gd` và `check_mount_art.gd` với 16.800 khung trên đúng bản commit. `e57f228` đã thêm phản lực khi quái trúng đòn.
 - Giữ cả các tệp ngoài Git trong `.codex-attachments/`, đặc biệt bộ khớp đang dùng cho [cảnh thử CPU Yuji ô 7](../.codex-attachments/tam-ky-nang/yuji/yuji-7-arena.gif) và [cảnh thử Rừng Đinh](../.codex-attachments/tam-ky-nang/nobara/rung-dinh.mp4). Chưa đo kết xuất GPU.
-- [Bản thử Yuji 7b mới nhất](../.codex-attachments/tam-ky-nang/yuji/yuji-7b-arena.gif) chưa duyệt hoặc ghép. Đọc [ghi chú bộ khớp](../.codex-attachments/tam-ky-nang/yuji/candidate/NOTES.txt), giữ `windup.png`, `smash.png` và ba tệp cắt trong `characters/yuji/source/`.
 - Phiên sau rà và chốt riêng các thay đổi còn trên cây gồm nhãn Thi diệt quái, Rừng Đinh của Nobara và hiệu ứng Panda, Megumi. Bản nháp hình nhân cho quái thường chưa nối vào game và chưa đưa lên git.
 
 ## Việc còn lại
