@@ -41,7 +41,7 @@ func set_legs(vehicle: Carriage, standing: Dictionary) -> void:
 	for key: String in LIMBS:
 		parts[key].visible = riding
 		standing[key].visible = not riding
-	stirrup.visible = vehicle.hound != null
+	stirrup.visible = vehicle.hound != null or vehicle.dragon != null
 
 func place_foot(side: int, pose: Body, vehicle: Carriage) -> Vector2:
 	var target: Vector2
@@ -51,6 +51,9 @@ func place_foot(side: int, pose: Body, vehicle: Carriage) -> Vector2:
 		var index := vehicle.hound.frame
 		target = (Carriage.Hound.stirrup(index, side) - Carriage.Hound.SEAT) / Carriage.Hound.RATIO
 		pose.pitch[side] = 0.084 - 0.026 * Carriage.Hound.SPRING[index]
+	elif vehicle.dragon:
+		target = vehicle.transform * Carriage.Dragon.STIRRUPS[side]
+		pose.pitch[side] = 0.065
 	else:
 		var pedal := vehicle.pedal_pose(side)
 		target = vehicle.transform * pedal.origin
@@ -60,5 +63,5 @@ func place_foot(side: int, pose: Body, vehicle: Carriage) -> Vector2:
 	pose.ankle[side] = target - shoe.rotated(pose.pitch[side] - d.sole[side]) - contact
 	_leg(side, pose)
 	feet[side] += contact
-	if vehicle.hound and side == 1: stirrup.position = feet[1]
+	if stirrup.visible and side == 1: stirrup.position = feet[1]
 	return target

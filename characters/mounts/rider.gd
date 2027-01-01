@@ -48,6 +48,7 @@ func sample(seconds: float, lift: float) -> void:
 	if v.hound:
 		_sample_hound(v.hound.frame, pulse)
 		return
+	if v.dragon: lift = 0.0
 	body.spine = 1.0
 	var crouch := 0.17 if v.id == "motorbike" else 0.0
 	body.hips = Vector2(-4.0, -60.0 + 5.0 * pulse - lift * 30.0)
@@ -60,7 +61,7 @@ func sample(seconds: float, lift: float) -> void:
 		var sign_side := 1.0 if side == 0 else -1.0
 		body.hip[side] = body.hips + Vector2(30.0 * sign_side, 10)
 		_reach(side, Vector2(10, -4) * sign_side, 0.5)
-		if v.id == "bicycle": continue
+		if v.has_footrests(): continue
 		var target := Vector2(3.0 + sign_side * 13.0, 105.0)
 		var tilt := 0.09
 		match v.id:

@@ -2,6 +2,7 @@ extends "res://tools/check_classes.gd"
 
 const Mount := preload("res://characters/mounts/mount.gd")
 const Hound := Mount.Carriage.Hound
+const Dragon := Mount.Carriage.Dragon
 const Wardrobe := preload("res://world/progression/wardrobe.gd")
 var frames := 0
 var usec := 0
@@ -40,7 +41,9 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 	var hound := rider.vehicle.hound
 	if id == "mount_hound":
 		check(hound != null and not rider.vehicle.airborne(), "Ngọc Khuyển chạy trên đất")
-	if id in ["mount_bicycle", "mount_hound"]:
+	if id == "mount_dragon":
+		check(rider.vehicle.dragon != null and not rider.vehicle.airborne(), "Rồng đứng trên đất")
+	if id in ["mount_bicycle", "mount_hound", "mount_dragon"]:
 		_check_saddle(stage, mount)
 	elif rider.gallop:
 		check(not rider.gallop.stirrup.visible and rider.parts.shoe1.visible, "Đổi thú trả lại chân thường")
@@ -52,6 +55,7 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 			stage.movement.facing = face
 			var wheel := rider.vehicle.wheel
 			var unit := rider.scale.y * rider.vehicle.scale.y
+			var planted: Dictionary[StringName, float] = {}
 			var seen := 0
 			for i in 2 * hz:
 				var at := stage.hero.position + Vector2(face, 0.0) * 420.0 * dt
@@ -61,6 +65,7 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 				mount.sync(dt)
 				usec += Time.get_ticks_usec() - stamp
 				frames += 1
+				if rider.vehicle.dragon: _check_dragon_step(mount, planted)
 				if hound:
 					var index := hound.frame
 					seen |= 1 << index
@@ -85,6 +90,8 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 			if hound:
 				check(seen == (1 << Hound.REST) - 1, "Đủ tám dáng phi ở hai hướng")
 				near(hound.distance, fposmod(840.0 / unit, Hound.STRIDE), "Nhịp phi theo quãng đường", 0.1)
+			elif rider.vehicle.dragon:
+				check(rider.vehicle.wheel == wheel, "Rồng không chạy theo vòng quay bánh xe")
 			elif not rider.vehicle.airborne():
 				var radius := 59.0 if mount.active == "bicycle" else 48.0
 				near(wrapf(rider.vehicle.wheel - wheel - 840.0 / (unit * radius), -PI, PI), 0, "Bánh lăn theo quãng đường", 0.002)
@@ -93,6 +100,7 @@ func _check_ride(stage: CampusGame, mount: Mount, id: String) -> void:
 				stage.clock += dt
 				mount.sync(dt)
 			check(rider.vehicle.wheel == held and mount.effort == 0.0, "Đứng yên không trượt bánh")
+			if rider.vehicle.dragon: _check_dragon_step(mount, planted)
 			if hound:
 				check(hound.frame == Hound.REST and hound.distance == 0.0, "Dừng giữa bước phải hạ chân")
 	var note := "%s %s foot %.2f grip %.2f" % [stage.class_id, id, feet, hand]
@@ -118,7 +126,7 @@ func _check_saddle(stage: CampusGame, mount: Mount) -> void:
 	var rider := mount.rider
 	var legs := rider.gallop
 	if not check(legs != null, "Dùng chân nhìn nghiêng khi cưỡi " + mount.active): return
-	check(legs.stirrup.visible == (mount.active == "hound"), "Chỉ hiện đai chân khi cưỡi Ngọc Khuyển")
+	check(legs.stirrup.visible == (mount.active in ["hound", "dragon"]), "Đai chân của Ngọc Khuyển và Rồng")
 	for side in 2:
 		for piece: String in ["leg", "shoe"]:
 			var key := piece + str(side)
@@ -140,6 +148,29 @@ func _check_saddle(stage: CampusGame, mount: Mount) -> void:
 	stage.hero.remove_meta(&"outfit")
 	mount.sync(TICK)
 	check(rider.form == null and legs.parts.shoe1.texture == original, "Tháo ngoại trang ngay trên yên")
+
+func _check_dragon_step(mount: Mount, planted: Dictionary[StringName, float]) -> void:
+	var rider := mount.rider
+	var vehicle := rider.vehicle
+	var dragon := vehicle.dragon
+	var supports := 0
+	for key: StringName in Dragon.PAWS:
+		var sole := Vector2(0, Dragon.PAWS[key].x) + dragon.paw_offset(key)
+		var world := vehicle.to_global(sole)
+		var height := mount.to_local(world).y
+		check(height <= 0.01, "Móng Rồng không xuyên đất")
+		var down := absf(height) < 0.001
+		if down: supports += 1
+		if down and dragon.effort == 1.0:
+			if planted.has(key): near(world.x, planted[key], "Chân trụ Rồng không trượt", 0.02)
+			planted[key] = world.x
+		else:
+			planted.erase(key)
+	check(supports >= 1 and (mount.effort > 0.0 or supports == 4), "Rồng phải có chân trụ, nghỉ đủ bốn chân")
+	var foot := vehicle.to_global(Dragon.STIRRUPS[1])
+	near(foot.distance_to(rider.gallop.stirrup.global_position), 0.0, "Giày khớp đai Rồng", 0.01)
+	check(rider.feet[1].x > rider.body.ankle[1].x and rider.feet[0].y < rider.feet[1].y,
+		"Mũi giày hướng về trước, chân xa khuất sau bụng Rồng")
 
 func _check_sole(rider: Mount.Rider, side: int) -> void:
 	# Sample the painted outline above and below the pedal, independently of the IK target.
