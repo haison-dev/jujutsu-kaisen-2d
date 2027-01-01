@@ -13,14 +13,14 @@ const RED := Color("a62a32")
 const INK := Color("170f21")
 const WIDTH := 520
 const AUTH_PANEL := Rect2(-44, 0, 608, 636)
-const AUTH_SURFACE := Color("191822")
-const AUTH_FIELD := Color("12111b")
-const AUTH_EDGE := Color("534c5e")
-const AUTH_ACTION := Color("514765")
-const AUTH_FOCUS := Color("bcb0d0")
-const AUTH_TEXT := Color("eeebf1")
-const AUTH_MUTED := Color("bfb7c7")
-const AUTH_ERROR := Color("ecaea8")
+const AUTH_SURFACE := Color("342237")
+const AUTH_FIELD := Color("211523")
+const AUTH_EDGE := Color("856074")
+const AUTH_ACTION := Color("a14b57")
+const AUTH_ACCENT := Color("e6b583")
+const AUTH_TEXT := Color("fff4ed")
+const AUTH_MUTED := Color("d9bdc8")
+const AUTH_ERROR := Color("ffb4a9")
 enum Page { LOADING, LOGIN, REGISTER, CHARACTER, CREATE }
 
 var account := Accounts.new()
@@ -172,12 +172,13 @@ func button(value: String, y: int, action: Callable, primary := false) -> Button
 	control.text = value
 	place(control, Rect2(0, y, WIDTH, 66 if primary else 50), 26 if primary else 22, IVORY if primary else GOLD)
 	if page in [Page.LOGIN, Page.REGISTER]:
-		control.add_theme_stylebox_override("normal", style(AUTH_ACTION, AUTH_EDGE) if primary else StyleBoxEmpty.new())
-		control.add_theme_stylebox_override("hover", style(Color("615775"), AUTH_EDGE) if primary else style(Color("292533"), Color.TRANSPARENT))
-		control.add_theme_stylebox_override("pressed", style(Color("423951"), AUTH_EDGE))
-		control.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, AUTH_FOCUS))
-		control.add_theme_stylebox_override("disabled", style(Color("292633"), AUTH_EDGE))
-		control.add_theme_color_override("font_color", AUTH_TEXT if primary else AUTH_MUTED)
+		var action_edge := Color("cd7d78")
+		control.add_theme_stylebox_override("normal", style(AUTH_ACTION, action_edge) if primary else StyleBoxEmpty.new())
+		control.add_theme_stylebox_override("hover", style(Color("ab535f"), action_edge) if primary else style(Color("472c46"), Color.TRANSPARENT))
+		control.add_theme_stylebox_override("pressed", style(Color("823a49"), action_edge))
+		control.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, AUTH_ACCENT))
+		control.add_theme_stylebox_override("disabled", style(Color("4b3048"), AUTH_EDGE))
+		control.add_theme_color_override("font_color", AUTH_TEXT if primary else AUTH_ACCENT)
 		control.add_theme_color_override("font_hover_color", AUTH_TEXT)
 		control.add_theme_color_override("font_pressed_color", AUTH_TEXT)
 		control.add_theme_color_override("font_focus_color", AUTH_TEXT)
@@ -200,7 +201,7 @@ func field(title: String, hint: String, y: int, secret := false) -> LineEdit:
 	edit.max_length = 128 if secret else 24
 	place(edit, Rect2(0, y + 40, WIDTH, 59), 23, AUTH_TEXT if auth else IVORY)
 	edit.add_theme_stylebox_override("normal", style(AUTH_FIELD, AUTH_EDGE) if auth else style(Color("0c0c19"), Color("76504c")))
-	edit.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, AUTH_FOCUS if auth else GOLD))
+	edit.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, AUTH_ACCENT if auth else GOLD))
 	edit.add_theme_color_override("font_placeholder_color", AUTH_MUTED if auth else Color("a095a7"))
 	return edit
 
@@ -242,12 +243,16 @@ func show_auth() -> void:
 	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modal.position = AUTH_PANEL.position
 	modal.size = AUTH_PANEL.size
-	modal.add_theme_stylebox_override("panel", style(AUTH_SURFACE, AUTH_EDGE, 16))
+	var panel_style := style(AUTH_SURFACE, Color("bd8b73"), 16)
+	panel_style.shadow_color = Color("100815b8")
+	panel_style.shadow_size = 22
+	panel_style.shadow_offset = Vector2(0, 8)
+	modal.add_theme_stylebox_override("panel", panel_style)
 	form.add_child(modal)
 
 	var register := page == Page.REGISTER
 	var title := "Đăng ký" if register else "Đăng nhập"
-	label("JUJUTSU KAISEN", 30, 20, AUTH_MUTED, true)
+	label("JUJUTSU KAISEN", 30, 20, AUTH_ACCENT, true)
 	label(title, 62, 42, AUTH_TEXT, true)
 	var start := 132 if register else 154
 	username = field("Tài khoản", "Tên tài khoản", start)

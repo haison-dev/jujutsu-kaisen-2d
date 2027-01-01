@@ -79,11 +79,11 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 
 ### Panda · 29/12/2026
 
-- [Ô 8 Tam Lõi Hợp Kích](../.codex-attachments/tam-ky-nang/panda/panda-8.gif) đánh tay gần lúc 0,34 giây, chuyển sang tay xa lúc 0,74 giây và húc sừng lúc 1,18 giây. Ba bóng lõi dùng hình tại chỗ. Ánh khiên thu về ngực theo kết quả nhịp cuối. Đã thử cả ngắt giữa chuỗi và dùng lại.
-- [Ô 7 Địa Chấn](../.codex-attachments/tam-ky-nang/panda/panda-7.gif) nện hai tay lúc 0,42 giây. Dư chấn lúc 0,82 giây nối 11 vết nứt của vòng đầu, bán kính gốc tăng từ 240 lên 340. Đã kiểm tra cả mục tiêu chỉ trúng vòng ngoài và chạy thêm `check_classes.gd -- --only=moves` đạt.
-- [Ô 6 Húc Sừng](../.codex-attachments/tam-ky-nang/panda/panda-6.gif) lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. Cặp sừng xoay theo cằm, vệt vàng kéo từ điểm xuất phát. Bài thử kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.
+- **Ô 8 Tam Lõi Hợp Kích** đánh tay gần lúc 0,34 giây, chuyển sang tay xa lúc 0,74 giây và húc sừng lúc 1,18 giây. Ba bóng lõi dùng hình tại chỗ. Ánh khiên thu về ngực theo kết quả nhịp cuối. Đã thử cả ngắt giữa chuỗi và dùng lại.
+- **Ô 7 Địa Chấn** nện hai tay lúc 0,42 giây. Dư chấn lúc 0,82 giây nối 11 vết nứt của vòng đầu, bán kính gốc tăng từ 240 lên 340. Đã kiểm tra cả mục tiêu chỉ trúng vòng ngoài và chạy thêm `check_classes.gd -- --only=moves` đạt.
+- **Ô 6 Húc Sừng** lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. Cặp sừng xoay theo cằm, vệt vàng kéo từ điểm xuất phát. Bài thử kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.
 
-- [Ô 5 Thủ Thế](../.codex-attachments/tam-ky-nang/panda/panda-5.gif) khoanh tay lúc 0,28 giây, giữ chân trụ và trở lại dáng nghỉ lúc 0,70 giây. Viền vai và cổ tay theo giảm sát thương trong bốn giây. [Bộ dựng hình](../characters/figure/fight_moves.gd) cho phép Panda đổi thứ tự tay mà không đổi dáng nghỉ.
+- **Ô 5 Thủ Thế** khoanh tay lúc 0,28 giây, giữ chân trụ và trở lại dáng nghỉ lúc 0,70 giây. Viền vai và cổ tay theo giảm sát thương trong bốn giây. [Bộ dựng hình](../characters/figure/fight_moves.gd) cho phép Panda đổi thứ tự tay mà không đổi dáng nghỉ.
 - Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_panda_fx.gd`, `check_stand.gd` hai hướng ở 30/60/120 Hz, `check_eight_skills.gd -- --class=guardian`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF so dáng nghỉ và khớp bằng CPU. Chưa xem hiệu ứng trong cửa sổ game.
 
 ### Thi diệt quái · 29/12/2026
