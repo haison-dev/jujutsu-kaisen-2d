@@ -1,6 +1,8 @@
 # Thức tỉnh sức mạnh
 
-**Thiết kế riêng của game đã được duyệt ngày 30/12/2026. Chưa triển khai trong bản chơi.** Kế hoạch này giữ nguyên thứ tự ưu tiên hiện tại. Khi tích hợp, giữ đủ tám ô kỹ năng, đọc được bản lưu cũ và bảo toàn tiến độ từng nhân vật.
+**Lưu trữ trước mốc MVP.** Xem [kế hoạch hiện tại](../KE-HOACH.md) và [bàn giao MVP](../BAN-GIAO.md).
+
+**Thiết kế riêng của game đã được duyệt ngày 30/12/2026. Chưa triển khai trong bản chơi tại mốc MVP.** Yêu cầu của thiết kế gồm giữ đủ tám ô kỹ năng, đọc được bản lưu cũ và bảo toàn tiến độ từng nhân vật.
 
 ## Mở khóa
 

@@ -1,5 +1,7 @@
 # Thiết kế S05–S06 và bãi treo máy cấp 15–40
 
+**Lưu trữ trước mốc MVP.** Xem [kế hoạch hiện tại](../KE-HOACH.md) và [bàn giao MVP](../BAN-GIAO.md).
+
 <a id="toc"></a>
 **Mục lục** · [P01 Phạm vi](#p01) · [P02 Bãi treo máy](#p02) · [P03 S05](#p03) · [P04 S06](#p04) · [P05 Phó bản đơn](#p05) · [P06 Tạo hình](#p06) · [P07 Kiểm thử](#p07) · [P08 Khu an toàn](#p08) · [P09 Đường đi](#p09) · [P10 Vùng theo cấp](#p10)
 
@@ -47,7 +49,7 @@ Mốc 27 quái mỗi phút đo ở Rừng trúc đã tính cả boss. Khi làm C
 <a id="p03"></a>
 ## P03 · S05 Dấu vết dưới rạp phim
 
-Cấp quái 22. Theo đúng ba cảnh S05A–S05C trong [storyboard](JJK-Storyboard.json).
+Cấp quái 22. Theo đúng ba cảnh S05A–S05C trong [storyboard](../storyboard/JJK-Storyboard.json).
 
 1. **Rạp phim** · Xem dấu ở ghế và cửa thoát theo thứ tự bất kỳ. Không có giao tranh.
 2. **Cống ngầm** · Một người biến đổi chắn lối. Sau lời Nanami, mục tiêu khóa rời khỏi nạn nhân và chuyển sang cụm chú lực. Phá hai cụm để đi tiếp.

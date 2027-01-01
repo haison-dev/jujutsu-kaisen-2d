@@ -4,6 +4,8 @@ Game hành động pixel 2D. Hoàn thành bài tập ở Cao chuyên Tokyo rồi
 
 [Tra cứu 31 khu, nhân vật và các thư mục dùng chung](docs/architecture.md#folders) · [Quy chuẩn và kiểm thử](QUY-CHUAN-CODING.md#tests)
 
+[Bàn giao MVP](docs/BAN-GIAO.md) · [Kế hoạch sau MVP](docs/KE-HOACH.md)
+
 ## Storyboard
 
 [Thiết kế nhân vật và bộ kỹ năng Megumi](docs/storyboard/character-classes.md)
