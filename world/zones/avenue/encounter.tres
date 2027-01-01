@@ -8,6 +8,8 @@ script = ExtResource("spawn")
 id = &"avenue_0"
 kind = 7
 position = Vector2(1165.2, 718.1)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_1"]
@@ -15,12 +17,16 @@ script = ExtResource("spawn")
 id = &"avenue_1"
 kind = 0
 position = Vector2(1623.6, 746.1)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_2"]
 script = ExtResource("spawn")
 id = &"avenue_2"
 kind = 7
 position = Vector2(1972.8, 774.1)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_3"]
@@ -28,12 +34,16 @@ script = ExtResource("spawn")
 id = &"avenue_3"
 kind = 0
 position = Vector2(2431.2, 732.1)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_4"]
 script = ExtResource("spawn")
 id = &"avenue_4"
 kind = 7
 position = Vector2(2780.4, 760.1)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_5"]
@@ -41,18 +51,24 @@ script = ExtResource("spawn")
 id = &"avenue_5"
 kind = 0
 position = Vector2(3238.8, 718.1)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_6"]
 script = ExtResource("spawn")
 id = &"avenue_6"
 kind = 0
 position = Vector2(1392, 1116.9)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_7"]
 script = ExtResource("spawn")
 id = &"avenue_7"
 kind = 7
 position = Vector2(1741.2, 1144.9)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_8"]
@@ -60,12 +76,16 @@ script = ExtResource("spawn")
 id = &"avenue_8"
 kind = 0
 position = Vector2(2199.6, 1102.9)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_9"]
 script = ExtResource("spawn")
 id = &"avenue_9"
 kind = 7
 position = Vector2(2548.8, 1130.9)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_10"]
@@ -73,12 +93,16 @@ script = ExtResource("spawn")
 id = &"avenue_10"
 kind = 0
 position = Vector2(3007.2, 1088.9)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_11"]
 script = ExtResource("spawn")
 id = &"avenue_11"
 kind = 7
 position = Vector2(3356.4, 1116.9)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_12"]
@@ -86,6 +110,8 @@ script = ExtResource("spawn")
 id = &"avenue_12"
 kind = 7
 position = Vector2(1258.8, 1515.6)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_13"]
@@ -93,12 +119,16 @@ script = ExtResource("spawn")
 id = &"avenue_13"
 kind = 0
 position = Vector2(1608, 1473.6)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_14"]
 script = ExtResource("spawn")
 id = &"avenue_14"
 kind = 7
 position = Vector2(1957.2, 1501.6)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_15"]
@@ -106,12 +136,16 @@ script = ExtResource("spawn")
 id = &"avenue_15"
 kind = 0
 position = Vector2(2415.6, 1459.6)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_16"]
 script = ExtResource("spawn")
 id = &"avenue_16"
 kind = 7
 position = Vector2(2764.8, 1487.6)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_17"]
@@ -119,18 +153,24 @@ script = ExtResource("spawn")
 id = &"avenue_17"
 kind = 0
 position = Vector2(3223.2, 1515.6)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_18"]
 script = ExtResource("spawn")
 id = &"avenue_18"
 kind = 0
 position = Vector2(1376.4, 1844.4)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_19"]
 script = ExtResource("spawn")
 id = &"avenue_19"
 kind = 7
 position = Vector2(1834.8, 1872.4)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_20"]
@@ -138,12 +178,16 @@ script = ExtResource("spawn")
 id = &"avenue_20"
 kind = 0
 position = Vector2(2184, 1830.4)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_21"]
 script = ExtResource("spawn")
 id = &"avenue_21"
 kind = 7
 position = Vector2(2533.2, 1858.4)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="avenue_22"]
@@ -151,12 +195,16 @@ script = ExtResource("spawn")
 id = &"avenue_22"
 kind = 0
 position = Vector2(2991.6, 1886.4)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="avenue_23"]
 script = ExtResource("spawn")
 id = &"avenue_23"
 kind = 7
 position = Vector2(3340.8, 1844.4)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [resource]

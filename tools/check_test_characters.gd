@@ -21,6 +21,7 @@ func check(condition: bool, note: String) -> void:
 func open_page() -> Node:
 	var boot = Entrance.instantiate()
 	boot.account = boot.Accounts.new(folder)
+	set_meta("show_login", true)
 	root.add_child(boot)
 	current_scene = boot
 	while boot.page == boot.Page.LOADING: await process_frame

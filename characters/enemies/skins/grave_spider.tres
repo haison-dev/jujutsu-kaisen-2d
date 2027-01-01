@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/carapace.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(17, 4, 310, 267), Rect2i(457, 4, 315, 292), Rect2i(897, 4, 319, 247), Rect2i(897, 4, 319, 247), Rect2i(1337, 4, 337, 271), Rect2i(457, 4, 315, 292)])
+foot_anchors = PackedVector2Array(172, 262, 614, 287, 1056, 242, 1056, 242, 1525, 266, 614, 287)
+scale = 0.557

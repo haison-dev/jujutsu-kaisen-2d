@@ -24,8 +24,8 @@ const AUTH_ERROR := Color("ffb4a9")
 enum Page { LOADING, LOGIN, REGISTER, CHARACTER, CREATE }
 
 var account := Accounts.new()
-# Exported release builds always ask for a password.
-var skip_login := OS.is_debug_build() and "--skip-login" in OS.get_cmdline_user_args()
+# Debug starts as a guest tester; the login form remains available for account tests.
+var skip_login := Accounts.TestCharacters.available() and "--login" not in OS.get_cmdline_user_args()
 var page := Page.LOADING
 var campus: PackedScene
 var elapsed := 0.0
@@ -87,9 +87,13 @@ func _process(dt: float) -> void:
 		if campus:
 			if skip_login:
 				skip_login = false
-				if account.open_recent():
-					start_game()
+				var error := account.select_guest_test_character()
+				if error.is_empty():
+					start_game(true)
 					return
+				show_page(Page.LOGIN)
+				message.text = error
+				return
 			if elapsed >= 1.6: show_page(Page.LOGIN)
 			return
 		var status := []

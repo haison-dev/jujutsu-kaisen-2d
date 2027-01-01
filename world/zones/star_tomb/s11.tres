@@ -9,24 +9,32 @@ script = ExtResource("spawn")
 id = &"s11_0_0"
 kind = 1
 position = Vector2(1080, 835.8)
+skin = &"grave_spider"
+skin_title = "Nhện bùa"
 
 [sub_resource type="Resource" id="s11_0_1"]
 script = ExtResource("spawn")
 id = &"s11_0_1"
 kind = 1
 position = Vector2(1341.7, 1324.3)
+skin = &"grave_spider"
+skin_title = "Nhện bùa"
 
 [sub_resource type="Resource" id="s11_0_2"]
 script = ExtResource("spawn")
 id = &"s11_0_2"
 kind = 1
 position = Vector2(1603.3, 1045.2)
+skin = &"grave_spider"
+skin_title = "Nhện bùa"
 
 [sub_resource type="Resource" id="s11_0_3"]
 script = ExtResource("spawn")
 id = &"s11_0_3"
 kind = 7
 position = Vector2(1865, 835.8)
+skin = &"chain_blind"
+skin_title = "Chú linh canh mộ"
 title = "Chú linh canh mộ"
 
 [sub_resource type="Resource" id="s11_0_4"]
@@ -34,6 +42,8 @@ script = ExtResource("spawn")
 id = &"s11_0_4"
 kind = 7
 position = Vector2(2126.7, 1324.3)
+skin = &"chain_blind"
+skin_title = "Chú linh canh mộ"
 title = "Chú linh canh mộ"
 
 [sub_resource type="Resource" id="s11_0_5"]
@@ -41,6 +51,8 @@ script = ExtResource("spawn")
 id = &"s11_0_5"
 kind = 7
 position = Vector2(2388.3, 1045.2)
+skin = &"chain_blind"
+skin_title = "Chú linh canh mộ"
 title = "Chú linh canh mộ"
 
 [sub_resource type="Resource" id="s11_0_6"]
@@ -48,6 +60,8 @@ script = ExtResource("spawn")
 id = &"s11_0_6"
 kind = 7
 position = Vector2(2650, 835.8)
+skin = &"chain_blind"
+skin_title = "Chú linh canh mộ"
 title = "Chú linh canh mộ"
 
 [sub_resource type="Resource" id="s11_1_0"]

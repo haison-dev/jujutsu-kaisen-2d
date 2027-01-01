@@ -14,8 +14,10 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 - [Chuyển động năm boss](../characters/enemies/story/layers/motion.gd) dùng chung quỹ đạo tay khi đổi lớp tranh và nối chuyển động giữa các nhịp Lãnh địa. [Kiểm tra vùng](../tools/check_regions.gd) với `-- --only=saves` đạt 20 ca chuyển động. Đã so ảnh dựng CPU ở 720p và 1080p.
 - [Bản đồ thế giới](../world/map/region_atlas.gd) có tranh Tokyo liền cảnh và sắc độ nền thống nhất. Màn Bảy vùng dùng địa hình giản lược và ghi tên, dải cấp trên mỗi đảo. Đảo và địa danh nhô lên, nhấp nhẹ khi rê chuột. Đã kiểm tra bảy vùng, 31 mốc, đường nối, thu phóng, kéo bản đồ và điểm bấm bằng [kiểm tra giao diện vùng](../tools/verify_region_ui.gd).
 - [Rồng cưỡi](../characters/mounts/carriage.gd) dùng dáng chồm, đuôi vươn sau và mảng bóng theo mẫu nhân vật. Atlas có bảy lớp chuyển động và biểu tượng Sưu tập mới. Kiểm tra thú cưỡi đạt 15.120 khung cho ba lớp. Đã xem bản dựng ở 720p và 1080p.
+- 21 hình quái theo cách đổ bóng của nhân vật đã được gắn vào 501 điểm sinh, gồm Ruồi đầu S05 và Nguyền cá S15. [Các bộ hình](../characters/enemies/skins/) dùng bốn tư thế nguồn cho sáu ô chuyển động. Kiểm tra tài nguyên headless đạt trên 31 khu và 33 cấu hình trận.
 - [Storyboard chính](storyboard/JJK-Storyboard.json) dùng để tra cảnh S01–S19, nhiệm vụ và tuyến khu vực. [Kiến trúc](architecture.md) và [bản đồ mã](BAN-DO-MA.md) chỉ vị trí triển khai.
-- [Bảng Dev / Tester](../world/settings/dev_tester.gd) mở bằng F10 sau khi chọn Test Yuji, Test Megumi hoặc Test Nobara. Chọn một trong 31 khu, đánh lại trận cốt truyện tại khu hiện tại, chỉnh cấp, tiềm năng, Yên, hồi đầy HP/CE, đặt lại hồi chiêu hoặc bật bất tử. Từ lần mở bảng đầu tiên, tiến độ chỉ lưu trong bộ nhớ đến khi rời nhân vật.
+- **F5** và `./play.ps1` vào thẳng sân trường với Test Yuji trong bản debug. Nhân vật khách có save riêng. Dùng `./play.ps1 -Login` hoặc đăng xuất để thử luồng tài khoản và chọn lớp khác.
+- [Bảng F10](../world/ui/dev_tester_panel.gd) đặt bản đồ và thao tác chiến đấu ở trên, sau đó tới cấp và Yên. Mở **Chỉnh tiềm năng** để sửa bốn thuộc tính. Từ lần mở bảng đầu tiên, tiến độ chỉ lưu trong bộ nhớ đến khi rời nhân vật.
 
 <a id="bg02"></a>
 ## BG02 · Chạy và kiểm thử
@@ -24,6 +26,7 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 - Bản Windows đã qua nhập tài nguyên, đóng gói đủ 31 khu và khởi động Godot headless 720 khung. Các lần kiểm tra headless gần nhất đạt đăng nhập, khu an toàn, chuyển động và chiến đấu của Yuji, cùng các ca quái và boss. Phần hình ảnh của những thay đổi gần nhất đã được xem bằng ảnh dựng CPU.
 - Dùng `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` để kiểm thử hoặc thêm `-StructureOnly` để kiểm tra cấu trúc, tài liệu và diff.
 - Ca Dev / Tester trong [check_campus.gd](../check_campus.gd) đã qua Godot headless với dịch chuyển, đánh lại S19, chỉnh chỉ số và xác nhận save giữ nguyên. Các nút đã qua kiểm tra thao tác headless. Bộ kiểm thử chung báo lỗi số khung đi của quái ở `check_curse_poses()`. Giao diện và cảm giác chơi còn cần xem trong cửa sổ game.
+- [Ca khởi động](../tools/check_entrance.gd) đã thử vào thẳng Test Yuji khi có và chưa có tài khoản, mở F10 và đối chiếu tệp nhân vật đã lưu.
 
 <a id="bg03"></a>
 ## BG03 · Kế hoạch tiếp theo

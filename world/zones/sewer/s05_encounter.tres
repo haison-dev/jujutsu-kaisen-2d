@@ -14,24 +14,32 @@ script = ExtResource("2")
 id = &"fly_0"
 kind = 15
 position = Vector2(1840, 1010)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="fly_1"]
 script = ExtResource("2")
 id = &"fly_1"
 kind = 15
 position = Vector2(2150, 1060)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="fly_2"]
 script = ExtResource("2")
 id = &"fly_2"
 kind = 15
 position = Vector2(2400, 1060)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="fly_3"]
 script = ExtResource("2")
 id = &"fly_3"
 kind = 15
 position = Vector2(2710, 1070)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="cluster_0"]
 script = ExtResource("2")

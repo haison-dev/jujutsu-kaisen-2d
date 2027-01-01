@@ -9,6 +9,8 @@ script = ExtResource("spawn")
 id = &"run20_0_0"
 kind = 15
 position = Vector2(1296, 1017.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="run20_0_1"]
@@ -16,6 +18,8 @@ script = ExtResource("spawn")
 id = &"run20_0_1"
 kind = 15
 position = Vector2(1672.8, 1594.9)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="run20_0_2"]
@@ -23,6 +27,8 @@ script = ExtResource("spawn")
 id = &"run20_0_2"
 kind = 15
 position = Vector2(2049.6, 1264.9)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="run20_0_3"]
@@ -30,6 +36,8 @@ script = ExtResource("spawn")
 id = &"run20_0_3"
 kind = 15
 position = Vector2(2426.4, 1017.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="run20_0_4"]
@@ -37,6 +45,8 @@ script = ExtResource("spawn")
 id = &"run20_0_4"
 kind = 15
 position = Vector2(2803.2, 1594.9)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="run20_0_5"]
@@ -44,6 +54,8 @@ script = ExtResource("spawn")
 id = &"run20_0_5"
 kind = 15
 position = Vector2(3180, 1264.9)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="run20_1_0"]
@@ -51,6 +63,8 @@ script = ExtResource("spawn")
 id = &"run20_1_0"
 kind = 1
 position = Vector2(1296, 1017.4)
+skin = &"sewer_grub"
+skin_title = "Ấu trùng cống"
 wave = 1
 
 [sub_resource type="Resource" id="run20_1_1"]
@@ -58,6 +72,8 @@ script = ExtResource("spawn")
 id = &"run20_1_1"
 kind = 1
 position = Vector2(1610, 1594.9)
+skin = &"sewer_grub"
+skin_title = "Ấu trùng cống"
 wave = 1
 
 [sub_resource type="Resource" id="run20_1_2"]
@@ -65,6 +81,8 @@ script = ExtResource("spawn")
 id = &"run20_1_2"
 kind = 1
 position = Vector2(1924, 1264.9)
+skin = &"sewer_grub"
+skin_title = "Ấu trùng cống"
 wave = 1
 
 [sub_resource type="Resource" id="run20_1_3"]
@@ -72,6 +90,8 @@ script = ExtResource("spawn")
 id = &"run20_1_3"
 kind = 1
 position = Vector2(2238, 1017.4)
+skin = &"sewer_grub"
+skin_title = "Ấu trùng cống"
 wave = 1
 
 [sub_resource type="Resource" id="run20_1_4"]
@@ -79,6 +99,8 @@ script = ExtResource("spawn")
 id = &"run20_1_4"
 kind = 7
 position = Vector2(2552, 1594.9)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 1
 
@@ -87,6 +109,8 @@ script = ExtResource("spawn")
 id = &"run20_1_5"
 kind = 7
 position = Vector2(2866, 1264.9)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 1
 
@@ -95,6 +119,8 @@ script = ExtResource("spawn")
 id = &"run20_1_6"
 kind = 7
 position = Vector2(3180, 1017.4)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 1
 

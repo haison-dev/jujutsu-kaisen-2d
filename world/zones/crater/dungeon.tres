@@ -9,6 +9,8 @@ script = ExtResource("spawn")
 id = &"run70_0_0"
 kind = 7
 position = Vector2(1080, 871.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_0_1"]
@@ -16,6 +18,8 @@ script = ExtResource("spawn")
 id = &"run70_0_1"
 kind = 7
 position = Vector2(1304.3, 1338.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_0_2"]
@@ -23,6 +27,8 @@ script = ExtResource("spawn")
 id = &"run70_0_2"
 kind = 7
 position = Vector2(1528.6, 1071.9)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_0_3"]
@@ -30,6 +36,8 @@ script = ExtResource("spawn")
 id = &"run70_0_3"
 kind = 7
 position = Vector2(1752.9, 871.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_0_4"]
@@ -37,6 +45,8 @@ script = ExtResource("spawn")
 id = &"run70_0_4"
 kind = 7
 position = Vector2(1977.1, 1338.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_0_5"]
@@ -44,6 +54,8 @@ script = ExtResource("spawn")
 id = &"run70_0_5"
 kind = 7
 position = Vector2(2201.4, 1071.9)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_0_6"]
@@ -51,6 +63,8 @@ script = ExtResource("spawn")
 id = &"run70_0_6"
 kind = 7
 position = Vector2(2425.7, 871.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_0_7"]
@@ -58,6 +72,8 @@ script = ExtResource("spawn")
 id = &"run70_0_7"
 kind = 7
 position = Vector2(2650, 1338.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="run70_1_0"]
@@ -65,6 +81,8 @@ script = ExtResource("spawn")
 id = &"run70_1_0"
 kind = 0
 position = Vector2(1080, 871.7)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_1"]
@@ -72,6 +90,8 @@ script = ExtResource("spawn")
 id = &"run70_1_1"
 kind = 0
 position = Vector2(1276.3, 1338.7)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_2"]
@@ -79,6 +99,8 @@ script = ExtResource("spawn")
 id = &"run70_1_2"
 kind = 0
 position = Vector2(1472.5, 1071.9)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_3"]
@@ -86,6 +108,8 @@ script = ExtResource("spawn")
 id = &"run70_1_3"
 kind = 0
 position = Vector2(1668.8, 871.7)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_4"]
@@ -93,6 +117,8 @@ script = ExtResource("spawn")
 id = &"run70_1_4"
 kind = 1
 position = Vector2(1865, 1338.7)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_5"]
@@ -100,6 +126,8 @@ script = ExtResource("spawn")
 id = &"run70_1_5"
 kind = 1
 position = Vector2(2061.3, 1071.9)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_6"]
@@ -107,6 +135,8 @@ script = ExtResource("spawn")
 id = &"run70_1_6"
 kind = 1
 position = Vector2(2257.5, 871.7)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_7"]
@@ -114,6 +144,8 @@ script = ExtResource("spawn")
 id = &"run70_1_7"
 kind = 1
 position = Vector2(2453.8, 1338.7)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 wave = 1
 
 [sub_resource type="Resource" id="run70_1_8"]
@@ -121,6 +153,8 @@ script = ExtResource("spawn")
 id = &"run70_1_8"
 kind = 1
 position = Vector2(2650, 1071.9)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 wave = 1
 
 [sub_resource type="Resource" id="run70_2_0"]

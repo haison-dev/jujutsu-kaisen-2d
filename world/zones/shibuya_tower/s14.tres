@@ -9,24 +9,32 @@ script = ExtResource("spawn")
 id = &"s14_0_0"
 kind = 0
 position = Vector2(1080, 828.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="s14_0_1"]
 script = ExtResource("spawn")
 id = &"s14_0_1"
 kind = 0
 position = Vector2(1341.7, 1321.3)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="s14_0_2"]
 script = ExtResource("spawn")
 id = &"s14_0_2"
 kind = 0
 position = Vector2(1603.3, 1039.6)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="s14_0_3"]
 script = ExtResource("spawn")
 id = &"s14_0_3"
 kind = 7
 position = Vector2(1865, 828.4)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_0_4"]
@@ -34,6 +42,8 @@ script = ExtResource("spawn")
 id = &"s14_0_4"
 kind = 7
 position = Vector2(2126.7, 1321.3)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_0_5"]
@@ -41,6 +51,8 @@ script = ExtResource("spawn")
 id = &"s14_0_5"
 kind = 7
 position = Vector2(2388.3, 1039.6)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_0_6"]
@@ -48,6 +60,8 @@ script = ExtResource("spawn")
 id = &"s14_0_6"
 kind = 7
 position = Vector2(2650, 828.4)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_1_0"]
@@ -88,6 +102,8 @@ script = ExtResource("spawn")
 id = &"s14_1_3"
 kind = 0
 position = Vector2(2022, 828.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 wave = 1
 
 [sub_resource type="Resource" id="s14_1_4"]
@@ -95,6 +111,8 @@ script = ExtResource("spawn")
 id = &"s14_1_4"
 kind = 0
 position = Vector2(2336, 1321.3)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 wave = 1
 
 [sub_resource type="Resource" id="s14_1_5"]
@@ -102,6 +120,8 @@ script = ExtResource("spawn")
 id = &"s14_1_5"
 kind = 0
 position = Vector2(2650, 1039.6)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 wave = 1
 
 [sub_resource type="Resource" id="s14_1_6"]

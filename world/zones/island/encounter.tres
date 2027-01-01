@@ -8,12 +8,16 @@ script = ExtResource("spawn")
 id = &"island_0"
 kind = 0
 position = Vector2(1165.2, 718.1)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_1"]
 script = ExtResource("spawn")
 id = &"island_1"
 kind = 5
 position = Vector2(1623.6, 746.1)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_2"]
@@ -21,12 +25,16 @@ script = ExtResource("spawn")
 id = &"island_2"
 kind = 0
 position = Vector2(1972.8, 774.1)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_3"]
 script = ExtResource("spawn")
 id = &"island_3"
 kind = 5
 position = Vector2(2431.2, 732.1)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_4"]
@@ -34,12 +42,16 @@ script = ExtResource("spawn")
 id = &"island_4"
 kind = 0
 position = Vector2(2780.4, 760.1)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_5"]
 script = ExtResource("spawn")
 id = &"island_5"
 kind = 5
 position = Vector2(3238.8, 718.1)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_6"]
@@ -47,6 +59,8 @@ script = ExtResource("spawn")
 id = &"island_6"
 kind = 5
 position = Vector2(1392, 1120.7)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_7"]
@@ -54,12 +68,16 @@ script = ExtResource("spawn")
 id = &"island_7"
 kind = 0
 position = Vector2(1741.2, 1148.7)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_8"]
 script = ExtResource("spawn")
 id = &"island_8"
 kind = 5
 position = Vector2(2199.6, 1106.7)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_9"]
@@ -67,12 +85,16 @@ script = ExtResource("spawn")
 id = &"island_9"
 kind = 0
 position = Vector2(2548.8, 1134.7)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_10"]
 script = ExtResource("spawn")
 id = &"island_10"
 kind = 5
 position = Vector2(3007.2, 1092.7)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_11"]
@@ -80,18 +102,24 @@ script = ExtResource("spawn")
 id = &"island_11"
 kind = 0
 position = Vector2(3356.4, 1120.7)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_12"]
 script = ExtResource("spawn")
 id = &"island_12"
 kind = 0
 position = Vector2(1258.8, 1523.4)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_13"]
 script = ExtResource("spawn")
 id = &"island_13"
 kind = 5
 position = Vector2(1608, 1481.4)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_14"]
@@ -99,12 +127,16 @@ script = ExtResource("spawn")
 id = &"island_14"
 kind = 0
 position = Vector2(1957.2, 1509.4)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_15"]
 script = ExtResource("spawn")
 id = &"island_15"
 kind = 5
 position = Vector2(2415.6, 1467.4)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_16"]
@@ -112,12 +144,16 @@ script = ExtResource("spawn")
 id = &"island_16"
 kind = 0
 position = Vector2(2764.8, 1495.4)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_17"]
 script = ExtResource("spawn")
 id = &"island_17"
 kind = 5
 position = Vector2(3223.2, 1523.4)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_18"]
@@ -125,6 +161,8 @@ script = ExtResource("spawn")
 id = &"island_18"
 kind = 5
 position = Vector2(1376.4, 1856)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_19"]
@@ -132,12 +170,16 @@ script = ExtResource("spawn")
 id = &"island_19"
 kind = 0
 position = Vector2(1834.8, 1884)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_20"]
 script = ExtResource("spawn")
 id = &"island_20"
 kind = 5
 position = Vector2(2184, 1842)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_21"]
@@ -145,12 +187,16 @@ script = ExtResource("spawn")
 id = &"island_21"
 kind = 0
 position = Vector2(2533.2, 1870)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="island_22"]
 script = ExtResource("spawn")
 id = &"island_22"
 kind = 5
 position = Vector2(2991.6, 1898)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="island_23"]
@@ -158,6 +204,8 @@ script = ExtResource("spawn")
 id = &"island_23"
 kind = 0
 position = Vector2(3340.8, 1856)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [resource]
 script = ExtResource("encounter")

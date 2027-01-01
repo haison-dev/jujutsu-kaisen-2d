@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/prison.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(17, 4, 316, 303), Rect2i(457, 4, 336, 287), Rect2i(897, 4, 322, 243), Rect2i(897, 4, 322, 243), Rect2i(1337, 4, 368, 272), Rect2i(457, 4, 336, 287)])
+foot_anchors = PackedVector2Array(175, 298, 625, 282, 1058, 238, 1058, 238, 1543, 267, 625, 282)
+scale = 0.567

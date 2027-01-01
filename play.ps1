@@ -4,7 +4,7 @@ param(
     [switch] $CloseOnly,
     [switch] $Megumi,
     [switch] $Nobara,
-    [switch] $Login = $true,
+    [switch] $Login,
     [string] $GodotPath
 )
 
@@ -26,13 +26,13 @@ foreach ($instance in $running) {
 }
 if ($CloseOnly) { return }
 $options = @('--path', ('"'+$project+'"'), '--fullscreen','--log-file','user://logs/sakura-debug.log')
-# Normal play always starts at login. -Login:$false is for local development.
+# Debug starts as a guest. Pass -Login to test the normal account flow.
 if ($Nobara) {
     $options[-1] = 'user://logs/nobara-kite.log'
     $options += @('--script', 'res://characters/nobara/kite_preview.gd')
 }
 elseif ($Megumi) { $options += 'res://characters/megumi/practice.tscn' }
-elseif (!$Login) { $options += @('--', '--skip-login') }
+elseif ($Login) { $options += @('--', '--login') }
 $game = Start-Process -FilePath $engine -WorkingDirectory $project -WindowStyle Normal -ArgumentList $options -PassThru
 if (!$game.WaitForInputIdle(10000)) { throw 'Game is still starting.' }
 for ($attempt = 0; $attempt -lt 80; $attempt++) {

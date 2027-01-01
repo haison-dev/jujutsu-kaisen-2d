@@ -9,6 +9,8 @@ script = ExtResource("spawn")
 id = &"s15_0_0"
 kind = 15
 position = Vector2(1296, 1024.6)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_0_1"]
@@ -16,6 +18,8 @@ script = ExtResource("spawn")
 id = &"s15_0_1"
 kind = 15
 position = Vector2(1565.1, 1597.8)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_0_2"]
@@ -23,6 +27,8 @@ script = ExtResource("spawn")
 id = &"s15_0_2"
 kind = 15
 position = Vector2(1834.3, 1270.2)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_0_3"]
@@ -30,6 +36,8 @@ script = ExtResource("spawn")
 id = &"s15_0_3"
 kind = 15
 position = Vector2(2103.4, 1024.6)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_0_4"]
@@ -37,6 +45,8 @@ script = ExtResource("spawn")
 id = &"s15_0_4"
 kind = 15
 position = Vector2(2372.6, 1597.8)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_0_5"]
@@ -44,6 +54,8 @@ script = ExtResource("spawn")
 id = &"s15_0_5"
 kind = 15
 position = Vector2(2641.7, 1270.2)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_0_6"]
@@ -51,6 +63,8 @@ script = ExtResource("spawn")
 id = &"s15_0_6"
 kind = 15
 position = Vector2(2910.9, 1024.6)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_0_7"]
@@ -58,6 +72,8 @@ script = ExtResource("spawn")
 id = &"s15_0_7"
 kind = 15
 position = Vector2(3180, 1597.8)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 
 [sub_resource type="Resource" id="s15_1_0"]
@@ -87,6 +103,8 @@ script = ExtResource("spawn")
 id = &"s15_1_2"
 kind = 15
 position = Vector2(1924, 1270.2)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 wave = 1
 
@@ -95,6 +113,8 @@ script = ExtResource("spawn")
 id = &"s15_1_3"
 kind = 15
 position = Vector2(2238, 1024.6)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 wave = 1
 
@@ -103,6 +123,8 @@ script = ExtResource("spawn")
 id = &"s15_1_4"
 kind = 15
 position = Vector2(2552, 1597.8)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 wave = 1
 
@@ -111,6 +133,8 @@ script = ExtResource("spawn")
 id = &"s15_1_5"
 kind = 15
 position = Vector2(2866, 1270.2)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 wave = 1
 
@@ -119,6 +143,8 @@ script = ExtResource("spawn")
 id = &"s15_1_6"
 kind = 15
 position = Vector2(3180, 1024.6)
+skin = &"reef_fang"
+skin_title = "Nguyền cá"
 title = "Nguyền cá"
 wave = 1
 

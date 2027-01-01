@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/burrows.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(17, 784, 318, 305), Rect2i(457, 784, 326, 297), Rect2i(897, 784, 334, 243), Rect2i(897, 784, 334, 243), Rect2i(1337, 784, 390, 293), Rect2i(457, 784, 326, 297)])
+foot_anchors = PackedVector2Array(176, 1080, 620, 1072, 1064, 1018, 1064, 1018, 1555, 1068, 620, 1072)
+scale = 0.557

@@ -9,24 +9,32 @@ script = ExtResource("spawn")
 id = &"s18_0_0"
 kind = 1
 position = Vector2(1080, 871.7)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 
 [sub_resource type="Resource" id="s18_0_1"]
 script = ExtResource("spawn")
 id = &"s18_0_1"
 kind = 1
 position = Vector2(1341.7, 1338.7)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 
 [sub_resource type="Resource" id="s18_0_2"]
 script = ExtResource("spawn")
 id = &"s18_0_2"
 kind = 1
 position = Vector2(1603.3, 1071.9)
+skin = &"rail_stalker"
+skin_title = "Chuột chũi mù"
 
 [sub_resource type="Resource" id="s18_0_3"]
 script = ExtResource("spawn")
 id = &"s18_0_3"
 kind = 7
 position = Vector2(1865, 871.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="s18_0_4"]
@@ -34,6 +42,8 @@ script = ExtResource("spawn")
 id = &"s18_0_4"
 kind = 7
 position = Vector2(2126.7, 1338.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="s18_0_5"]
@@ -41,6 +51,8 @@ script = ExtResource("spawn")
 id = &"s18_0_5"
 kind = 7
 position = Vector2(2388.3, 1071.9)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="s18_0_6"]
@@ -48,6 +60,8 @@ script = ExtResource("spawn")
 id = &"s18_0_6"
 kind = 7
 position = Vector2(2650, 871.7)
+skin = &"frost_crawler"
+skin_title = "Chú linh hố sụt"
 title = "Chú linh hố sụt"
 
 [sub_resource type="Resource" id="s18_1_0"]
@@ -101,6 +115,8 @@ script = ExtResource("spawn")
 id = &"s18_2_3"
 kind = 7
 position = Vector2(1865, 871.7)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 2
 
@@ -109,6 +125,8 @@ script = ExtResource("spawn")
 id = &"s18_2_4"
 kind = 7
 position = Vector2(2126.7, 1338.7)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 2
 
@@ -117,6 +135,8 @@ script = ExtResource("spawn")
 id = &"s18_2_5"
 kind = 7
 position = Vector2(2388.3, 1071.9)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 2
 
@@ -125,6 +145,8 @@ script = ExtResource("spawn")
 id = &"s18_2_6"
 kind = 7
 position = Vector2(2650, 871.7)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 2
 

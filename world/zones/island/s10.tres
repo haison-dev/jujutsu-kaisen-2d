@@ -9,30 +9,40 @@ script = ExtResource("spawn")
 id = &"s10_0_0"
 kind = 0
 position = Vector2(1296, 1053.3)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="s10_0_1"]
 script = ExtResource("spawn")
 id = &"s10_0_1"
 kind = 0
 position = Vector2(1610, 1609.3)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="s10_0_2"]
 script = ExtResource("spawn")
 id = &"s10_0_2"
 kind = 0
 position = Vector2(1924, 1291.6)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="s10_0_3"]
 script = ExtResource("spawn")
 id = &"s10_0_3"
 kind = 0
 position = Vector2(2238, 1053.3)
+skin = &"shell_crab"
+skin_title = "Cua ẩn sĩ"
 
 [sub_resource type="Resource" id="s10_0_4"]
 script = ExtResource("spawn")
 id = &"s10_0_4"
 kind = 5
 position = Vector2(2552, 1609.3)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="s10_0_5"]
@@ -40,6 +50,8 @@ script = ExtResource("spawn")
 id = &"s10_0_5"
 kind = 5
 position = Vector2(2866, 1291.6)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="s10_0_6"]
@@ -47,6 +59,8 @@ script = ExtResource("spawn")
 id = &"s10_0_6"
 kind = 5
 position = Vector2(3180, 1053.3)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 
 [sub_resource type="Resource" id="s10_1_0"]
@@ -76,6 +90,8 @@ script = ExtResource("spawn")
 id = &"s10_1_2"
 kind = 5
 position = Vector2(2049.6, 1291.6)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 wave = 1
 
@@ -84,6 +100,8 @@ script = ExtResource("spawn")
 id = &"s10_1_3"
 kind = 5
 position = Vector2(2426.4, 1053.3)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 wave = 1
 
@@ -92,6 +110,8 @@ script = ExtResource("spawn")
 id = &"s10_1_4"
 kind = 5
 position = Vector2(2803.2, 1609.3)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 wave = 1
 
@@ -100,6 +120,8 @@ script = ExtResource("spawn")
 id = &"s10_1_5"
 kind = 5
 position = Vector2(3180, 1291.6)
+skin = &"river_doll"
+skin_title = "Hình nhân nguyền"
 title = "Hình nhân nguyền"
 wave = 1
 

@@ -9,24 +9,32 @@ script = ExtResource("spawn")
 id = &"s06_0_0"
 kind = 1
 position = Vector2(1080, 859.8)
+skin = &"sewer_grub"
+skin_title = "Ấu trùng cống"
 
 [sub_resource type="Resource" id="s06_0_1"]
 script = ExtResource("spawn")
 id = &"s06_0_1"
 kind = 1
 position = Vector2(1472.5, 1333.9)
+skin = &"sewer_grub"
+skin_title = "Ấu trùng cống"
 
 [sub_resource type="Resource" id="s06_0_2"]
 script = ExtResource("spawn")
 id = &"s06_0_2"
 kind = 1
 position = Vector2(1865, 1063)
+skin = &"sewer_grub"
+skin_title = "Ấu trùng cống"
 
 [sub_resource type="Resource" id="s06_0_3"]
 script = ExtResource("spawn")
 id = &"s06_0_3"
 kind = 7
 position = Vector2(2257.5, 859.8)
+skin = &"chain_blind"
+skin_title = "Chú linh hành lang"
 title = "Chú linh hành lang"
 
 [sub_resource type="Resource" id="s06_0_4"]
@@ -34,6 +42,8 @@ script = ExtResource("spawn")
 id = &"s06_0_4"
 kind = 7
 position = Vector2(2650, 1333.9)
+skin = &"chain_blind"
+skin_title = "Chú linh hành lang"
 title = "Chú linh hành lang"
 
 [sub_resource type="Resource" id="s06_1_0"]
@@ -107,6 +117,8 @@ script = ExtResource("spawn")
 id = &"s06_2_3"
 kind = 7
 position = Vector2(2022, 859.8)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 2
 
@@ -115,6 +127,8 @@ script = ExtResource("spawn")
 id = &"s06_2_4"
 kind = 7
 position = Vector2(2336, 1333.9)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 2
 
@@ -123,6 +137,8 @@ script = ExtResource("spawn")
 id = &"s06_2_5"
 kind = 7
 position = Vector2(2650, 1063)
+skin = &"warped_husk"
+skin_title = "Dị nhân"
 title = "Dị nhân"
 wave = 2
 

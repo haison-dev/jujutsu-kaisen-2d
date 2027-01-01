@@ -9,24 +9,32 @@ script = ExtResource("spawn")
 id = &"s08_0_0"
 kind = 0
 position = Vector2(1080, 871.7)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s08_0_1"]
 script = ExtResource("spawn")
 id = &"s08_0_1"
 kind = 0
 position = Vector2(1394, 1338.7)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s08_0_2"]
 script = ExtResource("spawn")
 id = &"s08_0_2"
 kind = 0
 position = Vector2(1708, 1071.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s08_0_3"]
 script = ExtResource("spawn")
 id = &"s08_0_3"
 kind = 7
 position = Vector2(2022, 871.7)
+skin = &"antler_root"
+skin_title = "Chú linh trong màn"
 title = "Chú linh trong màn"
 
 [sub_resource type="Resource" id="s08_0_4"]
@@ -34,6 +42,8 @@ script = ExtResource("spawn")
 id = &"s08_0_4"
 kind = 7
 position = Vector2(2336, 1338.7)
+skin = &"antler_root"
+skin_title = "Chú linh trong màn"
 title = "Chú linh trong màn"
 
 [sub_resource type="Resource" id="s08_0_5"]
@@ -41,6 +51,8 @@ script = ExtResource("spawn")
 id = &"s08_0_5"
 kind = 7
 position = Vector2(2650, 1071.9)
+skin = &"antler_root"
+skin_title = "Chú linh trong màn"
 title = "Chú linh trong màn"
 
 [sub_resource type="Resource" id="s08_1_0"]
@@ -70,6 +82,8 @@ script = ExtResource("spawn")
 id = &"s08_1_2"
 kind = 0
 position = Vector2(1865, 1071.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 wave = 1
 
 [sub_resource type="Resource" id="s08_1_3"]
@@ -77,6 +91,8 @@ script = ExtResource("spawn")
 id = &"s08_1_3"
 kind = 0
 position = Vector2(2257.5, 871.7)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 wave = 1
 
 [sub_resource type="Resource" id="s08_1_4"]
@@ -84,6 +100,8 @@ script = ExtResource("spawn")
 id = &"s08_1_4"
 kind = 0
 position = Vector2(2650, 1338.7)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 wave = 1
 
 [sub_resource type="Resource" id="s08_2_0"]

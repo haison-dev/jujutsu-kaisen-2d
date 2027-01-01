@@ -8,6 +8,8 @@ script = ExtResource("spawn")
 id = &"underpass_0"
 kind = 7
 position = Vector2(1165.2, 751.4)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_1"]
@@ -15,12 +17,16 @@ script = ExtResource("spawn")
 id = &"underpass_1"
 kind = 1
 position = Vector2(1623.6, 779.4)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_2"]
 script = ExtResource("spawn")
 id = &"underpass_2"
 kind = 7
 position = Vector2(1972.8, 807.4)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_3"]
@@ -28,12 +34,16 @@ script = ExtResource("spawn")
 id = &"underpass_3"
 kind = 1
 position = Vector2(2431.2, 765.4)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_4"]
 script = ExtResource("spawn")
 id = &"underpass_4"
 kind = 7
 position = Vector2(2780.4, 793.4)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_5"]
@@ -41,18 +51,24 @@ script = ExtResource("spawn")
 id = &"underpass_5"
 kind = 1
 position = Vector2(3238.8, 751.4)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_6"]
 script = ExtResource("spawn")
 id = &"underpass_6"
 kind = 1
 position = Vector2(1392, 1142.9)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_7"]
 script = ExtResource("spawn")
 id = &"underpass_7"
 kind = 7
 position = Vector2(1741.2, 1170.9)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_8"]
@@ -60,12 +76,16 @@ script = ExtResource("spawn")
 id = &"underpass_8"
 kind = 1
 position = Vector2(2199.6, 1128.9)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_9"]
 script = ExtResource("spawn")
 id = &"underpass_9"
 kind = 7
 position = Vector2(2548.8, 1156.9)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_10"]
@@ -73,12 +93,16 @@ script = ExtResource("spawn")
 id = &"underpass_10"
 kind = 1
 position = Vector2(3007.2, 1114.9)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_11"]
 script = ExtResource("spawn")
 id = &"underpass_11"
 kind = 7
 position = Vector2(3356.4, 1142.9)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_12"]
@@ -86,6 +110,8 @@ script = ExtResource("spawn")
 id = &"underpass_12"
 kind = 7
 position = Vector2(1258.8, 1534.5)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_13"]
@@ -93,12 +119,16 @@ script = ExtResource("spawn")
 id = &"underpass_13"
 kind = 1
 position = Vector2(1608, 1492.5)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_14"]
 script = ExtResource("spawn")
 id = &"underpass_14"
 kind = 7
 position = Vector2(1957.2, 1520.5)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_15"]
@@ -106,12 +136,16 @@ script = ExtResource("spawn")
 id = &"underpass_15"
 kind = 1
 position = Vector2(2415.6, 1478.5)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_16"]
 script = ExtResource("spawn")
 id = &"underpass_16"
 kind = 7
 position = Vector2(2764.8, 1506.5)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_17"]
@@ -119,18 +153,24 @@ script = ExtResource("spawn")
 id = &"underpass_17"
 kind = 1
 position = Vector2(3223.2, 1534.5)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_18"]
 script = ExtResource("spawn")
 id = &"underpass_18"
 kind = 1
 position = Vector2(1376.4, 1856)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_19"]
 script = ExtResource("spawn")
 id = &"underpass_19"
 kind = 7
 position = Vector2(1834.8, 1884)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_20"]
@@ -138,12 +178,16 @@ script = ExtResource("spawn")
 id = &"underpass_20"
 kind = 1
 position = Vector2(2184, 1842)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_21"]
 script = ExtResource("spawn")
 id = &"underpass_21"
 kind = 7
 position = Vector2(2533.2, 1870)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="underpass_22"]
@@ -151,12 +195,16 @@ script = ExtResource("spawn")
 id = &"underpass_22"
 kind = 1
 position = Vector2(2991.6, 1898)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="underpass_23"]
 script = ExtResource("spawn")
 id = &"underpass_23"
 kind = 7
 position = Vector2(3340.8, 1856)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [resource]

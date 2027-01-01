@@ -8,6 +8,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_0"
 kind = 5
 position = Vector2(1165.2, 677.1)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_1"]
@@ -15,6 +17,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_1"
 kind = 15
 position = Vector2(1623.6, 705.1)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_2"]
@@ -22,6 +26,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_2"
 kind = 5
 position = Vector2(1972.8, 733.1)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_3"]
@@ -29,6 +35,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_3"
 kind = 15
 position = Vector2(2431.2, 691.1)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_4"]
@@ -36,6 +44,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_4"
 kind = 5
 position = Vector2(2780.4, 719.1)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_5"]
@@ -43,6 +53,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_5"
 kind = 15
 position = Vector2(3238.8, 677.1)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_6"]
@@ -50,6 +62,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_6"
 kind = 15
 position = Vector2(1392, 1093.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_7"]
@@ -57,6 +71,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_7"
 kind = 5
 position = Vector2(1741.2, 1121.4)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_8"]
@@ -64,6 +80,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_8"
 kind = 15
 position = Vector2(2199.6, 1079.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_9"]
@@ -71,6 +89,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_9"
 kind = 5
 position = Vector2(2548.8, 1107.4)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_10"]
@@ -78,6 +98,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_10"
 kind = 15
 position = Vector2(3007.2, 1065.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_11"]
@@ -85,6 +107,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_11"
 kind = 5
 position = Vector2(3356.4, 1093.4)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_12"]
@@ -92,6 +116,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_12"
 kind = 5
 position = Vector2(1258.8, 1509.7)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_13"]
@@ -99,6 +125,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_13"
 kind = 15
 position = Vector2(1608, 1467.7)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_14"]
@@ -106,6 +134,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_14"
 kind = 5
 position = Vector2(1957.2, 1495.7)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_15"]
@@ -113,6 +143,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_15"
 kind = 15
 position = Vector2(2415.6, 1453.7)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_16"]
@@ -120,6 +152,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_16"
 kind = 5
 position = Vector2(2764.8, 1481.7)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_17"]
@@ -127,6 +161,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_17"
 kind = 15
 position = Vector2(3223.2, 1509.7)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_18"]
@@ -134,6 +170,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_18"
 kind = 15
 position = Vector2(1376.4, 1856)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_19"]
@@ -141,6 +179,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_19"
 kind = 5
 position = Vector2(1834.8, 1884)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_20"]
@@ -148,6 +188,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_20"
 kind = 15
 position = Vector2(2184, 1842)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_21"]
@@ -155,6 +197,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_21"
 kind = 5
 position = Vector2(2533.2, 1870)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [sub_resource type="Resource" id="shibuya_platform_22"]
@@ -162,6 +206,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_22"
 kind = 15
 position = Vector2(2991.6, 1898)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_23"]
@@ -169,6 +215,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_23"
 kind = 5
 position = Vector2(3340.8, 1856)
+skin = &"warped_husk"
+skin_title = "Hình nhân sân ga"
 title = "Hình nhân sân ga"
 
 [resource]

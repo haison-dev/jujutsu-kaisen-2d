@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/embers.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(17, 394, 285, 316), Rect2i(457, 394, 307, 304), Rect2i(897, 394, 293, 278), Rect2i(897, 394, 293, 278), Rect2i(1337, 394, 352, 320), Rect2i(457, 394, 307, 304)])
+foot_anchors = PackedVector2Array(159, 701, 610, 689, 1043, 663, 1043, 663, 1534, 705, 610, 689)
+scale = 0.455

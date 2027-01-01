@@ -38,30 +38,35 @@ func check_auth_layout(boot) -> void:
 			assert(panel.encloses(boot.confirmation.get_global_rect()))
 	boot.size = original
 
-# Development runs open the last played character. Without one, login still appears.
-func check_skip_login(scene: PackedScene) -> void:
-	var idle := ConfigFile.new()
-	for file in DirAccess.get_files_at(folder):
-		if file.get_basename().length() == 64: idle.load(folder.path_join(file))
-	idle.set_value("character", "name", "Chưa chơi")
-	assert(idle.save(folder.path_join("never_played".sha256_text() + ".cfg")) == OK)
-	for source in [folder, folder + "/missing"]:
+func check_guest_start(scene: PackedScene, account_save: String) -> void:
+	if not OS.is_debug_build() or "--login" in OS.get_cmdline_user_args(): return
+	var before := FileAccess.get_sha256(account_save)
+	var fresh_folder := folder.path_join("guest_first_run")
+	assert(not DirAccess.dir_exists_absolute(fresh_folder))
+	for source: String in [fresh_folder, folder]:
 		var boot = scene.instantiate()
-		assert(not boot.skip_login)
-		boot.skip_login = true
+		assert(boot.skip_login)
 		boot.account = boot.Accounts.new(source)
 		root.add_child(boot)
 		current_scene = boot
 		while is_instance_valid(boot) and boot.page == boot.Page.LOADING:
 			await process_frame
-		if source == folder:
-			var stage = current_scene
-			assert(stage.player_name == "Ánh Dương" and stage.progress.yen == 57)
-			stage.free()
-		else:
-			assert(boot.page == boot.Page.LOGIN and boot.account.save_path.is_empty())
-			boot.free()
+		assert(current_scene is CampusGame)
+		var stage: CampusGame = current_scene
+		assert(stage.player_name == "Test Yuji" and stage.level == 80 and stage.dev_tester != null)
+		assert(stage.save_path.get_base_dir() == source and stage.save_path != account_save)
+		var open_panel := InputEventKey.new()
+		open_panel.pressed = true
+		open_panel.keycode = KEY_F10
+		stage._input(open_panel)
+		assert(stage.dev_tester.is_open() and stage.save.is_session_only)
+		var guest_save := stage.save_path
+		stage.free()
+		assert(DirAccess.remove_absolute(guest_save) == OK)
 		await process_frame
+	assert(DirAccess.remove_absolute(fresh_folder) == OK)
+	assert(FileAccess.get_sha256(account_save) == before)
+	print("OK: default guest start with and without an existing account, F10 available and account save intact")
 
 func login(boot, register: bool) -> void:
 	while boot.page == boot.Page.LOADING: await process_frame
@@ -106,6 +111,7 @@ func check_broken_save(scene: PackedScene, paths: Array) -> void:
 	future.set_value("campus_progress", "version", 999)
 	var boot = scene.instantiate()
 	boot.account = boot.Accounts.new(folder)
+	set_meta("show_login", true)
 	root.add_child(boot)
 	current_scene = boot
 	await login(boot, false)
@@ -153,6 +159,7 @@ func run() -> void:
 		var i := turn % 4
 		var boot = scene.instantiate()
 		boot.account = boot.Accounts.new(folder)
+		set_meta("show_login", true)
 		root.add_child(boot)
 		current_scene = boot
 		assert(boot.page == boot.Page.LOADING)
@@ -210,7 +217,7 @@ func run() -> void:
 		else:
 			stage.free()
 		await process_frame
-		if turn == 0: await check_skip_login(scene)
+		if turn == 0: await check_guest_start(scene, paths[0])
 	await check_broken_save(scene, paths)
 	for file in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(file))

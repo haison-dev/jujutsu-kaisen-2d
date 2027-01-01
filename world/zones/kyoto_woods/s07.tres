@@ -9,36 +9,48 @@ script = ExtResource("spawn")
 id = &"s07_0_0"
 kind = 0
 position = Vector2(1296, 1046.1)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s07_0_1"]
 script = ExtResource("spawn")
 id = &"s07_0_1"
 kind = 0
 position = Vector2(1672.8, 1606.4)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s07_0_2"]
 script = ExtResource("spawn")
 id = &"s07_0_2"
 kind = 0
 position = Vector2(2049.6, 1286.2)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s07_0_3"]
 script = ExtResource("spawn")
 id = &"s07_0_3"
 kind = 1
 position = Vector2(2426.4, 1046.1)
+skin = &"antler_root"
+skin_title = "Rễ sừng"
 
 [sub_resource type="Resource" id="s07_0_4"]
 script = ExtResource("spawn")
 id = &"s07_0_4"
 kind = 1
 position = Vector2(2803.2, 1606.4)
+skin = &"antler_root"
+skin_title = "Rễ sừng"
 
 [sub_resource type="Resource" id="s07_0_5"]
 script = ExtResource("spawn")
 id = &"s07_0_5"
 kind = 1
 position = Vector2(3180, 1286.2)
+skin = &"antler_root"
+skin_title = "Rễ sừng"
 
 [sub_resource type="Resource" id="s07_1_0"]
 script = ExtResource("spawn")

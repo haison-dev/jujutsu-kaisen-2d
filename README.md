@@ -18,7 +18,9 @@ Các mục đề xuất mô tả hướng phát triển. Khi đối chiếu tín
 
 ## Chạy game
 
-Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**. Màn hình tải `world/ui/entrance/entrance.tscn` mở trước sân trường.
+Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**, hoặc chạy `./play.ps1` trên Windows. Bản debug vào thẳng sân trường với **Test Yuji**. Nhấn **F10** để mở bảng kiểm thử.
+
+Dùng `./play.ps1 -Login` hoặc **Cài đặt → Lưu và đăng xuất** để mở màn đăng nhập. Bản release bắt đầu ở màn này. Nếu cài Godot ở vị trí khác, truyền `-GodotPath <đường-dẫn-tới-Godot.exe>` cho PowerShell.
 
 1. Chọn **Đăng ký** để tạo tài khoản trên máy. Dùng mật khẩu riêng cho bản thử, dài tối thiểu 8 ký tự.
 2. Đăng nhập rồi chọn một ô trống. Chọn **Võ đấu sư**, **Triệu hồi sư** hoặc **Thuật sư**, nhập tên riêng từ 2 đến 16 ký tự và bấm **Tạo và vào game**.
@@ -26,10 +28,6 @@ Mở `project.godot` bằng Godot 4.5.1 và nhấn **F5**. Màn hình tải `wor
 4. Chọn **Cài đặt → Lưu và đăng xuất**, đăng nhập lại rồi chọn nhân vật khác hoặc tạo nhân vật mới.
 
 Trong bản debug, sau khi đăng nhập, chọn Yuji, Megumi hoặc Nobara ở mục **Nhân vật test** để vào sân trường ở cấp 80. Mỗi nhân vật thử đã mở kỹ năng, Lãnh địa và các khu vực, có tệp lưu riêng và không chiếm ô nhân vật của tài khoản.
-
-Trên Windows, chạy `./play.ps1 -GodotPath <đường-dẫn-tới-Godot.exe>` từ PowerShell để mở toàn màn hình.
-
-Cả **F5** và `./play.ps1` đều mở đăng nhập. Riêng khi phát triển, `./play.ps1 -Login:$false` cho phép thử nhanh nhân vật chơi gần nhất.
 
 | Điều khiển | Thao tác |
 | --- | --- |
