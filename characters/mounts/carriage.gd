@@ -108,9 +108,14 @@ func _draw() -> void:
 			_part(&"fin", Vector2(172, 177), wave * 0.2, Vector2.ZERO, Vector2(1, 0.76 - wave * 0.4))
 			_reins(Vector2(250, 151))
 		"dragon":
-			_part(&"coil", Vector2(230, 141), 0.075 * sin(phase - 0.5))
+			var swing := (0.035 + 0.065 * effort) * sin(phase)
+			_part(&"dragon_tail", Vector2(74, 152), 0.10 * sin(phase - 0.65) + 0.045 * effort)
+			_part(&"dragon_far_hind", Vector2(122, 174), -swing)
+			_part(&"dragon_far_fore", Vector2(261, 172), swing)
 			_part(&"dragon")
-			_part(&"head", Vector2(220, 133), 0.055 * sin(phase + 0.8) - 0.05 * effort)
+			_part(&"dragon_hind", Vector2(95, 153), swing)
+			_part(&"dragon_fore", Vector2(206, 158), -swing)
+			_part(&"head", Vector2(235, 137), 0.055 * sin(phase + 0.8) - 0.05 * effort)
 			_reins(Vector2(237, 117))
 
 func _reins(anchor: Vector2) -> void:

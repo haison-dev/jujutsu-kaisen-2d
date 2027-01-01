@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Inventory portraits use the same pieces as the moving mount.
+# Use -- --dragon to refresh just the dragon slots and their inventory portrait.
 const Vehicles := preload("res://characters/mounts/source/vehicles.gd")
 const Spirits := preload("res://characters/mounts/source/spirits.gd")
 const ART := "res://characters/mounts/source/art/"
@@ -10,14 +10,17 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ART))
 	var v := Vehicles.new()
 	var s := Spirits.new()
+	s.paint_dragon(preload("res://characters/mounts/parts.tres"), ICON + "dragon.png")
+	if "--dragon" in OS.get_cmdline_user_args():
+		quit()
+		return
 	var parts := {"bicycle": v.bicycle(), "spokes": v.place(v.wheel(false),67,199), "pedal": v.pedal(),
 		"motorbike": v.motorbike(), "tire": v.place(v.wheel(true),67,199),
 		"broom": s.broom(), "straw": s.straw(), "ribbon": s.ribbon(),
-		"tail": s.tail(), "ray": s.manta(), "fin": s.fin(false), "far_fin": s.fin(true),
-		"coil": s.coil(), "dragon": s.dragon_body(), "head": s.head()}
+		"tail": s.tail(), "ray": s.manta(), "fin": s.fin(false), "far_fin": s.fin(true)}
 	var pictures := {"bicycle": ["spokes", "spokes2", "bicycle", "pedal"],
 		"motorbike": ["tire", "tire2", "motorbike"], "broom": ["broom", "ribbon", "straw"],
-		"ray": ["tail", "far_fin", "ray", "fin"], "dragon": ["coil", "dragon", "head"]}
+		"ray": ["tail", "far_fin", "ray", "fin"], "dragon": []}
 	for key: String in parts: _save(ART + key + ".png", parts[key], 640)
 	parts.spokes2 = v.place(v.wheel(false),246,199)
 	parts.tire2 = v.place(v.wheel(true),246,199)
@@ -30,12 +33,12 @@ func _initialize() -> void:
 		if name == "ray": full = v.place(v.place(full,-160,-150),160,160,-6,0.94,0.94)
 		if name in ["motorbike", "bicycle"]: full = v.place(v.place(full,-160,-163),160,160,-11)
 		var path := ICON + name + ".png"
-		_save(path, full, 256)
+		if name != "dragon": _save(path, full, 256)
 		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
 		sheet.blit_rect(image,Rect2i(0,0,256,256),Vector2i(n%3,int(n/3.0))*256)
 		n += 1
 	sheet.save_png("res://.codex-attachments/mau-thu-cuoi/mounts.png")
-	print("Painted five mounts, fifteen parts")
+	print("Painted five mounts, nineteen parts")
 	quit()
 
 func _save(file: String, art: String, size: int) -> void:
