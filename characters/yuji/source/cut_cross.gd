@@ -13,7 +13,7 @@ const CUFF := [1072,486, 1170,478, 1168,575, 1156,612, 1120,634, 1075,634, 1052,
 # The upper sleeve is hidden in the drawing and shows only while the other arm passes low.
 const SLEEVE := [860,480, 960,478, 1064,505, 1110,600, 1080,636, 960,640, 860,640]
 # Folds painted on the jacket and the sleeve that the punching arm hides: shadows, then lights.
-const SHINE := Color8(98, 66, 130)
+const SHINE := Color8(81, 84, 114)
 const CHEST_DARK := [[690,440, 990,488, 984,524, 850,512, 750,506, 700,540], [700,652, 790,604, 935,640, 800,640]]
 const CHEST_LIT := [[728,540, 790,520, 890,566, 800,550], [712,616, 830,572, 878,578, 800,602]]
 const SLEEVE_DARK := [[860,585, 990,598, 1100,566, 1172,560, 1160,614, 1120,640, 860,646], [1062,500, 1078,482, 1094,566, 1072,548]]

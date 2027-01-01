@@ -1,8 +1,8 @@
 extends SceneTree
 # Shared helpers for cutting one continuous picture into large pieces.
 const INK := Color8(24, 14, 26)
-const CLOTH := Color8(36, 25, 42)
-const CLOTH_LIT := Color8(58, 42, 74)
+const CLOTH := Color8(37, 37, 51)
+const CLOTH_LIT := Color8(51, 51, 70)
 var src: Image
 var folder: String = get_script().resource_path.get_base_dir()
 var skins: GDScript # Joint table of the character, for painting the cuffs.
@@ -130,7 +130,7 @@ func _soften(img: Image, box: Rect2) -> void:
 			img.set_pixel(x, y, Color(c, minf(c.a, clampf((sum / 25.0 - 0.3) / 0.45, 0.0, 1.0))))
 
 var line := 8.0
-var cloth := 1.1 # Brings the purple of every picture to the same strength.
+var cloth := 1.1 # Saturation of the uniform before the contrast pass.
 # Heavier outer contour and stronger light and dark, so the drawing still reads at game size.
 # No extra line grows within the shoulder, where the sleeve has to melt into the jacket.
 func _bold(img: Image, box: Rect2, calm: Vector2) -> void:
