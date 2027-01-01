@@ -188,6 +188,30 @@ func check_map_hover(stage: CampusGame, id: int, anchor: Vector2) -> void:
 	atlas.advance_hover(0.4)
 	assert(atlas.lift[id] == 0.0 and regions.raised_rect(atlas, id) == rest)
 
+func check_overview_paths(stage: CampusGame) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var region_links: Dictionary[Vector2i, bool] = {}
+	for zone in stage.zones:
+		for gate in zone.gates:
+			var source_region: int = zone.region
+			var target_region: int = stage.zones[gate.destination].region
+			if source_region != target_region:
+				region_links[Vector2i(mini(source_region, target_region), maxi(source_region, target_region))] = true
+	assert(regions.island_paths.size() == region_links.size())
+	var bounds := Rect2(Vector2.ZERO, atlas.AREA.size)
+	assert(regions.overview_markers.size() == Zone.REGION_TITLES.size())
+	for region in Zone.REGION_TITLES.size():
+		assert(regions.overview_markers.has(region))
+		assert(bounds.has_point(regions.overview_markers[region]))
+	for pair: Vector2i in region_links:
+		assert(regions.island_paths.has(pair))
+		var path: PackedVector2Array = regions.island_paths[pair]
+		assert(path.size() >= 2 and path.size() % 2 == 0)
+		assert(path[0].is_equal_approx(regions.overview_markers[pair.x]))
+		assert(path[-1].is_equal_approx(regions.overview_markers[pair.y]))
+		for waypoint in path: assert(bounds.has_point(waypoint))
+
 func check_local_controls(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
@@ -284,6 +308,7 @@ func check_regions(stage: CampusGame) -> void:
 	for i in regions.ISLANDS.size():
 		click(stage, atlas.position + regions.TAB.get_center())
 		assert(regions.overview and regions.places.is_empty())
+		if i == 0: check_overview_paths(stage)
 		check_map_hover(stage, i, regions.ISLANDS[i])
 		click(stage, atlas.position + origin + regions.ISLANDS[i])
 		assert(not regions.overview and regions.selected == i and atlas.visible)
