@@ -27,6 +27,7 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 - Dùng `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` để kiểm thử hoặc thêm `-StructureOnly` để kiểm tra cấu trúc, tài liệu và diff.
 - Ca Dev / Tester trong [check_campus.gd](../check_campus.gd) đã qua Godot headless với dịch chuyển, đánh lại S19, chỉnh chỉ số và xác nhận save giữ nguyên. Các nút đã qua kiểm tra thao tác headless. Bộ kiểm thử chung báo lỗi số khung đi của quái ở `check_curse_poses()`. Giao diện và cảm giác chơi còn cần xem trong cửa sổ game.
 - [Ca khởi động](../tools/check_entrance.gd) đã thử vào thẳng Test Yuji khi có và chưa có tài khoản, mở F10 và đối chiếu tệp nhân vật đã lưu.
+- Bố cục F10 đã qua kiểm tra headless từ 960 × 540 đến 1920 × 1080, gồm chọn khu bằng chuột và bàn phím, mở phần tiềm năng và giữ giá trị đang nhập khi thu gọn.
 
 <a id="bg03"></a>
 ## BG03 · Kế hoạch tiếp theo
