@@ -17,8 +17,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_1"
 kind = 15
 position = Vector2(1623.6, 705.1)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_2"]
@@ -35,8 +35,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_3"
 kind = 15
 position = Vector2(2431.2, 691.1)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_4"]
@@ -53,8 +53,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_5"
 kind = 15
 position = Vector2(3238.8, 677.1)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_6"]
@@ -62,8 +62,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_6"
 kind = 15
 position = Vector2(1392, 1093.4)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_7"]
@@ -80,8 +80,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_8"
 kind = 15
 position = Vector2(2199.6, 1079.4)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_9"]
@@ -98,8 +98,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_10"
 kind = 15
 position = Vector2(3007.2, 1065.4)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_11"]
@@ -125,8 +125,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_13"
 kind = 15
 position = Vector2(1608, 1467.7)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_14"]
@@ -143,8 +143,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_15"
 kind = 15
 position = Vector2(2415.6, 1453.7)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_16"]
@@ -161,8 +161,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_17"
 kind = 15
 position = Vector2(3223.2, 1509.7)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_18"]
@@ -170,8 +170,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_18"
 kind = 15
 position = Vector2(1376.4, 1856)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_19"]
@@ -188,8 +188,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_20"
 kind = 15
 position = Vector2(2184, 1842)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_21"]
@@ -206,8 +206,8 @@ script = ExtResource("spawn")
 id = &"shibuya_platform_22"
 kind = 15
 position = Vector2(2991.6, 1898)
-skin = &"fly_head"
-skin_title = "Ruồi đầu"
+skin = &"veil_moth"
+skin_title = "Bướm màn đen"
 title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="shibuya_platform_23"]

@@ -6,6 +6,7 @@ const CAMPUS := preload("res://world/campus.tscn")
 const BossRig := preload("res://characters/enemies/story/layers/motion.gd")
 const Loadout := preload("res://tools/combat_loadout.gd")
 const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Spawn := preload("res://world/encounters/encounter_spawn.gd")
 const TICK := 1.0 / 60.0
 const FIRST_AREA := 9
 # Kills per minute with ordinary gear.
@@ -111,7 +112,29 @@ func check_zones() -> void:
 	for mission in stage.progress.story.chapters:
 		if mission.giver_area == 0: continue
 		check(stage.zones[mission.giver_area].is_haven, mission.id + " phải nhận ở khu an toàn")
+	check_farm_rosters(stage)
 	stage.free()
+
+func check_farm_rosters(stage: CampusGame) -> void:
+	var farms_by_monster: Dictionary[StringName, String] = {}
+	for zone in stage.zones:
+		var farm = zone.encounter
+		if farm == null or not farm.individual_respawn: continue
+		var roster: Dictionary[StringName, bool] = {}
+		for spawn in farm.spawns:
+			if spawn.kind in [Spawn.Kind.FOREST_BOSS, Spawn.Kind.SHRINE_BOSS]: continue
+			check(spawn.skin.is_empty() or spawn.has_skin(), "%s thiếu tranh %s" % [zone.title, spawn.skin])
+			var monster: StringName = spawn.skin if not spawn.skin.is_empty() else StringName("kind_%d" % spawn.kind)
+			roster[monster] = true
+		if roster.is_empty(): continue
+		check(roster.size() >= 2, "%s cần ít nhất hai loại quái thường" % zone.title)
+		var band: Vector2i = zone.REGION_LEVELS[zone.region]
+		if zone.area != stage.DETENTION_WING:
+			check(farm.mob_level >= band.x and farm.mob_level <= band.y, "%s có quái ngoài dải cấp" % zone.title)
+		for monster in roster:
+			var previous: String = farms_by_monster.get(monster, "")
+			check(previous.is_empty(), "%s dùng chung %s với %s" % [zone.title, monster, previous])
+			farms_by_monster[monster] = zone.title
 
 # Every chapter from S05 to S19, with a reload in the middle and one payout each.
 func check_story(class_id: StringName) -> void:

@@ -7562,7 +7562,10 @@ func check_curse_poses(actor: ForestCurse) -> void:
 		for tick in fps:
 			actor.stride = float(tick) / fps
 			seen[actor.animation_frame()] = true
-		assert(seen.size() == walk_count)
+		if actor.skin:
+			assert(seen.keys() == [actor.SKIN_START, actor.SKIN_START + 1, actor.SKIN_START + 2])
+		else:
+			assert(seen.size() == walk_count)
 		actor.moving = false
 		seen.clear()
 		var wind: float = actor.TIMING.boss_windup if actor.boss else actor.TIMING.curse_windup
@@ -7571,7 +7574,10 @@ func check_curse_poses(actor: ForestCurse) -> void:
 			actor.windup = maxf(0.0, -age)
 			actor.attack_time = 0.0 if age < 0 else actor.TIMING.attack_pose_duration - age
 			seen[actor.animation_frame()] = true
-		assert(seen.size() == (8 if story else 6))
+		if actor.skin:
+			assert(seen.keys() == [actor.SKIN_START + 3, actor.SKIN_START + 4, actor.SKIN_START + 5])
+		else:
+			assert(seen.size() == (8 if story else 6))
 		actor.attack_time = 0.0
 		if actor is StoryCurse and actor.boss: check_story_casts(actor, fps)
 		if actor.boss and not story and not actor.shrine_boss:

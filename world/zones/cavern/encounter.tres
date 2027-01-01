@@ -8,8 +8,8 @@ script = ExtResource("spawn")
 id = &"cavern_0"
 kind = 7
 position = Vector2(1165.2, 718.1)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_1"]
@@ -25,8 +25,8 @@ script = ExtResource("spawn")
 id = &"cavern_2"
 kind = 7
 position = Vector2(1972.8, 774.1)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_3"]
@@ -42,8 +42,8 @@ script = ExtResource("spawn")
 id = &"cavern_4"
 kind = 7
 position = Vector2(2780.4, 760.1)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_5"]
@@ -67,8 +67,8 @@ script = ExtResource("spawn")
 id = &"cavern_7"
 kind = 7
 position = Vector2(1741.2, 1148.7)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_8"]
@@ -84,8 +84,8 @@ script = ExtResource("spawn")
 id = &"cavern_9"
 kind = 7
 position = Vector2(2548.8, 1134.7)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_10"]
@@ -101,8 +101,8 @@ script = ExtResource("spawn")
 id = &"cavern_11"
 kind = 7
 position = Vector2(3356.4, 1120.7)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_12"]
@@ -110,8 +110,8 @@ script = ExtResource("spawn")
 id = &"cavern_12"
 kind = 7
 position = Vector2(1258.8, 1523.4)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_13"]
@@ -127,8 +127,8 @@ script = ExtResource("spawn")
 id = &"cavern_14"
 kind = 7
 position = Vector2(1957.2, 1509.4)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_15"]
@@ -144,8 +144,8 @@ script = ExtResource("spawn")
 id = &"cavern_16"
 kind = 7
 position = Vector2(2764.8, 1495.4)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_17"]
@@ -169,8 +169,8 @@ script = ExtResource("spawn")
 id = &"cavern_19"
 kind = 7
 position = Vector2(1834.8, 1884)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_20"]
@@ -186,8 +186,8 @@ script = ExtResource("spawn")
 id = &"cavern_21"
 kind = 7
 position = Vector2(2533.2, 1870)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [sub_resource type="Resource" id="cavern_22"]
@@ -203,8 +203,8 @@ script = ExtResource("spawn")
 id = &"cavern_23"
 kind = 7
 position = Vector2(3340.8, 1856)
-skin = &"iron_jaw"
-skin_title = "Chú linh hang"
+skin = &"frost_crawler"
+skin_title = "Rết giáp lam"
 title = "Chú linh hang"
 
 [resource]

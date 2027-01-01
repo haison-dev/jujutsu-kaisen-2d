@@ -1,6 +1,6 @@
 # Bàn giao · Mốc MVP
 
-**Mục lục** · [BG01 Bản hiện tại](#bg01) · [BG02 Chạy và kiểm thử](#bg02) · [BG03 Kế hoạch tiếp theo](#bg03)
+**Mục lục** · [BG01 Bản hiện tại](#bg01) · [BG02 Chạy và kiểm thử](#bg02) · [BG03 Kế hoạch tiếp theo](#bg03) · [BG04 Quái theo bãi săn](#bg04)
 
 <a id="bg01"></a>
 ## BG01 · Bản hiện tại
@@ -14,7 +14,7 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 - [Chuyển động năm boss](../characters/enemies/story/layers/motion.gd) dùng chung quỹ đạo tay khi đổi lớp tranh và nối chuyển động giữa các nhịp Lãnh địa. [Kiểm tra vùng](../tools/check_regions.gd) với `-- --only=saves` đạt 20 ca chuyển động. Đã so ảnh dựng CPU ở 720p và 1080p.
 - [Bản đồ thế giới](../world/map/region_atlas.gd) có tranh Tokyo liền cảnh và sắc độ nền thống nhất. Màn Bảy vùng dùng dải đất ven biển giản lược với tên, dải cấp và một chấm cho mỗi vùng. Bản đồ chi tiết vẽ đường đứt giữa các mốc theo cổng thật. Hình vùng và địa danh nhô lên khi rê chuột. [Kiểm tra giao diện vùng](../tools/verify_region_ui.gd) bao gồm đường nối, thu phóng, kéo bản đồ và điểm bấm.
 - [Rồng cưỡi](../characters/mounts/carriage.gd) dùng dáng chồm, đuôi vươn sau và mảng bóng theo mẫu nhân vật. Atlas có bảy lớp chuyển động và biểu tượng Sưu tập mới. Kiểm tra thú cưỡi đạt 15.120 khung cho ba lớp. Đã xem bản dựng ở 720p và 1080p.
-- 21 hình quái theo cách đổ bóng của nhân vật đã được gắn vào 501 điểm sinh, gồm Ruồi đầu S05 và Nguyền cá S15. [Các bộ hình](../characters/enemies/skins/) dùng bốn tư thế nguồn cho sáu ô chuyển động. Kiểm tra tài nguyên headless đạt trên 31 khu và 33 cấu hình trận.
+- 24 hình quái theo cách đổ bóng của nhân vật đã được gắn vào 501 điểm sinh, gồm Ruồi đầu S05 và Nguyền cá S15. [Các bộ hình](../characters/enemies/skins/) dùng bốn tư thế nguồn cho sáu ô chuyển động. [Danh sách bãi săn](#bg04) có hai loài riêng cho mỗi bãi. Kiểm tra tài nguyên headless đạt trên 31 khu và 33 cấu hình trận.
 - [Storyboard chính](storyboard/JJK-Storyboard.json) dùng để tra cảnh S01–S19, nhiệm vụ và tuyến khu vực. [Kiến trúc](architecture.md) và [bản đồ mã](BAN-DO-MA.md) chỉ vị trí triển khai.
 - **F5** và `./play.ps1` vào thẳng sân trường với Test Yuji trong bản debug. Nhân vật khách có save riêng. Dùng `./play.ps1 -Login` hoặc đăng xuất để thử luồng tài khoản và chọn lớp khác.
 - [Bảng F10](../world/ui/dev_tester_panel.gd) đặt bản đồ và thao tác chiến đấu ở trên, sau đó tới cấp và Yên. Mở **Chỉnh tiềm năng** để sửa bốn thuộc tính. Từ lần mở bảng đầu tiên, tiến độ chỉ lưu trong bộ nhớ đến khi rời nhân vật.
@@ -33,3 +33,21 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 ## BG03 · Kế hoạch tiếp theo
 
 [Kế hoạch sau MVP](KE-HOACH.md) ưu tiên chơi từ cấp 1 đến hết S04 bằng cả ba lớp và kiểm tra tải lại trước khi cân bằng S05–S19. Kế hoạch ghi tiêu chí qua từng giai đoạn tới bản chơi thử Windows và phần mở rộng đề xuất. Kiểm tra tài liệu bằng lệnh ở BG02 với `-StructureOnly`. Các đề xuất cũ nằm trong [ghi chú lưu trữ](luu-tru-mvp/GHI-CHU.md) và [nhật ký bàn giao cũ](BAN-GIAO-CU.md).
+
+<a id="bg04"></a>
+## BG04 · Quái theo bãi săn
+
+| Cấp quái | Bãi săn | Quái thường |
+| --- | --- | --- |
+| 5 | Đền hoang | Mặt nạ đền, Nhện bùa |
+| 20 | Dãy giam cũ | Khuyển mõm sắt, Kẻ bịt mắt |
+| 25 | Cống ngầm Kawasaki | Ruồi đầu, Chú linh cống |
+| 35 | Rừng giao lưu Kyoto | Nụ độc, Chú linh rừng |
+| 45 | Bờ suối Yasohachi | Cóc vằn, Hình nhân nguyền |
+| 45 | Hang dưới chân cầu | Dơi tím, Rết giáp lam |
+| 55 | Làng biển Okinawa | Cua ẩn sĩ, Sư tử đá Shisa |
+| 55 | Bãi đá Okinawa | Bạch tuộc vỏ ốc, Chú linh bãi đá |
+| 65 | Lối ngầm Shibuya | Chú linh lối ngầm, Bọ lưỡi hái |
+| 65 | Sân ga Shibuya | Hình nhân sân ga, Bướm màn đen |
+| 75 | Đại lộ Shibuya | Chú linh đại lộ, Đốm lửa |
+| 75 | Giao lộ Shibuya | Bóng giấy, Chú linh giao lộ |

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/coast_veil.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(17, 394, 343, 294), Rect2i(457, 394, 311, 335), Rect2i(897, 394, 346, 228), Rect2i(897, 394, 346, 228), Rect2i(1337, 394, 345, 347), Rect2i(457, 394, 311, 335)])
+foot_anchors = PackedVector2Array(188, 679, 612, 720, 1070, 613, 1070, 613, 1530, 732, 612, 720)
+scale = 0.481
