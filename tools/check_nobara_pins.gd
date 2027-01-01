@@ -67,7 +67,7 @@ func _story_frames() -> void:
 		var cast := mob.CAST_START + 4 * row
 		_frames(mob, range(idle, idle + 3) + range(step, step + 4) + range(cast, cast + 4))
 		if row < 3: _frames(mob, range(mob.PASS_START + row * 2, mob.PASS_START + row * 2 + 2))
-		if row == 2: _frames(mob, range(mob.FINGER_START, mob.BOSS_START + 8))
+		if row == 2: _frames(mob, range(mob.FINGER_START, mob.BOSS_START + 8) + [mob.FINGER_IDLE_FRAME])
 		if row == 0: _frames(mob, range(mob.BOSS_START + 8, mob.BOSS_START + 12))
 		mob.free()
 
@@ -124,6 +124,7 @@ func _atlas(mob: Enemy) -> Enemy.Atlas:
 	var frame := mob.motion.frame
 	if mob.skin: return mob.skin
 	if mob is Story:
+		if frame == Story.FINGER_IDLE_FRAME: return Story.FINGER_IDLE
 		if frame >= Story.BOSS_START: return Story.BOSS_CAST
 		if frame >= Story.FINGER_START: return Story.FINGER_CAST
 		if frame >= Story.CAST_START: return Story.STORY_CAST

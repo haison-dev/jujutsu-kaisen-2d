@@ -7547,7 +7547,7 @@ func check_story_casts(actor: StoryCurse, fps: int) -> void:
 		assert(poses.size() == (15 if skills else 12))
 		if skills: skills.active = false
 		actor.recovery = 0.0
-		assert(actor.animation_frame() == 0)
+		assert(actor.animation_frame() == (actor.FINGER_IDLE_FRAME if skills else 0))
 
 func check_curse_poses(actor: ForestCurse) -> void:
 	var story := actor is StoryCurse
@@ -7560,6 +7560,8 @@ func check_curse_poses(actor: ForestCurse) -> void:
 		for tick in fps:
 			actor.stride = float(tick) / fps
 			seen[actor.animation_frame()] = true
+		if actor is StoryCurse and actor.special and not actor.skin:
+			assert(seen.has(0) and not seen.has(actor.FINGER_IDLE_FRAME))
 		if actor.skin:
 			assert(seen.keys() == [actor.SKIN_START, actor.SKIN_START + 1, actor.SKIN_START + 2])
 		else:

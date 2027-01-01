@@ -120,6 +120,8 @@ func validation_error() -> String:
 	if not error.is_empty(): return "Finger Bearer skills: " + error
 	error = StoryCurse.BOSS_CAST.validation_error(12)
 	if not error.is_empty(): return "Boss attacks: " + error
+	error = StoryCurse.FINGER_IDLE.validation_error(1)
+	if not error.is_empty(): return "Finger Bearer idle: " + error
 	error = TrialTarget.STEPS.validation_error(12)
 	if not error.is_empty(): return "Trial poses: " + error
 	return Curse.resource_validation_error()

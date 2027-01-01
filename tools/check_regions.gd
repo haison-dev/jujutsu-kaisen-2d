@@ -285,18 +285,34 @@ func check_boss_motion() -> void:
 					previous = contact
 				check(swaps >= 2 and slip < 0.05, "%s hướng %d ở %d FPS đổi chân %d lần, trượt %.4f" % [id, side, fps, swaps, slip])
 			rig.reset(Vector2.ZERO, -side)
+			check_relaxed_boss_arms(rig, "vừa xuất hiện")
+			rig.time = 0.7
+			rig.sample(side, -1.0, false, 0.0)
+			check_relaxed_boss_arms(rig, "đứng nghỉ")
 			rig.sample(side, 1.0, false, 160.0)
 			var hook: float = rig.pose.upper[1]
 			var socket := BossRig.Skins.point(rig.profile.sockets, 2)
 			var shoulder := BossRig.Pieces.trunk(rig.active.set_data, rig.pose, socket)
 			check(shoulder.distance_to(rig.pose.shoulder[1]) < 20.0, "%s kéo vai ra khỏi lưng" % id)
 			check(rig.active.fist(rig.pose, 0).y < rig.pose.hips.y, "%s hạ tay thủ xuống hông" % id)
+			rig.sample(side, 2.0, false, 160.0)
+			check_relaxed_boss_arms(rig, "thu tay sau đòn thường")
 			rig.sample(side, -1.0, false, 0.0)
 			check(is_equal_approx(rig.active.set_data.arm[1], 1.0), "%s chưa thu tay sau đòn thường" % id)
 			rig.sample(side, 1.0, true, 160.0)
 			check(rig.active == rig.release and absf(hook - rig.pose.upper[1]) > 0.1, "%s trùng dáng hai đòn" % id)
 			check_boss_swings(rig, side)
 		rig.free()
+
+func check_relaxed_boss_arms(rig: BossRig, state: String) -> void:
+	check(rig.active == rig.stand, "%s chưa hiện dáng đứng khi %s" % [rig.who, state])
+	for arm in 2:
+		var elbow := rig.active.elbow(rig.pose, arm)
+		var fist := rig.active.fist(rig.pose, arm)
+		var upper := (elbow - rig.pose.shoulder[arm]).normalized()
+		var forearm := (fist - elbow).normalized()
+		check(upper.y > 0.8 and forearm.y > 0.8 and fist.y > rig.pose.hips.y,
+			"%s vung tay %d khi %s" % [rig.who, arm, state])
 
 func check_boss_swings(rig: BossRig, side: int) -> void:
 	const TIMING := preload("res://characters/enemies/forest_attack_timing.tres")
@@ -327,7 +343,8 @@ func check_boss_swings(rig: BossRig, side: int) -> void:
 			last_elbow = elbow
 		var attack := "pha đặc biệt" if is_domain else "tung chiêu"
 		check(max_step < 10.0, "%s %s hướng %d giật tay %.2f trong một bước 120 Hz" % [rig.who, attack, side, max_step])
-		check(rig.active == rig.guard and is_equal_approx(rig.active.set_data.arm[0], 1.0), "%s chưa thu tay sau %s" % [rig.who, attack])
+		check(is_equal_approx(rig.active.set_data.arm[0], 1.0), "%s chưa thu tay sau %s" % [rig.who, attack])
+		check_relaxed_boss_arms(rig, "thu tay sau " + attack)
 		if is_domain: check(strikes == domain.rules.beats.size(), "%s không khớp động tác với từng nhịp" % rig.who)
 
 # Boss health follows the boss level and the difficulty of its fight, never the player.

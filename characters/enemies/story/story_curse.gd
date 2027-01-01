@@ -5,6 +5,7 @@ const ATLASES := [preload("res://world/zones/roppongi/roppongi_atlas.tres"), pre
 const STORY_STEPS := preload("res://characters/enemies/story/story_steps_atlas.tres")
 const STORY_STRIDE := preload("res://characters/enemies/story/story_stride_atlas.tres")
 const STORY_CAST := preload("res://characters/enemies/story/story_cast_atlas.tres")
+const FINGER_IDLE := preload("res://world/zones/eishu/finger_bearer/finger_idle_atlas.tres")
 const FINGER_CAST := preload("res://world/zones/eishu/finger_bearer/finger_cast_atlas.tres")
 const BOSS_CAST := preload("res://characters/enemies/story/boss_cast_atlas.tres")
 const STEP_START := 6
@@ -12,6 +13,7 @@ const PASS_START := STEP_START + 16
 const CAST_START := PASS_START + 6
 const FINGER_START := CAST_START + 16
 const BOSS_START := FINGER_START + 16
+const FINGER_IDLE_FRAME := BOSS_START + 12
 const METER_Y := [-317.0, -249.0, -393.0, -232.0]
 # Charge and release have separate clocks. The first release pose is the contact.
 const FAN_CHARGE := [FINGER_START, FINGER_START+1, BOSS_START, FINGER_START+2,
@@ -42,7 +44,8 @@ func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 
 func configure_mission(mission: Mission) -> void:
 	title = mission.boss if boss else mission.enemy
-	set_portrait(ATLASES[chapter].texture, ATLASES[chapter].frame_rects[0 if boss else 3])
+	var atlas: Atlas = FINGER_IDLE if special else ATLASES[chapter]
+	set_portrait(atlas.texture, atlas.frame_rects[0 if boss else 3])
 	boss_name = mission.boss
 	max_hp = mission.boss_hp if boss else mission.mob_hp
 	reset()
@@ -131,7 +134,7 @@ func animation_frame() -> int:
 	var step := STEP_START + row * 4
 	var phase := attack_phase()
 	if phase >= 0: return _attack_frame(phase, row, idle, step)
-	if not moving: return idle
+	if not moving: return FINGER_IDLE_FRAME if special else idle
 	if motion.style == Motion.Gait.KNUCKLE:
 		return step + int(stride >= 0.5) if int(stride * 4) % 2 else idle
 	var passing := PASS_START + row * 2
@@ -145,6 +148,8 @@ func animation_frame() -> int:
 func draw_frame(id: int, tint: Color) -> void:
 	if id >= SKIN_START:
 		super(id, tint)
+	elif id == FINGER_IDLE_FRAME:
+		draw_atlas(FINGER_IDLE, 0, tint)
 	elif id >= BOSS_START:
 		draw_atlas(BOSS_CAST, id - BOSS_START, tint)
 	elif id >= FINGER_START:

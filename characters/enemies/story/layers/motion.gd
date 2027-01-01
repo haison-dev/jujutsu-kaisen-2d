@@ -9,6 +9,7 @@ const SHEET := preload("res://characters/enemies/story/layers/parts.tres")
 
 var gait := Stride.new()
 var pose := Body.new()
+var stand: Pieces
 var guard: Pieces
 var release: Pieces
 var active: Pieces
@@ -16,6 +17,7 @@ var profile: Dictionary
 var who: StringName
 var size: float
 var time := 0.0
+var _stand_arm: Vector2
 var _guard_arm: Vector2
 var _cast_arm: Vector2
 
@@ -23,13 +25,17 @@ func _init(id: StringName, factor: float) -> void:
 	who = id
 	size = factor * 2.0
 	profile = Skins.SHAPES[who]
-	guard = Pieces.new(Skins.build(id, false), SHEET)
-	release = Pieces.new(Skins.build(id, true), SHEET)
+	stand = Pieces.new(Skins.build(id, "stand"), SHEET)
+	guard = Pieces.new(Skins.build(id, "guard"), SHEET)
+	release = Pieces.new(Skins.build(id, "release"), SHEET)
+	_stand_arm = _arm_lengths(stand.set_data)
 	_guard_arm = _arm_lengths(guard.set_data)
 	_cast_arm = _arm_lengths(release.set_data)
+	add_child(stand)
 	add_child(guard)
 	add_child(release)
-	active = guard
+	active = stand
+	guard.hide()
 	release.hide()
 
 func _arm_lengths(d: Dictionary) -> Vector2:
@@ -75,7 +81,10 @@ func _domain_pose(domain: Domain) -> float:
 func sample(side: float, phase: float, special: bool, distance: float) -> void:
 	scale = Vector2(side, 1.0) * size
 	var hit := smoothstep(0.70, 1.0, phase) * (1.0 - smoothstep(1.04, 2.0, phase))
+	var ready := smoothstep(0.0, 0.64, phase) * (1.0 - smoothstep(1.42 if special else 1.04, 2.0, phase))
+	ready = maxf(ready, gait.weight)
 	var next := release if special and hit >= 0.5 else guard
+	if ready < 0.5: next = stand
 	if next != active:
 		active.hide()
 		active = next
@@ -100,7 +109,7 @@ func sample(side: float, phase: float, special: bool, distance: float) -> void:
 	pose.spine = 1.0 + 0.018 * breath
 	_legs(d, wind, hit * drive)
 	pose.collar = Pieces.trunk(d, pose, d.neck)
-	_arms(guard.set_data, swing, breath, wind, hit, special, phase)
+	_arms(guard.set_data, swing, breath, wind, hit, special, phase, ready)
 	active.short = 0.0
 	active.show_pose(pose)
 
@@ -128,10 +137,11 @@ func _legs(d: Dictionary, wind: float, hit: float) -> void:
 		pose.hips.y += lower
 		for i in 2: pose.hip[i].y += lower
 
-func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, special: bool, phase: float) -> void:
+func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, special: bool, phase: float, ready: float) -> void:
 	for i in 2:
 		var counter := -1.0 if i == 0 else 1.0
 		var socket := Skins.point(profile.sockets, i * 2)
+		if i == 0: socket.y = lerpf((profile.sockets[3] + 4) * 4.0, socket.y, ready)
 		pose.shoulder[i] = Pieces.trunk(d, pose, socket)
 		var arc: float = profile.sway
 		if i == 0:
@@ -139,18 +149,22 @@ func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, 
 			arc *= 0.28
 			pose.shoulder[i].x += 5.0 * gait.weight
 		var beat: float = counter * (swing * arc + breath * 0.034)
-		pose.upper[i] = Pieces.down(d.elbow[i] - d.shoulder[i]) + beat
-		pose.lower[i] = Pieces.down(d.wrist[i] - d.elbow[i]) + beat * 0.76 + 0.045 * sin(time * 3.1 - 0.6)
-		pose.wrist[i] = 0.0
+		var upper := 0.27 if i == 0 else -0.29
+		var lower := 0.28 if i == 0 else 0.04
+		pose.upper[i] = lerpf(upper, Pieces.down(d.elbow[i] - d.shoulder[i]), ready) + beat
+		pose.lower[i] = lerpf(lower, Pieces.down(d.wrist[i] - d.elbow[i]), ready) + beat * 0.76 + 0.045 * sin(time * 3.1 - 0.6)
+	# The resting drawing already bends the wrist. Align it with the guard's grip.
+	pose.wrist[0] = profile.get("rest_wrist", 0.0) if active == stand else 0.0
+	pose.wrist[1] = 0.0
 	active.set_arm_length(1, 1.0 if special else 1.0 + 0.20 * hit)
 	if not special:
-		active.set_arm_length(0, 1.0)
 		# The near arm closes into a short hook. The far hand stays on guard.
 		pose.shoulder[1] += Vector2(17, 7) * hit
 		pose.upper[1] = lerpf(pose.upper[1] - 0.54 * wind, 1.32, hit)
 		pose.lower[1] = lerpf(pose.lower[1] + 0.85 * wind, 1.73, hit)
 		pose.upper[0] -= 1.32 * hit
 		pose.lower[0] += 0.09 * hit
+		_match_arm(ready, 0.0)
 		return
 	pose.upper[1] += 0.64 * wind - 0.53 * hit
 	pose.lower[1] += 1.44 * wind + 0.32 * hit
@@ -164,11 +178,14 @@ func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, 
 	pose.shoulder[0].x -= (7.0 if who in [&"toji", &"mahito"] else 0.0) * hit
 	pose.upper[0] = lerpf(pose.upper[0] + 0.44 * wind, 1.50 + arc, hit)
 	pose.lower[0] = lerpf(pose.lower[0] - 0.27 * wind, 1.65 + arc, hit)
-	pose.wrist[0] = -0.18 * hit
+	pose.wrist[0] -= 0.18 * hit
+	_match_arm(ready, hit)
+
+func _match_arm(ready: float, hit: float) -> void:
 	# Match the forearm first, then hide the small upper-arm difference under the torso.
 	# This keeps both the elbow and the wrist on one path as the drawing changes.
-	var lengths := _guard_arm.lerp(_cast_arm, hit)
-	var painted := _cast_arm if active == release else _guard_arm
+	var lengths := _stand_arm.lerp(_guard_arm, ready).lerp(_cast_arm, hit)
+	var painted := _cast_arm if active == release else (_guard_arm if active == guard else _stand_arm)
 	var stretch := lengths.y / painted.y
 	active.set_arm_length(0, stretch)
 	pose.shoulder[0] += Vector2.DOWN.rotated(-pose.upper[0]) * (lengths.x - painted.x * stretch)
