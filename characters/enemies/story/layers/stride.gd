@@ -20,6 +20,9 @@ func reset(position: Vector2, side: float, stance: float) -> void:
 	weight = 0.0
 	swing = 0.0
 
+func is_settled(stance: float) -> bool:
+	return weight == 0.0 and feet[0] == Vector2(stance, 0) and feet[1] == Vector2(-stance, 0)
+
 func advance(dt: float, position: Vector2, projection: Vector2, side: float, size: float, profile: Dictionary) -> void:
 	var step := (position - _previous) / size
 	_previous = position

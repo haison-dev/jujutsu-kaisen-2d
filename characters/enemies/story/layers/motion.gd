@@ -6,6 +6,8 @@ const Pieces := preload("res://characters/figure/pieces.gd")
 const Skins := preload("res://characters/enemies/story/layers/skins.gd")
 const Stride := preload("res://characters/enemies/story/layers/stride.gd")
 const SHEET := preload("res://characters/enemies/story/layers/parts.tres")
+# Ground between the ankles, just above the outline of the soles as in the rig.
+const SUKUNA_FEET := Vector2(312, 1388)
 
 var gait := Stride.new()
 var pose := Body.new()
@@ -13,6 +15,7 @@ var stand: Pieces
 var guard: Pieces
 var release: Pieces
 var active: Pieces
+var idle: Sprite2D
 var profile: Dictionary
 var who: StringName
 var size: float
@@ -37,6 +40,16 @@ func _init(id: StringName, factor: float) -> void:
 	active = stand
 	guard.hide()
 	release.hide()
+	if id == &"sukuna":
+		idle = Sprite2D.new()
+		idle.texture = preload("res://characters/enemies/story/layers/sukuna_idle.png")
+		idle.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		idle.centered = false
+		idle.offset = -SUKUNA_FEET
+		# Match the painted height to the rig, excluding transparent margins.
+		idle.scale = Vector2.ONE * (253.0 / 1391.0)
+		idle.hide()
+		add_child(idle)
 
 func _arm_lengths(d: Dictionary) -> Vector2:
 	var elbow: Vector2 = d.elbow[0]
@@ -112,6 +125,11 @@ func sample(side: float, phase: float, special: bool, distance: float) -> void:
 	_arms(guard.set_data, swing, breath, wind, hit, special, phase, ready)
 	active.short = 0.0
 	active.show_pose(pose)
+	# The rig still tracks anchors for effects and pins under the idle drawing.
+	if idle:
+		idle.visible = (phase < 0.0 or phase >= 2.0) and gait.is_settled(profile.stance[1])
+		stand.visible = active == stand and not idle.visible
+		if idle.visible: idle.scale.y = idle.scale.x * (1.0 - 0.004 * breath)
 
 func _legs(d: Dictionary, wind: float, hit: float) -> void:
 	var half: float = lerpf(profile.stance[0], 7.0, gait.weight)
