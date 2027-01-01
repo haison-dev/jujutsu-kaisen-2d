@@ -118,7 +118,7 @@ Giữ bốn tiềm năng và 3 điểm mỗi cấp. Mỗi điểm cộng theo **
 | 80 | +10% Xuyên thủ | +15% Kháng khống chế | Chí mạng giảm 0,5 giây hồi chiêu, tối đa một lần mỗi giây | +15% Hiệu lực khống chế |
 | 120 | +15% sát thương lên mục tiêu dưới 30% HP | Dưới 30% HP: khiên bằng 15% HP, hồi 60 giây | 15% cơ hội đánh thêm một nhát bằng 60% sát thương | 10% cơ hội chiêu không vào hồi chiêu, trừ Lãnh địa |
 
-**3. Đặc điểm class** · Panda nhận thêm 0,6% Công thể thuật từ mỗi điểm Thể lực, nên dạng trâu vẫn đánh được. Thức thần của Megumi dùng Công chú thuật. Kính Đình Quyền và Hắc Thiểm của Yuji gây cả hai loại sát thương.
+**3. Đặc điểm class** · Thức thần của Megumi dùng Công chú thuật. Kính Đình Quyền và Hắc Thiểm của Yuji gây cả hai loại sát thương.
 
 **4. Đổi cách cộng** · Tẩy điểm miễn phí tới cấp 30, sau đó tốn Yên. Từ cấp 40 có hai bộ điểm lưu sẵn, ví dụ một bộ treo máy và một bộ PK. Chỉ đổi khi không giao chiến. Có nút cộng theo gợi ý cho người không muốn tự tính.
 

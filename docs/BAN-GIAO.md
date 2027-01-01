@@ -6,6 +6,10 @@
 
 **Ba lớp và đăng nhập** · [Yuji, Megumi và Nobara](../characters/character_classes.gd) là ba lớp chơi được. Các ô Panda trong hồ sơ cũ được giữ ở trạng thái ngừng hỗ trợ. Danh mục hoạt động lọc đồ riêng Panda. [Màn đăng nhập](../world/ui/entrance/entrance.gd) căn giữa hộp thoại và giảm độ rực của tranh nền. Ca headless `check_entrance` kiểm đăng nhập, đăng ký và vị trí hộp ở 720p, 768p, 1080p và màn hình rộng. Chưa thử GPU hay chơi tay.
 
+**Nguồn màu Megumi và Nobara** · [Megumi](../characters/megumi/source/) và [Nobara](../characters/nobara/source/) có 14 tranh nguồn mới, tính cả hai dáng đứng trong `characters/figure/source/`. Cắt và ghép lại 128 mảnh khớp alpha và vị trí atlas. [Kiểm tra ảnh dựng CPU](../.codex-attachments/class-source-navy/phai-1080.png). Atlas chơi dùng bộ màu đã duyệt.
+
+**Màu NPC và đối thủ** · Tô lại [12 NPC](../.codex-attachments/npc-palette/npc-hai-huong.png), [152 khung quái, boss](../.codex-attachments/enemy-lighting/poses-1080.png) và [các bộ boss có khớp](../.codex-attachments/story-boss-palette/layered.png) theo màu từng đối tượng. Các vùng atlas và độ trong khớp gốc. Headless đạt `check_enemy_motion`, `check_s05`, `check_new_boss_art` và `check_forms`. Ảnh xem bằng CPU, chưa thử GPU hay chơi tay.
+
 **Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
 
 **MVP RC2** · Đồ boss ở S06, S12 và S17 còn trên đất sau hồi kết. Cẩm nang và Hoạt động tự đóng khi hiện bảng hồi sinh hoặc trang truyện. Thi diệt quái, giải đấu và phó bản có nhãn riêng, với một nút **Trở về** khi thua và giữ nguyên số bùa. [Luồng hồi kết](../world/campus.gd), [bảng lượt chơi](../world/ui/dungeon_panel.gd), [bảng hồi sinh](../world/ui/campus_revival_panel.gd).

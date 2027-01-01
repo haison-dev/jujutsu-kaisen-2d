@@ -311,7 +311,7 @@ func _limbs(skin: Pieces, pose: Pieces.Body, label: String) -> void:
 				worst = absf(turn.y)
 				worst_at = "%s %s từ tranh %s" % [label, key, data.id]
 
-# The standing figure is the original painting, pixel for pixel, as tall as the class and with the same head as in motion.
+# The costume keeps the original figure's silhouette. Encounter and costume palettes can differ.
 func _original(skin: Pieces, id: String) -> void:
 	var gojo := id == "outfit_gojo"
 	var path := "res://characters/npcs/campus_npcs.png" if gojo else "res://characters/enemies/skins/sukuna.png"
@@ -335,13 +335,12 @@ func _original(skin: Pieces, id: String) -> void:
 			var actual := pixels.get_pixel(spot.x + x, spot.y + y)
 			if c.a == 0 and actual.a == 0: continue
 			visible += 1
-			# On import Godot repaints the colour under nearly clear edge pixels. Their opacity still has to match.
-			if c.a8 != actual.a8 or (c.a8 >= 20 and c.to_rgba32() != actual.to_rgba32()): changed += 1
-	_check(changed == 0 and visible > 50000, "%s sai %d trên %d điểm" % [id, changed, visible])
+			if c.a8 != actual.a8: changed += 1
+	_check(changed == 0 and visible > 50000, "%s lệch độ trong %d trên %d điểm" % [id, changed, visible])
 	_check(absf(suit.art.figure / suit.art.size - 1.0) < 0.06, id + " đầu đứng và đầu cử động lệch cỡ")
 	var d: Dictionary = skin.set_data
 	var own: float = (d.ground - Stand.parts.boxes[d.art.head].position.y) * d.scale
 	var tall: float = (suit.art.ground.y - box.position.y) * suit.art.figure
 	# Gojo stands a little taller than his wearer.
 	_check(tall / own > 0.90 and tall / own < (1.14 if gojo else 1.10), "%s cao %.0f, lớp cao %.0f" % [id, tall, own])
-	print(id, " · ", visible, " điểm giống tranh gốc · cao ", roundi(100.0 * tall / own), "% dáng lớp")
+	print(id, " · ", visible, " điểm cùng độ trong · cao ", roundi(100.0 * tall / own), "% dáng lớp")

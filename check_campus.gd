@@ -436,7 +436,7 @@ func check_skill_preview() -> void:
 		panel.selected = 4
 		assert(panel.rank_values(1)[0] == "+30%")
 		stage.free()
-	print("OK: all four classes show combat values through rank ten regardless of key bindings")
+	print("OK: all three classes show combat values through rank ten regardless of key bindings")
 
 func check_bindings() -> void:
 	const Bindings := preload("res://world/settings/campus_bindings.gd")
@@ -2701,7 +2701,7 @@ func check_basic_progression() -> void:
 			if level == 1: assert(total >= 200 * Hero.COMBO_LENGTH and total < 1000 * Hero.COMBO_LENGTH)
 			previous = total
 	boss.free()
-	print("OK: basic damage against an equal-level boss rises at all 80 levels for all four classes")
+	print("OK: basic damage against an equal-level boss rises at all 80 levels for all three classes")
 
 func check_exp_format() -> void:
 	var format := preload("res://world/progression/exp_format.gd")
@@ -3035,7 +3035,7 @@ func check_aura_palette() -> void:
 			assert(rim.get_shader_parameter("rim_base").is_equal_approx(Color(flames.edge, fade)))
 			assert(rim.get_shader_parameter("rim_light") == flames.light.lerp(Color.WHITE, 0.32))
 		stage.free()
-	print("OK: four skill 4 aura styles, palettes, layers, clocks, rim, fade and expiry")
+	print("OK: three skill 4 aura styles, palettes, layers, clocks, rim, fade and expiry")
 
 
 func check_energy_cloak() -> void:
@@ -5332,7 +5332,7 @@ func check_hud_art(stage) -> void:
 		assert(atlas.encloses(region) and region.has_area())
 		assert(regions.get(region, style) == style)
 		regions[region] = style
-	assert(regions.size() == 72)
+	assert(regions.size() == 54)
 	print("OK: EXP bar and unique inventory, shop and currency artwork")
 
 func give_supported_templates(gear) -> void:
@@ -5358,7 +5358,7 @@ func check_professions(stage) -> void:
 	for rarity in Gear.RARITIES:
 		assert(not colors.has(rarity.color))
 		colors[rarity.color] = rarity.name
-	assert(colors.size() == 6 and Gear.CLASSES.size() == 5)
+	assert(colors.size() == 6 and Gear.CLASSES.size() == 4)
 	for id in Gear.ITEMS:
 		var item: Dictionary = Gear.ITEMS[id]
 		assert(Gear.SLOTS.has(item.slot) and item.tier >= 0 and item.tier < Gear.RARITIES.size())
@@ -5384,7 +5384,7 @@ func check_professions(stage) -> void:
 	stage.economy.enhance(off_class, "fox_charm", 1)
 	assert(off_class.progress.yen == 200 and off_class.progress.inventory[Economy.STONE] == 4)
 	assert(off_class.progress.gear.levels.is_empty())
-	print("OK: five professions, six distinct rarities, class loot, equip and upgrade eligibility")
+	print("OK: three playable classes, support gear tag, six rarities and class eligibility")
 
 func check_gear_filters(stage) -> void:
 	var bag = stage.hud.bag
@@ -5393,7 +5393,7 @@ func check_gear_filters(stage) -> void:
 	var used: int = stage.progress.used_slots
 	var before: Dictionary = stage.progress.gear.equipped.duplicate()
 	click_at(stage, filters.source_button(p, true).get_center())
-	assert(bag.contents().size() == 16 and not bag.forging and bag.selected.is_empty())
+	assert(bag.contents().size() == 15 and not bag.forging and bag.selected.is_empty())
 	click_at(stage, filters.selector(p,filters.Menu.PROFESSION).get_center())
 	await process_frame
 	click_at(stage, filters.option(p, 1).get_center())

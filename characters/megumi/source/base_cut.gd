@@ -1,8 +1,8 @@
 extends "res://tools/figure/cutter.gd"
 # Shared start for the run pictures painted on green: removes the paper and lends the approved cut of Yuji.
 const Yuji := preload("res://characters/yuji/source/cut_run.gd")
-var dark := CLOTH      # Cloth where the picture hides it, in shade and in light.
-var lit := CLOTH_LIT
+var dark := Color8(38, 39, 57) # Shaded and lit cloth beneath the joints.
+var lit := Color8(63, 66, 93)
 # Lays a point of Yuji's run picture over this one.
 var zoom := 1.0
 var move := Vector2.ZERO
@@ -90,10 +90,3 @@ func above(p: Vector2, rim: PackedVector2Array) -> bool:
 	for i in rim.size() - 1:
 		if p.x >= rim[i].x and p.x < rim[i + 1].x: return p.y < lerpf(rim[i].y, rim[i + 1].y, inverse_lerp(rim[i].x, rim[i + 1].x, p.x)) - 4.0
 	return p.y < (rim[0].y if p.x < rim[0].x else rim[-1].y) - 6.0
-
-# Brings the violet of one picture to the cloth of the run. Hair, skin and leather keep their colours.
-func tone(turn: float, strength: float) -> void:
-	for y in h:
-		for x in w:
-			var c := src.get_pixel(x, y)
-			if c.a > 0.0 and c.h > 0.68 and c.h < 0.9 and c.s > 0.3 and c.v < 0.7: src.set_pixel(x, y, Color.from_hsv(maxf(0.66, c.h + turn), c.s * strength, c.v, c.a))

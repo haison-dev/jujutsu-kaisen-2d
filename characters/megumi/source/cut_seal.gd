@@ -2,7 +2,6 @@ extends "res://characters/megumi/source/cloth.gd"
 # Cuts seal.png, the shadow dogs hand sign. Both hands belong to the near arm; the far sleeve ends behind them.
 func _init() -> void:
 	prepare("seal.png", Rect2(670, 265, 45, 50))
-	tone(-0.02, 0.96)
 	pieces("seal", {
 		"head": [420,-5, 880,-5, 880,300, 765,325, 747,340, 727,368, 707,390, 694,401, 678,402, 660,391, 632,376, 600,352, 560,335, 538,326, 520,316, 500,311, 420,311],
 		"collar": [478,372, 480,315, 487,309, 520,316, 560,335, 600,352, 632,374, 660,391, 673,401, 656,428, 641,446, 620,441, 590,432, 550,413, 520,393, 490,374],

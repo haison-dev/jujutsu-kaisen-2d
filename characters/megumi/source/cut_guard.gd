@@ -19,7 +19,6 @@ const FAR_SHOE := [800,1155, 808,1136, 820,1135, 870,1130, 868,1112, 880,1105, 9
 const INSIDE := Color8(17, 14, 24)
 
 func _init() -> void:
-	dark = Color8(31, 27, 43); lit = Color8(54, 47, 80)
 	cloth = 1.12
 	start(Rect2(735, 285, 55, 45), "guard.png")
 	# A crumb of paper between the lock and the brow.
