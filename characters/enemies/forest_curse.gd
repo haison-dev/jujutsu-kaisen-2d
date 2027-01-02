@@ -388,7 +388,8 @@ func pursue(dt: float) -> int:
 		return 0
 	if layers and engaged:
 		var side := 1 if gap.x > 0.0 else -1
-		if absf(gap.x) > PUNCH_DISTANCE or not _can_contact(gap, side, false):
+		# Hounds keep their distance from the boss as it moves, even within fist reach.
+		if (not attacking_spirit and absf(gap.x) > PUNCH_DISTANCE) or not _can_contact(gap, side, false):
 			_approach_duel(dt, victim, gap)
 		elif attacking_spirit or can_target_hero:
 			facing = -side

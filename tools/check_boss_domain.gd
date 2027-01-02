@@ -244,7 +244,7 @@ func check_melee() -> void:
 					stage.update_targets(TICK)
 					if stage.life < before: hits += 1
 				check(hits == 2, "Sukuna: người chơi phải nhận đủ cả đấm và đá khi đứng yên")
-				check_summon_combo(stage, boss)
+			if place in ["farm", "s18"]: check_summon_combo(stage, boss)
 		stage.free()
 	rules.base["dodge"] = dodge
 
@@ -253,10 +253,14 @@ func check_summon_combo(stage: CampusGame, boss: Enemy) -> void:
 	boss.cooldown = 0.0
 	var spirit := Enemy.Summon.new(1.0, 90.0)
 	stage.add_child(spirit)
-	spirit.summon(1, boss.position - Vector2(110, 0))
+	# The hound follows Mahito at this offset, even when the boss steps forward.
+	var offset := Vector2(159, 16) if boss.layers.who == &"mahito" else Vector2(110, 0)
+	stage.hero.position = boss.position - Vector2(125, 0)
+	spirit.summon(1, boss.position - offset)
 	boss.lock_target(spirit)
 	var damage := 0
 	for frame in 60:
+		if spirit.hp > 0: spirit.position = boss.position - offset
 		if frame == 16: boss.lock_target(null)
 		damage += boss.pursue(TICK)
 	check(spirit.hp == 0 and damage == 0, "Mất thức thần giữa chuỗi, cú đá chuyển nhầm sang người chơi")
