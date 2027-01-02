@@ -64,6 +64,9 @@ const Economy := preload("res://world/equipment/hunt_economy.gd")
 const Movement := preload("res://world/movement/campus_movement.gd")
 const AutoCombat := preload("res://world/combat/campus_auto_combat.gd")
 const Strike := preload("res://world/combat/campus_strike.gd")
+const DevTester := preload("res://world/settings/dev_tester.gd")
+var is_test_character := false
+var dev_tester: DevTester
 var max_life := 100
 var hurt := 0.0
 # Seconds since the last blow, given or taken.
@@ -102,7 +105,7 @@ var save_failed := false
 var save_retry := 0.0
 var exp_save_in := 0.0
 var _batch_hit := false
-var reflecting := false
+var is_domain_hit := false
 var _pending_ticks := 0
 static var _disc := _make_disc()
 var _checkpoint_after_hit := false
@@ -113,7 +116,7 @@ const DomainFX := preload("res://characters/megumi/domain_fx.gd")
 var domain_fx: DomainFX
 const ClassArts := preload("res://world/combat/class_arts.gd")
 const ClassStrike := preload("res://world/combat/class_strike.gd")
-# The moves of Nobara or Panda, and null for Yuji and Megumi.
+# Nobara's moves, null for Yuji and Megumi.
 var arts: ClassArts
 # An attack or a skill is under way, whatever the class.
 var acting: bool:
@@ -389,7 +392,7 @@ func reward_damage(damage: int, critical: bool, target: Encounters.Target) -> vo
 			else:
 				var boost_active := hero.buff > 0.0 or blow == Hero.BOOST
 				combat.reduce_cooldowns(hero.cooldowns, range(1, hero.cooldowns.size()), progress, boost_active)
-		if life > 0 and life < max_life and not reflecting:
+		if life > 0 and life < max_life and not is_domain_hit:
 			var area := megumi.striking in megumi.AREA_SLOTS if megumi else (arts.is_area() if arts else hero.action == 3)
 			life = mini(max_life, life + combat.leech(damage, progress, area or combat.splashing))
 	if target == encounters.sukuna:
@@ -608,6 +611,9 @@ func _ready() -> void:
 	life = max_life
 	energy = progress.max_energy
 	hud.expanded = training > 0
+	if is_test_character and OS.is_debug_build() and save.load_error == OK:
+		dev_tester = DevTester.new(self)
+		hud.shop.notify_player("F10  ·  Bảng Dev / Tester")
 	hero.position = SPAWN
 	move_player(0)
 	layout()
@@ -850,9 +856,9 @@ func transfer(to := -1) -> void:
 	movement.arrive(hero, entry if entry else zone.gates[0])
 	_settle_in()
 
-# Dungeons are the only places reached without walking. Without a spot the player starts at the first gate.
-func jump_to(area: int, at := Vector2.INF) -> void:
-	_enter_zone(area)
+# Private runs and the test sandbox start at the first gate unless given a position.
+func jump_to(area: int, at := Vector2.INF, replay := false) -> void:
+	_enter_zone(area, replay)
 	movement.arrive(hero, zone.gates[0])
 	if at.is_finite(): hero.position = constrain(at)
 	_settle_in()
@@ -893,7 +899,13 @@ func input_axis() -> Vector2:
 	return movement.input_axis()
 
 
+func _input(event: InputEvent) -> void:
+	if dev_tester and dev_tester.handle(event):
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(e: InputEvent) -> void:
+	if dev_tester and dev_tester.is_open(): return
 	if hud.binding_panel.handle(e): return
 	if hud.handbook.open:
 		hud.handbook.handle(e)
@@ -1246,7 +1258,7 @@ func update_targets(dt: float) -> void:
 		else:
 			inflicted = megumi.pursue_target(curse,dt) if megumi else curse.pursue(dt)
 		curse.animate(dt, curse.boss or view.has_point(curse.position))
-		if receive_damage(inflicted, curse.position, curse.boss, curse.level, curse.hit_curse_weight, curse): return
+		if receive_damage(inflicted, curse.position, curse.boss, curse.level, curse.hit_curse_weight): return
 	if map_index == Story.JOGO and not director.passing:
 		var previous := trial.domain
 		var damage := trial.advance(dt,self)
@@ -1255,7 +1267,7 @@ func update_targets(dt: float) -> void:
 			$Ground.material = null if trial.domain > 0 else ground_grade
 			$Ground.queue_redraw()
 		for layer in trial_layers: layer.queue_redraw()
-		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS, zone.encounter.boss_level, 1.0, _trial_attacker()): return
+		if receive_damage(damage,trial.origin,trial.phase==Trial.Phase.BOSS, zone.encounter.boss_level, 1.0): return
 	director.tick(self)
 	$Sprite.modulate = Color(1.5,0.55,0.55) if hurt>0.40 else Color.WHITE
 	if selected_target >= 0 and (targets[selected_target].hp <= 0 or not auto_combat.contains(targets[selected_target].position)):
@@ -1271,12 +1283,8 @@ func update_targets(dt: float) -> void:
 			destination = Vector2.INF
 			auto_combat.select_target(nearest,targets)
 
-# The casts of Jogo's trial only remember where they came from.
-func _trial_attacker() -> Encounters.Target:
-	var index := auto_combat.focus.nearest(targets, trial.origin)
-	return targets[index] if index >= 0 else null
-
-func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0, attacker: Encounters.Target = null) -> bool:
+func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, curse_weight := 0.0) -> bool:
+	if dev_tester and dev_tester.is_invulnerable: return false
 	if encounters.active == null or damage<=0 or hurt>0 or hero.vanished(): return false
 	combat.engaged = progress.class_stat("chain_window", 2.0)
 	if combat.dodges(progress): return false
@@ -1296,20 +1304,11 @@ func receive_damage(damage: int, at: Vector2, boss: bool, attacker_level := 0, c
 		if arts: arts.clear()
 		revival.begin(self)
 		return true
-	reflect(received, attacker)
 	if megumi:
 		megumi.pose.reaction.hit(at.x-hero.position.x,boss)
 	else:
 		hero.reaction.hit(at.x - hero.position.x, boss, 1.0 - progress.stat("control_resist"))
 	return false
-
-# Panda sends part of every blow back. It is not an attack, so it cannot crit or feed other effects.
-func reflect(received: int, attacker: Encounters.Target) -> void:
-	var share := progress.class_stat("reflect", 0.0)
-	if share <= 0.0 or not is_instance_valid(attacker) or attacker.hp <= 0: return
-	reflecting = true
-	attacker.take_hit(maxi(1, roundi(received * share * (progress.damage_scale if attacker.level > 0 else 1.0))))
-	reflecting = false
 
 func move_bonus() -> int:
 	var bonus := progress.stat("move_speed")
@@ -1338,6 +1337,7 @@ func close_guides() -> void:
 	if hud.activities.open: hud.activities.toggle()
 
 func advance(dt: float) -> void:
+	if dev_tester and dev_tester.is_open(): return
 	settings.tick_combat_audio(dt, hero.buff > 0 and not megumi and not revival.waiting)
 	if exp_save_in > 0:
 		exp_save_in -= dt

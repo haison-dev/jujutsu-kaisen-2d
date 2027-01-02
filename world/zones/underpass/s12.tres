@@ -9,30 +9,40 @@ script = ExtResource("spawn")
 id = &"s12_0_0"
 kind = 1
 position = Vector2(1296, 1076.6)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="s12_0_1"]
 script = ExtResource("spawn")
 id = &"s12_0_1"
 kind = 1
 position = Vector2(1610, 1618.6)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="s12_0_2"]
 script = ExtResource("spawn")
 id = &"s12_0_2"
 kind = 1
 position = Vector2(1924, 1308.9)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="s12_0_3"]
 script = ExtResource("spawn")
 id = &"s12_0_3"
 kind = 1
 position = Vector2(2238, 1076.6)
+skin = &"stag_blade"
+skin_title = "Bọ lưỡi hái"
 
 [sub_resource type="Resource" id="s12_0_4"]
 script = ExtResource("spawn")
 id = &"s12_0_4"
 kind = 7
 position = Vector2(2552, 1618.6)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="s12_0_5"]
@@ -40,6 +50,8 @@ script = ExtResource("spawn")
 id = &"s12_0_5"
 kind = 7
 position = Vector2(2866, 1308.9)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="s12_0_6"]
@@ -47,6 +59,8 @@ script = ExtResource("spawn")
 id = &"s12_0_6"
 kind = 7
 position = Vector2(3180, 1076.6)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 
 [sub_resource type="Resource" id="s12_1_0"]
@@ -76,6 +90,8 @@ script = ExtResource("spawn")
 id = &"s12_1_2"
 kind = 7
 position = Vector2(2049.6, 1308.9)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 wave = 1
 
@@ -84,6 +100,8 @@ script = ExtResource("spawn")
 id = &"s12_1_3"
 kind = 7
 position = Vector2(2426.4, 1076.6)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 wave = 1
 
@@ -92,6 +110,8 @@ script = ExtResource("spawn")
 id = &"s12_1_4"
 kind = 7
 position = Vector2(2803.2, 1618.6)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 wave = 1
 
@@ -100,6 +120,8 @@ script = ExtResource("spawn")
 id = &"s12_1_5"
 kind = 7
 position = Vector2(3180, 1308.9)
+skin = &"rail_stalker"
+skin_title = "Chú linh lối ngầm"
 title = "Chú linh lối ngầm"
 wave = 1
 
@@ -148,5 +170,5 @@ search = "Dẹp chú linh trong lối ngầm"
 objective = "Mở lối ngầm Shibuya"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
-interlude = PackedStringArray("Kẻ canh giữ đã phát hiện ra em.", "Né cú đập rồi phản công.")
+interlude = PackedStringArray("Kẻ canh giữ đã phát hiện ra em.", "Hạ chú linh canh ga để mở lối ra.")
 wave_goals = PackedStringArray("Phá hai cọc màn chắn", "Hạ chú linh canh ga")

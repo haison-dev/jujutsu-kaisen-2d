@@ -2,6 +2,12 @@
 
 Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.md).
 
+## Yuji · 30/12/2026
+
+- [Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/live-6.mp4) và [Hắc Thiểm Liên Kích](../.codex-attachments/tam-ky-nang/yuji/live-8.mp4) luân phiên [thế đấm ô 3 và 2](../characters/yuji/moves.gd). Ô 6 xòe năm tia xanh ở cú cuối. Ô 8 dồn [vòm điện đỏ đen](../characters/yuji/charged_fx.gd) qua bốn nhịp, chỉ lan ở 1,32 giây.
+- [Phá Địa Quyền](../.codex-attachments/tam-ky-nang/yuji/live-7.mp4) dùng cú đấm ô 2. Điện từ nắm tay, [nứt đất và đá bật](../characters/yuji/skill_fx.gd) tại tâm trúng lúc 0,34 giây.
+- Đạt `check_yuji_fx.gd` hai hướng 30/60/120 Hz khi bật ô 4, `check_stand.gd`, `check_eight_skills.gd -- --class=brawler` và `check_structure.gd`. Clip ghép CPU. [Thời gian gửi lệnh vẽ](../.codex-attachments/tam-ky-nang/yuji/reuseCPU.log) chưa bao gồm GPU.
+
 **29/12/2026** · Nhân viên trực tiếp phụ trách dịch vụ tại [trường](../.codex-attachments/npc-services/preview-0.png), [Phố ga Kawasaki](../.codex-attachments/npc-services/preview-7.png) và năm khu an toàn. Xem [cách đi và kiểm thử](BAN-GIAO-CU.md#khu-giao-vien).
 
 ## Kế hoạch ngày 28/12/2026
@@ -10,7 +16,7 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 
 - Bấm **K** để xem Đánh thường cấp 1–10 trước tám chiêu. [Bảng Kỹ năng](../world/ui/campus_lesson_panel.gd) so sánh sát thương và tốc đánh cấp kế theo [luật thành thục](../world/progression/campus_lessons.gd). Đạt `check_basic_attack.gd` và `check_basic_attack_panel.gd` cho bốn lớp, kể cả cấp tối đa.
 - Đạt cấp 40 và nhận thưởng S09, gặp Ijichi đổi 40 mảnh để học Lãnh địa. [Ô 8 mặc định](../world/combat/skill_bar.gd) của Yuji, Nobara và Panda trở về chiêu lớn đã học khi Lãnh địa đang mở hoặc hồi. Đồng hồ riêng dưới chân dung. Sân Ga Ký Ức là tên game đặt cho Yuji. Vạn Đinh Cộng Hưởng của Nobara và Tam Hồn Đồng Tâm của Panda là thiết kế riêng của game.
-- Đạt `check_player_domain.gd` với `-- --only=rules` và `-- --only=classes`, `check_skill_bar.gd`, `check_dungeon_panel.gd`. [Yuji](../tools/check_yuji_domain.gd), [Nobara](../tools/check_nobara_domain_fx.gd) và [Panda](../tools/check_panda_domain_fx.gd) giữ ấn đúng 1,20 giây qua luồng di chuyển thật. Đã kiểm sáu nhịp và đổi khu. Dáng tay Yuji là bản diễn giải của game.
+- Đạt `check_player_domain.gd` với `-- --only=rules` và `-- --only=classes`, `check_skill_bar.gd`, `check_dungeon_panel.gd`. [Yuji](../tools/check_yuji_domain.gd), [Nobara](../tools/check_nobara_domain_fx.gd) và Panda giữ ấn đúng 1,20 giây qua luồng di chuyển thật. Đã kiểm sáu nhịp và đổi khu. Dáng tay Yuji là bản diễn giải của game.
 - Bấm **C → Sưu tập** để [xem thử, mua, dùng, tháo hoặc ẩn](../world/ui/inventory/wardrobe_panel.gd) năm thú cưỡi và sáu ngoại trang. Có 13 danh hiệu theo thành tích. Thú cưỡi tăng tốc ngoài giao tranh khi đang hiện. Đạt `check_wardrobe.gd` và `check_wardrobe_panel.gd`, gồm giá, nhận danh hiệu, lỗi lưu và tải lại.
 - Chạy `godot --headless --audio-driver Dummy --script res://tools/<tên bài thử>` theo [mục 09](../QUY-CHUAN-CODING.md#tests). Các bảng đã thử ở 720p và 1080p. Chưa duyệt hình trên cửa sổ game.
 
@@ -73,11 +79,11 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 
 ### Panda · 29/12/2026
 
-- [Ô 8 Tam Lõi Hợp Kích](../.codex-attachments/tam-ky-nang/panda/panda-8.gif) đánh tay gần lúc 0,34 giây, chuyển sang tay xa lúc 0,74 giây và húc sừng lúc 1,18 giây. [Ba bóng lõi](../characters/panda/fx.gd) dùng hình tại chỗ. Ánh khiên thu về ngực theo kết quả nhịp cuối. Đã thử cả ngắt giữa chuỗi và dùng lại.
-- [Ô 7 Địa Chấn](../.codex-attachments/tam-ky-nang/panda/panda-7.gif) nện hai tay lúc 0,42 giây. Dư chấn lúc 0,82 giây nối 11 vết nứt của vòng đầu, bán kính gốc tăng từ 240 lên 340. Đã kiểm tra cả mục tiêu chỉ trúng vòng ngoài và chạy thêm `check_classes.gd -- --only=moves` đạt.
-- [Ô 6 Húc Sừng](../.codex-attachments/tam-ky-nang/panda/panda-6.gif) lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. [Cặp sừng](../characters/panda/impact.gd) xoay theo cằm, vệt vàng kéo từ điểm xuất phát. [Bài thử](../tools/check_panda_fx.gd) kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.
+- **Ô 8 Tam Lõi Hợp Kích** đánh tay gần lúc 0,34 giây, chuyển sang tay xa lúc 0,74 giây và húc sừng lúc 1,18 giây. Ba bóng lõi dùng hình tại chỗ. Ánh khiên thu về ngực theo kết quả nhịp cuối. Đã thử cả ngắt giữa chuỗi và dùng lại.
+- **Ô 7 Địa Chấn** nện hai tay lúc 0,42 giây. Dư chấn lúc 0,82 giây nối 11 vết nứt của vòng đầu, bán kính gốc tăng từ 240 lên 340. Đã kiểm tra cả mục tiêu chỉ trúng vòng ngoài và chạy thêm `check_classes.gd -- --only=moves` đạt.
+- **Ô 6 Húc Sừng** lấy đà tới 0,12 giây, húc lúc 0,34 giây và đứng lại lúc 0,82 giây. Cặp sừng xoay theo cằm, vệt vàng kéo từ điểm xuất phát. Bài thử kiểm tra chân hãm, hướng, quái di chuyển và hai mục tiêu trên đường lao.
 
-- [Ô 5 Thủ Thế](../.codex-attachments/tam-ky-nang/panda/panda-5.gif) khoanh tay lúc 0,28 giây, giữ chân trụ và trở lại dáng nghỉ lúc 0,70 giây. [Viền vai và cổ tay](../characters/panda/fx.gd) theo giảm sát thương trong bốn giây. [Bộ dựng hình](../characters/figure/fight_moves.gd) cho phép [Panda](../characters/panda/moves.gd) đổi thứ tự tay mà không đổi dáng nghỉ.
+- **Ô 5 Thủ Thế** khoanh tay lúc 0,28 giây, giữ chân trụ và trở lại dáng nghỉ lúc 0,70 giây. Viền vai và cổ tay theo giảm sát thương trong bốn giây. [Bộ dựng hình](../characters/figure/fight_moves.gd) cho phép Panda đổi thứ tự tay mà không đổi dáng nghỉ.
 - Đạt Godot 4.5.1 `--headless --audio-driver Dummy --script res://tools/check_panda_fx.gd`, `check_stand.gd` hai hướng ở 30/60/120 Hz, `check_eight_skills.gd -- --class=guardian`, `check_structure.gd` và các ca chuyển động trong `check_campus.gd`. GIF so dáng nghỉ và khớp bằng CPU. Chưa xem hiệu ứng trong cửa sổ game.
 
 ### Thi diệt quái · 29/12/2026
@@ -253,7 +259,7 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 ## Bản chính · bốn nhân vật và trang bị theo lớp
 
 - Đã gộp `thu/ngam-ban-nobara` đến `f6ab993b8c91` vào `main`. Mở `./play.ps1` ở gốc dự án. Nếu PowerShell chặn tệp, dùng `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\play.ps1` cho lần mở đó. [Màn tạo nhân vật](../world/ui/entrance/entrance.gd) có Yuji, Megumi, Nobara và Panda. Mỗi tài khoản vẫn có ba ô lưu.
-- [Nobara](../characters/nobara/motion.gd) vừa di chuyển vừa bắn đinh bằng Space. [Panda](../characters/panda/fx.gd) có bốn chiêu và hiệu ứng Lõi Khỉ đột màu vàng. [Hào quang chiêu 4](../characters/figure/energy_aura.gd) bao quanh cả bốn lớp. Đã sửa thứ tự vẽ của Megumi và lỗi shader khi chạy headless.
+- [Nobara](../characters/nobara/motion.gd) vừa di chuyển vừa bắn đinh bằng Space. Panda có bốn chiêu và hiệu ứng Lõi Khỉ đột màu vàng. [Hào quang chiêu 4](../characters/figure/energy_aura.gd) bao quanh cả bốn lớp. Đã sửa thứ tự vẽ của Megumi và lỗi shader khi chạy headless.
 - **Cửa hàng → Trang bị** chọn sẵn lớp và khoảng cấp. [36 bộ](../world/equipment/shop_sets.gd) gồm 216 món, dùng [72 hình](../world/ui/art/shop_gear.png) theo lớp, ô và phẩm. Phẩm đổi ở cấp 10 và 30. [Bảng nhân vật](../world/ui/inventory/campus_character_panel.gd) và [hồn hồi sinh](../characters/yuji/respawn_effect.gd) dùng đúng hình Nobara và Panda. Đã ẩn đinh và vòng đỏ lúc hồn nhập lại.
 - [Nhẫn](../world/equipment/hunt_equipment.gd) từ Sử thi trở lên của Yuji và Panda cộng công thể thuật, kể cả nhẫn đã lưu. Save không phân biệt nguồn rơi. Giữ nguyên ngọc, cường hóa và dòng phụ đã có. Chỉ đổi cách chọn dòng phụ khi mua mới. Tránh dùng bản cũ `25938eb` với save có đồ mới vì bản đó không đọc được mã món.
 - Godot 4.5.1 nhập tài nguyên trên `main` không báo lỗi. Đã mở toàn màn hình từ thư mục gốc, cửa sổ vào Cao chuyên Tokyo và phản hồi. Claude báo `3fa15a3` đạt 17/17 bài, `01721ce` đã kiểm tra giao dịch 216 món và ảnh ở 720p, 1080p. Ảnh đối chiếu nằm tại `.codex-attachments/gear-portraits/` trong bản làm việc gốc.
@@ -272,7 +278,7 @@ Lưu trữ, tra theo từ khóa. Việc hiện tại ở [BAN-GIAO.md](BAN-GIAO.
 
 ## Tranh chiến đấu của ba nhân vật
 
-- 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../characters/megumi/source/), [Nobara](../characters/nobara/source/) và [Panda](../characters/panda/source/). Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
+- 27/12/2026 · Đã vẽ 15 tranh liền toàn thân theo mục 15 trong [Megumi](../characters/megumi/source/), [Nobara](../characters/nobara/source/) và Panda. Mỗi nhân vật có thế thủ, ba đòn chính và vận lực. Các thư mục có `.gdignore` để game không nạp trực tiếp tranh nền xanh.
 - Godot 4.5.1 nhập dự án thành công. Chạy `--windowed --script res://tools/figure/preview_combat_board.gd` từ gốc dự án để xuất lại [bảng 15 dáng](../tools/figure/preview_combat_board.gd). Đã xem ảnh xuất và đối chiếu đủ 15 tệp với bản thử.
 
 ## Trang bị cấp 1–80 và đục lỗ
@@ -396,3 +402,59 @@ Giữ nguyên EXP. Với Yuji, tốc độ trong rừng thay đổi dưới 5% �
 ## Nguồn âm thanh
 
 [Hiệu ứng](https://soundeffect-lab.info/sound/battle/) và [giọng 吉田史記](https://soundeffect-lab.info/sound/voice/game.html) của 効果音ラボ đã cắt và phối cho game. [Điều khoản](https://soundeffect-lab.info/agreement/) cho phép tích hợp trong game, cấm phát hành riêng bộ âm.
+
+## Nhật ký bàn giao trước mốc MVP
+
+Các ghi chú dưới đây phản ánh những lần kiểm tra tại thời điểm thực hiện. [Các đề xuất và việc từng để lại](luu-tru-mvp/GHI-CHU.md) đã được lưu riêng.
+
+**Quy trình Codex** · [29 tác vụ](PHAN-CONG-AI.md) đã đối chiếu với 5 [cấu hình subagent Codex](../.codex/agents/). Vẽ dùng Astra xhigh. `tools/verify.ps1 -StructureOnly` đạt kiểm tra cấu trúc và tài liệu. Cấu hình cũ được lưu ở bản `dedd720`.
+
+**Yuji** · [Dáng nghỉ dùng các mảnh có khớp](../characters/yuji/figure.gd) và [chân dung](../world/ui/campus_icons.png) dựng từ bộ đó. [Ảnh CPU](../.codex-attachments/three-class-runtime/yuji-1080.png). Cùng bộ màu với [atlas đánh, chạy](../characters/yuji/parts.png). Chưa thử GPU hay chơi tay.
+
+**Ba lớp và đăng nhập** · [Yuji, Megumi và Nobara](../characters/character_classes.gd) là ba lớp chơi được. Các ô Panda trong hồ sơ cũ được giữ ở trạng thái ngừng hỗ trợ. Danh mục hoạt động lọc đồ riêng Panda. [Màn đăng nhập](../world/ui/entrance/entrance.gd) có hộp tím rượu, viền hổ phách và nút đỏ ấm ở giữa nền dịu màu. Ca headless `check_entrance` kiểm đăng nhập, đăng ký và vị trí hộp ở 720p, 768p, 1080p và màn hình rộng. Chưa thử GPU hay chơi tay.
+
+**Nguồn màu Megumi và Nobara** · [Megumi](../characters/megumi/source/) và [Nobara](../characters/nobara/source/) có 14 tranh nguồn mới, tính cả hai dáng đứng trong `characters/figure/source/`. Cắt và ghép lại 128 mảnh khớp alpha và vị trí atlas. [Kiểm tra ảnh dựng CPU](../.codex-attachments/class-source-navy/phai-1080.png). Atlas chơi dùng bộ màu đã duyệt.
+
+**Màu NPC và đối thủ** · Tô lại [12 NPC](../characters/npcs/), 152 khung quái, boss và [các bộ boss có khớp](../characters/enemies/story/layers/) theo màu từng đối tượng. Các vùng atlas và độ trong khớp gốc. Đã dọn ảnh so màu cũ và các bộ hình NPC thay thế. Headless đạt `check_enemy_motion`, `check_s05`, `check_new_boss_art` và `check_forms`. Chưa thử GPU hay chơi tay.
+
+**Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
+
+**MVP RC2** · Đồ boss ở S06, S12 và S17 còn trên đất sau hồi kết. Cẩm nang và Hoạt động tự đóng khi hiện bảng hồi sinh hoặc trang truyện. Thi diệt quái, giải đấu và phó bản có nhãn riêng, với một nút **Trở về** khi thua và giữ nguyên số bùa. [Luồng hồi kết](../world/campus.gd), [bảng lượt chơi](../world/ui/dungeon_panel.gd), [bảng hồi sinh](../world/ui/campus_revival_panel.gd).
+
+Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` hoặc thêm `-StructureOnly` để kiểm tra nhanh. Godot headless đạt [hồi kết và hồi sinh](../tools/check_regions.gd) với `-- --only=endings` và [thao tác bảng lượt chơi](../tools/check_dungeon_panel.gd) ở 720p, 1080p. Chưa xem hình trên GPU hoặc thử cảm giác chơi bằng tay.
+
+**Ngọc Khuyển đen và hồ sơ lỗi** · [Sưu tập](../world/progression/wardrobe.gd) mở thú cưỡi cấp 20 sau Eishu, giá 7.000 Yên, tăng 20% tốc độ. [Bộ vẽ](../characters/mounts/hound.gd) có tám dáng chạy và một dáng đứng. [Màn hình chọn nhân vật](../world/ui/entrance/entrance.gd) giữ nguyên tệp lỗi và cho chọn ô khác. Bản sạch chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` đạt 52/52, gồm `check_entrance`, `check_wardrobe` và `check_mount_art` với 20.160 khung. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/ngoc-khuyen/mvp/ngoc-khuyen-mobile.jpg), chưa thử GPU và cảm giác chơi.
+
+**Thi diệt quái** · Sau Rừng trúc và khi đã mở Phố ga Kawasaki, vào [Hoạt động](../world/ui/activity_panel.gd) để gặp Mori Ren, chọn **Thi diệt quái → Vào thi**. Hai mục cần mạng vẫn đóng. `godot --headless --script res://tools/check_skill_bar.gd` đạt 720p và 1080p, gồm sai giáo viên, khóa khu, lỗi lưu và hoàn lượt khi rời trước khi hạ quái. Chưa xem cửa sổ thật.
+
+**Nhân vật thử** · Trong bản debug, đăng nhập rồi bấm Yuji, Megumi hoặc Nobara ở mục **Nhân vật test**. [Màn hình chọn](../world/ui/entrance/entrance.gd) mở nhân vật cấp 80, đủ kỹ năng, Lãnh địa và khu vực. [Hồ sơ thử](../world/accounts/test_characters.gd) có tệp lưu riêng. Tài khoản có bốn ô nhân vật thường. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Đã chạy ngầm và đạt [bài thử nhân vật](../tools/check_test_characters.gd), `check_entrance` và `verify_region_ui`. Chưa xem giao diện trên cửa sổ thật hoặc thử cảm giác chơi bằng tay.
+
+**Vẽ lại ngoại trang** · [Gojo và Sukuna](../characters/figure/form.gd) nay dùng chính tay, chân và khớp của Yuji, Megumi trong mọi đòn. [Bộ vẽ](../characters/figure/source/cut_forms.gd) chỉ đổi màu vải, giày, cúc, rồi gắn đầu và cổ áo từ tranh gốc. Dáng đứng là nguyên tranh gốc, không cắt. Bộ 16 mảnh cũ đã xóa vì vỡ khớp khi chạy và đánh. Khe dưới mũ, tay áo nát ở thế thủ và hông rách khi đá của Yuji đã sửa trong ngoại trang; hình Yuji gốc vẫn còn các lỗi này. Xem [đủ các đòn và chuyển động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html), [cách vẽ](NGOAI-TRANG.md#cach-ve). [Thử khớp](../tools/check_forms.gd) và [thử trong cảnh](../tools/check_form_field.gd) đạt. Ảnh dựng CPU, chưa kiểm GPU.
+
+**Dáng Gojo** · Người dùng chọn tỉ lệ dáng đứng làm chuẩn. Dáng đứng đã kéo cao khoảng 7%. Dáng chạy v29 ráp từ bốn tranh của Codex, mỗi chân đi qua bảy tranh trong một vòng, cùng nhịp với Yuji và cùng màu với dáng đứng. Khớp ở [gojo_run.gd](../characters/figure/gojo_run.gd), bước chân ở [gojo_stride.gd](../characters/figure/gojo_stride.gd). Xem [ảnh động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v29/gojo-chay.gif). `check_forms`, `check_form_field`, `check_stand` đạt. Người dùng đã duyệt tạm v29; chưa duyệt hình cuối. Đòn đánh của Gojo vẫn dùng khung của lớp, Sukuna giữ bản v24.
+
+**Ngoại trang biến hình** · [Kế hoạch cũ](luu-tru-mvp/NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html). Đã thử với vật phẩm tạm. Còn luật mua, mặc, lưu theo lớp và cộng chỉ số.
+
+**So sánh ngoại trang** · [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và Túi lọc mẫu theo lớp, bỏ lựa chọn cũ khi đổi lớp và đọc `tier`, `bonuses` từ [danh mục](../world/progression/wardrobe.gd). [Kiểm tra giao diện](../tools/check_wardrobe_panel.gd) đạt bốn lớp ở 720p và 1080p, gồm ô trống, hai bộ thử, so sánh sáu dòng và cảnh báo EXP ở cấp tối đa. Sáu bộ cũ vẫn chỉ đổi hình. Hai bộ mới chưa có trong danh mục.
+
+**Megumi ô 6** · [Mãn Tượng](../.codex-attachments/tam-ky-nang/megumi/live-6.mp4) cắt chín mảnh tại cùng mép cổng. Voi đáp ở 0,60 giây sau mục tiêu và dấu báo đòn. `check_megumi_fx.gd` đạt hai hướng 30/60/120 Hz có ô 4. [Chín clip Megumi](../.codex-attachments/tam-ky-nang/megumi/xem.html) và [chín clip Yuji](../.codex-attachments/tam-ky-nang/yuji/xem.html) dựng bằng CPU. Đã giải mã đủ tệp, chưa duyệt trên GPU.
+
+**Megumi ô 5** · [Thoát Thố](../.codex-attachments/tam-ky-nang/megumi/live-5.mp4) thả 16 thỏ qua hai cổng nhỏ, giữ nhịp né ở 0,30 giây. `check_megumi_fx.gd` kiểm cả hai hướng, hai nhánh và hủy chiêu.
+
+**Megumi ô 3** · [Nue](../.codex-attachments/tam-ky-nang/megumi/live-3.mp4) đập cánh ra khỏi cổng trước khi phóng sét ở 0,28 giây, trúng ở 0,60 giây. Cánh ở sau người để không che mặt khi đánh gần, kể cả khi bật ô 4. `check_megumi_gate.gd` kiểm cả Cóc, Nue, Ngọc Khuyển và Ma Hư La hai hướng 30/60/120 Hz.
+
+**Megumi ô 2** · [Cóc](../.codex-attachments/tam-ky-nang/megumi/live-2.mp4) nhảy qua cổng riêng, phóng lưỡi sau khi lộ miệng. Kiểm hai phía 30/60/120 Hz ở mốc 0,18 giây, có ô 4 và quay về theo người chơi.
+
+**Megumi ô 8** · [Ám Ế Đình Viên](../.codex-attachments/tam-ky-nang/megumi/live-8.mp4) giữ ấn 1,20 giây, hai bờ nước dâng theo sáu nhịp. Sàn nằm trên nền và dưới dấu báo đòn boss. Kiểm bằng `check_megumi_fx.gd` hai hướng 30/60/120 Hz với ô 4. Clip CPU 13,4 giây, màu nước và ánh sáng mô phỏng.
+
+**Yuji ô 5** · [Vòng đá](../.codex-attachments/tam-ky-nang/yuji/live-5.mp4) thuôn hai đầu và giảm sáng trên giày. Giữ dáng đá sẵn có. Đã thử từ di chuyển sang đá ở hai phía 30/60/120 Hz. [Ô 4](../.codex-attachments/tam-ky-nang/yuji/live-4.mp4) giữ hào quang gốc.
+
+**Yuji ô 3** · [Hắc Thiểm](../.codex-attachments/tam-ky-nang/yuji/live-3.mp4) giữ rõ nắm đấm giữa lõi đỏ đen. Đã xem bản dựng CPU hai hướng và kiểm 30/60/120 Hz.
+
+**Yuji ô 2** · [Hai nhịp](../.codex-attachments/tam-ky-nang/yuji/live-2.mp4) tách xung trễ khỏi bàn tay. Đã xem bản dựng CPU hai hướng và kiểm 30/60/120 Hz.
+
+**Yuji ô 1** · [Cú lao](../.codex-attachments/tam-ky-nang/yuji/live-1.mp4) có ba đuôi điện thuôn, điểm chạm sau tay. Kiểm hai hướng bằng bản dựng CPU và chạy đầu chiêu ở 30/60/120 Hz.
+
+**Megumi ô 7** · [Ma Hư La](../characters/megumi/mahoraga.gd) đi qua cổng dựng đứng, cắt cả bánh xe theo mép cổng. `check_megumi_gate.gd` đạt hai hướng 30/60/120 Hz khi bật ô 4, chém ở 1 giây và dọn khi gục. [Bản CPU](../.codex-attachments/tam-ky-nang/megumi/live-7.mp4) và [chậm ×3](../.codex-attachments/tam-ky-nang/megumi/live-7-slow.mp4) trên nền game, shader mô phỏng, chưa đo GPU.
+
+**Megumi ô 1 · 30/12/2026.** [Song Khuyển](../.codex-attachments/tam-ky-nang/megumi/live-1.mp4) chạy qua hai [cổng bóng](../characters/megumi/shadow_gate.gd) lệch nhau. Mép trước che phần thân chưa sang, ánh sáng theo bước chạy. Đạt `check_megumi_gate.gd` hai hướng 30/60/120 Hz, từ chạy, bật ô 4, ngắt và đổi khu. [Bản chậm](../.codex-attachments/tam-ky-nang/megumi/live-1-slow.mp4) ghép CPU, chưa kiểm GPU.

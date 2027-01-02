@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/flight.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(17, 394, 316, 273), Rect2i(457, 394, 321, 270), Rect2i(897, 394, 338, 243), Rect2i(897, 394, 338, 243), Rect2i(1337, 394, 369, 272), Rect2i(457, 394, 321, 270)])
+foot_anchors = PackedVector2Array(175, 658, 617, 655, 1066, 628, 1066, 628, 1543, 657, 617, 655)
+scale = 0.54

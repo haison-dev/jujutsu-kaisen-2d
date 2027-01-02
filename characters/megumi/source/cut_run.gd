@@ -12,7 +12,6 @@ const INSIDE := Color8(17, 14, 24)
 
 func _init() -> void:
 	zoom = 1.0085; move = Vector2(14.5, 25.5)
-	dark = Color8(31, 27, 43); lit = Color8(54, 47, 80)
 	cloth = 1.12
 	start(Rect2(958, 285, 20, 40))
 	# The painter left a hole in the far eye.

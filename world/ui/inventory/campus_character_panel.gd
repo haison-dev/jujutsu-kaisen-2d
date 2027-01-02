@@ -7,6 +7,7 @@ const Progress := preload("res://world/progression/hunt_progress.gd")
 const Collection := preload("res://world/ui/inventory/campus_collection.gd")
 const Art := preload("res://world/ui/hud_art.gd")
 const Shop := preload("res://world/ui/inventory/campus_shop.gd")
+const TitleBadge := preload("res://world/ui/title_badge.gd")
 const WIDTH := 554
 const SLOT_SIDE := 86
 const EYE := preload("res://world/ui/art/visibility.svg")
@@ -74,7 +75,7 @@ func draw(hud: CampusHUD, origin: Vector2) -> void:
 	shop.centered(summary, Rect2(box.position + Vector2(0, 42), Vector2(WIDTH, 28)), 19, Shop.CREAM)
 	var title := wardrobe.preview(progress, Wardrobe.TITLE)
 	if Wardrobe.TITLES.has(title):
-		shop.centered(Wardrobe.TITLES[title].name, Rect2(origin + Vector2(149, 157), Vector2(328, 28)), 19, Shop.GOLD)
+		TitleBadge.draw(hud, hud.font, origin + Vector2(313, 180), Wardrobe.TITLES[title].name, hud.scale.x, title)
 	if wardrobe.active and not wardrobe.selected.is_empty():
 		if wardrobe.slot == Wardrobe.MOUNT and not wardrobe.preview(progress, Wardrobe.MOUNT).is_empty():
 			Art.item(hud, wardrobe.selected, origin + Vector2(235, 330), 160)

@@ -1,5 +1,7 @@
 extends "res://characters/mounts/source/brush.gd"
 
+const PartAtlas := preload("res://characters/figure/part_atlas.gd")
+
 func broom() -> String:
 	var art := path("M63 146Q96 137 140 145Q195 151 277 118L307 123Q294 138 262 143Q158 172 62 160Z","#8a4334",4)
 	art += path("M69 147L128 148Q181 157 280 122L298 125Q204 153 149 156Z","#efae68")
@@ -60,44 +62,67 @@ func manta() -> String:
 	for i in 6: art += oval(95+i*8,159-3*sin(i),2.3,2.3,MINT)
 	return art
 
-func coil() -> String:
-	var art := line("M230 141C256 230 110 271 90 210C76 166 155 186 112 231Q51 275 29 194",INK,44)
-	art += line("M230 141C256 230 110 271 90 210C76 166 155 186 112 231Q51 275 29 194","#b22438",36)
-	art += line("M232 160Q221 223 157 231M93 219Q49 251 32 201","#ff8661",7)
-	for i in 7:
-		art += place(path("M-10 -3L2 -24L10 -2Z",GOLD,2.5),144+13*i,258-1.16*i*i,167-9*i)
-	art += path("M20 225Q-2 193 12 153L28 177Q26 151 47 141L43 160L67 149L45 214Z",RED,4)
-	art += path("M28 211L15 173L32 188L40 166L41 180L51 167Z",GOLD)
-	return art
+# The source saddle at (952, 376) maps to (150, 122) in carriage.gd.
+# Each atlas texel spans four pixels of the painting. Leave the shoulder and
+# rump under the mane and haunches to cover the seams when the limbs swing.
+const DRAGON_ORIGIN := Vector2i(352, -112)
+const DRAGON_CUTS := {
+	"dragon_tail": [0,378,403,390,526,406,586,397,662,426,683,541,605,570,554,583,
+		526,625,454,641,0,641],
+	"dragon_far_hind": [746,561,935,573,902,632,920,669,980,679,980,777,741,777],
+	"dragon_far_fore": [1301,561,1376,508,1420,496,1467,535,1507,569,1561,623,
+		1598,670,1646,677,1684,682,1735,713,1735,808,1438,808,1332,647],
+	"dragon": [516,316,1105,316,1149,366,1226,366,1342,444,1415,471,1415,531,
+		1396,551,1375,591,1338,641,1309,674,1234,686,1180,665,1118,617,1037,665,
+		986,692,917,648,886,638,824,602,759,591,701,581,635,559,595,519,563,464,
+		530,441,517,430],
+	"dragon_hind": [438,683,484,633,514,570,532,550,564,542,608,554,598,508,608,468,
+		643,430,702,410,754,402,811,410,847,440,868,486,865,524,827,568,790,606,
+		730,675,680,682,680,811,439,811],
+	"dragon_fore": [985,800,985,683,1029,670,1000,644,1006,608,1035,569,1009,562,
+		1031,537,1062,490,1086,460,1125,436,1097,426,1130,416,1174,422,1168,402,
+		1218,419,1244,448,1244,428,1287,474,1290,530,1263,568,1226,593,1197,602,
+		1203,646,1221,677,1310,682,1342,799],
+	"head": [1101,124,1755,124,1755,677,1588,677,1588,637,1505,566,1479,558,
+		1449,531,1413,536,1371,507,1351,508,1335,543,1316,496,1294,526,1283,487,1252,447,
+		1226,430,1190,411,1157,404,1128,407,1112,397,1115,357,1101,326],
+}
 
-func dragon_body() -> String:
-	var art := path("M61 178Q76 123 135 127L184 134L206 105L249 120Q265 174 225 196Q183 222 119 194L95 224Q77 216 61 178Z","#c93041",5)
-	art += path("M65 169L42 152L63 148L37 127L69 132L69 111L98 130L118 106L126 134Z",RED,4)
-	art += path("M50 132L79 142L79 128L88 140L69 151Z",GOLD)
-	art += path("M101 167Q197 220 248 133Q241 234 101 184Z","#ffad60")
-	art += line("M147 184L144 200M165 188L166 201M189 186L195 199M211 175L220 188",INK,2.5)
-	art += path("M113 132L111 111L142 122L176 119L189 107L197 139L176 169L144 175L121 159Z","#48264b",4)
-	art += line("M122 130L130 152L153 165L177 158L188 131",GOLD,4)
-	art += gem(Vector2(152,150),1.14)
-	art += path("M207 162Q176 159 176 193L168 210L149 190L142 197L151 210L130 209L136 221Q188 245 201 195L218 180Z",RED,4)
-	art += path("M149 190L133 175L147 198M134 212L117 208L137 221",PEARL,3)
-	return art
+func paint_dragon(atlas: PartAtlas, icon: String) -> void:
+	var picture := Image.load_from_file("res://characters/mounts/source/dragon.png")
+	for y in picture.get_height():
+		for x in picture.get_width():
+			var c := picture.get_pixel(x, y)
+			if c.a < 0.95: picture.set_pixel(x, y, Color(c, smoothstep(0.25, 0.95, c.a)))
+	var path := ProjectSettings.globalize_path(atlas.texture.resource_path)
+	var sheet := Image.load_from_file(path)
+	for key: String in DRAGON_CUTS:
+		var box: Rect2i = atlas.boxes[key]
+		var slot := Rect2i(atlas.region(key))
+		var frame := Rect2i(box.position * 2 + DRAGON_ORIGIN, slot.size * 4)
+		var cut := _dragon_piece(picture, DRAGON_CUTS[key], frame)
+		cut.fix_alpha_edges()
+		cut.resize(slot.size.x, slot.size.y, Image.INTERPOLATE_TRILINEAR)
+		sheet.blit_rect(cut, Rect2i(Vector2i.ZERO, slot.size), slot.position)
+	assert(sheet.save_png(path) == OK)
+	picture = picture.get_region(picture.get_used_rect())
+	picture.fix_alpha_edges()
+	picture.resize(248, roundi(248.0 * picture.get_height() / picture.get_width()), Image.INTERPOLATE_LANCZOS)
+	var portrait := Image.create_empty(256, 256, false, Image.FORMAT_RGBA8)
+	var center := (portrait.get_size() - picture.get_size()) / 2
+	portrait.blit_rect(picture, Rect2i(Vector2i.ZERO, picture.get_size()), center)
+	assert(portrait.save_png(icon) == OK)
 
-func head() -> String:
-	var art := path("M206 119Q176 88 165 56L181 65L177 31L202 49L213 85L227 95L255 58L260 37L275 66L238 115Z",GOLD,4)
-	art += path("M173 61L197 68L185 43L198 55L216 101Z",PEARL)
-	art += path("M212 84L186 66L194 93L158 82L179 108L146 112L178 130L157 151L190 147L182 175L212 158L230 181L246 149Z","#aa1c3e",4)
-	art += path("M170 93L211 116L169 119L207 135L179 143L211 146Z","#f88643")
-	art += path("M206 88L220 65L239 84L252 78L266 104L293 110L304 124L296 139L272 141L285 156L264 167L229 145L203 152L190 121Z",RED,5)
-	art += path("M217 85L222 76L239 95L254 84L263 111L249 107L238 111Z","#fe8b62")
-	art += path("M221 104L257 116Q246 132 230 122Z",GOLD,4)
-	art += path("M243 114L248 115L243 122Z",INK)
-	art += path("M221 130L244 134L293 136L281 153L284 158L263 160Z",NIGHT,3)
-	art += path("M238 135L254 154L257 136L274 144L280 137Z",PEARL,2)
-	art += path("M268 116Q274 99 282 111L291 110L303 126L294 135L263 130Z","#f88261",3)
-	art += oval(289,118,5,3,INK)
-	art += line("M289 129Q321 89 282 81Q272 66 300 58",INK,5)
-	art += line("M289 129Q321 89 282 81Q272 66 300 58",GOLD,2.5)
-	art += line("M273 132Q318 148 293 180Q264 216 298 222",INK,5)
-	art += line("M273 132Q318 148 293 180Q264 216 298 222",GOLD,2.5)
-	return art
+func _dragon_piece(picture: Image, points: Array, frame: Rect2i) -> Image:
+	var outline := PackedVector2Array()
+	for i in range(0, points.size(), 2):
+		outline.append(Vector2(points[i], points[i + 1]))
+	var cut := Image.create_empty(frame.size.x, frame.size.y, false, Image.FORMAT_RGBA8)
+	var area := frame.intersection(Rect2i(Vector2i.ZERO, picture.get_size()))
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var c := picture.get_pixel(x, y)
+			if c.a > 0.0 and Geometry2D.is_point_in_polygon(Vector2(x, y), outline):
+				cut.set_pixelv(Vector2i(x, y) - frame.position, c)
+	assert(Rect2i(Vector2i.ZERO, cut.get_size()).grow(-4).encloses(cut.get_used_rect()), "Clipped dragon part in %s" % frame)
+	return cut

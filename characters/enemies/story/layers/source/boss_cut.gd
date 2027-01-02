@@ -42,4 +42,24 @@ func piece(id: String, outline: Array, caps := [], origin := 256, folds := []) -
 			if ink.a > 0.0:
 				img.set_pixel(at.x * 2 - x - 1, y - at.y * 2, ink)
 	img.resize(1280, 1088, Image.INTERPOLATE_NEAREST)
+	if id == "stand":
+		match who:
+			"sukuna": _mirror_fist(img, Vector2(404, 594), 0.68)
+			"todo": _mirror_fist(img, Vector2(292, 574), 0.44)
+			"hanami": _mirror_fist(img, Vector2(298, 520), 0.44)
+			"mahito": _mirror_fist(img, Vector2(366, 658), 0.15)
 	img.save_png(folder.path_join("art/" + who + "_" + id + ".png"))
+
+# The lowered arm was traced from the near side. Reverse the fist below
+# the cuff, keeping the lighting and cut of the sleeve and elbow intact.
+func _mirror_fist(img: Image, wrist: Vector2, slope: float) -> void:
+	var axis := Vector2(slope, 1.0).normalized()
+	var original := img.duplicate() as Image
+	var bounds := Rect2i(Vector2i.ZERO, img.get_size())
+	var area := img.get_used_rect().grow(50).intersection(bounds)
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var offset := Vector2(x + 0.5, y + 0.5) - wrist
+			if offset.dot(axis) < 0.0: continue
+			var source := Vector2i((wrist + offset.reflect(axis)).floor())
+			img.set_pixel(x, y, original.get_pixelv(source) if bounds.has_point(source) else Color.TRANSPARENT)

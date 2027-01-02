@@ -3,15 +3,6 @@ extends "res://characters/megumi/source/cloth.gd"
 func _init() -> void:
 	prepare("kick.png", Rect2())
 	cloth = 0.95
-	for y in h:
-		for x in w:
-			var c := src.get_pixel(x, y)
-			if c.a < 0.05: continue
-			if c.h > 0.92 or c.h < 0.028:
-				c = Color.from_hsv(c.h, c.s * 0.88, c.v * (0.95 if y > 260 else 0.98), c.a)
-			elif c.h > 0.7 and c.h < 0.90:
-				c = Color.from_hsv(c.h, c.s, c.v * 0.91 + 0.018, c.a)
-			src.set_pixel(x, y, c)
 	dark = CLOTH
 	lit = CLOTH_LIT
 	pieces("kick", {

@@ -1,96 +1,67 @@
-# Bàn giao
+# Bàn giao · Mốc MVP
 
-**Quy trình Codex** · [29 tác vụ](PHAN-CONG-AI.md) đã đối chiếu với 5 [cấu hình subagent Codex](../.codex/agents/). Vẽ dùng Astra xhigh. `tools/verify.ps1 -StructureOnly` đạt kiểm tra cấu trúc và tài liệu. Cấu hình cũ được lưu ở bản `dedd720`.
+**Mục lục** · [BG01 Bản hiện tại](#bg01) · [BG02 Chạy và kiểm thử](#bg02) · [BG03 Kế hoạch tiếp theo](#bg03) · [BG04 Quái theo bãi săn](#bg04)
 
-**Yuji** · [Dáng nghỉ](../characters/yuji/idle.png) khi bỏ ngoại trang. Đạt `godot --headless --script res://tools/check_stand.gd` hai hướng 30/60/120 Hz. [Ảnh CPU](../.codex-attachments/duyet-yuji-truc-tiep/idle-game-cpu.png) còn áo tím lúc chạy, đánh. Chưa thử GPU hay chơi tay.
+<a id="bg01"></a>
+## BG01 · Bản hiện tại
 
-**Xe đạp** · [Chân nhìn nghiêng](../characters/mounts/hound_legs.gd) tì lên [hai bàn đạp](../characters/mounts/carriage.gd) ở cả hai hướng. Đạt `godot --headless --script res://tools/check_mount_art.gd` với 20.160 khung và `verify.ps1 -StructureOnly`. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/xe-dap/truoc-sau.png), chưa thử GPU hay chơi tay.
+Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất được đóng gói từ `aa52470` với Godot 4.5.1.
 
-**MVP RC2** · Đồ boss ở S06, S12 và S17 còn trên đất sau hồi kết. Cẩm nang và Hoạt động tự đóng khi hiện bảng hồi sinh hoặc trang truyện. Thi diệt quái, giải đấu và phó bản có nhãn riêng, với một nút **Trở về** khi thua và giữ nguyên số bùa. [Luồng hồi kết](../world/campus.gd), [bảng lượt chơi](../world/ui/dungeon_panel.gd), [bảng hồi sinh](../world/ui/campus_revival_panel.gd).
+- Sukuna tại Giao lộ Shibuya giơ ngón khi tụ Giải, kết ấn hai tay trong 1,5 giây rồi bung tay chém. [Khớp tay](../characters/enemies/story/layers/combat.gd) và [hiệu ứng](../characters/enemies/story/boss_fx.gd) tách tư thế tụ chiêu và mở Lãnh địa. [Tiếng hét](../characters/enemies/story/sukuna_cry.wav) theo âm lượng hiệu ứng, phát một lần lúc bắt đầu kết ấn. Godot headless đạt `tools/check_boss_domain.gd` với `-- --only=rules` và `-- --only=bosses`, `tools/check_regions.gd -- --only=saves` và `tools/check_boss_practice.gd`. Đã xem ảnh dựng CPU và nghe WAV riêng. Chưa thử trực tiếp. Nhật ký kiểm tra toàn dự án ở `.codex-attachments/trailer/verify-game.log`.
 
-Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` hoặc thêm `-StructureOnly` để kiểm tra nhanh. Godot headless đạt [hồi kết và hồi sinh](../tools/check_regions.gd) với `-- --only=endings` và [thao tác bảng lượt chơi](../tools/check_dungeon_panel.gd) ở 720p, 1080p. Chưa xem hình trên GPU hoặc thử cảm giác chơi bằng tay.
+- Trailer gameplay 30 giây nằm tại `.codex-attachments/trailer/JJK-2D-Trailer-v2.mp4` trên máy dựng, ngoài Git. Godot chạy `director.gd` với `--fixed-fps 30 --quit-after 810 --write-movie .codex-attachments/trailer/clean.avi` ở 1920×1080. Từ thư mục trailer, chạy `node edit.cjs` rồi `./encode.ps1` với nhạc và ảnh kết đã lưu. Bản 2 chỉnh tay thủ thế của Sukuna, đưa hiệu ứng ra trước ngón tay, ẩn vòng chọn và vạch báo đòn riêng khi quay. Đã xem cận cảnh và đối chiếu nhịp chém với bản đầu. Dùng Hình nhân rơm vì khi quay chiêu Rừng Đinh của Nobara, Godot báo lỗi đa giác tại dòng 136 của `characters/nobara/forest.gd`.
 
-**Ngọc Khuyển đen và hồ sơ lỗi** · [Sưu tập](../world/progression/wardrobe.gd) mở thú cưỡi cấp 20 sau Eishu, giá 7.000 Yên, tăng 20% tốc độ. [Bộ vẽ](../characters/mounts/hound.gd) có tám dáng chạy và một dáng đứng. [Màn hình chọn nhân vật](../world/ui/entrance/entrance.gd) giữ nguyên tệp lỗi và cho chọn ô khác. Bản sạch chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` đạt 52/52, gồm `check_entrance`, `check_wardrobe` và `check_mount_art` với 20.160 khung. Đã xem [ảnh CPU](../.codex-attachments/mau-thu-cuoi/ngoc-khuyen/mvp/ngoc-khuyen-mobile.jpg), chưa thử GPU và cảm giác chơi.
+- [Ba lớp chơi được](../characters/character_classes.gd) gồm Yuji, Megumi và Nobara. [Hồ sơ nhân vật](../world/accounts/local_accounts.gd) giữ tiến độ riêng theo ô. Ô Panda còn trong bản lưu cũ được đánh dấu ngừng hỗ trợ.
+- [Màn đăng nhập](../world/ui/entrance/entrance.gd) có hộp thoại giữa màn hình. [Yuji](../characters/yuji/figure.gd) dùng bộ khớp cùng màu khi nghỉ, chạy và đánh. [Atlas NPC](../characters/npcs/) và [bộ dựng đối thủ](../characters/enemies/) đã được đồng bộ màu.
+- Bản nguồn sau MVP đã nâng hàng tên và thêm [13 mẫu huy hiệu danh hiệu](../world/ui/title_badge.gd) với màu, dáng khung và họa tiết riêng. Cùng một mẫu hiện trên đầu nhân vật và trong Sưu tập. Đã kiểm tra cấu trúc, vẽ đủ 13 mẫu bằng Godot headless và thử Sưu tập cho cả ba lớp ở 720p và 1080p. Phần hiển thị trực tiếp còn cần xem trong cửa sổ game.
+- [Sukuna](../characters/enemies/story/duel_boss.gd) xuất hiện giữa [Giao lộ Shibuya](../world/zones/crossing/encounter.tres) sau khi trả S17. Boss [chạy](../characters/enemies/story/layers/stride.gd) hình số 8 quanh (2112, 1313), dừng khi giao chiến rồi chạy tiếp khi mất mục tiêu. [Tranh chạy nguyên người](../characters/enemies/story/layers/source/run_sukuna/run_sukuna.png) được [tách thành 9 lớp](../characters/enemies/story/layers/source/cut_run_sukuna.gd) trong [atlas riêng](../characters/enemies/story/layers/run_sukuna.tres), dùng nhịp chạy Yuji. Godot headless `tools/check_boss_domain.gd -- --only=rules` kiểm tra chân trụ hai hướng, tuần tra 30/60/120 Hz và chuyển sang đấm. Đã xem các khung dựng CPU, chưa thử trực tiếp.
+- [Sukuna, Todo, Toji, Hanami và Mahito](../characters/enemies/story/layers/motion.gd) có tỉ lệ khớp gần Yuji, thân hình lớn hơn. Trong phạm vi 240 đơn vị, [boss](../characters/enemies/forest_curse.gd) áp sát, khóa hướng đấm rồi đá. Tầm trúng đo từ tay và chân khi duỗi. Ở cự ly trên 285 đến 390, boss [báo điểm đến](../characters/enemies/story/blink_fx.gd) 0,32 giây, dịch chuyển rồi đấm sau 0,18 giây. Nghỉ 1,35 giây sau cú đấm và hồi dịch chuyển 6 giây kể từ lúc báo. Giữ chiêu xa và Lãnh địa. Godot headless đạt [kiểm tra boss](../tools/check_boss_domain.gd) với `-- --only=rules`, `-- --only=bosses` và [kiểm tra vùng](../tools/check_regions.gd) với `-- --only=saves`. Đã xem ảnh dựng CPU, chưa thử cảm giác chơi trực tiếp.
+- [Tranh nghỉ của năm boss](../characters/enemies/story/layers/rest.png) theo dáng Yuji, tay thả tự nhiên, Toji hạ dao. [Bộ khớp](../characters/enemies/story/layers/motion.gd) tiếp quản khi di chuyển hoặc ra đòn. Đã đạt `--headless --script res://tools/check_regions.gd -- --only=saves` cho hai hướng, đế chân, điểm gắn đinh và lúc chuyển dáng.
+- Theo yêu cầu mới, [giáp](../world/encounters/encounter_spawn.gd) giảm sát thương suốt trận. Đã bỏ bộ đếm phản công, ép giữ 1 HP và chờ sơ hở ở Todo, Hanami, Awasaka và Mahito, thay cho điều kiện trong storyboard cũ. [Kiểm tra đòn kết](../tools/check_openings.gd) chạy bằng Godot headless trên S07, S08, S14 và S18. Giữ các đợt quái và mục tiêu phụ.
+- Năm boss dùng [bộ cận chiến](../characters/enemies/story/layers/combat.gd) gồm thủ thế, đấm, đá và dịch chuyển. Vai, khuỷu, cổ tay và chân chuyển động theo từng nhịp lấy đà, tiếp xúc và thu đòn. [Vệt đòn](../characters/enemies/story/melee_fx.gd) bám theo khớp. Tia tiếp xúc có thể xuất hiện cả khi giáp hoặc né theo chỉ số ngăn mất máu. Chỉ dùng dáng chạy khi di chuyển. [Bộ khớp chạy](../characters/enemies/story/layers/skins.gd) của Todo, Toji, Hanami và Mahito dùng các lớp có sẵn trong `parts.tres` theo chu kỳ bước Sukuna. Đã bỏ sáu hình chạy cố định khỏi mỗi atlas cận chiến. [Kiểm tra vùng](../tools/check_regions.gd) với `-- --only=saves` kiểm tám điểm trên tay chân, độ trượt chân trụ và hai hướng ở 30/60/120 Hz. Đóng gói [tranh gốc](../characters/enemies/story/layers/source/melee/) bằng Godot `--headless --script res://characters/enemies/story/layers/source/pack_melee.gd` rồi `--headless --import`.
+- [Tay phía xa khi chạy](../characters/enemies/story/layers/source/melee/inner_arms.png) của Todo, Toji, Hanami và Mahito được vẽ từ phía lòng bàn tay. [Khớp](../characters/enemies/story/layers/skins.gd) theo vị trí vai, khuỷu và cổ tay từng ô. [Chuyển động chạy](../characters/enemies/story/layers/motion.gd) đưa nắm tay Todo ra trước cằm. Toji thu dao phía trên gối, mép quần neo vào thắt lưng để không nhô khi nâng đùi. Khi đóng gói lại, chạy các script `cut_<id>.gd` và [cut_inner_arms.gd](../characters/enemies/story/layers/source/cut_inner_arms.gd) rồi `tools/figure/pack.gd -- res://characters/enemies/story/layers/source/art res://characters/enemies/story/layers/parts` và nhập lại bằng Godot headless. Kiểm tra hai hướng bằng ảnh dựng CPU và `check_regions.gd -- --only=saves`. Chưa xem trong cửa sổ game.
+- [Chiêu riêng](../characters/enemies/story/signature.gd) gồm Giải của Sukuna, Todo vỗ tay đổi phía rồi đấm, Toji lướt chém, Hanami gọi ba cụm rễ và Mahito biến tay thành lưỡi chém. [Lĩnh vực](../characters/enemies/story/domain_backdrop.gd) phủ toàn bản đồ, kích hoạt một lần mỗi trận khi boss còn tối đa 50% máu và đủ điều kiện giao chiến. Sukuna, Todo, Toji, Hanami và Mahito lần lượt gây 5, 1, 2, 4 và 2 nhịp sát thương. Ba lĩnh vực của Todo, Toji và Hanami là biến thể riêng cho game.
+- [Thử Auto](../tools/check_regions.gd) với Megumi hồi đầy máu mỗi bước đã tới bước trả nhiệm vụ ở S07, S08, S14 và S18 sau 79, 123, 127 và 370 giây mô phỏng. Kiểm tra cấu trúc và chuyển động bằng Godot headless, chưa thử cảm giác chơi trực tiếp.
+- [Jogo](../world/zones/jogo/curses.png) và [Đặc cấp Trại Eishu](../world/zones/eishu/finger_bearer/finger_idle_atlas.tres) có ô đứng nghỉ riêng với hai tay hạ tự nhiên. Đã đối chiếu ảnh dựng CPU ở 720p và 1080p, kiểm tra trận Eishu, Jogo và vị trí đinh Nobara bằng Godot headless.
+- [Bản đồ thế giới](../world/map/region_atlas.gd) có bảy nền chi tiết vẽ theo kiểu mảng lớn của bản tổng quan. Địa danh nổi rõ trên nền địa hình giản lược. Màn Bảy vùng có tên, dải cấp và một chấm cho mỗi vùng. Bản đồ chi tiết vẽ đường giữa các mốc theo cổng thật và có thẻ NPC, cấp quái, Boss và Boss thế giới. Hình vùng và địa danh nhô lên khi rê chuột. [Kiểm tra giao diện vùng](../tools/verify_region_ui.gd) bao gồm đường nối, thu phóng, điểm bấm và dấu Sukuna sau khi trả S17, kể cả lúc hồi sinh.
+- Tab **Lộ trình → Tokyo** dùng [nền mảng lớn mới](../world/regions/tokyo/terrain.png), giảm cụm cây dày quanh địa danh và đã bỏ logo góc trên bên trái. [Lớp đường và cầu](../world/map/trail.gd) bám tuyến Tokyo–Kawasaki theo điểm dừng của từng chặng. Godot headless đã kiểm tra giao diện bản đồ và đi qua cổng.
+- [Rồng cưỡi](../characters/mounts/carriage.gd) dùng dáng chồm, đuôi vươn sau và mảng bóng theo mẫu nhân vật. [Nhịp bốn chân](../characters/mounts/dragon.gd) bám quãng đường trên mặt đất. Giày nhìn nghiêng đặt vào đai yên. Kiểm tra thú cưỡi đạt 15.120 khung cho ba lớp ở cả hai hướng. Đã xem bản dựng ở 720p và 1080p.
+- 24 hình quái theo cách đổ bóng của nhân vật đã được gắn vào 501 điểm sinh, gồm Ruồi đầu S05 và Nguyền cá S15. [Các bộ hình](../characters/enemies/skins/) dùng bốn tư thế nguồn cho sáu ô chuyển động. [Danh sách bãi săn](#bg04) có hai loài riêng cho mỗi bãi. Kiểm tra tài nguyên headless đạt trên 31 khu và 33 cấu hình trận.
+- [Storyboard chính](storyboard/JJK-Storyboard.json) dùng để tra cảnh S01–S19, nhiệm vụ và tuyến khu vực. [Kiến trúc](architecture.md) và [bản đồ mã](BAN-DO-MA.md) chỉ vị trí triển khai.
+- **F5** và `./play.ps1` vào thẳng sân trường với Test Yuji trong bản debug. Nhân vật khách có save riêng. Dùng `./play.ps1 -Login` hoặc đăng xuất để thử luồng tài khoản và chọn lớp khác.
+- [Bảng F10](../world/ui/dev_tester_panel.gd) đặt bản đồ và thao tác chiến đấu ở trên, sau đó tới cấp và Yên. Mở **Chỉnh tiềm năng** để sửa bốn thuộc tính. Từ lần mở bảng đầu tiên, tiến độ chỉ lưu trong bộ nhớ đến khi rời nhân vật.
 
-**Thi diệt quái** · Sau Rừng trúc và khi đã mở Phố ga Kawasaki, vào [Hoạt động](../world/ui/activity_panel.gd) để gặp Mori Ren, chọn **Thi diệt quái → Vào thi**. Hai mục cần mạng vẫn đóng. `godot --headless --script res://tools/check_skill_bar.gd` đạt 720p và 1080p, gồm sai giáo viên, khóa khu, lỗi lưu và hoàn lượt khi rời trước khi hạ quái. Chưa xem cửa sổ thật.
+<a id="bg02"></a>
+## BG02 · Chạy và kiểm thử
 
-**Nhân vật thử** · Trong bản debug, đăng nhập rồi bấm Yuji, Megumi, Nobara hoặc Panda ở mục **Nhân vật test**. [Màn hình chọn](../world/ui/entrance/entrance.gd) mở nhân vật cấp 80, đủ kỹ năng, Lãnh địa và khu vực. [Hồ sơ thử](../world/accounts/test_characters.gd) có tệp lưu riêng. Tài khoản có bốn ô nhân vật thường. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1`. Đã chạy ngầm và đạt [bài thử nhân vật](../tools/check_test_characters.gd), `check_entrance` và `verify_region_ui`. Chưa xem giao diện trên cửa sổ thật hoặc thử cảm giác chơi bằng tay.
+- `./play.ps1 -Todo` mở [sân tập](../characters/enemies/story/todo_practice.gd) độc lập, không ghi hồ sơ. Tab hoặc 1–5 chọn Todo, Sukuna, Toji, Hanami, Mahito. WASD hoặc mũi tên chạy, Space đấm, K đá, E dịch chuyển đấm, F chiêu riêng, Q lĩnh vực, R đặt lại, Esc thoát. [Kiểm thử sân tập](../tools/check_boss_practice.gd) đã đạt bằng Godot headless với đấm đá hai hướng, trượt và trúng đòn, lĩnh vực từ xa, đặt lại và đổi boss. `tools/verify.ps1 -StructureOnly` đạt. Chưa kiểm tra trực tiếp trên GPU hoặc cảm giác điều khiển.
 
-**Vẽ lại ngoại trang** · [Gojo và Sukuna](../characters/figure/form.gd) nay dùng chính tay, chân và khớp của Yuji, Megumi trong mọi đòn. [Bộ vẽ](../characters/figure/source/cut_forms.gd) chỉ đổi màu vải, giày, cúc, rồi gắn đầu và cổ áo từ tranh gốc. Dáng đứng là nguyên tranh gốc, không cắt. Bộ 16 mảnh cũ đã xóa vì vỡ khớp khi chạy và đánh. Khe dưới mũ, tay áo nát ở thế thủ và hông rách khi đá của Yuji đã sửa trong ngoại trang; hình Yuji gốc vẫn còn các lỗi này. Xem [đủ các đòn và chuyển động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html), [cách vẽ](NGOAI-TRANG.md#cach-ve). [Thử khớp](../tools/check_forms.gd) và [thử trong cảnh](../tools/check_form_field.gd) đạt. Ảnh dựng CPU, chưa kiểm GPU.
+- Chạy từ dự án theo [README](../README.md#chạy-game) hoặc theo [hướng dẫn gói Windows](OPEN-TEST.md).
+- Bản Windows đã qua nhập tài nguyên, đóng gói đủ 31 khu và khởi động Godot headless 720 khung. Các lần kiểm tra headless gần nhất đạt đăng nhập, khu an toàn, chuyển động và chiến đấu của Yuji, cùng các ca quái và boss. Phần hình ảnh của những thay đổi gần nhất đã được xem bằng ảnh dựng CPU.
+- Dùng `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` để kiểm thử hoặc thêm `-StructureOnly` để kiểm tra cấu trúc, tài liệu và diff.
+- Ca Dev / Tester trong [check_campus.gd](../check_campus.gd) đã qua Godot headless với dịch chuyển, đánh lại S19, chỉnh chỉ số và xác nhận save giữ nguyên. Ca `check_curse_poses()` kiểm tra cả atlas cũ lẫn atlas sáu ô. Chạy lại `check_campus.gd` đạt. Giao diện và cảm giác chơi còn cần xem trong cửa sổ game.
+- [Ca khởi động](../tools/check_entrance.gd) đã thử vào thẳng Test Yuji khi có và chưa có tài khoản, mở F10 và đối chiếu tệp nhân vật đã lưu.
+- Bố cục F10 đã qua kiểm tra headless từ 960 × 540 đến 1920 × 1080, gồm chọn khu bằng chuột và bàn phím, mở phần tiềm năng và giữ giá trị đang nhập khi thu gọn.
 
-**Dáng Gojo** · Người dùng chọn tỉ lệ dáng đứng làm chuẩn. Dáng đứng đã kéo cao khoảng 7%. Dáng chạy v29 ráp từ bốn tranh của Codex, mỗi chân đi qua bảy tranh trong một vòng, cùng nhịp với Yuji và cùng màu với dáng đứng. Khớp ở [gojo_run.gd](../characters/figure/gojo_run.gd), bước chân ở [gojo_stride.gd](../characters/figure/gojo_stride.gd). Xem [ảnh động](../.codex-attachments/mau-ngoai-trang/bien-hinh/v29/gojo-chay.gif). `check_forms`, `check_form_field`, `check_stand` đạt. Người dùng đã duyệt tạm v29; chưa duyệt hình cuối. Đòn đánh của Gojo vẫn dùng khung của lớp, Sukuna giữ bản v24.
+<a id="bg03"></a>
+## BG03 · Kế hoạch tiếp theo
 
-**Ngoại trang biến hình** · [Kế hoạch](NGOAI-TRANG.md) và [bản xem trên máy](../.codex-attachments/mau-ngoai-trang/bien-hinh/v20/xem.html). Đã thử với vật phẩm tạm. Còn luật mua, mặc, lưu theo lớp và cộng chỉ số.
+[Kế hoạch sau MVP](KE-HOACH.md) ưu tiên chơi từ cấp 1 đến hết S04 bằng cả ba lớp và kiểm tra tải lại trước khi cân bằng S05–S19. Kế hoạch ghi tiêu chí qua từng giai đoạn tới bản chơi thử Windows và phần mở rộng đề xuất. Kiểm tra tài liệu bằng lệnh ở BG02 với `-StructureOnly`. Các đề xuất cũ nằm trong [ghi chú lưu trữ](luu-tru-mvp/GHI-CHU.md) và [nhật ký bàn giao cũ](BAN-GIAO-CU.md).
 
-**So sánh ngoại trang** · [Sưu tập](../world/ui/inventory/wardrobe_panel.gd) và Túi lọc mẫu theo lớp, bỏ lựa chọn cũ khi đổi lớp và đọc `tier`, `bonuses` từ [danh mục](../world/progression/wardrobe.gd). [Kiểm tra giao diện](../tools/check_wardrobe_panel.gd) đạt bốn lớp ở 720p và 1080p, gồm ô trống, hai bộ thử, so sánh sáu dòng và cảnh báo EXP ở cấp tối đa. Sáu bộ cũ vẫn chỉ đổi hình. Hai bộ mới chưa có trong danh mục.
+<a id="bg04"></a>
+## BG04 · Quái theo bãi săn
 
-**Megumi ô 6** · [Mãn Tượng](../.codex-attachments/tam-ky-nang/megumi/live-6.mp4) cắt chín mảnh tại cùng mép cổng. Voi đáp ở 0,60 giây sau mục tiêu và dấu báo đòn. `check_megumi_fx.gd` đạt hai hướng 30/60/120 Hz có ô 4. [Chín clip Megumi](../.codex-attachments/tam-ky-nang/megumi/xem.html) và [chín clip Yuji](../.codex-attachments/tam-ky-nang/yuji/xem.html) dựng bằng CPU. Đã giải mã đủ tệp, chưa duyệt trên GPU.
-
-**Megumi ô 5** · [Thoát Thố](../.codex-attachments/tam-ky-nang/megumi/live-5.mp4) thả 16 thỏ qua hai cổng nhỏ, giữ nhịp né ở 0,30 giây. `check_megumi_fx.gd` kiểm cả hai hướng, hai nhánh và hủy chiêu.
-
-**Megumi ô 3** · [Nue](../.codex-attachments/tam-ky-nang/megumi/live-3.mp4) đập cánh ra khỏi cổng trước khi phóng sét ở 0,28 giây, trúng ở 0,60 giây. Cánh ở sau người để không che mặt khi đánh gần, kể cả khi bật ô 4. `check_megumi_gate.gd` kiểm cả Cóc, Nue, Ngọc Khuyển và Ma Hư La hai hướng 30/60/120 Hz.
-
-**Megumi ô 2** · [Cóc](../.codex-attachments/tam-ky-nang/megumi/live-2.mp4) nhảy qua cổng riêng, phóng lưỡi sau khi lộ miệng. Kiểm hai phía 30/60/120 Hz ở mốc 0,18 giây, có ô 4 và quay về theo người chơi.
-
-**Megumi ô 8** · [Ám Ế Đình Viên](../.codex-attachments/tam-ky-nang/megumi/live-8.mp4) giữ ấn 1,20 giây, hai bờ nước dâng theo sáu nhịp. Sàn nằm trên nền và dưới dấu báo đòn boss. Kiểm bằng `check_megumi_fx.gd` hai hướng 30/60/120 Hz với ô 4. Clip CPU 13,4 giây, màu nước và ánh sáng mô phỏng.
-
-**Panda · 30/12/2026.** [Tám kỹ năng và Lãnh địa](../.codex-attachments/tam-ky-nang/panda/xem.html) có ba tốc độ xem. Giữ dáng và hào quang ô 4. [Lửa và sóng vàng](../characters/panda/attack_light.gd) đi theo đòn đánh. [Tam Lõi Hợp Kích](../characters/panda/fx.gd) đổi màu qua ba nhịp, vệt xanh rộng nằm sau mặt. [Sàn và ba bóng lõi](../characters/panda/domain_fx.gd) hiện trên nền, dưới cảnh báo boss.
-
-Đạt `check_panda_fx`, `check_panda_domain_fx`, `check_eight_skills -- --class=guardian` và `check_structure` khi chạy Godot ngầm. Đã thử hai hướng 30/60/120 Hz, từ chạy sang đánh, bật và tắt ô 4. Bản dựng CPU có mục tiêu, 769 khung kiểm khớp, chưa đo GPU.
-
-**Yuji ô 5** · [Vòng đá](../.codex-attachments/tam-ky-nang/yuji/live-5.mp4) thuôn hai đầu và giảm sáng trên giày. Giữ dáng đá sẵn có. Đã thử từ di chuyển sang đá ở hai phía 30/60/120 Hz. [Ô 4](../.codex-attachments/tam-ky-nang/yuji/live-4.mp4) giữ hào quang gốc.
-
-**Yuji ô 3** · [Hắc Thiểm](../.codex-attachments/tam-ky-nang/yuji/live-3.mp4) giữ rõ nắm đấm giữa lõi đỏ đen. Đã xem bản dựng CPU hai hướng và kiểm 30/60/120 Hz.
-
-**Yuji ô 2** · [Hai nhịp](../.codex-attachments/tam-ky-nang/yuji/live-2.mp4) tách xung trễ khỏi bàn tay. Đã xem bản dựng CPU hai hướng và kiểm 30/60/120 Hz.
-
-**Yuji ô 1** · [Cú lao](../.codex-attachments/tam-ky-nang/yuji/live-1.mp4) có ba đuôi điện thuôn, điểm chạm sau tay. Kiểm hai hướng bằng bản dựng CPU và chạy đầu chiêu ở 30/60/120 Hz.
-
-**Megumi ô 7** · [Ma Hư La](../characters/megumi/mahoraga.gd) đi qua cổng dựng đứng, cắt cả bánh xe theo mép cổng. `check_megumi_gate.gd` đạt hai hướng 30/60/120 Hz khi bật ô 4, chém ở 1 giây và dọn khi gục. [Bản CPU](../.codex-attachments/tam-ky-nang/megumi/live-7.mp4) và [chậm ×3](../.codex-attachments/tam-ky-nang/megumi/live-7-slow.mp4) trên nền game, shader mô phỏng, chưa đo GPU.
-
-**Megumi ô 1 · 30/12/2026.** [Song Khuyển](../.codex-attachments/tam-ky-nang/megumi/live-1.mp4) chạy qua hai [cổng bóng](../characters/megumi/shadow_gate.gd) lệch nhau. Mép trước che phần thân chưa sang, ánh sáng theo bước chạy. Đạt `check_megumi_gate.gd` hai hướng 30/60/120 Hz, từ chạy, bật ô 4, ngắt và đổi khu. [Bản chậm](../.codex-attachments/tam-ky-nang/megumi/live-1-slow.mp4) ghép CPU, chưa kiểm GPU.
-
-**[Thức tỉnh sức mạnh bốn lớp](THUC-TINH.md)** đã duyệt thiết kế ở cấp 40, 60 và 80. Chưa triển khai trong bản chơi. Giữ thứ tự ưu tiên hiện tại.
-
-## Phát triển sau · Khắc chế Lãnh địa
-
-**Chưa triển khai.**
-
-- Khi boss mở Lãnh địa, người chơi có thể dùng ô 8 để đối kháng. Trong vùng chồng lấn, hai bên tranh chấp và vô hiệu hóa hiệu ứng tất trúng của nhau. Lãnh địa tinh luyện hơn sẽ áp đảo.
-- Giản dị Lãnh địa là cách phòng thủ riêng, chặn tất trúng nhưng người chơi vẫn phải né đòn thường. Gây đủ sát thương lên người thi triển có thể phá kết giới.
-- Gợi ý hình ảnh gồm hai mép kết giới va nhau, vùng giao thoa đổi màu và vết nứt khi phòng thủ vỡ. Giữ rõ dấu báo đòn, báo khi boss mở, khi tranh chấp và khi tất trúng bị vô hiệu.
-- Thử Yuji, Megumi, Nobara và Panda với boss ở trong, ngoài và khi đi qua vùng giao thoa. Kiểm hai bên ngang sức, chênh lệch độ tinh luyện, né đòn thường khi đang phòng thủ, phá kết giới và dọn hiệu ứng khi gục hoặc đổi khu.
-
-## Yuji · 30/12/2026
-
-- [Liên Hoàn Quyền](../.codex-attachments/tam-ky-nang/yuji/live-6.mp4) và [Hắc Thiểm Liên Kích](../.codex-attachments/tam-ky-nang/yuji/live-8.mp4) luân phiên [thế đấm ô 3 và 2](../characters/yuji/moves.gd). Ô 6 xòe năm tia xanh ở cú cuối. Ô 8 dồn [vòm điện đỏ đen](../characters/yuji/charged_fx.gd) qua bốn nhịp, chỉ lan ở 1,32 giây.
-- [Phá Địa Quyền](../.codex-attachments/tam-ky-nang/yuji/live-7.mp4) dùng cú đấm ô 2. Điện từ nắm tay, [nứt đất và đá bật](../characters/yuji/skill_fx.gd) tại tâm trúng lúc 0,34 giây.
-- Đạt `check_yuji_fx.gd` hai hướng 30/60/120 Hz khi bật ô 4, `check_stand.gd`, `check_eight_skills.gd -- --class=brawler` và `check_structure.gd`. Clip ghép CPU. [Thời gian gửi lệnh vẽ](../.codex-attachments/tam-ky-nang/yuji/reuseCPU.log) chưa bao gồm GPU.
-
-## Tạm dừng cuối ngày 29/12/2026
-
-**Việc cần làm phiên sau**
-
-1. **Động tác và hiệu ứng kỹ năng của bốn lớp, làm Yuji trước.** Với các ô 5–8, giữ động tác riêng đã tốt hoặc chọn bất kỳ động tác phù hợp từ ô 1–4 của lớp đó. Không cần ghép theo thứ tự hay vẽ thêm động tác và bộ tranh mới. Chỉ vẽ thêm hiệu ứng riêng cho từng chiêu.
-   - Giữ nguyên nhịp trúng, thời lượng, tầm đánh và sát thương. Xem từng khung khi tắt hiệu ứng để phát hiện đứt khớp. Sau đó xem trong cảnh có quái, lấy hào quang ô 4 làm chuẩn độ nổi bật và giữ rõ dáng nhân vật.
-   - Chưa ghép `check_picture_sets`. Khi ghép, cho phép dùng lại bộ tranh hợp lệ. Không bắt buộc `flurry`, `smash` và `black_chain` có atlas riêng.
-2. **Ngoại trang biến hình toàn bộ và tăng chỉ số.** Ví dụ, Yuji trang bị ngoại trang Gojo sẽ trông như Gojo và vẫn dùng bộ kỹ năng của Yuji. Chưa chốt chỉ số nào tăng và mức tăng.
-
-**Thú cưỡi** cần có liên hệ rõ ràng với thế giới anime *Jujutsu Kaisen*. Rà lại năm mẫu hiện có theo yêu cầu này.
-
-**Trạng thái khi tạm dừng**
-
-- `d7d806c` đã qua nhập sạch, `check_structure.gd` và `check_mount_art.gd` với 16.800 khung trên đúng bản commit. `e57f228` đã thêm phản lực khi quái trúng đòn.
-- Giữ cả các tệp ngoài Git trong `.codex-attachments/`, đặc biệt bộ khớp đang dùng cho [cảnh thử CPU Yuji ô 7](../.codex-attachments/tam-ky-nang/yuji/yuji-7-arena.gif) và [cảnh thử Rừng Đinh](../.codex-attachments/tam-ky-nang/nobara/rung-dinh.mp4). Chưa đo kết xuất GPU.
-- [Bản thử Yuji 7b mới nhất](../.codex-attachments/tam-ky-nang/yuji/yuji-7b-arena.gif) chưa duyệt hoặc ghép. Đọc [ghi chú bộ khớp](../.codex-attachments/tam-ky-nang/yuji/candidate/NOTES.txt), giữ `windup.png`, `smash.png` và ba tệp cắt trong `characters/yuji/source/`.
-- Phiên sau rà và chốt riêng các thay đổi còn trên cây gồm nhãn Thi diệt quái, Rừng Đinh của Nobara và hiệu ứng Panda, Megumi. Bản nháp hình nhân cho quái thường chưa nối vào game và chưa đưa lên git.
-
-## Việc còn lại
-
-- **Hình đối thủ** · Một số chương dùng lại quái trong game. Đối chiếu mẫu trước khi thêm atlas riêng theo `world/encounters/encounter_spawn.gd`.
-- **Cân bằng Megumi** · Ở Dãy giam cũ, Megumi hạ quái chậm hơn Yuji khoảng 15% dù dự kiến treo máy nhanh nhất. Đo lại bằng `godot --headless --script res://tools/check_detention.gd -- --measure=20`, thêm `--megumi` để đổi nhân vật.
-- **Hiệu ứng Yuji** · Chưa đo riêng lần tải hiệu ứng đầu tiên.
-
-## Phần cũ hơn
-
-Các chức năng đã xong ở những phiên trước nằm ở [BAN-GIAO-CU.md](BAN-GIAO-CU.md). Chỉ tìm theo từ khóa khi cần, không đọc cả tệp. Khi tệp này gần 16 KB, chuyển mục cũ nhất sang đó.
+| Cấp quái | Bãi săn | Quái thường |
+| --- | --- | --- |
+| 5 | Đền hoang | Mặt nạ đền, Nhện bùa |
+| 20 | Dãy giam cũ | Khuyển mõm sắt, Kẻ bịt mắt |
+| 25 | Cống ngầm Kawasaki | Ruồi đầu, Chú linh cống |
+| 35 | Rừng giao lưu Kyoto | Nụ độc, Chú linh rừng |
+| 45 | Bờ suối Yasohachi | Cóc vằn, Hình nhân nguyền |
+| 45 | Hang dưới chân cầu | Dơi tím, Rết giáp lam |
+| 55 | Làng biển Okinawa | Cua ẩn sĩ, Sư tử đá Shisa |
+| 55 | Bãi đá Okinawa | Bạch tuộc vỏ ốc, Chú linh bãi đá |
+| 65 | Lối ngầm Shibuya | Chú linh lối ngầm, Bọ lưỡi hái |
+| 65 | Sân ga Shibuya | Hình nhân sân ga, Bướm màn đen |
+| 75 | Đại lộ Shibuya | Chú linh đại lộ, Đốm lửa |
+| 75 | Giao lộ Shibuya | Bóng giấy, Chú linh giao lộ |

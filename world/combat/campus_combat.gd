@@ -21,7 +21,6 @@ const BUILDS := Progress.BUILDS
 const SPREADS: Dictionary[String, Dictionary] = {
 	"black_flash": {"radius": 145.0, "limit": 3, "share": 0.35},
 	"black_flash_chain": {"radius": 170.0, "limit": 3, "share": 0.35},
-	"drumming_beat": {"radius": 145.0, "limit": 3, "share": 0.35},
 	"resonance": {"radius": 135.0, "limit": 2, "share": 0.25},
 	"divine_dogs": {"radius": 105.0, "limit": 1, "share": 0.20},
 }

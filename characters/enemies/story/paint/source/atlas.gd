@@ -21,6 +21,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 		image.resize(CELL, CELL, Image.INTERPOLATE_LANCZOS)
+		light_surfaces(image)
 		var area := image.get_used_rect()
 		if not Rect2i(3, 3, CELL - 6, CELL - 6).encloses(area) or area.size.y < 235:
 			push_error("Check margins of %s frame %d: %s" % [name, i, area])
@@ -51,6 +52,41 @@ func display_scale() -> float:
 
 func paint(_frame: int) -> String:
 	return ""
+
+# Use the original pigment and ink to locate raised plates and soft folds.
+# Work per pose so even the widest shadow cannot sample a neighbouring cell.
+static func light_surfaces(image: Image) -> void:
+	var detail := _diffuse(image, 5)
+	var volume := _diffuse(image, 17)
+	var bounds := image.get_used_rect()
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var color := image.get_pixel(x, y)
+			if color.a8 == 0: continue
+			var light := color.get_luminance()
+			var weight := smoothstep(0.20, 0.30, light)
+			if weight == 0: continue
+			var pos := Vector2i(x, y)
+			var ridge := _slope(detail, pos, Vector2i(2, 4))
+			var curve := _slope(volume, pos, Vector2i(7, 12))
+			var shade := clampf(0.095 - 0.27 * ridge - 0.42 * curve, 0.0, 0.43)
+			shade *= 1.0 - 0.90 * smoothstep(0.65, 0.96, light)
+			var gloss := smoothstep(0.08, 0.72, ridge * 0.73 + curve * 0.47)
+			var shaded := color.lerp(Color("111636"), shade)
+			var reflected := shaded.lerp(Color("e7f3ff"), gloss * 0.56)
+			image.set_pixel(x, y, Color(color.lerp(reflected, weight), color.a))
+
+static func _diffuse(image: Image, radius: int) -> Image:
+	var copy := image.duplicate() as Image
+	copy.resize(CELL / radius, CELL / radius, Image.INTERPOLATE_TRILINEAR)
+	copy.resize(CELL, CELL, Image.INTERPOLATE_CUBIC)
+	return copy
+
+static func _slope(image: Image, pos: Vector2i, delta: Vector2i) -> float:
+	var last := image.get_size() - Vector2i.ONE
+	var lower := image.get_pixelv((pos + delta).min(last))
+	var upper := image.get_pixelv((pos - delta).max(Vector2i.ZERO))
+	return lower.get_luminance() * lower.a - upper.get_luminance() * upper.a
 
 static func shape(outline: String, color: String, width := 0.0, stroke := INK) -> String:
 	return '<path d="%s" fill="%s" stroke="%s" stroke-width="%s"/>' % [outline, color, stroke if width > 0 else "none", width]

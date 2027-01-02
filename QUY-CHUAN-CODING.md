@@ -44,8 +44,10 @@ Tra tệp bắt đầu của từng chức năng trong [bản đồ mã](docs/BA
 - Chuyển tệp cùng `.uid` hoặc `.import`, cập nhật nơi nạp tĩnh và động. Giữ nguyên ID khu, lớp và thứ tự lưu. Chạy `tools/check_structure.gd` để kiểm tra quy ước.
 - Đặt dữ liệu cân bằng trong tài nguyên hiện có. Giữ trạng thái từng lượt chơi ngoài tài nguyên dùng chung.
 - HUD hiển thị và phát yêu cầu. Module nghiệp vụ quyết định điều kiện, chi phí và phần thưởng.
+- Bảng Dev / Tester dùng `world/ui/dev_tester_panel.gd` để nhận thao tác và `world/settings/dev_tester.gd` để áp dụng vào phiên thử.
 - Vẽ khung, thanh, nút và icon nét của HUD bằng `hud_look.gd` để cùng bảng màu và không vỡ khi đổi độ phân giải. Icon mới thêm một ô vào `world/ui/art/glyphs.svg` và một tên vào `Glyph`.
 - Chữ trên HUD dùng `CampusHUD.text()`. Tên và nhãn trong thế giới dùng `world_text()` hoặc `Target.draw_name()`. Các hàm này căn chữ theo pixel màn hình hoặc mức phóng của camera để chữ sắc nét. Font chung là `CampusHUD.FONT`, có đủ dấu tiếng Việt.
+- Huy hiệu danh hiệu trên tên nhân vật dùng [title_badge.gd](world/ui/title_badge.gd), chung font HUD và mức phóng camera. Đặt khoảng cách với đầu nhân vật và tên ở `CampusHUD`.
 
 <a id="types"></a>
 ## 03 · Giảm phụ thuộc và kiểu động
@@ -157,6 +159,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Godot window check failed' }
 ## 14 · Đi bộ qua cổng và giới hạn dịch chuyển
 
 - **Mọi khu thường đều đi bộ qua cổng**, kể cả khu an toàn, bãi săn và khu cốt truyện. Bản đồ, bảng nhiệm vụ và NPC không được đưa người chơi thẳng tới khu thường. Nitta Akari chỉ giao việc săn và trao thưởng. Ijichi không có chức năng đi nhanh.
+- Bảng F10 của nhân vật Test trong bản debug có lệnh dịch chuyển riêng để kiểm thử khu. Mở bảng chuyển tiến độ của phiên hiện tại sang lưu trong bộ nhớ.
 - Cao chuyên Tokyo chỉ có một cổng bên phải. Các khu trên tuyến chính nối tiếp theo `menu_row` với tối đa hai cổng trên tuyến, cổng về đứng trước cổng đi tiếp. Riêng Rừng trúc có thêm cổng thứ ba bên phải tới Sân phong ấn. Sân chỉ có cổng về rừng và dùng chung mốc Rừng trúc trên bản đồ thế giới.
 - Chọn cạnh theo nền. Khi thêm khu, giữ nguyên mã khu cũ và kiểm tra đường đi cho save cũ. Khu đã mở phải đi tới được kể cả khi người chơi chưa nhận việc phụ trên đường.
 - Auto chiến đấu không được kích hoạt cổng. Bấm cổng hoặc chọn đường đi phải dừng Auto. Đi ngang khu cốt truyện đã nhận thưởng không tự bắt đầu trận đấu lại.

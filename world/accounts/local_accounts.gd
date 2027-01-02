@@ -10,6 +10,8 @@ const SAVES := ["_hunt.cfg", "_hunt_2.cfg", "_hunt_3.cfg", "_hunt_4.cfg"]
 const WRITE_ERROR := "Không thể lưu hồ sơ trên máy này."
 const BAD_LOGIN := "Tài khoản hoặc mật khẩu chưa đúng."
 const BAD_CLASS := "Lớp nhân vật chưa được hỗ trợ."
+const RETIRED_CLASS := &"guardian"
+const RETIRED_SLOT := "Lớp này đã ngừng hỗ trợ. Tệp lưu vẫn được giữ."
 # Slot, name, class_id, level and save_path of every character, in slot order.
 var characters: Array[Dictionary] = []
 # The selected character, or -1 and empty strings.
@@ -100,6 +102,7 @@ func _select_recent() -> void:
 func select_character(index: int) -> String:
 	for character in characters:
 		if character.slot != index: continue
+		if character.class_id == RETIRED_CLASS: return RETIRED_SLOT
 		if not Classes.PROFILES.has(character.class_id): return BAD_CLASS
 		slot = index
 		nickname = character.name
@@ -111,8 +114,16 @@ func select_character(index: int) -> String:
 # Selects the ready-made character of a class. It takes no slot of the account.
 func select_test_character(which: StringName) -> String:
 	if _path.is_empty(): return "Hãy đăng nhập trước."
+	return _select_test_character(_path.get_basename(), which)
+
+func select_guest_test_character() -> String:
+	if not TestCharacters.available(): return BAD_CLASS
+	if DirAccess.make_dir_recursive_absolute(_folder) != OK: return WRITE_ERROR
+	return _select_test_character(_folder.path_join("dev_guest"), Classes.YUJI)
+
+func _select_test_character(prefix: String, which: StringName) -> String:
 	if not TestCharacters.available() or not Classes.PROFILES.has(which): return BAD_CLASS
-	var path := TestCharacters.path_for(_path.get_basename(), which)
+	var path := TestCharacters.path_for(prefix, which)
 	if TestCharacters.prepare(path, which) != OK: return WRITE_ERROR
 	slot = -1
 	nickname = TestCharacters.title(which)

@@ -1,5 +1,5 @@
 extends RefCounted
-# Fighting motion shared by Megumi, Nobara and Panda, built the way Yuji's moves are: a picture set gives the painted pose,
+# Fighting motion shared by Megumi and Nobara, built the way Yuji's moves are: a picture set gives the painted pose,
 # a key moves it to where the blow needs it. Each character extends this with its picture sets and its keys.
 const Body := preload("res://characters/figure/body.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")

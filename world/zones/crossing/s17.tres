@@ -9,6 +9,8 @@ script = ExtResource("spawn")
 id = &"s17_0_0"
 kind = 5
 position = Vector2(1296, 1046.1)
+skin = &"river_doll"
+skin_title = "Hình nhân giao lộ"
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="s17_0_1"]
@@ -16,6 +18,8 @@ script = ExtResource("spawn")
 id = &"s17_0_1"
 kind = 5
 position = Vector2(1565.1, 1606.4)
+skin = &"river_doll"
+skin_title = "Hình nhân giao lộ"
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="s17_0_2"]
@@ -23,6 +27,8 @@ script = ExtResource("spawn")
 id = &"s17_0_2"
 kind = 5
 position = Vector2(1834.3, 1286.2)
+skin = &"river_doll"
+skin_title = "Hình nhân giao lộ"
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="s17_0_3"]
@@ -30,6 +36,8 @@ script = ExtResource("spawn")
 id = &"s17_0_3"
 kind = 5
 position = Vector2(2103.4, 1046.1)
+skin = &"river_doll"
+skin_title = "Hình nhân giao lộ"
 title = "Hình nhân giao lộ"
 
 [sub_resource type="Resource" id="s17_0_4"]
@@ -37,6 +45,8 @@ script = ExtResource("spawn")
 id = &"s17_0_4"
 kind = 7
 position = Vector2(2372.6, 1606.4)
+skin = &"wheel_jaw"
+skin_title = "Chú linh giao lộ"
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="s17_0_5"]
@@ -44,6 +54,8 @@ script = ExtResource("spawn")
 id = &"s17_0_5"
 kind = 7
 position = Vector2(2641.7, 1286.2)
+skin = &"wheel_jaw"
+skin_title = "Chú linh giao lộ"
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="s17_0_6"]
@@ -51,6 +63,8 @@ script = ExtResource("spawn")
 id = &"s17_0_6"
 kind = 7
 position = Vector2(2910.9, 1046.1)
+skin = &"wheel_jaw"
+skin_title = "Chú linh giao lộ"
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="s17_0_7"]
@@ -58,6 +72,8 @@ script = ExtResource("spawn")
 id = &"s17_0_7"
 kind = 7
 position = Vector2(3180, 1606.4)
+skin = &"wheel_jaw"
+skin_title = "Chú linh giao lộ"
 title = "Chú linh giao lộ"
 
 [sub_resource type="Resource" id="s17_1_0"]

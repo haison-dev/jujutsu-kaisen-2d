@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Nobara and Panda: rules, training, moves, passives, branches, gear, zones, falls, saves and Auto.
+# Nobara: rules, training, moves, passives, branches, gear, zones, falls, saves and Auto.
 # godot --headless --script res://tools/check_classes.gd
 # Add -- --only=rules, --only=moves or --only=auto to run one part.
 # Loading the campus before the scripts it shares lets Godot free them all on exit.
@@ -16,7 +16,7 @@ const Target := preload("res://world/combat/combat_target.gd")
 const Loadout := preload("res://tools/combat_loadout.gd")
 const GearPreview := preload("res://characters/figure/fighter.gd")
 const TICK := 1.0 / 60.0
-const NEW: Array[StringName] = [Classes.NOBARA, Classes.PANDA]
+const NEW: Array[StringName] = [Classes.NOBARA]
 const FARM := 28
 const HUGE := 1 << 30
 # One chapter with many curses, one with a hard boss and the last one.
@@ -71,9 +71,7 @@ func run() -> void:
 		for id in NEW: check_training(id)
 	if only in ["", "moves"]:
 		check_nobara()
-		check_panda()
 		check_boost()
-		check_reflect()
 		for id in NEW:
 			check_input(id)
 			check_interruptions(id)
@@ -196,9 +194,6 @@ func check_rules() -> void:
 		check(book[String(skills[0])].step == 1 and book[String(skills[1])].step == 2, "Hai chiêu tập với Gojo")
 	near(Progress.new(Classes.NOBARA).stat("crit"), 0.20, "Nội tại chí mạng của Nobara", 0.0001)
 	near(Progress.new(Classes.NOBARA).stat("crit_damage"), 2.30, "Nội tại sát thương chí mạng của Nobara", 0.0001)
-	var panda := Progress.new(Classes.PANDA)
-	panda.allocated = {"vitality": 50}
-	near(panda.modifier("physical_attack"), 0.30, "Thể lực tăng công thể thuật của Panda", 0.0001)
 	print("OK: profiles, lessons, mastery, branches and passive stats")
 
 func check_accounts() -> void:
@@ -208,13 +203,29 @@ func check_accounts() -> void:
 	check(accounts.create_character("Người Hỗ Trợ", &"support") == Accounts.BAD_CLASS, "Lớp chưa có bị từ chối")
 	check(accounts.create_character("Đinh Hương").is_empty(), "Tạo Yuji")
 	check(accounts.create_character("Búa Gỗ", Classes.NOBARA).is_empty(), "Tạo Nobara")
-	check(accounts.create_character("Gấu Trúc", Classes.PANDA).is_empty(), "Tạo Panda")
+	check(accounts.create_character("Gấu Trúc", &"guardian") == Accounts.BAD_CLASS, "Lớp đã ngừng hỗ trợ bị từ chối")
 	check(accounts.create_character("Bóng Đêm", Classes.MEGUMI).is_empty(), "Tạo Megumi")
-	check(accounts.characters.size() == 4 and not accounts.create_character("Người Thứ Năm", Classes.PANDA).is_empty(), "Tối đa bốn nhân vật")
+	check(accounts.create_character("Sao Sáng", Classes.YUJI).is_empty() and accounts.characters.size() == 4 and not accounts.create_character("Người Thứ Năm", Classes.YUJI).is_empty(), "Tối đa bốn nhân vật")
 	var again := Accounts.new(folder)
 	check(again.authenticate("tester_01", "matkhau123", false).is_empty(), "Đăng nhập lại")
 	var kinds := again.characters.map(func(row) -> StringName: return StringName(row.class_id))
-	check(Classes.NOBARA in kinds and Classes.PANDA in kinds, "Giữ lớp sau khi đăng nhập lại")
+	check(Classes.NOBARA in kinds and Classes.MEGUMI in kinds and Classes.YUJI in kinds, "Giữ lớp sau khi đăng nhập lại")
+	var prefix := folder.path_join("tester_01".sha256_text())
+	var roster := ConfigFile.new()
+	check(roster.load(prefix + ".cfg") == OK, "Đọc hồ sơ mẫu")
+	roster.set_value("character_4", "class_id", "guardian")
+	check(roster.save(prefix + ".cfg") == OK, "Tạo ô lớp cũ")
+	var slot_path := prefix + "_hunt_4.cfg"
+	var old := ConfigFile.new()
+	old.set_value("hunt", "level", 22)
+	check(old.save(slot_path) == OK, "Tạo bản lưu lớp cũ")
+	var snapshot := FileAccess.get_file_as_bytes(slot_path)
+	var legacy := Accounts.new(folder)
+	check(legacy.authenticate("tester_01", "matkhau123", false).is_empty(), "Hồ sơ có lớp cũ vẫn đăng nhập được")
+	check(legacy.characters.size() == 4 and legacy.slot != 3, "Giữ ô cũ nhưng không chọn tự động")
+	check(legacy.select_character(3) == Accounts.RETIRED_SLOT and legacy.select_character(1).is_empty(), "Chặn lớp cũ và vào được ô khác")
+	var blocked := HuntSave.new(slot_path, &"guardian")
+	check(blocked.load_error == ERR_UNAVAILABLE and FileAccess.get_file_as_bytes(slot_path) == snapshot, "Giữ nguyên bản lưu lớp cũ")
 	print("OK: every class on an account with four slots")
 
 # Each class wears six pieces of every rarity, opens every socket, fills them and finds the same after reopening the save.
@@ -355,50 +366,6 @@ func total(class_id: StringName, skill: String, choice: String, slot: int, count
 	stage.free()
 	return sum
 
-func check_panda() -> void:
-	var stage := arena(Classes.PANDA, [Vector2.ZERO, Vector2(70, 30), Vector2(900, 0)])
-	without_luck(stage)
-	var arts := stage.arts
-	stage.hero.position = stage.targets[0].position + Vector2(-420, 0)
-	var rush := perform(stage, 1)
-	near(rush[0], plain(stage, 3), "Lao húc")
-	near(rush[1], plain(stage, 3), "Lao húc trúng quái đứng cạnh")
-	check(rush[2] == 0, "Lao húc không trúng quái ở xa")
-	near(absf(stage.hero.position.x - stage.targets[0].position.x), stage.hero.STRIKE_GAP, "Đáp cạnh mục tiêu", 2.0)
-	check(stage.targets[0].stun_left > 0.0, "Lao húc làm choáng")
-	for blow in 3: near(perform(stage, 0)[0], plain(stage, blow), "Đấm gấu thứ %d" % (blow + 1))
-	var slam := perform(stage, 2)
-	near(slam[0], plain(stage, 4), "Đập đất")
-	near(slam[1], plain(stage, 4), "Đập đất trúng quanh người")
-	check(stage.targets[0].slow_left > 0.0 and is_equal_approx(stage.targets[0].slow_amount, arts.SLAM_SLOW), "Đập đất làm chậm")
-	check(stage.combat.shield == roundi(arts.SLAM_SHIELD * stage.max_life), "Đập đất tạo khiên")
-	near(perform(stage, 3)[0], plain(stage, 5, 1.0, arts.PIERCE), "Kích Chấn Chưởng")
-	stage.targets[0].guards = Vector2.ONE * Rules.rating(stage.level)
-	check(plain(stage, 5, 1.0, arts.PIERCE) > plain(stage, 5), "Kích Chấn Chưởng xuyên giáp")
-	stage.targets[0].guards = Vector2.ZERO
-	var before: int = stage.targets[0].hp
-	stage.progress.skill_branches.assign({"drumming_beat": "b"})
-	perform(stage, 3)
-	run_for(stage, 0.3)
-	near(before - stage.targets[0].hp, plain(stage, 5, 1.0, arts.PIERCE) + plain(stage, 5, Rules.branches.guardian.drumming_beat.b.echo, arts.PIERCE), "Dư chấn", 2.0)
-	stage.progress.skill_branches.assign({"drumming_beat": "a"})
-	check(perform(stage, 3)[0] > plain(stage, 5, 1.0 + Rules.branches.guardian.drumming_beat.b.echo, arts.PIERCE), "Nhánh Xuyên giáp mạnh hơn, nhánh Dư chấn làm chậm")
-	stage.combat.shield = 0
-	stage.progress.skill_branches.assign({"ground_slam": "b"})
-	perform(stage, 2)
-	check(stage.combat.shield > roundi(arts.SLAM_SHIELD * stage.max_life), "Nhánh Thủ thế cho khiên dày hơn")
-	stage.free()
-	var boss := arena(Classes.PANDA, [Vector2.ZERO], true)
-	perform(boss, 1)
-	check(boss.targets[0].stun_left == 0.0, "Boss không bị choáng")
-	perform(boss, 2)
-	check(is_equal_approx(boss.targets[0].slow_amount, arts_slow(boss) * Rules.base.boss_slow_scale), "Boss chịu nửa hiệu lực làm chậm")
-	boss.free()
-	print("OK: rush, slam, palm and their branches")
-
-func arts_slow(stage: CampusGame) -> float:
-	return stage.arts.SLAM_SLOW
-
 func check_boost() -> void:
 	for class_id in NEW:
 		var stage := arena(class_id, [Vector2.ZERO])
@@ -416,34 +383,7 @@ func check_boost() -> void:
 		stage.progress.skill_branches.assign({skill: "b"})
 		check(stage.combat.boost(stage.progress) < normal and stage.combat.incoming(1000, stage.level, 0.0, stage.progress, true) < plain_hit, "Nhánh thủ của %s" % skill)
 		stage.free()
-	print("OK: last skill of both classes and its two branches")
-
-# Panda returns a fifth of what gets through. The answer cannot crit, heal or start a chain.
-func check_reflect() -> void:
-	for class_id: StringName in Classes.PROFILES:
-		var stage := arena(class_id, [Vector2.ZERO, Vector2(300, 0)])
-		stage.progress.gear.affixes["wraps"] = {"dodge": -1.0, "leech": 0.05, "crit": 1.0}
-		stage.progress.gear.equipped["hands"] = "wraps"
-		stage.life = stage.max_life - 200
-		var life := stage.life
-		var curse: Target = stage.targets[1]
-		stage.receive_damage(400, curse.position, false, stage.level, 0.0, curse)
-		var received := stage.combat.incoming(400, stage.level, 0.0, stage.progress)
-		var returned := HUGE - curse.hp
-		check(returned == (maxi(1, roundi(received * 0.20 * stage.progress.damage_scale)) if class_id == Classes.PANDA else 0), "%s phản %d từ %d" % [class_id, returned, received])
-		check(stage.targets[0].hp == HUGE and stage.life == life - received and stage.combat.chain == 0, "%s: phản đòn không kéo theo gì khác" % class_id)
-		stage.hurt = 0.0
-		stage.progress.gear.affixes["wraps"] = {"dodge": 5.0}
-		var hp := curse.hp
-		for i in 40:
-			stage.combat.rng.seed = i
-			stage.hurt = 0.0
-			life = stage.life
-			stage.receive_damage(100, curse.position, false, stage.level, 0.0, curse)
-			check(stage.life < life or curse.hp == hp, "Né được thì không phản")
-			hp = curse.hp
-		stage.free()
-	print("OK: damage returned by Panda only")
+	print("OK: Nobara's boost and its two branches")
 
 # Keys, walking into reach, queued skills, energy and cooldowns.
 func check_input(class_id: StringName) -> void:
@@ -507,14 +447,14 @@ func check_interruptions(class_id: StringName) -> void:
 		stage.hurt = 0.0
 		stage.life = 1
 		stage.combat.shield = 0
-		stage.receive_damage(5000, stage.targets[0].position, false, stage.level, 0.0, stage.targets[0])
+		stage.receive_damage(5000, stage.targets[0].position, false, stage.level, 0.0)
 	check(not stage.acting, "Gục thì ngắt đòn")
-	var sheet := preload("res://characters/nobara/parts.tres") if class_id == Classes.NOBARA else preload("res://characters/panda/parts.tres")
+	var sheet := preload("res://characters/nobara/parts.tres")
 	var preview := stage.hud.bag.character.rig
 	var head := stage.hero.respawn.head
 	check(preview is GearPreview and preview.parts == sheet and preview != stage.hero.class_fighter, "Sai hình nhân vật trong túi đồ")
 	var stand := GearPreview.Stand.parts
-	var part := &"nobara_head" if class_id == Classes.NOBARA else &"panda_head"
+	var part := &"nobara_head"
 	check(head.texture == stand.texture and head.region_rect == stand.region(part), "Sai đầu hồn hồi sinh")
 	var hp: int = stage.targets[0].hp
 	stage.cast(1)

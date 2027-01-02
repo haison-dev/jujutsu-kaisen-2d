@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://characters/sprite_atlas.gd" id="1"]
+[ext_resource type="Texture2D" path="res://characters/enemies/skins/grove.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_rects = Array[Rect2i]([Rect2i(17, 394, 303, 325), Rect2i(457, 394, 340, 342), Rect2i(897, 394, 313, 295), Rect2i(897, 394, 313, 295), Rect2i(1337, 394, 400, 327), Rect2i(457, 394, 340, 342)])
+foot_anchors = PackedVector2Array(168, 710, 627, 727, 1053, 680, 1053, 680, 1561, 712, 627, 727)
+scale = 0.518

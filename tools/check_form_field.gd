@@ -33,7 +33,7 @@ func run() -> void:
 		items.equipped.erase(SLOT)
 		_refresh(stage, "")
 		stage.free()
-	if failures == 0: print("OK: four field rigs, two forms, combat, hide/show, zone reload and removal")
+	if failures == 0: print("OK: three field rigs, two forms, combat, hide/show, zone reload and removal")
 	finish()
 
 func _visible_skin(stage: CampusGame) -> Pieces:

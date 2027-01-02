@@ -10,7 +10,7 @@ const Classes := preload("res://characters/character_classes.gd")
 const Gear := preload("res://world/equipment/hunt_equipment.gd")
 const Chests := preload("res://world/equipment/chests.gd")
 const CombatProfile := preload("res://world/combat/combat_profile.gd")
-const TRAINING := {Classes.MEGUMI: [&"toad", &"nue"], Classes.NOBARA: [&"nail_volley", &"hairpin"], Classes.PANDA: [&"panda_rush", &"ground_slam"]}
+const TRAINING := {Classes.MEGUMI: [&"toad", &"nue"], Classes.NOBARA: [&"nail_volley", &"hairpin"]}
 const GROWTH := preload("res://world/progression/growth.tres")
 const BUILDS := preload("res://world/progression/build_rules.tres")
 const ATTRIBUTES := BUILDS.ATTRIBUTES
@@ -102,7 +102,6 @@ func modifier(id: String) -> float:
 	for key: String in allocated:
 		var count := allocated[key]
 		var per_point: float = BUILDS.potential[key].get(id, 0.0)
-		if id == "physical_attack" and key == "vitality": per_point += class_stat("vitality_attack", 0.0)
 		if not is_zero_approx(per_point): total += per_point * BUILDS.effective_points(count)
 		var milestones: Dictionary = BUILDS.milestones[key]
 		for threshold: int in milestones:

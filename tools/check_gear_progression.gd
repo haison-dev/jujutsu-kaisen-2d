@@ -10,8 +10,8 @@ const Affixes := Gear.AFFIXES
 const Gems := Gear.GEMS
 const CLASSES: Array[StringName] = [&"brawler", &"summoner"]
 const BANDS := [1, 10, 20, 30, 40, 50, 60, 70, 80]
-# Auto at level 60 for Yuji and Megumi. Nobara and Panda use estimated shares.
-const CURSE_SHARE := {&"brawler": 0.2, &"summoner": 0.5, &"caster": 0.8, &"guardian": 0.2}
+# Auto at level 60 for Yuji and Megumi. Nobara uses estimated shares.
+const CURSE_SHARE := {&"brawler": 0.2, &"summoner": 0.5, &"caster": 0.8}
 # A usual upgrade for each rarity.
 const UPGRADES := [0, 2, 4, 7, 10, 15]
 const SETS := 60
@@ -361,7 +361,7 @@ func average_set(class_id: StringName, level: int, tier: int, source := 0, gems 
 func check_rings() -> void:
 	for class_id: StringName in Gear.ShopSets.NAMES:
 		var gear := Gear.new(class_id)
-		var physical := class_id in [&"brawler", &"guardian"]
+		var physical := class_id == &"brawler"
 		var stat := "physical_attack" if physical else "curse_attack"
 		check(gear.primary_stat("jade_ring") == "curse_attack", "Nhẫn cũ phẩm Hiếm phải giữ nguyên")
 		for id: String in ["jade_ring@3", "jade_ring@4#1", "ruby_ring" if physical else "moon_ring"]:

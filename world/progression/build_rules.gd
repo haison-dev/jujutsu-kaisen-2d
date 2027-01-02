@@ -1,5 +1,6 @@
 extends Resource
 
+const Classes := preload("res://characters/character_classes.gd")
 const ATTRIBUTES := ["strength", "vitality", "agility", "spirit"]
 
 @export var base: Dictionary[String, float]
@@ -108,7 +109,7 @@ func validation_error() -> String:
 		or base["energy_regen"] <= 0.0 or base["regen_interval"] <= 0.0 \
 		or base["mob_health_first"] <= 0.0 or base["mob_health_last"] < base["mob_health_first"] or curse_weights.size() != 11:
 		return "Invalid combat base stats."
-	if not classes.has_all(["brawler", "summoner", "caster", "guardian"]) or not potential.has_all(ATTRIBUTES):
+	if not classes.has_all(Classes.PROFILES.keys()) or not potential.has_all(ATTRIBUTES):
 		return "Missing class or attribute data."
 	for profession: String in classes:
 		var rules := classes[profession]

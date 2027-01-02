@@ -23,7 +23,6 @@ const SKILLS: Dictionary[StringName, Array] = {
 	&"brawler": ["manji_kick", "rapid_fists", "ground_breaker", "black_flash_chain"],
 	&"summoner": ["rabbit_escape", "max_elephant"],
 	&"caster": ["hammer_shock", "hammer_flash", "nail_forest", "linked_resonance"],
-	&"guardian": ["guard_stance", "horn_charge", "earthquake", "triple_core"],
 }
 
 # Everything one cast did.
@@ -83,7 +82,6 @@ func run() -> void:
 			&"brawler": check_yuji()
 			&"summoner": check_megumi()
 			&"caster": check_nobara()
-			&"guardian": check_panda()
 		if class_id != Classes.MEGUMI: check_shared_slot(class_id)
 		check_auto(class_id)
 		print("OK: eight slots of ", class_id)
@@ -540,71 +538,6 @@ func check_spared(class_id: StringName, slots: Array) -> void:
 		var report := perform(stage, slot, 6.0, true)
 		check(report.hurt[1] == 0 and stage.targets[1].slow_left == 0.0, "%s ô %d không chạm boss chỉ chọn bằng tay" % [class_id, slot])
 		stage.free()
-
-func check_panda() -> void:
-	# The shield is a share of his health, the reduction lasts four seconds and enemies come to him.
-	for choice: String in ["", "a", "b"]:
-		var stage := arena(Classes.PANDA, [Vector2(0, 0), Vector2(200, 0), Vector2(370, 0)], {} if choice.is_empty() else {"guard_stance": choice})
-		var before := stage.combat.lent_stat("reduction", stage.progress)
-		var from := stage.hero.position
-		perform_loose(stage, 5)
-		near(stage.combat.shield, stage.max_life * 0.12 * (1.5 if choice == "a" else 1.0), "Khiên của Thủ Thế, nhánh '%s'" % choice)
-		near(stage.combat.lent_stat("reduction", stage.progress), minf(before + 0.20, Rules.limits.reduction), "Giảm sát thương của Thủ Thế", 0.0001)
-		check(stage.hero.position.is_equal_approx(from), "Thủ Thế đứng tại chỗ")
-		near(ground_gap(stage, stage.targets[1], stage.hero.position), 130.0, "Kéo quái tới gần", 6.0)
-		check((ground_gap(stage, stage.targets[2], stage.hero.position) < 200.0) == (choice == "b"), "Chỉ Thách đấu kéo được quái ở xa")
-		check((stage.targets[1].slow_left > 0.0) == (choice == "b"), "Chỉ Thách đấu làm chậm")
-		check(stage.targets.all(func(target: Target) -> bool: return target.hp == target.max_hp), "Thủ Thế không gây sát thương")
-		run_for(stage, 3.5)
-		near(stage.combat.lent_stat("reduction", stage.progress), before, "Hết 4 giây thì hết giảm sát thương", 0.0001)
-		stage.free()
-	# It needs nobody, and practising alone in the open does not count.
-	var alone := arena(Classes.PANDA, [Vector2(3000, 0)])
-	alone.auto_combat.select_target(-1, alone.targets)
-	perform(alone, 5, 5.0)
-	check(alone.combat.shield > 0 and alone.progress.lessons.mastery.is_empty(), "Thủ Thế dùng được khi không có quái, nhưng không tính thành thục")
-	alone.free()
-	# Everyone on the way, and nobody beside it.
-	var stage := arena(Classes.PANDA, [Vector2(250, 0), Vector2(60, 0), Vector2(320, 0), Vector2(150, 200), Vector2(470, 0)])
-	var horn := perform(stage, 6, 1.0)
-	check_beats(horn, 6, 1, "Húc Sừng")
-	check(horn.blows == [1, 1, 1, 0, 0], "Húc Sừng đánh quái trên đường: %s" % [horn.blows])
-	near(horn.hurt[0], plain(stage, 6), "Sát thương Húc Sừng")
-	near(stage.targets[0].stun_left, 1.0 * (1.0 + stage.progress.stat("control")) - 0.66, "Húc Sừng làm choáng 1 giây", 0.05)
-	stage.free()
-	for choice: String in ["a", "b"]:
-		stage = arena(Classes.PANDA, [Vector2(250, 0), Vector2(150, 120)], {"horn_charge": choice})
-		horn = perform(stage, 6, 1.0)
-		check((horn.hurt[1] > 0) == (choice == "a"), "Chỉ Càn rộng tới được quái bên lề")
-		if choice == "b": near(stage.targets[0].stun_left, 1.6 * (1.0 + stage.progress.stat("control")) - 0.66, "Húc choáng lâu hơn", 0.05)
-		stage.free()
-	# Two rings. Whoever stands between them only feels the second.
-	var quakes: Array[Array] = []
-	for choice: String in ["", "a", "b"]:
-		stage = arena(Classes.PANDA, [Vector2.ZERO, Vector2(170, 0), Vector2(250, 0)], {} if choice.is_empty() else {"earthquake": choice})
-		var quake := perform(stage, 7)
-		check_beats(quake, 7, 2, "Địa Chấn")
-		quakes.append(quake.hurt)
-		check(quake.blows == ([2, 2, 1] if choice == "a" else [2, 1, 0]), "Hai vòng chấn động, nhánh '%s': %s" % [choice, quake.blows])
-		check(quake.strikes[1].radius > quake.strikes[0].radius, "Vòng sau rộng hơn")
-		if choice.is_empty(): near(quake.hurt[0], plain(stage, 7) * 2, "Sát thương Địa Chấn", 2.0)
-		stage.free()
-	near(quakes[2][0], quakes[0][0] * 1.25, "Dư chấn", 2.0)
-	# Three blows and a new shield.
-	var cores: Array[int] = []
-	for choice: String in ["", "a", "b"]:
-		stage = arena(Classes.PANDA, [Vector2.ZERO, Vector2(60, 0)], {} if choice.is_empty() else {"triple_core": choice})
-		var strike := perform(stage, 8)
-		check_beats(strike, 8, 3, "Tam Lõi Hợp Kích")
-		check(strike.blows == [3, 3], "Tam Lõi Hợp Kích: ba đòn mỗi quái: %s" % [strike.blows])
-		cores.append(strike.hurt[0])
-		near(stage.combat.shield, stage.max_life * (0.20 if choice == "b" else 0.10), "Khiên của Tam Lõi, nhánh '%s'" % choice)
-		if choice.is_empty(): near(strike.hurt[0], plain(stage, 8) * 3, "Sát thương Tam Lõi", 3.0)
-		stage.free()
-	near(cores[1], cores[0] * 1.2, "Hợp lực", 3.0)
-	check_spared(Classes.PANDA, [5, 6, 7, 8])
-	check_interruptions(Classes.PANDA)
-	print("OK: Panda's shield, pull, charge, rings and branches")
 
 func check_megumi() -> void:
 	for choice: String in ["", "a", "b"]:

@@ -30,18 +30,17 @@ func _init(fighter: Fighter = null) -> void:
 	var who := fighter.moves.who if fighter else "yuji"
 	var data := Rig.Stand.of(who)
 	var atlas := Rig.Stand.parts
-	var unit := Rig.UNIT * (Rig.Stand.PANDA_SCALE if who == "panda" else 1.0)
 	var part := StringName(data.art.head)
 	if fighter:
 		_uses_yuji = false
-		_stand_neck = Rig.Pieces.head_at(data, Rig.Stand.pose(who, 0.0)) * unit
+		_stand_neck = Rig.Pieces.head_at(data, Rig.Stand.pose(who, 0.0)) * Rig.UNIT
 	head.texture = atlas.texture
 	head.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	head.region_enabled = true
 	head.region_rect = atlas.region(part)
 	head.centered = false
 	head.offset = (Vector2(atlas.boxes[part].position) - data.chin) * atlas.zoom
-	head.scale = Vector2.ONE * unit * data.head_size / atlas.zoom
+	head.scale = Vector2.ONE * Rig.UNIT * data.head_size / atlas.zoom
 	head.name = "Head"
 	head.self_modulate = Color(0.88, 1.0, 1.0, 0.94)
 	spirit.add_child(head)

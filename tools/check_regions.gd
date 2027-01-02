@@ -1,11 +1,12 @@
 extends SceneTree
 
 # godot --headless --script res://tools/check_regions.gd
-# Add -- --only=saves, --only=endings, --only=<class> or --only=auto-<class> to run one part. Classes are brawler, summoner, caster and guardian.
+# Add -- --only=saves, --only=endings, --only=<class> or --only=auto-<class> to run one part. Classes are brawler, summoner and caster.
 const CAMPUS := preload("res://world/campus.tscn")
 const BossRig := preload("res://characters/enemies/story/layers/motion.gd")
 const Loadout := preload("res://tools/combat_loadout.gd")
 const HuntSave := preload("res://world/accounts/hunt_save.gd")
+const Spawn := preload("res://world/encounters/encounter_spawn.gd")
 const TICK := 1.0 / 60.0
 const FIRST_AREA := 9
 # Kills per minute with ordinary gear.
@@ -74,14 +75,9 @@ func giver(stage: CampusGame) -> int:
 	return stage.Npc.NANAMI if stage.map_index == stage.KAWASAKI else stage.Npc.ENVOY
 
 func clear_wave(stage: CampusGame) -> void:
-	const Curse := preload("res://characters/enemies/forest_curse.gd")
 	for actor in stage.targets:
 		for i in 40:
 			if actor.hp <= 0: break
-			if actor is Curse and actor.boss and actor.armor > 0.0:
-				# Simulate a separate opening after each boss attack.
-				actor.exposed_left = 0.0
-				actor.open_guard()
 			actor.take_hit(actor.max_hp)
 		check(actor.hp <= 0, "Không hạ được %s sau 40 đòn" % actor.title)
 
@@ -111,7 +107,29 @@ func check_zones() -> void:
 	for mission in stage.progress.story.chapters:
 		if mission.giver_area == 0: continue
 		check(stage.zones[mission.giver_area].is_haven, mission.id + " phải nhận ở khu an toàn")
+	check_farm_rosters(stage)
 	stage.free()
+
+func check_farm_rosters(stage: CampusGame) -> void:
+	var farms_by_monster: Dictionary[StringName, String] = {}
+	for zone in stage.zones:
+		var farm = zone.encounter
+		if farm == null or not farm.individual_respawn: continue
+		var roster: Dictionary[StringName, bool] = {}
+		for spawn in farm.spawns:
+			if spawn.kind in [Spawn.Kind.FOREST_BOSS, Spawn.Kind.SHRINE_BOSS]: continue
+			check(spawn.skin.is_empty() or spawn.has_skin(), "%s thiếu tranh %s" % [zone.title, spawn.skin])
+			var monster: StringName = spawn.skin if not spawn.skin.is_empty() else StringName("kind_%d" % spawn.kind)
+			roster[monster] = true
+		if roster.is_empty(): continue
+		check(roster.size() >= 2, "%s cần ít nhất hai loại quái thường" % zone.title)
+		var band: Vector2i = zone.REGION_LEVELS[zone.region]
+		if zone.area != stage.DETENTION_WING:
+			check(farm.mob_level >= band.x and farm.mob_level <= band.y, "%s có quái ngoài dải cấp" % zone.title)
+		for monster in roster:
+			var previous: String = farms_by_monster.get(monster, "")
+			check(previous.is_empty(), "%s dùng chung %s với %s" % [zone.title, monster, previous])
+			farms_by_monster[monster] = zone.title
 
 # Every chapter from S05 to S19, with a reload in the middle and one payout each.
 func check_story(class_id: StringName) -> void:
@@ -239,41 +257,182 @@ func check_potions() -> void:
 		check(stage.life == 1 + amount and not stage.progress.inventory.has(economy.HP), "Dùng thuốc không hồi đúng lượng")
 	stage.free()
 
-# Nanami is gone once S18 is accepted. The notebook keeps the two pages and never offers a talk.
 func check_boss_motion() -> void:
 	for id in [&"sukuna", &"todo", &"toji", &"hanami", &"mahito"]:
 		var rig := BossRig.new(id, load("res://characters/enemies/skins/%s.tres" % id).scale)
+		var has_runner := check(rig.runner is BossRig.Pieces, "%s thiếu bộ khớp chạy" % id)
+		if has_runner:
+			var arms: Array = rig.runner.set_data.art.arm
+			check(arms[0] != arms[1], "%s dùng chung hai mặt bàn tay khi chạy" % id)
+			if id != &"sukuna":
+				check(arms[0] == String(id) + "_run_far", "%s thiếu tay trong vẽ riêng" % id)
+				var data := rig.runner.set_data
+				var upper: Vector2 = data.elbow[0] - data.shoulder[0]
+				var lower: Vector2 = data.wrist[0] - data.elbow[0]
+				check(upper.cross(lower) < 0.0 and lower.x > 0.0 and lower.y < 0.0,
+					"%s gập ngược khuỷu tay trong" % id)
+				check(data.cuff[0] == data.wrist[0] and data.hand[0].is_equal_approx(lower),
+					"%s lệch trục cổ tay khi chạy" % id)
+			if id in [&"toji", &"hanami"]:
+				var parts := rig.runner.parts
+				check(parts.arm0.get_index() < parts.torso.get_index() and parts.torso.get_index() < parts.arm1.get_index()
+					and not parts.has("forearm"), "%s cắt ngang lớp vai khi vung tay" % id)
 		for side in [-1, 1]:
-			for fps in [30, 60, 120]:
-				rig.reset(Vector2.ZERO, -side)
-				var previous := Vector2.ZERO
-				var last := -1
-				var slip := 0.0
-				var swaps := 0
-				for frame in range(1, fps * 2 + 1):
-					var at := Vector2(side * 115.0 * frame / fps, 0)
-					rig.gait.advance(1.0 / fps, at, CampusGame.PROJECT, side, rig.size, rig.profile)
-					rig.sample(side, -1.0, false, 0.0)
-					var foot := rig.gait.planted
-					if not check(foot >= 0, "%s thiếu chân trụ" % id): break
-					var contact := at + rig.active.feet[foot] * rig.scale
-					if last == foot: slip = maxf(slip, previous.distance_to(contact))
-					elif last >= 0: swaps += 1
-					last = foot
-					previous = contact
-				check(swaps >= 2 and slip < 0.05, "%s hướng %d ở %d FPS đổi chân %d lần, trượt %.4f" % [id, side, fps, swaps, slip])
+			if has_runner:
+				for fps in [30, 60, 120]: check_boss_run(rig, side, fps)
 			rig.reset(Vector2.ZERO, -side)
+			check_relaxed_boss_arms(rig, "vừa xuất hiện")
+			rig.time = 0.7
+			rig.sample(side, -1.0, false, 0.0)
+			check_relaxed_boss_arms(rig, "đứng nghỉ")
 			rig.sample(side, 1.0, false, 160.0)
 			var hook: float = rig.pose.upper[1]
 			var socket := BossRig.Skins.point(rig.profile.sockets, 2)
 			var shoulder := BossRig.Pieces.trunk(rig.active.set_data, rig.pose, socket)
 			check(shoulder.distance_to(rig.pose.shoulder[1]) < 20.0, "%s kéo vai ra khỏi lưng" % id)
 			check(rig.active.fist(rig.pose, 0).y < rig.pose.hips.y, "%s hạ tay thủ xuống hông" % id)
+			rig.sample(side, 2.0, false, 160.0)
+			check_relaxed_boss_arms(rig, "thu tay sau đòn thường")
 			rig.sample(side, -1.0, false, 0.0)
 			check(is_equal_approx(rig.active.set_data.arm[1], 1.0), "%s chưa thu tay sau đòn thường" % id)
 			rig.sample(side, 1.0, true, 160.0)
 			check(rig.active == rig.release and absf(hook - rig.pose.upper[1]) > 0.1, "%s trùng dáng hai đòn" % id)
+			check_boss_swings(rig, side)
+			check_boss_idle_sprite(rig, side)
 		rig.free()
+
+func check_boss_run(rig: BossRig, side: int, fps: int) -> void:
+	rig.reset(Vector2.ZERO, -side)
+	var note := "%s hướng %d ở %d Hz: " % [rig.who, side, fps]
+	var anchor := 0.0
+	var last_foot := -1
+	var is_planted := false
+	var slip := 0.0
+	var swaps := 0
+	var previous := PackedVector2Array()
+	var moving_steps := PackedInt32Array()
+	var samples := 0
+	var max_step := 0.0
+	for frame in range(1, fps * 2 + 1):
+		var at := Vector2(side * 450.0 * frame / fps, 0)
+		rig.gait.advance(1.0 / fps, at, CampusGame.PROJECT, side, rig.size, rig.profile)
+		rig.sample(side, -1.0, false, 0.0)
+		if not check(not rig.combat.visible, note + "dùng tranh cận chiến khi chạy"): return
+		if rig.gait.run_weight < 1.0: continue
+		if not check(rig.active == rig.runner and rig.runner.visible and not rig.idle.visible,
+			note + "không hiện bộ khớp chạy"): return
+		var points := boss_run_joints(rig)
+		if previous.is_empty():
+			moving_steps.resize(points.size())
+		else:
+			samples += 1
+			for joint in points.size():
+				var step := points[joint].distance_to(previous[joint])
+				if step > 0.01: moving_steps[joint] += 1
+				max_step = maxf(max_step, step)
+		previous = points
+		var foot := rig.gait.planted
+		if foot < 0:
+			is_planted = false
+			continue
+		var contact_x := at.x + (rig.transform * rig.runner.feet[foot]).x
+		if is_planted and last_foot == foot:
+			slip = maxf(slip, absf(anchor - contact_x))
+		else:
+			if last_foot >= 0 and last_foot != foot: swaps += 1
+			anchor = contact_x
+		is_planted = true
+		last_foot = foot
+	check(swaps >= 2 and slip < 0.05, note + "đổi chân %d lần, chân trụ trượt %.4f" % [swaps, slip])
+	check(samples >= fps and max_step * fps < 3000.0, note + "khớp nhảy %.2f trong một bước" % max_step)
+	for joint in moving_steps.size():
+		check(moving_steps[joint] > 0.9 * samples,
+			note + "khớp %d chỉ đổi vị trí %d/%d bước" % [joint, moving_steps[joint], samples])
+
+func boss_run_joints(rig: BossRig) -> PackedVector2Array:
+	var joints := PackedVector2Array()
+	for limb in 2:
+		var leg: MeshInstance2D = rig.runner.parts["leg%d" % limb]
+		var knee: Vector2 = leg.material.get_shader_parameter("at")
+		for point: Vector2 in [knee, rig.runner.feet[limb], rig.runner.elbow(rig.pose, limb), rig.runner.fist(rig.pose, limb)]:
+			joints.append(rig.transform * point)
+	return joints
+
+func check_boss_idle_sprite(rig: BossRig, side: int) -> void:
+	rig.reset(Vector2.ZERO, -side)
+	var note := "%s hướng %d: " % [rig.who, side]
+	if not check(rig.idle != null and rig.idle.texture != null, note + "thiếu hình đứng nghỉ"): return
+	var image := rig.idle.texture.get_image()
+	if image.is_compressed(): image.decompress()
+	var painted := image.get_used_rect()
+	var height := painted.size.y * rig.idle.scale.y * rig.size
+	check(height > 250.0 and height < 310.0, note + "chiều cao dáng nghỉ %.2f" % height)
+	for phase: float in [-1.0, 0.0, 1.0, 2.0]:
+		rig.sample(side, phase, true, 0.0)
+		var rests := phase < 0.0 or phase >= 2.0
+		check(rig.idle.visible == rests and rig.active.visible != rests,
+			note + "hiện sai hình ở pha %.1f" % phase)
+		if rests:
+			var transform := rig.transform * rig.idle.transform
+			var sole_y := (transform * Vector2(0, painted.end.y + rig.idle.get_rect().position.y)).y
+			check(signf(transform.x.x) == side and absf(sole_y) <= 3.0, note + "sai hướng hoặc đế lệch %.2f" % sole_y)
+			var chest := rig.pose.hips.lerp(rig.pose.collar, 0.55)
+			var pixel := Vector2i(rig.idle.transform.affine_inverse() * chest - rig.idle.get_rect().position)
+			check(painted.has_point(pixel) and image.get_pixelv(pixel).a > 0.8, note + "điểm gắn đinh nằm ngoài thân")
+	rig.sample(side, 2.0, false, 0.0, false, true)
+	check(not rig.idle.visible and rig.active.visible, note + "chớp hình nghỉ khi nối đấm sang đá")
+	rig.sample(side, 2.0, false, 0.0, true)
+	check(rig.idle.visible and not rig.active.visible, note + "không về dáng nghỉ sau đá")
+	rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
+	rig.sample(side, -1.0, false, 0.0)
+	check(not rig.idle.visible and rig.active.visible and not rig.combat.visible, note + "dùng tranh đứng yên khi đang chạy")
+	for frame in 30:
+		rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
+	rig.sample(side, -1.0, false, 0.0)
+	check(rig.idle.visible and not rig.active.visible, note + "không về dáng nghỉ sau khi dừng")
+
+func check_relaxed_boss_arms(rig: BossRig, state: String) -> void:
+	check(rig.active == rig.stand, "%s chưa hiện dáng đứng khi %s" % [rig.who, state])
+	for arm in 2:
+		var elbow := rig.active.elbow(rig.pose, arm)
+		var fist := rig.active.fist(rig.pose, arm)
+		var upper := (elbow - rig.pose.shoulder[arm]).normalized()
+		var forearm := (fist - elbow).normalized()
+		check(upper.y > 0.8 and forearm.y > 0.8 and fist.y > rig.pose.hips.y,
+			"%s vung tay %d khi %s" % [rig.who, arm, state])
+
+func check_boss_swings(rig: BossRig, side: int) -> void:
+	const TIMING := preload("res://characters/enemies/forest_attack_timing.tres")
+	const DT := 1.0 / 120.0
+	var domain := BossRig.Domain.new(rig.who)
+	var cast_duration := TIMING.slam_charge_duration + TIMING.slam_recovery_duration
+	for is_domain: bool in [false, true]:
+		rig.reset(Vector2.ZERO, -side)
+		var last_hand := rig.transform * rig.active.fist(rig.pose, 0)
+		var last_elbow := rig.transform * rig.active.elbow(rig.pose, 0)
+		var max_step := 0.0
+		var strikes := 0
+		if is_domain: domain.open(Vector2.ZERO, Vector2.ZERO)
+		while (domain.running if is_domain else rig.time < cast_duration):
+			rig.time += DT
+			var phase := rig.time / TIMING.slam_charge_duration
+			if is_domain:
+				var cuts := domain.advance(DT)
+				phase = rig._domain_pose(domain) if domain.running else 2.0
+				if cuts > 0 and absf(phase - 1.0) < 0.01: strikes += cuts
+			elif phase > 1.0:
+				phase = 1.0 + (rig.time - TIMING.slam_charge_duration) / TIMING.slam_recovery_duration
+			rig.sample(side, phase, true, 220.0)
+			var hand := rig.transform * rig.active.fist(rig.pose, 0)
+			var elbow := rig.transform * rig.active.elbow(rig.pose, 0)
+			max_step = maxf(max_step, maxf(last_hand.distance_to(hand), last_elbow.distance_to(elbow)))
+			last_hand = hand
+			last_elbow = elbow
+		var attack := "pha đặc biệt" if is_domain else "tung chiêu"
+		check(max_step < 10.0, "%s %s hướng %d giật tay %.2f trong một bước 120 Hz" % [rig.who, attack, side, max_step])
+		check(is_equal_approx(rig.active.set_data.arm[0], 1.0), "%s chưa thu tay sau %s" % [rig.who, attack])
+		check_relaxed_boss_arms(rig, "thu tay sau " + attack)
+		if is_domain: check(strikes == domain.rules.beats.size(), "%s không khớp động tác với từng nhịp" % rig.who)
 
 # Boss health follows the boss level and the difficulty of its fight, never the player.
 func check_boss_health() -> void:
@@ -901,11 +1060,11 @@ func run() -> void:
 		if only in ["", "endings"]:
 			check_spoils()
 			check_covered_panels()
-		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 			if only not in ["", String(class_id)]: continue
 			check_story(class_id)
 			check_hunts(class_id)
-		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 			if only in ["", "auto-" + String(class_id)]: check_auto(class_id)
 	finish()
 

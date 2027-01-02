@@ -8,72 +8,96 @@ script = ExtResource("2")
 id = &"detention_0"
 kind = 7
 position = Vector2(900, 760)
+skin = &"iron_jaw"
+skin_title = "Khuyển mõm sắt"
 
 [sub_resource type="Resource" id="detention_1"]
 script = ExtResource("2")
 id = &"detention_1"
 kind = 7
 position = Vector2(930, 1290)
+skin = &"chain_blind"
+skin_title = "Kẻ bịt mắt"
 
 [sub_resource type="Resource" id="detention_2"]
 script = ExtResource("2")
 id = &"detention_2"
 kind = 7
 position = Vector2(1270, 1040)
+skin = &"iron_jaw"
+skin_title = "Khuyển mõm sắt"
 
 [sub_resource type="Resource" id="detention_3"]
 script = ExtResource("2")
 id = &"detention_3"
 kind = 7
 position = Vector2(1420, 1500)
+skin = &"chain_blind"
+skin_title = "Kẻ bịt mắt"
 
 [sub_resource type="Resource" id="detention_4"]
 script = ExtResource("2")
 id = &"detention_4"
 kind = 7
 position = Vector2(1560, 730)
+skin = &"iron_jaw"
+skin_title = "Khuyển mõm sắt"
 
 [sub_resource type="Resource" id="detention_5"]
 script = ExtResource("2")
 id = &"detention_5"
 kind = 7
 position = Vector2(1790, 1230)
+skin = &"chain_blind"
+skin_title = "Kẻ bịt mắt"
 
 [sub_resource type="Resource" id="detention_6"]
 script = ExtResource("2")
 id = &"detention_6"
 kind = 7
 position = Vector2(2050, 900)
+skin = &"iron_jaw"
+skin_title = "Khuyển mõm sắt"
 
 [sub_resource type="Resource" id="detention_7"]
 script = ExtResource("2")
 id = &"detention_7"
 kind = 7
 position = Vector2(2130, 1520)
+skin = &"chain_blind"
+skin_title = "Kẻ bịt mắt"
 
 [sub_resource type="Resource" id="detention_8"]
 script = ExtResource("2")
 id = &"detention_8"
 kind = 7
 position = Vector2(2400, 1190)
+skin = &"iron_jaw"
+skin_title = "Khuyển mõm sắt"
 
 [sub_resource type="Resource" id="detention_9"]
 script = ExtResource("2")
 id = &"detention_9"
 kind = 7
 position = Vector2(2620, 760)
+skin = &"chain_blind"
+skin_title = "Kẻ bịt mắt"
 
 [sub_resource type="Resource" id="detention_10"]
 script = ExtResource("2")
 id = &"detention_10"
 kind = 7
 position = Vector2(2740, 1480)
+skin = &"iron_jaw"
+skin_title = "Khuyển mõm sắt"
 
 [sub_resource type="Resource" id="detention_11"]
 script = ExtResource("2")
 id = &"detention_11"
 kind = 7
 position = Vector2(2960, 1080)
+skin = &"chain_blind"
+skin_title = "Kẻ bịt mắt"
 
 [resource]
 script = ExtResource("1")

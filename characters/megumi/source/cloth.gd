@@ -3,7 +3,6 @@ extends "res://characters/megumi/source/base_cut.gd"
 const INSIDE := Color8(17, 14, 24)
 
 func prepare(picture: String, eye: Rect2) -> void:
-	dark = Color8(31, 27, 43); lit = Color8(54, 47, 80)
 	cloth = 1.12
 	start(eye, picture)
 

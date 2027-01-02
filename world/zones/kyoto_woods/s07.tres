@@ -9,36 +9,48 @@ script = ExtResource("spawn")
 id = &"s07_0_0"
 kind = 0
 position = Vector2(1296, 1046.1)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s07_0_1"]
 script = ExtResource("spawn")
 id = &"s07_0_1"
 kind = 0
 position = Vector2(1672.8, 1606.4)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s07_0_2"]
 script = ExtResource("spawn")
 id = &"s07_0_2"
 kind = 0
 position = Vector2(2049.6, 1286.2)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="s07_0_3"]
 script = ExtResource("spawn")
 id = &"s07_0_3"
 kind = 1
 position = Vector2(2426.4, 1046.1)
+skin = &"antler_root"
+skin_title = "Rễ sừng"
 
 [sub_resource type="Resource" id="s07_0_4"]
 script = ExtResource("spawn")
 id = &"s07_0_4"
 kind = 1
 position = Vector2(2803.2, 1606.4)
+skin = &"antler_root"
+skin_title = "Rễ sừng"
 
 [sub_resource type="Resource" id="s07_0_5"]
 script = ExtResource("spawn")
 id = &"s07_0_5"
 kind = 1
 position = Vector2(3180, 1286.2)
+skin = &"antler_root"
+skin_title = "Rễ sừng"
 
 [sub_resource type="Resource" id="s07_1_0"]
 script = ExtResource("spawn")
@@ -51,7 +63,6 @@ skin_title = "Todo Aoi"
 hp = 9970
 wave = 1
 armor = 0.5
-counters = 3
 
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
@@ -79,10 +90,10 @@ boss_hp = 9063
 exp = 6940000
 yen = 360
 briefing = PackedStringArray("Chào mừng tới Cao chuyên Kyoto. Buổi giao lưu diễn ra ở khu rừng phía đông.", "Đội nào thanh tẩy chú linh cấp hai trước thì đội đó thắng.")
-encounter = PackedStringArray("Todo Aoi chặn đường và thách em đấu tập.", "Né sang bên khi Todo hạ vai. Em có 1,2 giây để phản công.")
+encounter = PackedStringArray("Todo Aoi chặn đường và thách em đấu tập.", "Thắng Todo để kết thúc trận đấu tập.")
 turning_point = PackedStringArray("Todo dừng tay và hỏi em thích mẫu người thế nào.", "Câu trả lời của em khiến cậu ấy bật khóc và nhận em là bạn tri kỷ.")
 aftermath = PackedStringArray("Ở các ngả khác, Maki đấu Miwa rồi Mai, Nobara đấu Nishimiya.", "Bỗng nhiên, một màn chắn lạ phủ xuống khu rừng.")
 search = "Thanh tẩy chú linh nhỏ trong rừng"
-objective = "Phản công Todo ba lần"
+objective = "Thắng Todo trong trận đấu tập"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")

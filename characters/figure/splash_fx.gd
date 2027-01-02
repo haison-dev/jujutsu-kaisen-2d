@@ -18,13 +18,11 @@ var _impacts: Array[Impact] = []
 var _brush := Brush.new()
 var _shadow := Shadow.new()
 var _path := PackedVector2Array()
-var _stone := PackedVector2Array()
 
 func _init() -> void:
 	z_index = 1
 	texture_filter = TEXTURE_FILTER_LINEAR
 	_path.resize(SEGMENTS + 1)
-	_stone.resize(4)
 	_brush.draw.connect(_draw_impacts)
 	add_child(_brush)
 
@@ -62,7 +60,6 @@ func _draw_impacts() -> void:
 				Flash.flash_core(_brush, hit.origin + Vector2.UP * 24, t)
 			Classes.MEGUMI: _draw_claws(reach, t, fade)
 			Classes.NOBARA: _draw_threads(reach, t, fade)
-			Classes.PANDA: _draw_faults(reach, t, fade)
 	_brush.draw_set_transform(Vector2.ZERO, 0)
 
 func _bend_path(start: Vector2, end: Vector2, bend: Vector2, frequency: float, phase: float) -> void:
@@ -104,24 +101,3 @@ func _draw_threads(reach: Vector2, t: float, fade: float) -> void:
 		_brush.trace(_path, Brush.PINK, THREAD, 4.0, fade)
 		_brush.nail(tip, axis, .8, Brush.PINK, fade)
 		_brush.glint(_path[mini(SEGMENTS, floori(t * SEGMENTS * 2.0))], 15.0, Brush.PINK, fade)
-
-func _draw_faults(reach: Vector2, t: float, fade: float) -> void:
-	_brush.halo(Vector2.ZERO, reach.x * .43, Brush.GOLD, fade * .66)
-	for i in 5:
-		var ray := Vector2.from_angle(i * TAU / 5.0 + .17) * reach
-		var side := ray.orthogonal() * .24
-		var tip := ray * (.85 + .11 * sin(i * 4.0))
-		var start := tip - side
-		var end := tip + side
-		_shadow.sweep(_brush, start, end, -reach.y * .1, 19 * fade, Color(Brush.GOLD, fade))
-		_shadow.sweep(_brush, start, end, -reach.y * .1, 6 * fade, Color(Brush.LIGHT, fade))
-		_bend_path(Vector2.ZERO, tip, side * .31, 13.8, i)
-		_brush.trace(_path, Brush.INK, Brush.GOLD, 6.0, fade)
-		var rock := tip * (.47 + .53 * t) + Vector2.UP * (44 + i * 9) * 4.0 * t * (1.0 - t)
-		var edge := Vector2.from_angle(i + t * 7.0) * (7 + i)
-		_stone[0] = rock - edge
-		_stone[1] = rock + edge.orthogonal()
-		_stone[2] = rock + edge
-		_stone[3] = rock - edge.orthogonal() * .55
-		_brush.draw_colored_polygon(_stone, Color(Brush.INK, fade))
-		_brush.draw_line(_stone[0], _stone[1], Color(Brush.GOLD, fade), 3.0, true)

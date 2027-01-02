@@ -454,7 +454,7 @@ func run() -> void:
 			if argument.begins_with("--only="): only = argument.get_slice("=", 1)
 		if only in ["", "rules"]:
 			for case in [check_bands, check_entry, check_run, check_returns, check_auto_radius, check_tournament, check_losses, check_unsaved_reward, check_redeem, check_saves]: case.call()
-		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 			if only in ["", String(class_id)]: check_auto(class_id)
 	finish()
 

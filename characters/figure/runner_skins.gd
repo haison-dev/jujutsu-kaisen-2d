@@ -7,11 +7,10 @@ const COMMON := {"hood": 0.19, "art": {"torso": "run_torso", "arm": ["run_far_ar
 # Painted over Yuji's run: every joint is his, moved with the picture.
 const MEGUMI := preload("res://characters/megumi/run_skin.gd").JOINTS
 const NOBARA := preload("res://characters/nobara/run_skin.gd").JOINTS
-const PANDA := preload("res://characters/panda/run_skin.gd").JOINTS
 const POINTS := ["origin", "neck", "collar", "shoulder", "elbow", "wrist", "cuff", "hip", "knee", "ankle", "ball", "web", "web_ink"]
 
 static func of(id: String) -> Dictionary:
-	var row: Dictionary = {"megumi": MEGUMI, "nobara": NOBARA, "panda": PANDA}[id]
+	var row: Dictionary = {"megumi": MEGUMI, "nobara": NOBARA}[id]
 	# Share the joint template before Yuji's costume widths are applied.
 	var d := Master.COMMON.duplicate(true)
 	d.merge(Master.RUN.duplicate(true), true)

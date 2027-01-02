@@ -8,48 +8,64 @@ script = ExtResource("2")
 id = &"shrine_0"
 kind = 0
 position = Vector2(900, 730)
+skin = &"shrine_mask"
+skin_title = "Mặt nạ đền"
 
 [sub_resource type="Resource" id="shrine_1"]
 script = ExtResource("2")
 id = &"shrine_1"
 kind = 1
 position = Vector2(1100, 1280)
+skin = &"grave_spider"
+skin_title = "Nhện bùa"
 
 [sub_resource type="Resource" id="shrine_2"]
 script = ExtResource("2")
 id = &"shrine_2"
 kind = 0
 position = Vector2(1450, 984)
+skin = &"shrine_mask"
+skin_title = "Mặt nạ đền"
 
 [sub_resource type="Resource" id="shrine_3"]
 script = ExtResource("2")
 id = &"shrine_3"
 kind = 1
 position = Vector2(1720, 625)
+skin = &"grave_spider"
+skin_title = "Nhện bùa"
 
 [sub_resource type="Resource" id="shrine_4"]
 script = ExtResource("2")
 id = &"shrine_4"
 kind = 0
 position = Vector2(1775, 1520)
+skin = &"shrine_mask"
+skin_title = "Mặt nạ đền"
 
 [sub_resource type="Resource" id="shrine_5"]
 script = ExtResource("2")
 id = &"shrine_5"
 kind = 1
 position = Vector2(2170, 1135)
+skin = &"grave_spider"
+skin_title = "Nhện bùa"
 
 [sub_resource type="Resource" id="shrine_6"]
 script = ExtResource("2")
 id = &"shrine_6"
 kind = 0
 position = Vector2(2640, 655)
+skin = &"shrine_mask"
+skin_title = "Mặt nạ đền"
 
 [sub_resource type="Resource" id="shrine_7"]
 script = ExtResource("2")
 id = &"shrine_7"
 kind = 1
 position = Vector2(2790, 1450)
+skin = &"grave_spider"
+skin_title = "Nhện bùa"
 
 [sub_resource type="Resource" id="shrine_8"]
 script = ExtResource("2")

@@ -56,26 +56,8 @@ const NAIL_LESSONS := {
 	"linked_resonance": {"title": "Cộng Hưởng Liên Kết", "step": 4, "min_character_level": 50, "goal": "Đạt cấp 50",
 		"power": 16, "extra": 8, "note": "Đánh xuyên giáp mọi mục tiêu đang ghim đinh. Nhiều đinh thì mạnh hơn.", "effect": "Sát thương mỗi mục tiêu"},
 }
-const CORE_LESSONS := {
-	"panda_rush": {"title": "Lao húc", "step": 1, "min_character_level": 0, "goal": "Nhận bài tập của Gojo",
-		"power": 4, "extra": 2, "note": "Lao tới húc văng, làm choáng quái quanh mục tiêu.", "effect": "Sát thương diện rộng"},
-	"ground_slam": {"title": "Đập đất", "step": 2, "min_character_level": 0, "goal": "Lao húc vào người rơm",
-		"power": 4, "extra": 2, "note": "Đánh quái quanh người, làm chậm chúng và tạo khiên.", "effect": "Sát thương diện rộng"},
-	"drumming_beat": {"title": "Kích Chấn Chưởng", "step": 3, "min_character_level": 0, "goal": "Hoàn thành bài tập",
-		"power": 10, "extra": 5, "note": "Chưởng lực của Lõi Khỉ đột truyền xuyên qua giáp.", "effect": "Sát thương"},
-	"gorilla_core": {"title": "Lõi Khỉ đột", "step": 4, "min_character_level": 0, "goal": "Hoàn thành Rừng trúc",
-		"power": 10, "extra": 5, "note": "Chuyển sang Lõi Khỉ đột để tăng sát thương.", "effect": "Sát thương khi bật"},
-	"guard_stance": {"title": "Thủ Thế", "step": 4, "min_character_level": 15, "goal": "Đạt cấp 15", "value": 12.0, "unit": "% HP",
-		"power": 8, "extra": 4, "note": "Tạo khiên, giảm sát thương nhận trong 4 giây và kéo quái gần vào mình.", "effect": "Khiên"},
-	"horn_charge": {"title": "Húc Sừng", "step": 4, "min_character_level": 25, "goal": "Đạt cấp 25",
-		"power": 8, "extra": 4, "note": "Lõi Tam Giác Long lao thẳng, đánh và làm choáng quái trên đường.", "effect": "Sát thương trên đường"},
-	"earthquake": {"title": "Địa Chấn", "step": 4, "min_character_level": 35, "goal": "Đạt cấp 35",
-		"power": 4, "extra": 2, "note": "Nện xuống đất tạo hai vòng chấn động nối tiếp.", "effect": "Sát thương mỗi vòng"},
-	"triple_core": {"title": "Tam Lõi Hợp Kích", "step": 4, "min_character_level": 50, "goal": "Đạt cấp 50",
-		"power": 8, "extra": 4, "note": "Ba lõi cùng đánh quanh người rồi dựng lại khiên.", "effect": "Sát thương mỗi đòn"},
-}
 const Classes := preload("res://characters/character_classes.gd")
-const BOOKS := {Classes.YUJI: LESSONS, Classes.MEGUMI: SPIRIT_LESSONS, Classes.NOBARA: NAIL_LESSONS, Classes.PANDA: CORE_LESSONS}
+const BOOKS := {Classes.YUJI: LESSONS, Classes.MEGUMI: SPIRIT_LESSONS, Classes.NOBARA: NAIL_LESSONS}
 # The basic attack of each class. Everyone knows it from the start, so it stays out of the books above,
 # which list what can be learned, unlocked and branched. "bar" names its row in the mastery goals.
 const BASICS := {
@@ -85,8 +67,6 @@ const BASICS := {
 		"note": "Áp sát rồi ra đòn tay không. Lên cấp thì đánh nhanh và mạnh hơn, thức thần không đổi.", "effect": "Sát thương đánh thường"},
 	Classes.NOBARA: {"id": "basic_nail", "bar": "basic_nail", "title": "Đinh Chú Lực",
 		"note": "Vung búa phóng từng chiếc đinh bọc chú lực. Lên cấp thì phóng nhanh và mạnh hơn.", "effect": "Sát thương đánh thường"},
-	Classes.PANDA: {"id": "basic_paw", "bar": "basic_paw", "title": "Quyền Gấu Trúc",
-		"note": "Ba cú đấm nặng tay của Panda. Lên cấp thì đấm nhanh và mạnh hơn.", "effect": "Sát thương đánh thường"},
 }
 # Older saves awarded this many points per character level, starting at the given level.
 const LEGACY_POINTS := {2: 1, 10: 2, 20: 3, 40: 4, 60: 5}

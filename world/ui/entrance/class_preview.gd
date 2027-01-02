@@ -10,13 +10,12 @@ const GOLD := Color("ffda89")
 const CREAM := Color("fff3d8")
 const FONT := preload("res://world/ui/art/FiraSansCondensed-Bold.ttf")
 const Classes := preload("res://characters/character_classes.gd")
-const CLASSES: Array[StringName] = [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA, Classes.PANDA]
-const STYLES := ["Cận chiến  ·  Thể thuật", "Tầm xa  ·  Thức thần", "Tầm xa  ·  Đinh chú lực", "Cận chiến  ·  Chống chịu"]
+const CLASSES: Array[StringName] = [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA]
+const STYLES := ["Cận chiến  ·  Thể thuật", "Tầm xa  ·  Thức thần", "Tầm xa  ·  Đinh chú lực"]
 const TACTICS := [
 	["Áp sát bằng chuỗi đấm liên tiếp.", "Dùng Hắc Thiểm để dồn sát thương."],
 	["Gọi Ngọc Khuyển bám theo đối thủ.", "Dùng Cóc giữ chân rồi gọi Nue."],
 	["Ghim đinh vào mục tiêu từ xa.", "Kích nổ đinh khi quái tụ lại."],
-	["Lao vào giữa nhóm quái.", "Dùng lõi Gorilla để tăng sức mạnh."]
 ]
 const FEET := Vector2(955, 794)
 var rig: Node2D
@@ -95,6 +94,8 @@ static func draw_choice(control: Button, index: int, caption: String, detail: St
 		control.draw_texture_rect(CharacterPreview.Megumi.HEAD, Rect2(center-Vector2.ONE*39,Vector2.ONE*78),false)
 	elif index >= 0 and CLASSES[index] in ClassIcons.SHEETS:
 		ClassIcons.face(control, CLASSES[index], center, 41)
+	elif control.disabled:
+		control.draw_line(center - Vector2(19, 0), center + Vector2(19, 0), Look.TAN, 5, true)
 	else:
 		for axis in [Vector2.RIGHT,Vector2.DOWN]:
 			control.draw_line(center-19*axis,center+19*axis,GOLD,5,true)

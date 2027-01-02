@@ -9,30 +9,40 @@ script = ExtResource("spawn")
 id = &"s16_0_0"
 kind = 0
 position = Vector2(1296, 1049.8)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="s16_0_1"]
 script = ExtResource("spawn")
 id = &"s16_0_1"
 kind = 0
 position = Vector2(1565.1, 1601)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="s16_0_2"]
 script = ExtResource("spawn")
 id = &"s16_0_2"
 kind = 0
 position = Vector2(1834.3, 1286)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="s16_0_3"]
 script = ExtResource("spawn")
 id = &"s16_0_3"
 kind = 0
 position = Vector2(2103.4, 1049.8)
+skin = &"ember_maw"
+skin_title = "Đốm lửa"
 
 [sub_resource type="Resource" id="s16_0_4"]
 script = ExtResource("spawn")
 id = &"s16_0_4"
 kind = 7
 position = Vector2(2372.6, 1601)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="s16_0_5"]
@@ -40,6 +50,8 @@ script = ExtResource("spawn")
 id = &"s16_0_5"
 kind = 7
 position = Vector2(2641.7, 1286)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="s16_0_6"]
@@ -47,6 +59,8 @@ script = ExtResource("spawn")
 id = &"s16_0_6"
 kind = 7
 position = Vector2(2910.9, 1049.8)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="s16_0_7"]
@@ -54,6 +68,8 @@ script = ExtResource("spawn")
 id = &"s16_0_7"
 kind = 7
 position = Vector2(3180, 1601)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 
 [sub_resource type="Resource" id="s16_1_0"]
@@ -94,6 +110,8 @@ script = ExtResource("spawn")
 id = &"s16_1_3"
 kind = 7
 position = Vector2(2238, 1049.8)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 wave = 1
 
@@ -102,6 +120,8 @@ script = ExtResource("spawn")
 id = &"s16_1_4"
 kind = 7
 position = Vector2(2552, 1601)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 wave = 1
 
@@ -110,6 +130,8 @@ script = ExtResource("spawn")
 id = &"s16_1_5"
 kind = 7
 position = Vector2(2866, 1286)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 wave = 1
 
@@ -118,6 +140,8 @@ script = ExtResource("spawn")
 id = &"s16_1_6"
 kind = 7
 position = Vector2(3180, 1049.8)
+skin = &"ash_knuckle"
+skin_title = "Chú linh đại lộ"
 title = "Chú linh đại lộ"
 wave = 1
 

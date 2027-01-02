@@ -6,7 +6,7 @@
 2. Chọn **Đăng ký**, nhập tên đăng nhập dài 3–24 ký tự (bắt đầu bằng chữ, dùng a–z, số, dấu gạch dưới hoặc gạch ngang) và mật khẩu riêng cho bản thử dài ít nhất 8 ký tự. Sau đó đăng nhập.
 3. Chọn một ô trống, chọn lớp, nhập tên nhân vật và bấm **Tạo và vào game**. Tài khoản và tiến độ được lưu trên máy. Có thể dùng tài khoản thử mới để giữ riêng tiến độ đang chơi.
 
-Tạo nhân vật mới để chơi từ cấp 1 trong bản phát hành. Mục **Nhân vật test** chỉ xuất hiện ở bản debug sau khi đăng nhập. Yuji, Megumi, Nobara và Panda ở mục này có cấp 80, đủ kỹ năng và Lãnh địa, mở sẵn các khu vực và dùng bản lưu riêng.
+Tạo nhân vật mới để chơi từ cấp 1 trong bản phát hành. Mục **Nhân vật test** chỉ xuất hiện ở bản debug sau khi đăng nhập. Yuji, Megumi và Nobara ở mục này có cấp 80, đủ kỹ năng và Lãnh địa, mở sẵn các khu vực và dùng bản lưu riêng.
 
 Bản thử chưa ký số. Có thể đối chiếu mã SHA-256 của gói ZIP với mã đi kèm khi nhận gói.
 

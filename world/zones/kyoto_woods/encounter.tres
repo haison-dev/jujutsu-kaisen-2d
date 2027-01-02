@@ -8,12 +8,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_0"
 kind = 0
 position = Vector2(1165.2, 707.8)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_1"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_1"
 kind = 7
 position = Vector2(1623.6, 735.8)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_2"]
@@ -21,12 +25,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_2"
 kind = 0
 position = Vector2(1972.8, 763.8)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_3"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_3"
 kind = 7
 position = Vector2(2431.2, 721.8)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_4"]
@@ -34,12 +42,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_4"
 kind = 0
 position = Vector2(2780.4, 749.8)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_5"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_5"
 kind = 7
 position = Vector2(3238.8, 707.8)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_6"]
@@ -47,6 +59,8 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_6"
 kind = 7
 position = Vector2(1392, 1113.9)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_7"]
@@ -54,12 +68,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_7"
 kind = 0
 position = Vector2(1741.2, 1141.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_8"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_8"
 kind = 7
 position = Vector2(2199.6, 1099.9)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_9"]
@@ -67,12 +85,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_9"
 kind = 0
 position = Vector2(2548.8, 1127.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_10"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_10"
 kind = 7
 position = Vector2(3007.2, 1085.9)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_11"]
@@ -80,18 +102,24 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_11"
 kind = 0
 position = Vector2(3356.4, 1113.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_12"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_12"
 kind = 0
 position = Vector2(1258.8, 1519.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_13"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_13"
 kind = 7
 position = Vector2(1608, 1477.9)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_14"]
@@ -99,12 +127,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_14"
 kind = 0
 position = Vector2(1957.2, 1505.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_15"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_15"
 kind = 7
 position = Vector2(2415.6, 1463.9)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_16"]
@@ -112,12 +144,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_16"
 kind = 0
 position = Vector2(2764.8, 1491.9)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_17"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_17"
 kind = 7
 position = Vector2(3223.2, 1519.9)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_18"]
@@ -125,6 +161,8 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_18"
 kind = 7
 position = Vector2(1376.4, 1856)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_19"]
@@ -132,12 +170,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_19"
 kind = 0
 position = Vector2(1834.8, 1884)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_20"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_20"
 kind = 7
 position = Vector2(2184, 1842)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_21"]
@@ -145,12 +187,16 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_21"
 kind = 0
 position = Vector2(2533.2, 1870)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [sub_resource type="Resource" id="kyoto_woods_22"]
 script = ExtResource("spawn")
 id = &"kyoto_woods_22"
 kind = 7
 position = Vector2(2991.6, 1898)
+skin = &"antler_root"
+skin_title = "Chú linh rừng"
 title = "Chú linh rừng"
 
 [sub_resource type="Resource" id="kyoto_woods_23"]
@@ -158,6 +204,8 @@ script = ExtResource("spawn")
 id = &"kyoto_woods_23"
 kind = 0
 position = Vector2(3340.8, 1856)
+skin = &"bud_hopper"
+skin_title = "Nụ độc"
 
 [resource]
 script = ExtResource("encounter")

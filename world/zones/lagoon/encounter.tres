@@ -8,12 +8,16 @@ script = ExtResource("spawn")
 id = &"lagoon_0"
 kind = 1
 position = Vector2(1165.2, 651.4)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_1"]
 script = ExtResource("spawn")
 id = &"lagoon_1"
 kind = 7
 position = Vector2(1623.6, 679.4)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_2"]
@@ -21,12 +25,16 @@ script = ExtResource("spawn")
 id = &"lagoon_2"
 kind = 1
 position = Vector2(1972.8, 707.4)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_3"]
 script = ExtResource("spawn")
 id = &"lagoon_3"
 kind = 7
 position = Vector2(2431.2, 665.4)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_4"]
@@ -34,12 +42,16 @@ script = ExtResource("spawn")
 id = &"lagoon_4"
 kind = 1
 position = Vector2(2780.4, 693.4)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_5"]
 script = ExtResource("spawn")
 id = &"lagoon_5"
 kind = 7
 position = Vector2(3238.8, 651.4)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_6"]
@@ -47,6 +59,8 @@ script = ExtResource("spawn")
 id = &"lagoon_6"
 kind = 7
 position = Vector2(1392, 1076.3)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_7"]
@@ -54,12 +68,16 @@ script = ExtResource("spawn")
 id = &"lagoon_7"
 kind = 1
 position = Vector2(1741.2, 1104.3)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_8"]
 script = ExtResource("spawn")
 id = &"lagoon_8"
 kind = 7
 position = Vector2(2199.6, 1062.3)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_9"]
@@ -67,12 +85,16 @@ script = ExtResource("spawn")
 id = &"lagoon_9"
 kind = 1
 position = Vector2(2548.8, 1090.3)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_10"]
 script = ExtResource("spawn")
 id = &"lagoon_10"
 kind = 7
 position = Vector2(3007.2, 1048.3)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_11"]
@@ -80,18 +102,24 @@ script = ExtResource("spawn")
 id = &"lagoon_11"
 kind = 1
 position = Vector2(3356.4, 1076.3)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_12"]
 script = ExtResource("spawn")
 id = &"lagoon_12"
 kind = 1
 position = Vector2(1258.8, 1501.1)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_13"]
 script = ExtResource("spawn")
 id = &"lagoon_13"
 kind = 7
 position = Vector2(1608, 1459.1)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_14"]
@@ -99,12 +127,16 @@ script = ExtResource("spawn")
 id = &"lagoon_14"
 kind = 1
 position = Vector2(1957.2, 1487.1)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_15"]
 script = ExtResource("spawn")
 id = &"lagoon_15"
 kind = 7
 position = Vector2(2415.6, 1445.1)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_16"]
@@ -112,12 +144,16 @@ script = ExtResource("spawn")
 id = &"lagoon_16"
 kind = 1
 position = Vector2(2764.8, 1473.1)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_17"]
 script = ExtResource("spawn")
 id = &"lagoon_17"
 kind = 7
 position = Vector2(3223.2, 1501.1)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_18"]
@@ -125,6 +161,8 @@ script = ExtResource("spawn")
 id = &"lagoon_18"
 kind = 7
 position = Vector2(1376.4, 1856)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_19"]
@@ -132,12 +170,16 @@ script = ExtResource("spawn")
 id = &"lagoon_19"
 kind = 1
 position = Vector2(1834.8, 1884)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_20"]
 script = ExtResource("spawn")
 id = &"lagoon_20"
 kind = 7
 position = Vector2(2184, 1842)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_21"]
@@ -145,12 +187,16 @@ script = ExtResource("spawn")
 id = &"lagoon_21"
 kind = 1
 position = Vector2(2533.2, 1870)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [sub_resource type="Resource" id="lagoon_22"]
 script = ExtResource("spawn")
 id = &"lagoon_22"
 kind = 7
 position = Vector2(2991.6, 1898)
+skin = &"reef_fang"
+skin_title = "Chú linh bãi đá"
 title = "Chú linh bãi đá"
 
 [sub_resource type="Resource" id="lagoon_23"]
@@ -158,6 +204,8 @@ script = ExtResource("spawn")
 id = &"lagoon_23"
 kind = 1
 position = Vector2(3340.8, 1856)
+skin = &"nautilus"
+skin_title = "Bạch tuộc vỏ ốc"
 
 [resource]
 script = ExtResource("encounter")

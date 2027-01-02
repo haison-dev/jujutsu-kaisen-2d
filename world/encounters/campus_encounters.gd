@@ -120,6 +120,8 @@ func validation_error() -> String:
 	if not error.is_empty(): return "Finger Bearer skills: " + error
 	error = StoryCurse.BOSS_CAST.validation_error(12)
 	if not error.is_empty(): return "Boss attacks: " + error
+	error = StoryCurse.FINGER_IDLE.validation_error(1)
+	if not error.is_empty(): return "Finger Bearer idle: " + error
 	error = TrialTarget.STEPS.validation_error(12)
 	if not error.is_empty(): return "Trial poses: " + error
 	return Curse.resource_validation_error()
@@ -169,6 +171,8 @@ func _spawn_group(definition: Definition, parent: CampusGame, field: Curse.Field
 			actor.hp = health
 		if actor is Curse:
 			actor.customize(spawn, health, definition.power * (BUILDS.boss_power(actor.level) if actor.boss else 1.0))
+			if actor == sukuna:
+				sukuna.boss_domain.windup_changed.connect(parent.settings.set_sukuna_windup)
 		actor.damaged.connect(parent.reward_damage.bind(actor))
 		actor.echo_landed.connect(parent.settings.play_echo)
 		group.append(actor)

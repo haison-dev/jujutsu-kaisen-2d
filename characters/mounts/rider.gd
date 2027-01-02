@@ -4,12 +4,11 @@ const Stand := preload("res://characters/figure/stand.gd")
 const Carriage := preload("res://characters/mounts/carriage.gd")
 const HoundLegs := preload("res://characters/mounts/hound_legs.gd")
 const UNIT := preload("res://characters/figure/fighter.gd").UNIT
-const WHO := {&"brawler": "yuji", &"summoner": "megumi", &"caster": "nobara", &"guardian": "panda"}
+const WHO := {&"brawler": "yuji", &"summoner": "megumi", &"caster": "nobara"}
 var vehicle := Carriage.new()
 var body := Body.new()
 var targets: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var handles: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
-var width := 1.0
 var gallop: HoundLegs
 var _character: String
 
@@ -21,8 +20,7 @@ func _init(id: StringName) -> void:
 	data.erase("ground")
 	data.heading = Vector2(0.8, 0.96)
 	super(data, Stand.parts)
-	width = Stand.PANDA_SCALE if who == "panda" else 1.0
-	scale = Vector2.ONE * UNIT * width
+	scale = Vector2.ONE * UNIT
 	add_child(vehicle)
 	move_child(vehicle, mini(parts.shoe1.get_index(), parts.leg1.get_index()))
 
@@ -50,6 +48,7 @@ func sample(seconds: float, lift: float) -> void:
 	if v.hound:
 		_sample_hound(v.hound.frame, pulse)
 		return
+	if v.dragon: lift = 0.0
 	body.spine = 1.0
 	var crouch := 0.17 if v.id == "motorbike" else 0.0
 	body.hips = Vector2(-4.0, -60.0 + 5.0 * pulse - lift * 30.0)
@@ -62,7 +61,7 @@ func sample(seconds: float, lift: float) -> void:
 		var sign_side := 1.0 if side == 0 else -1.0
 		body.hip[side] = body.hips + Vector2(30.0 * sign_side, 10)
 		_reach(side, Vector2(10, -4) * sign_side, 0.5)
-		if v.id == "bicycle": continue
+		if v.has_footrests(): continue
 		var target := Vector2(3.0 + sign_side * 13.0, 105.0)
 		var tilt := 0.09
 		match v.id:

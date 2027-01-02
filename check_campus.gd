@@ -419,7 +419,6 @@ func check_skill_preview() -> void:
 		&"brawler": ["39", "20 CE", "47", "79", "13 + 18"],
 		&"summoner": ["16", "18 CE", "19,2", "32", "6"],
 		&"caster": ["40", "20 CE", "48", "80", "17"],
-		&"guardian": ["58", "20 CE", "68", "108", "28"],
 	}
 	assert(EXPECTED.size() == HuntSave.Progress.Classes.PROFILES.size())
 	for id: StringName in HuntSave.Progress.Classes.PROFILES:
@@ -437,7 +436,7 @@ func check_skill_preview() -> void:
 		panel.selected = 4
 		assert(panel.rank_values(1)[0] == "+30%")
 		stage.free()
-	print("OK: all four classes show combat values through rank ten regardless of key bindings")
+	print("OK: all three classes show combat values through rank ten regardless of key bindings")
 
 func check_bindings() -> void:
 	const Bindings := preload("res://world/settings/campus_bindings.gd")
@@ -2702,7 +2701,7 @@ func check_basic_progression() -> void:
 			if level == 1: assert(total >= 200 * Hero.COMBO_LENGTH and total < 1000 * Hero.COMBO_LENGTH)
 			previous = total
 	boss.free()
-	print("OK: basic damage against an equal-level boss rises at all 80 levels for all four classes")
+	print("OK: basic damage against an equal-level boss rises at all 80 levels for all three classes")
 
 func check_exp_format() -> void:
 	var format := preload("res://world/progression/exp_format.gd")
@@ -2993,7 +2992,7 @@ func check_aura_layers(flames: EnergyAura, id: StringName, style: int) -> void:
 
 func check_aura_palette() -> void:
 	const Classes := HuntSave.Progress.Classes
-	const ORDER := [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA, Classes.PANDA]
+	const ORDER := [Classes.YUJI, Classes.MEGUMI, Classes.NOBARA]
 	for style in ORDER.size():
 		var id: StringName = ORDER[style]
 		var stage := create_test_stage(test_dir + "/" + id + "_aura.cfg", id)
@@ -3018,7 +3017,6 @@ func check_aura_palette() -> void:
 			Classes.YUJI: assert(tint.b > tint.g and tint.g > tint.r)
 			Classes.MEGUMI: assert(tint.g > tint.b and tint.b > tint.r)
 			Classes.NOBARA: assert(tint.r > 0.9 and tint.b > tint.g)
-			Classes.PANDA: assert(tint.r > 0.9 and tint.g > 0.8 and tint.b < 0.4)
 		for left: float in [duration, duration - 2.0, 0.18, 0.0]:
 			if farm:
 				farm.buff = left
@@ -3037,7 +3035,7 @@ func check_aura_palette() -> void:
 			assert(rim.get_shader_parameter("rim_base").is_equal_approx(Color(flames.edge, fade)))
 			assert(rim.get_shader_parameter("rim_light") == flames.light.lerp(Color.WHITE, 0.32))
 		stage.free()
-	print("OK: four skill 4 aura styles, palettes, layers, clocks, rim, fade and expiry")
+	print("OK: three skill 4 aura styles, palettes, layers, clocks, rim, fade and expiry")
 
 
 func check_energy_cloak() -> void:
@@ -4810,6 +4808,91 @@ func check_forest_farm() -> void:
 	late.free()
 	print("Megumi forest Auto OK: 6 skills, boss, EXP, reload, cooldown, Eishu and return")
 
+func check_dev_tester() -> void:
+	const TestCharacters := preload("res://world/accounts/test_characters.gd")
+	var path := test_dir + "/dev_tester.cfg"
+	assert(TestCharacters.prepare(path, TestCharacters.Classes.MEGUMI) == OK)
+	var before := FileAccess.get_sha256(path)
+	var stage: CampusGame = CAMPUS.instantiate()
+	stage.save_path = path
+	stage.class_id = TestCharacters.Classes.MEGUMI
+	stage.is_test_character = true
+	root.add_child(stage)
+	stage.set_physics_process(false)
+	var open_panel := InputEventKey.new()
+	open_panel.keycode = KEY_F10
+	open_panel.pressed = true
+	if not OS.is_debug_build():
+		assert(stage.dev_tester == null)
+		stage.free()
+		assert(DirAccess.remove_absolute(path) == OK)
+		return
+	stage._input(open_panel)
+	var tester := stage.dev_tester
+	var panel := tester._panel
+	assert(panel.is_open() and stage.save.is_session_only)
+	var clock_before := stage.clock
+	stage.advance(1.0)
+	assert(stage.clock == clock_before)
+	panel.level_requested.emit(0)
+	assert(stage.level == TestCharacters.LEVEL)
+	panel.level_requested.emit(20)
+	assert(stage.level == 20 and stage.progress.lessons.reached_level == 20)
+	assert(stage.max_life == stage.progress.max_life and stage.life <= stage.max_life)
+	var attribute: String = stage.Progress.ATTRIBUTES[0]
+	var points: Dictionary[String, int] = {attribute: 10}
+	panel.stats_requested.emit(points)
+	assert(stage.progress.allocated == points)
+	points[attribute] = stage.progress.earned_points + 1
+	panel.stats_requested.emit(points)
+	assert(stage.progress.allocated[attribute] == 10)
+	panel.yen_requested.emit(1234)
+	assert(stage.progress.yen == 1234)
+	stage.life = 1
+	stage.energy = 0
+	panel.refill_requested.emit()
+	assert(stage.life == stage.max_life and stage.energy == stage.progress.max_energy)
+	stage.hero.cooldowns[1] = 5
+	stage.megumi.domain_cooldown = 20
+	panel.cooldown_reset_requested.emit()
+	assert(stage.hero.cooldown(1) == 0 and stage.megumi.domain_cooldown == 0)
+	panel.invulnerability_requested.emit(true)
+	panel.teleport_requested.emit(-1)
+	assert(stage.map_index == 0 and panel.is_open())
+	stage.dungeons.active = true
+	panel.teleport_requested.emit(30)
+	assert(stage.map_index == 0 and panel.is_open())
+	stage.dungeons.active = false
+	panel.teleport_requested.emit(30)
+	assert(stage.map_index == 30 and not panel.is_open() and stage.route_target == -1)
+	stage._input(open_panel)
+	panel.replay_requested.emit()
+	assert(stage.director.replay and stage.director.event.id == "s19" and not panel.is_open())
+	stage.progress.gear.equipped.clear()
+	var life_before := stage.life
+	assert(not stage.receive_damage(80, stage.hero.position, false) and stage.life == life_before)
+	stage._input(open_panel)
+	panel.invulnerability_requested.emit(false)
+	var close_panel := InputEventKey.new()
+	close_panel.keycode = KEY_ESCAPE
+	close_panel.pressed = true
+	stage._input(close_panel)
+	assert(not panel.is_open())
+	stage.receive_damage(80, stage.hero.position, false)
+	assert(stage.life < life_before)
+	stage._input(open_panel)
+	panel.teleport_requested.emit(0)
+	assert(stage.map_index == 0 and not panel.is_open())
+	stage.checkpoint()
+	stage.free()
+	assert(FileAccess.get_sha256(path) == before)
+	var normal := create_test_stage(path, TestCharacters.Classes.MEGUMI)
+	normal._input(open_panel)
+	assert(normal.dev_tester == null and not normal.save.is_session_only)
+	normal.free()
+	assert(DirAccess.remove_absolute(path) == OK)
+	print("OK: dev tester travel, replay, combat controls and isolated save")
+
 func run():
 	check_ground_collision()
 	check_megumi_motion()
@@ -4820,6 +4903,7 @@ func run():
 	check_megumi_practice()
 	check_summon_life()
 	assert(DirAccess.make_dir_absolute(test_dir) == OK)
+	check_dev_tester()
 	check_live_combat_with_panels()
 	check_spirit_aggro()
 	check_target_lock()
@@ -4981,12 +5065,10 @@ func run():
 	assert(stage.map_index == 0 and stage.destination == prior_goal and atlas.visible)
 	assert(atlas.AREA.encloses(atlas.link(stage.KAWASAKI)))
 	click_at(stage, atlas.position + atlas.CAMPUS.get_center())
-	assert(atlas.pan == initial_pan and atlas.can_show_heading())
+	assert(atlas.pan == initial_pan)
 	atlas.magnify(5.0, atlas.AREA.size / 2)
 	assert(atlas.zoom == 3.75)
-	atlas.pan += atlas.HEADING_RECT.get_center() - atlas.stop_center(1)
-	assert(not atlas.can_show_heading())
-	assert(atlas.stop_at(atlas.HEADING_RECT.get_center()) == 1)
+	assert(atlas.stop_at(atlas.stop_center(1)) == 1)
 	click_at(stage, atlas.position + atlas.OVERVIEW.get_center())
 	assert(atlas.pan == Vector2.ZERO and atlas.zoom == 1.0)
 	assert(atlas.world_areas == range(stage.FOREST_BOSS))
@@ -5334,7 +5416,7 @@ func check_hud_art(stage) -> void:
 		assert(atlas.encloses(region) and region.has_area())
 		assert(regions.get(region, style) == style)
 		regions[region] = style
-	assert(regions.size() == 72)
+	assert(regions.size() == 54)
 	print("OK: EXP bar and unique inventory, shop and currency artwork")
 
 func give_supported_templates(gear) -> void:
@@ -5360,7 +5442,7 @@ func check_professions(stage) -> void:
 	for rarity in Gear.RARITIES:
 		assert(not colors.has(rarity.color))
 		colors[rarity.color] = rarity.name
-	assert(colors.size() == 6 and Gear.CLASSES.size() == 5)
+	assert(colors.size() == 6 and Gear.CLASSES.size() == 4)
 	for id in Gear.ITEMS:
 		var item: Dictionary = Gear.ITEMS[id]
 		assert(Gear.SLOTS.has(item.slot) and item.tier >= 0 and item.tier < Gear.RARITIES.size())
@@ -5386,7 +5468,7 @@ func check_professions(stage) -> void:
 	stage.economy.enhance(off_class, "fox_charm", 1)
 	assert(off_class.progress.yen == 200 and off_class.progress.inventory[Economy.STONE] == 4)
 	assert(off_class.progress.gear.levels.is_empty())
-	print("OK: five professions, six distinct rarities, class loot, equip and upgrade eligibility")
+	print("OK: three playable classes, support gear tag, six rarities and class eligibility")
 
 func check_gear_filters(stage) -> void:
 	var bag = stage.hud.bag
@@ -5395,7 +5477,7 @@ func check_gear_filters(stage) -> void:
 	var used: int = stage.progress.used_slots
 	var before: Dictionary = stage.progress.gear.equipped.duplicate()
 	click_at(stage, filters.source_button(p, true).get_center())
-	assert(bag.contents().size() == 16 and not bag.forging and bag.selected.is_empty())
+	assert(bag.contents().size() == 15 and not bag.forging and bag.selected.is_empty())
 	click_at(stage, filters.selector(p,filters.Menu.PROFESSION).get_center())
 	await process_frame
 	click_at(stage, filters.option(p, 1).get_center())
@@ -7353,7 +7435,9 @@ func check_boss_title() -> void:
 	var stage := create_test_stage(test_dir + "/boss_title.cfg")
 	var boss := stage.encounters.sukuna
 	var hud := stage.hud
-	stage.jump_to(stage.progress.sukuna.AREA, boss.home - Vector2(170, 0))
+	# Exercise the minimap overlap at the east edge independently of the patrol route.
+	var east := Vector2(3820, 824)
+	stage.jump_to(stage.progress.sukuna.AREA, east - Vector2(170, 0))
 	var label := boss.level_label(boss.BossFX.DOMAIN_TITLES[&"sukuna"])
 	var baseline := boss.boss_meter_y - 68.0
 	var half := hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5 + 7.0
@@ -7361,6 +7445,9 @@ func check_boss_title() -> void:
 		root.size = size
 		stage.layout()
 		hud.collapsed = false
+		boss.position = boss.home
+		assert(boss.name_offset(hud.font, label, 30, baseline, boss.field.minimap_bounds.call()) == 0.0)
+		boss.position = east
 		var offset := boss.name_offset(hud.font, label, 30, baseline, boss.field.minimap_bounds.call())
 		assert(offset < 0.0)
 		var right := root.canvas_transform * (boss.global_position + Vector2(offset + half, baseline))
@@ -7465,7 +7552,7 @@ func check_story_casts(actor: StoryCurse, fps: int) -> void:
 		assert(poses.size() == (15 if skills else 12))
 		if skills: skills.active = false
 		actor.recovery = 0.0
-		assert(actor.animation_frame() == 0)
+		assert(actor.animation_frame() == (actor.FINGER_IDLE_FRAME if skills else 0))
 
 func check_curse_poses(actor: ForestCurse) -> void:
 	var story := actor is StoryCurse
@@ -7478,7 +7565,12 @@ func check_curse_poses(actor: ForestCurse) -> void:
 		for tick in fps:
 			actor.stride = float(tick) / fps
 			seen[actor.animation_frame()] = true
-		assert(seen.size() == walk_count)
+		if actor is StoryCurse and actor.special and not actor.skin:
+			assert(seen.has(0) and not seen.has(actor.FINGER_IDLE_FRAME))
+		if actor.skin:
+			assert(seen.keys() == [actor.SKIN_START, actor.SKIN_START + 1, actor.SKIN_START + 2])
+		else:
+			assert(seen.size() == walk_count)
 		actor.moving = false
 		seen.clear()
 		var wind: float = actor.TIMING.boss_windup if actor.boss else actor.TIMING.curse_windup
@@ -7487,7 +7579,10 @@ func check_curse_poses(actor: ForestCurse) -> void:
 			actor.windup = maxf(0.0, -age)
 			actor.attack_time = 0.0 if age < 0 else actor.TIMING.attack_pose_duration - age
 			seen[actor.animation_frame()] = true
-		assert(seen.size() == (8 if story else 6))
+		if actor.skin:
+			assert(seen.keys() == [actor.SKIN_START + 3, actor.SKIN_START + 4, actor.SKIN_START + 5])
+		else:
+			assert(seen.size() == (8 if story else 6))
 		actor.attack_time = 0.0
 		if actor is StoryCurse and actor.boss: check_story_casts(actor, fps)
 		if actor.boss and not story and not actor.shrine_boss:

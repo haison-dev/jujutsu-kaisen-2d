@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --script res://tools/check_player_domain.gd
-# Add -- --only=rules, --only=classes for the domains of Yuji, Nobara and Panda alone,
+# Add -- --only=rules, --only=classes for the domains of Yuji and Nobara alone,
 # or --only=<class> to time the tournament of one class on Auto.
 const HuntSave := preload("res://world/accounts/hunt_save.gd")
 const Domain := preload("res://world/progression/player_domain.gd")
@@ -11,7 +11,7 @@ const Target := preload("res://world/combat/combat_target.gd")
 const ClassDomain := preload("res://world/combat/class_domain.gd")
 const Classes := preload("res://characters/character_classes.gd")
 const TICK := 1.0 / 60.0
-const OTHERS: Array[StringName] = [Classes.YUJI, Classes.NOBARA, Classes.PANDA]
+const OTHERS: Array[StringName] = [Classes.YUJI, Classes.NOBARA]
 
 var test_dir := "user://player_domain_test_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 var failures := 0
@@ -265,7 +265,7 @@ func check_area() -> void:
 	for i in 5:
 		check(mobs[i].max_hp - mobs[i].hp == (expected if i < 2 else 0), "Quái %d mất %d máu, cần %d" % [i, mobs[i].max_hp - mobs[i].hp, expected if i < 2 else 0])
 	check(farm.domain_pulse_age < 0.1, "Sai tuổi của nhịp vừa đánh")
-	check(stage.life == life and stage.combat.rng.state == chance and stage.combat.chain == 0 and not stage.reflecting, "Nhịp đánh hồi máu, chí mạng hoặc tăng chuỗi")
+	check(stage.life == life and stage.combat.rng.state == chance and stage.combat.chain == 0 and not stage.is_domain_hit, "Nhịp đánh hồi máu, chí mạng hoặc tăng chuỗi")
 	stage.free()
 
 # The same beats and the same damage however many steps a second takes.
@@ -509,7 +509,7 @@ func check_class_area() -> void:
 		check(mobs.all(func(mob: Target) -> bool: return mob.hp == mob.max_hp), "%s gây sát thương trước nhịp đầu" % class_id)
 		fight(stage, 0.1)
 		check(mobs.map(func(mob: Target) -> bool: return mob.hp < mob.max_hp) == [true, true, false, false, false], "%s: sai mép vùng" % class_id)
-		check(stage.life == life and stage.combat.rng.state == chance and stage.combat.chain == 0 and not stage.reflecting, "%s: nhịp đánh hồi máu, chí mạng hoặc tăng chuỗi" % class_id)
+		check(stage.life == life and stage.combat.rng.state == chance and stage.combat.chain == 0 and not stage.is_domain_hit, "%s: nhịp đánh hồi máu, chí mạng hoặc tăng chuỗi" % class_id)
 		stage.free()
 		# The same beats and the same damage however many steps a second takes.
 		var totals: Array[int] = []
@@ -541,7 +541,6 @@ func check_class_effects() -> void:
 			mob.guards = Vector2.ZERO
 		var hits: Array = mobs.map(func(_mob: Target) -> Array: return [])
 		for i in mobs.size(): mobs[i].damaged.connect(func(amount: int, _critical: bool) -> void: hits[i].append(amount))
-		var far := mobs[4].position
 		open_domain(stage)
 		fight(stage, 2.25)
 		var plain := hits[0][0] as int
@@ -557,18 +556,6 @@ func check_class_effects() -> void:
 				check(hits.all(func(row: Array) -> bool: return row.size() == 6) and mobs[4].nails == 3, "Nobara phải đánh mọi địch và để lại ba đinh: %s" % [hits])
 				check(absf(hits[4][1] * 0.75 - plain) <= 2 and absf(hits[4][5] * 0.6 - plain) <= 2 and hits[4][2] == hits[4][5], "Nobara: đinh không làm nhịp mạnh dần: %s" % [hits[4]])
 				check(stage.combat.shield == 0 and mobs[0].slow_left == 0.0, "Nobara dùng nhầm hiệu quả của lớp khác")
-			Classes.PANDA:
-				check(stage.combat.shield == roundi(0.20 * stage.max_life) and mobs[4].move_factor() < 0.71 and mobs[4].stun_left == 0.0, "Panda: nhịp đầu phải dựng khiên và làm chậm")
-				fight(stage, 2.0)
-				check(absf(hits[0][1] - plain * 2.0) <= 2 and stage.combat.shield == roundi(0.20 * stage.max_life), "Panda: nhịp Khỉ đột sai: %s" % [hits[0]])
-				fight(stage, 2.0)
-				check(mobs[4].stun_left > 0.9, "Panda: nhịp Tam Giác Long không làm choáng")
-				for i in 20: mobs[4].tick(TICK, 0.0)
-				check(((mobs[4].position - stage.skills.class_domain.center) / stage.PROJECT).length() < 200.0 and mobs[4].position != far, "Panda: không kéo địch vào giữa")
-				stage.combat.shield = 0
-				stage.hero.position = stage.constrain(stage.skills.class_domain.center + Vector2(600, 0))
-				fight(stage, 2.0)
-				check(stage.combat.shield == 0, "Panda nhận khiên khi đứng ngoài vùng")
 		stage.free()
 
 func check_class_limits() -> void:
@@ -714,7 +701,7 @@ func run() -> void:
 			for case in [check_shards, check_sources, check_saves, check_opening, check_queue, check_area, check_rates, check_limits, check_endings, check_auto]: case.call()
 		if only in ["", "rules", "classes"]:
 			for case in [check_class_slot, check_class_opening, check_class_area, check_class_effects, check_class_limits, check_class_endings, check_class_auto]: case.call()
-		for class_id: StringName in [&"brawler", &"summoner", &"caster", &"guardian"]:
+		for class_id: StringName in [&"brawler", &"summoner", &"caster"]:
 			if only in ["", String(class_id)]: time_tournament(class_id)
 	finish()
 

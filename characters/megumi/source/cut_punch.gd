@@ -18,10 +18,8 @@ const FAR_SHOE := [712,1035, 718,1003, 728,1002, 780,1007, 783,996, 826,985, 840
 const INSIDE := Color8(17, 14, 24)
 
 func _init() -> void:
-	dark = Color8(31, 27, 43); lit = Color8(54, 47, 80)
 	cloth = 1.12
 	start(Rect2(735, 235, 50, 40), "punch.png")
-	tone(-0.045, 0.80)
 	var head := P(HEAD); var collar := P(COLLAR); var torso := P(TORSO); var arm := P(ARM); var far := P(FAR_ARM); var leg := P(LEG); var far_leg := P(FAR_LEG)
 	line = 2.5
 	_save("punch_head", head, func(_p, _c): return null)

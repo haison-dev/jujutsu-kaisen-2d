@@ -22,12 +22,8 @@ enum Kind {
 # Named opponents use res://characters/enemies/skins/<skin>.tres and skin_title once that art exists.
 @export var skin: StringName
 @export var skin_title: String
-# Share of damage blocked until the enemy has struck and is off balance.
+# Share of incoming damage blocked throughout the fight.
 @export_range(0.0, 0.95) var armor := 0.0
-# Blows that must land while this enemy is off balance before it can fall. Each opening counts once.
-@export var counters := 0
-# The last blow must land in an opening too.
-@export var finish_exposed := false
 
 func skin_path() -> String:
 	return "res://characters/enemies/skins/%s.tres" % skin

@@ -9,24 +9,32 @@ script = ExtResource("spawn")
 id = &"s14_0_0"
 kind = 0
 position = Vector2(1080, 828.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="s14_0_1"]
 script = ExtResource("spawn")
 id = &"s14_0_1"
 kind = 0
 position = Vector2(1341.7, 1321.3)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="s14_0_2"]
 script = ExtResource("spawn")
 id = &"s14_0_2"
 kind = 0
 position = Vector2(1603.3, 1039.6)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 
 [sub_resource type="Resource" id="s14_0_3"]
 script = ExtResource("spawn")
 id = &"s14_0_3"
 kind = 7
 position = Vector2(1865, 828.4)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_0_4"]
@@ -34,6 +42,8 @@ script = ExtResource("spawn")
 id = &"s14_0_4"
 kind = 7
 position = Vector2(2126.7, 1321.3)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_0_5"]
@@ -41,6 +51,8 @@ script = ExtResource("spawn")
 id = &"s14_0_5"
 kind = 7
 position = Vector2(2388.3, 1039.6)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_0_6"]
@@ -48,6 +60,8 @@ script = ExtResource("spawn")
 id = &"s14_0_6"
 kind = 7
 position = Vector2(2650, 828.4)
+skin = &"chain_blind"
+skin_title = "Chú linh mái tháp"
 title = "Chú linh mái tháp"
 
 [sub_resource type="Resource" id="s14_1_0"]
@@ -88,6 +102,8 @@ script = ExtResource("spawn")
 id = &"s14_1_3"
 kind = 0
 position = Vector2(2022, 828.4)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 wave = 1
 
 [sub_resource type="Resource" id="s14_1_4"]
@@ -95,6 +111,8 @@ script = ExtResource("spawn")
 id = &"s14_1_4"
 kind = 0
 position = Vector2(2336, 1321.3)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 wave = 1
 
 [sub_resource type="Resource" id="s14_1_5"]
@@ -102,6 +120,8 @@ script = ExtResource("spawn")
 id = &"s14_1_5"
 kind = 0
 position = Vector2(2650, 1039.6)
+skin = &"fly_head"
+skin_title = "Ruồi đầu"
 wave = 1
 
 [sub_resource type="Resource" id="s14_1_6"]
@@ -115,7 +135,6 @@ skin_title = "Awasaka Jiro"
 health_share = 0.4
 wave = 1
 armor = 0.5
-counters = 3
 
 [sub_resource type="Resource" id="s14_2_0"]
 script = ExtResource("spawn")
@@ -153,7 +172,7 @@ boss_hp = 17038
 exp = 352000000
 yen = 920
 briefing = PackedStringArray("Màn chắn ngăn các pháp sư vào Shibuya được giữ từ mái tháp.", "Phá ba cọc trên đó thì mọi người mới vào được.")
-encounter = PackedStringArray("Ogami và Awasaka canh ba cọc màn trên mái tháp.", "Phá cả ba cọc để mở màn chắn.")
+encounter = PackedStringArray("Ogami và Awasaka canh ba cọc màn trên mái tháp.", "Phá cả ba cọc và đánh bại Awasaka.")
 turning_point = PackedStringArray("Choso đã thắng, nhưng bỗng ôm đầu rồi bỏ đi.", "Một ký ức lạ khiến hắn không thể ra đòn cuối.")
 aftermath = PackedStringArray("Màn chắn vỡ. Các pháp sư tiến vào Shibuya.", "Nanami, Maki và Naobito đang xuống ga tàu.")
 search = "Dẹp chú linh trên mái tháp"
@@ -161,4 +180,4 @@ objective = "Mở đường xuống ga"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
 interlude = PackedStringArray("Đường xuống ga đã bị Choso và một đặc cấp chặn lại.", "Đánh trúng và ở gần để cầm chân nó tới khi có tín hiệu.")
-wave_goals = PackedStringArray("Phá ba cọc màn, phản công Awasaka", "Cầm chân Choso")
+wave_goals = PackedStringArray("Phá ba cọc màn, đánh bại Awasaka", "Cầm chân Choso")

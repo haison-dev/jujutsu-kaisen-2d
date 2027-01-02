@@ -205,7 +205,7 @@ func _test_forms() -> void:
 	check("outfit_training" in panel.ids, "Mất mẫu không giới hạn lớp")
 	for id: String in offers.keys():
 		if id not in ids: offers.erase(id)
-	var other := CampusGame.Classes.PANDA if allowed else CampusGame.Classes.YUJI
+	var other := CampusGame.Classes.NOBARA if allowed else CampusGame.Classes.YUJI
 	panel.show(WardrobePanel.Progress.new(other))
 	panel.pending = true
 	check(not panel.trying(progress), "Đổi lớp vẫn thử bộ cũ")

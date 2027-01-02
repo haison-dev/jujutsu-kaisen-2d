@@ -77,7 +77,8 @@ static func _trial(mob: Trial, facing: int) -> Vector2:
 	if mob.kind == Trial.Kind.EMBER_INSECT:
 		return Vector2(3 * facing, -105 + sin(mob.trial.time * 6) * 6) * mob.trial.ART
 	if not mob.motion._region.has_area(): return Vector2(0, -57)
-	var uv := Vector2(72, 40) if mob.boss else Vector2(58, 36)
+	var frame := mob.motion.frame if mob.motion.frame >= 0 else mob.pose
+	var uv := Vector2(64 if frame == 0 else 72, 40) if mob.boss else Vector2(58, 36)
 	return _surface(mob.motion, uv) * Vector2(facing, 1)
 
 static func mount(actor: Target) -> Transform2D:

@@ -2,6 +2,7 @@ extends Node2D
 # The same origin and pivots as source/paint.gd, in the 320 px drawing.
 const ART := preload("res://characters/mounts/parts.tres")
 const Hound := preload("res://characters/mounts/hound.gd")
+const Dragon := preload("res://characters/mounts/dragon.gd")
 const TACK := preload("res://characters/mounts/hound_tack.png")
 const UNIT := preload("res://characters/figure/fighter.gd").UNIT
 const AXLE := Vector2(67, 199)
@@ -16,7 +17,7 @@ const FRAME := {
 	"hound": [Hound.SEAT, Hound.GRIP, 488.0, UNIT / Hound.RATIO],
 	"broom": [Vector2(154, 146), Vector2(234, 100), 320.0, 0.64],
 	"ray": [Vector2(168, 123), Vector2(219, 90), 295.0, 0.76],
-	"dragon": [Vector2(150, 122), Vector2(200, 90), 329.0, 0.82],
+	"dragon": [Vector2(150, 122), Vector2(200, 90), Dragon.FLOOR, 0.82],
 }
 var id := ""
 var seat: Vector2
@@ -26,24 +27,27 @@ var wheel := 0.0
 var phase := 0.0
 var effort := 0.0
 var hound: Hound
+var dragon: Dragon
 
 func change(next: String) -> void:
 	id = next
 	seat = FRAME[id][0]
 	grip = FRAME[id][1]
 	hound = Hound.new() if id == "hound" else null
+	dragon = Dragon.new() if id == "dragon" else null
 	wheel = 0.0
 	crank = 0.0
 	phase = 0.0
 
 func airborne() -> bool:
-	return id == "broom" or id == "ray" or id == "dragon"
+	return id == "broom" or id == "ray"
 
 func has_footrests() -> bool:
-	return hound != null or id == "bicycle"
+	return hound != null or dragon != null or id == "bicycle"
 
 func rider_offset() -> Vector2:
 	if hound: return hound.offset()
+	if dragon: return Vector2(0, seat.y - Dragon.FLOOR - dragon.rise)
 	return Vector2(0, seat.y - float(FRAME[id][2]))
 
 func step(travel: float, dt: float, speed: float) -> void:
@@ -52,6 +56,8 @@ func step(travel: float, dt: float, speed: float) -> void:
 	if hound:
 		hound.step(travel, effort)
 		grip = Hound.grip(hound.frame)
+	elif dragon:
+		dragon.step(travel, effort)
 	elif not airborne():
 		wheel = fposmod(wheel + travel / (59.0 if id == "bicycle" else 48.0), TAU)
 		crank = fposmod(crank + travel / 108.0, TAU)
@@ -108,9 +114,14 @@ func _draw() -> void:
 			_part(&"fin", Vector2(172, 177), wave * 0.2, Vector2.ZERO, Vector2(1, 0.76 - wave * 0.4))
 			_reins(Vector2(250, 151))
 		"dragon":
-			_part(&"coil", Vector2(230, 141), 0.075 * sin(phase - 0.5))
+			var stride := TAU * dragon.distance / Dragon.STRIDE
+			_part(&"dragon_tail", Vector2(74, 152), 0.035 * sin(phase) + 0.055 * effort * sin(stride - 0.65))
+			dragon.draw_leg(self, &"dragon_far_hind")
+			dragon.draw_leg(self, &"dragon_far_fore")
 			_part(&"dragon")
-			_part(&"head", Vector2(220, 133), 0.055 * sin(phase + 0.8) - 0.05 * effort)
+			dragon.draw_leg(self, &"dragon_hind")
+			dragon.draw_leg(self, &"dragon_fore")
+			_part(&"head", Vector2(235, 137), 0.018 * sin(phase + 0.8) + 0.024 * effort * sin(2.0 * stride))
 			_reins(Vector2(237, 117))
 
 func _reins(anchor: Vector2) -> void:

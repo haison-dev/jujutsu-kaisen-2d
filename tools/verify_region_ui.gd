@@ -49,6 +49,7 @@ func check_map_drag(stage: CampusGame, area: int) -> void:
 	assert(atlas.visible and not atlas.dragging and atlas.selected_stop == prior)
 	assert(atlas.hovered == area and regions.preview_area(atlas) == area)
 	assert(not stage.destination.is_finite())
+	check_map_hover(stage, area, regions.point(atlas, area))
 	click(stage, atlas.position + atlas.link(area).get_center())
 	assert(atlas.selected_stop == area and not stage.destination.is_finite())
 
@@ -163,6 +164,81 @@ func check_controls(stage: CampusGame) -> void:
 	show_world(stage)
 	print("OK: seven side tabs, zoom slider bounds, locate, markers and area map")
 
+func check_map_hover(stage: CampusGame, id: int, anchor: Vector2) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var rest := regions.raised_rect(atlas, id)
+	var motion := InputEventMouseMotion.new()
+	motion.position = (atlas.position + atlas.AREA.position + anchor) * stage.hud.scale
+	stage._unhandled_input(motion)
+	assert(atlas.hovered == id)
+	atlas.advance_hover(0.04)
+	assert(atlas.lift[id] > 0.0 and atlas.lift[id] < 1.0)
+	atlas.advance_hover(0.4)
+	var crest := regions.raised_rect(atlas, id).position.y
+	assert(crest < rest.position.y)
+	atlas.advance_hover(0.32)
+	assert(atlas.lift[id] == 1.0 and absf(regions.raised_rect(atlas, id).position.y - crest) > 0.1)
+	if regions.overview:
+		assert(regions.island_at(anchor) == id)
+	else:
+		assert(regions.point(atlas, id) == anchor and regions.area_at(atlas, anchor) == id)
+	motion.position = (atlas.position + regions.LOCATE.get_center()) * stage.hud.scale
+	stage._unhandled_input(motion)
+	atlas.advance_hover(0.4)
+	assert(atlas.lift[id] == 0.0 and regions.raised_rect(atlas, id) == rest)
+
+func check_overview_paths(stage: CampusGame) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var region_links: Dictionary[Vector2i, bool] = {}
+	for zone in stage.zones:
+		for gate in zone.gates:
+			var source_region: int = zone.region
+			var target_region: int = stage.zones[gate.destination].region
+			if source_region != target_region:
+				region_links[Vector2i(mini(source_region, target_region), maxi(source_region, target_region))] = true
+	assert(regions.island_paths.size() == region_links.size())
+	var bounds := Rect2(Vector2.ZERO, atlas.AREA.size)
+	assert(regions.overview_markers.size() == Zone.REGION_TITLES.size())
+	for region in Zone.REGION_TITLES.size():
+		assert(regions.overview_markers.has(region))
+		assert(bounds.has_point(regions.overview_markers[region]))
+	for pair: Vector2i in region_links:
+		assert(regions.island_paths.has(pair))
+		var path: PackedVector2Array = regions.island_paths[pair]
+		assert(path.size() >= 2 and path.size() % 2 == 0)
+		assert(path[0].is_equal_approx(regions.overview_markers[pair.x]))
+		assert(path[-1].is_equal_approx(regions.overview_markers[pair.y]))
+		for waypoint in path: assert(bounds.has_point(waypoint))
+
+func check_world_boss_marker(stage: CampusGame) -> void:
+	var atlas := stage.hud.atlas
+	var regions := atlas.regions
+	var story := stage.progress.story
+	var hunt := stage.progress.sukuna
+	var old_chapter := story.chapter
+	var old_step := story.step
+	var old_hunt := hunt.snapshot()
+	var crossing := hunt.AREA
+	story.chapter = story.index_of("s17")
+	story.step = story.Step.REPORT
+	regions.select(atlas, stage.zones[crossing].region)
+	assert(regions.world_boss_area == -1)
+	assert(regions.farm_levels[crossing] == stage.zones[crossing].encounter.mob_level)
+	story.chapter += 1
+	story.step = story.Step.OFFER
+	var deadline := int(Time.get_unix_time_from_system() * 1000) + 120000
+	assert(hunt.restore({"damage": 0, "hp": 0, "returns_at": deadline}) and hunt.seconds_left() > 0)
+	regions.refresh_sites(stage)
+	assert(regions.world_boss_area == crossing and crossing in regions.farm_levels)
+	regions.select(atlas, Zone.Region.TOKYO)
+	assert(regions.world_boss_area == -1)
+	assert(hunt.restore(old_hunt))
+	story.chapter = old_chapter
+	story.step = old_step
+	regions.refresh_sites(stage)
+
 func check_local_controls(stage: CampusGame) -> void:
 	var atlas := stage.hud.atlas
 	var regions := atlas.regions
@@ -251,6 +327,7 @@ func check_regions(stage: CampusGame) -> void:
 	var origin := atlas.AREA.position
 	show_world(stage)
 	check_controls(stage)
+	check_world_boss_marker(stage)
 	assert(Zone.REGION_TITLES.size() == 7 and Zone.REGION_LEVELS.back().y == 80)
 	var seen: Array[int] = []
 	var pictures: Array[Texture2D] = []
@@ -259,9 +336,14 @@ func check_regions(stage: CampusGame) -> void:
 	for i in regions.ISLANDS.size():
 		click(stage, atlas.position + regions.TAB.get_center())
 		assert(regions.overview and regions.places.is_empty())
+		assert(regions.world_boss_area == -1 and regions.farm_levels.is_empty())
+		if i == 0: check_overview_paths(stage)
+		check_map_hover(stage, i, regions.ISLANDS[i])
 		click(stage, atlas.position + origin + regions.ISLANDS[i])
 		assert(not regions.overview and regions.selected == i and atlas.visible)
 		assert(regions.active and not regions.places.is_empty())
+		var landmark: int = regions.places.front()
+		check_map_hover(stage, landmark, regions.point(atlas, landmark))
 		check_region_paths(stage, i)
 		roads += regions.paths.size()
 		crossings += regions.exits.size()
@@ -269,6 +351,9 @@ func check_regions(stage: CampusGame) -> void:
 		pictures.append(regions.terrain)
 		var labels: Array[Rect2] = []
 		for area in regions.places:
+			var zone := stage.zones[area]
+			var farm := zone.encounter != null and zone.encounter.individual_respawn and not zone.is_side_area
+			assert(regions.farm_levels.get(area, -1) == (zone.encounter.mob_level if farm else -1))
 			var rect := atlas.link(area)
 			assert(atlas.AREA.encloses(rect))
 			for other in labels: assert(not rect.intersects(other))
