@@ -261,6 +261,14 @@ func check_boss_motion() -> void:
 	for id in [&"sukuna", &"todo", &"toji", &"hanami", &"mahito"]:
 		var rig := BossRig.new(id, load("res://characters/enemies/skins/%s.tres" % id).scale)
 		var has_runner := check(rig.runner is BossRig.Pieces, "%s thiếu bộ khớp chạy" % id)
+		if has_runner:
+			var arms: Array = rig.runner.set_data.art.arm
+			check(arms[0] != arms[1], "%s dùng chung hai mặt bàn tay khi chạy" % id)
+			if id == &"toji": check(arms[0] == "toji_stand", "Toji mất tay cầm dao")
+			if id in [&"toji", &"hanami"]:
+				var parts := rig.runner.parts
+				check(parts.arm1.get_index() < parts.torso.get_index() and parts.torso.get_index() < parts.forearm.get_index(),
+					"%s lộ mép ghép trên vai" % id)
 		for side in [-1, 1]:
 			if has_runner:
 				for fps in [30, 60, 120]: check_boss_run(rig, side, fps)
