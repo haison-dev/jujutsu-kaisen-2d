@@ -278,6 +278,7 @@ func check_melee() -> void:
 			for side: int in [-1, 1]:
 				for rate: int in [30, 60, 120]:
 					check_pair(stage, boss, side, rate)
+					check_blink(stage, boss, side, rate)
 				boss.reset()
 				boss.cooldown = 0.0
 				stage.hero.position = boss.position + Vector2(side * 125, 0)
@@ -301,6 +302,7 @@ func check_melee() -> void:
 			check(first_hit > 0 and boss.position.x < boss.home.x - 60.0 and boss.recovery == 0.0,
 				place + ": không áp sát để đấm ở cự ly trung bình")
 			if place == "farm":
+				check_blink_cancel(stage, boss)
 				boss.reset()
 				boss.cooldown = 0.0
 				stage.hero.position = boss.position - Vector2(125, 0)
@@ -313,6 +315,76 @@ func check_melee() -> void:
 			if place in ["farm", "s18"]: check_summon_combo(stage, boss)
 		stage.free()
 	rules.base["dodge"] = dodge
+
+func check_blink(stage: CampusGame, boss: Enemy, side: int, rate: int) -> void:
+	var note := "%s dịch chuyển hướng %d ở %d Hz: " % [boss.layers.who, side, rate]
+	var tick := 1.0 / rate
+	for evade in [false, true]:
+		boss.reset()
+		boss.cooldown = 0.0
+		var origin := boss.position
+		var target := origin + Vector2(side * 330, 64) * stage.PROJECT
+		stage.hero.position = target
+		if not check(boss.pursue(tick) == 0 and boss.is_blinking, note + "thiếu báo đòn"): return
+		var landing := boss.blink_landing
+		check(landing == boss.field.constrain(landing) and origin.distance_to(landing) > 150.0,
+			note + "điểm đến ngoài sân hoặc quá gần chỗ cũ")
+		if evade: stage.hero.position.y += 120.0 * stage.PROJECT.y
+		var hits := 0
+		var arrival := -1
+		for frame in rate:
+			var damage := boss.pursue(tick)
+			boss.animate(tick)
+			if arrival < 0 and boss.position != origin:
+				arrival = frame + 1
+				check(boss.position.is_equal_approx(landing) and damage == 0, note + "sai điểm đến hoặc trúng sớm")
+			if damage <= 0: continue
+			hits += 1
+			check(frame + 1 == rate / 2 and damage == roundi(7 * boss.power), note + "sai nhịp hoặc lực đấm")
+			check(arrival > 0 and frame + 1 > arrival and is_equal_approx(boss.attack_phase(), 1.0)
+				and not boss.is_kicking, note + "sát thương lệch nhịp đấm")
+			var fist := boss.position + boss.layers.contact(false)
+			check(absf(fist.x - target.x) < 55.0 and fist.y < target.y - 40.0, note + "tay đấm hụt")
+		check(absf(arrival * tick - boss.BLINK_WARNING) <= tick * 1.01, note + "sai thời gian báo trước")
+		check(hits == (0 if evade else 1), note + "số lần trúng %d" % hits)
+		check(not boss.is_blinking and not boss.is_kicking and boss.blink_cd > 0.0, note + "không kết thúc sau một đấm")
+		check(boss.cooldown > 0.0, note + "thiếu khoảng nghỉ")
+		stage.hero.position = boss.position + Vector2(side * 125, 0)
+		for frame in rate / 2:
+			if not check(boss.pursue(tick) == 0 and boss.windup == 0.0, note + "đánh tiếp khi đang nghỉ"): break
+		stage.hero.position = boss.position + Vector2(-side * 330, 0)
+		boss.cooldown = 0.0
+		boss.pursue(tick)
+		check(not boss.is_blinking, note + "dịch chuyển liên tiếp khi còn hồi chiêu")
+
+func check_blink_cancel(stage: CampusGame, boss: Enemy) -> void:
+	for rate: int in [30, 60, 120]:
+		boss.reset()
+		stage.hero.position = boss.position - Vector2(490, 0)
+		for frame in rate:
+			boss.pursue(1.0 / rate)
+			if boss.is_blinking: break
+		check(boss.is_blinking, "Sukuna không dịch chuyển khi tiếp cận ở %d Hz" % rate)
+	boss.reset()
+	boss.cooldown = 0.0
+	stage.hero.position = boss.position + Vector2(330, 0)
+	boss.pursue(TICK)
+	boss.reset()
+	check(not boss.is_blinking and boss.blink_cd == 0.0 and boss.position == boss.home,
+		"Đặt lại trận vẫn giữ dịch chuyển")
+	boss.cooldown = 0.0
+	boss.pursue(TICK)
+	check(boss.is_blinking, "Không thể dịch chuyển sau khi đặt lại trận")
+	stage.hero.position = boss.blink_landing
+	check(boss.pursue(boss.BLINK_WARNING + 0.01) == 0 and boss.position == boss.home
+		and not boss.is_blinking and boss.cooldown > 0.0, "Boss đáp chồng lên người chơi")
+	boss.reset()
+	boss.cooldown = 0.0
+	stage.hero.position = boss.position + Vector2(330, 0)
+	boss.pursue(TICK)
+	boss.hide()
+	check(not boss.is_blinking and boss.windup == 0.0, "Rời khu vẫn giữ đấm dịch chuyển")
+	boss.show()
 
 func check_summon_combo(stage: CampusGame, boss: Enemy) -> void:
 	boss.reset()
@@ -487,9 +559,7 @@ func boss_of(stage: CampusGame) -> Enemy:
 # A new fight at half health, with the player close by.
 func rearm(stage: CampusGame, boss: Enemy) -> bool:
 	boss.reset()
-	boss.exposed_left = 1.0
-	boss.take_hit(boss.max_hp - boss.max_hp / 2)
-	boss.exposed_left = 0.0
+	boss.take_hit(ceili((boss.max_hp - boss.max_hp / 2) / (1.0 - boss.armor)))
 	stage.life = stage.max_life
 	stage.hurt = 0.0
 	stage.safe_time = 0.0
@@ -539,7 +609,7 @@ func check_boss(place: String) -> void:
 			check(boss.hit_curse_weight == domain.rules.curse, note + "sai loại sát thương")
 		check(hits == (beats if inside else 0), note + "%s trúng %d nhịp" % ["trong vùng" if inside else "ngoài vùng", hits])
 		if inside: worst = 100.0 * lost / stage.max_life
-		check(domain.phase == Phase.RECOVERY and boss.exposed_left > 1.0, note + "không lộ sơ hở sau nhịp cuối")
+		check(domain.phase == Phase.RECOVERY and boss.windup == 0.0, note + "không nghỉ sau nhịp cuối")
 		if domain.rules.get("blink", false):
 			check((boss.position.x - domain.center.x) * (start.x - domain.center.x) < 0.0, note + "không đổi bên")
 			check(stage.constrain(boss.position) == boss.position, note + "nhảy ra ngoài sân")
@@ -572,10 +642,7 @@ func check_boss(place: String) -> void:
 	stage = meet(place)
 	boss = boss_of(stage)
 	check(rearm(stage, boss) and reach(stage, boss, Phase.ACTIVE), note + "không mở trước khi hạ boss")
-	# Todo only falls once his openings are used up.
-	boss.counters_left = 0
-	boss.exposed_left = 1.0
-	boss.take_hit(boss.max_hp)
+	boss.take_hit(ceili(boss.hp / (1.0 - boss.armor)))
 	check(boss.hp == 0 and not boss.boss_domain.running, note + "chết còn vùng nguy hiểm")
 	advance(stage, 0.5)
 	check(stage.dungeons.won if place.begins_with("dungeon") else stage.progress.story.step == stage.Story.Step.REPORT or stage.encounters.wave_left(stage.director.wave) > 0 or stage.director.leaving, note + "hạ boss không khép lại trận")
@@ -613,9 +680,7 @@ func check_auto_bosses() -> void:
 				var boss := boss_of(stage)
 				boss.reset()
 				boss.boss_domain.spent = true
-				boss.exposed_left = 1.0
-				boss.take_hit(boss.max_hp * 45 / 100)
-				boss.exposed_left = 0.0
+				boss.take_hit(roundi(boss.max_hp * 0.45 / (1.0 - boss.armor)))
 				boss.boss_domain.spent = not opens
 				stage.combat.rng.seed = 7
 				stage.energy = stage.progress.max_energy

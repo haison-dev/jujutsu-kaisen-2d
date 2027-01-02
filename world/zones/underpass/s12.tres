@@ -170,5 +170,5 @@ search = "Dẹp chú linh trong lối ngầm"
 objective = "Mở lối ngầm Shibuya"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
-interlude = PackedStringArray("Kẻ canh giữ đã phát hiện ra em.", "Né cú đập rồi phản công.")
+interlude = PackedStringArray("Kẻ canh giữ đã phát hiện ra em.", "Hạ chú linh canh ga để mở lối ra.")
 wave_goals = PackedStringArray("Phá hai cọc màn chắn", "Hạ chú linh canh ga")

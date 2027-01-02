@@ -75,7 +75,6 @@ skin_title = "Mahito"
 hp = 30906
 wave = 1
 armor = 0.6
-finish_exposed = true
 
 [sub_resource type="Resource" id="s18_2_0"]
 script = ExtResource("spawn")
@@ -176,12 +175,12 @@ boss_hp = 19316
 exp = 469000000
 yen = 1240
 briefing = PackedStringArray("Nanami đã ngã xuống. Nobara cũng bị Mahito chạm vào.", "Xuống hố sụt và chặn hắn lại.")
-encounter = PackedStringArray("Mahito ghép nhiều linh hồn thành một khối dị dạng.", "Lớp giáp của nó chỉ hở ra sau mỗi cú đập.")
+encounter = PackedStringArray("Mahito ghép nhiều linh hồn thành một khối dị dạng.", "Đánh bại Mahito ngay tại hố sụt.")
 turning_point = PackedStringArray("Lớp giáp vỡ tan. Mahito quay lưng bỏ chạy.", "Kẻ mang gương mặt Geto chặn lại và nuốt lấy hắn.")
 aftermath = PackedStringArray("Kẻ đó tự xưng là Kenjaku.", "Băng bắt đầu phủ kín hố sụt.")
 search = "Tìm đường xuống hố sụt"
-objective = "Phá giáp Mahito"
+objective = "Đánh bại Mahito"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
-interlude = PackedStringArray("Mahito khoác lớp giáp đen rồi lao tới.", "Đánh vào ba đường khâu để phá giáp của hắn.")
+interlude = PackedStringArray("Mahito khoác lớp giáp đen, kéo theo đám dị nhân.", "Phá ba đường khâu và dẹp đám dị nhân.")
 wave_goals = PackedStringArray("Hạ Mahito", "Phá ba đường khâu")

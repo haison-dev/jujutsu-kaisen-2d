@@ -43,7 +43,7 @@ func validation_error() -> String:
 		if not spawn.position.is_finite() or spawn.kind not in Spawn.Kind.values():
 			return "Invalid position or actor kind for spawn %s." % spawn.id
 		if spawn.hp < 0 or spawn.wave < 0 or (spawn.wave > 0 and not single_wave): return "Invalid health or wave for spawn %s." % spawn.id
-		if spawn.counters < 0 or ((spawn.counters > 0 or spawn.finish_exposed) and spawn.armor <= 0.0): return "Openings need armor: %s." % spawn.id
+		if not is_finite(spawn.armor) or spawn.armor < 0.0 or spawn.armor > 0.95: return "Invalid armor: %s." % spawn.id
 		if spawn.skin.is_empty() != spawn.skin_title.is_empty(): return "A skin needs a title: %s." % spawn.id
 		waves[spawn.wave] = true
 		seen.append(spawn.id)

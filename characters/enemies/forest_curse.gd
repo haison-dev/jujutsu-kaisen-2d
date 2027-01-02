@@ -6,6 +6,7 @@ const Ground := preload("res://world/movement/ground_collision.gd")
 const Layers := preload("res://characters/enemies/story/layers/motion.gd")
 const Motion := preload("res://characters/enemies/enemy_motion.gd")
 const BossFX := preload("res://characters/enemies/story/boss_fx.gd")
+const BlinkFX := preload("res://characters/enemies/story/blink_fx.gd")
 const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Effects := preload("res://characters/enemies/enemy_fx.gd")
 const Atlas := preload("res://characters/sprite_atlas.gd")
@@ -46,12 +47,17 @@ const BOSS_REACH := 190.0
 const SLAM_REACH := 285.0
 const DUEL_SPEED := 450.0
 const CLOSE_IN_REACH := 240.0
+const DUEL_GAP := 125.0
 const PUNCH_DISTANCE := 145.0
 const BODY_RADIUS := 48.0
 const PUNCH_WINDUP := 0.18
+const BLINK_REACH := 390.0
+const BLINK_WARNING := 0.32
+const BLINK_COOLDOWN := 6.0
 # The punch recovery and kick windup must outlast the hero's 0.55 s of protection.
 const KICK_WINDUP := 0.35
 const COMBO_COOLDOWN := 0.85
+const SPARRING_COOLDOWN := 1.2
 # How far the player may be when a boss opens its special phase. Nobara fights from 520 and drifts up to 550.
 const DOMAIN_SIGHT := 560.0
 const Field := preload("res://world/encounters/enemy_field.gd")
@@ -76,6 +82,10 @@ var cooldown := 0.0
 var windup := 0.0
 var attack_time := 0.0
 var is_kicking := false
+var is_blinking := false
+var blink_cd := 0.0
+var blink_origin := Vector2.ZERO
+var blink_landing := Vector2.ZERO
 var moving := false
 var patrol_side := 1
 var patrol_wait := 0.0
@@ -85,14 +95,6 @@ var summon_target: Summon
 var _targets_summon := false
 var power := 1.0
 var armor := 0.0
-# Armored enemies take full damage for this long after a slam.
-var exposed_left := 0.0
-# Openings that still have to be used, out of this many. The enemy keeps 1 HP until then.
-var counters := 0
-var counters_left := 0
-var finish_exposed := false
-var _opening_used := false
-const EXPOSED_SECONDS := 2.5
 # Named opponents bring one sheet: stand, step, other step, wind up, strike, recover.
 const SKIN_START := 1000
 const SKIN_FRAMES := 6
@@ -136,8 +138,6 @@ func setup(point: Vector2, species: int) -> void:
 func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 	power = damage_scale
 	armor = spawn.armor
-	counters = spawn.counters
-	finish_exposed = spawn.finish_exposed
 	if boss and Domain.RULES.has(spawn.skin):
 		boss_domain = Domain.new(spawn.skin)
 		visibility_changed.connect(_on_visibility_changed)
@@ -173,8 +173,8 @@ func reset() -> void:
 		elite = false
 		max_hp = maxi(1,max_hp >> 1)
 	super()
-	summon_target = null
-	_targets_summon = false
+	_end_combo()
+	blink_cd = 0.0
 	position = home
 	if layers: layers.reset(home, facing)
 	motion = Motion.new(GAITS[kind])
@@ -185,29 +185,11 @@ func reset() -> void:
 	if boss: _redraw_cast()
 	clock = home.x*0.013
 	cooldown = TIMING.spawn_cooldown
-	attack_time = 0
-	windup = 0
-	is_kicking = false
 	moving = false
 	patrol_side = 1 if int(home.x + home.y) % 3 == 0 else -1
 	patrol_wait = 0.0
 	returning = false
-	exposed_left = 0.0
-	counters_left = counters
-	_opening_used = false
 	if boss_domain: boss_domain.reset()
-
-# Off balance after a blow. A new opening never cuts a longer one short.
-func open_guard() -> void:
-	if exposed_left <= 0.0: _opening_used = false
-	exposed_left = maxf(exposed_left, 1.2 if sparring else EXPOSED_SECONDS)
-
-func opening_label() -> String:
-	var parts := PackedStringArray()
-	if counters_left > 0: parts.append("PHẢN CÔNG %d/%d" % [counters - counters_left, counters])
-	if exposed_left > 0.0 and armor > 0.0: parts.append("LỘ SƠ HỞ")
-	elif finish_exposed and hp == 1: parts.append("CHỜ SƠ HỞ")
-	return "  ·  ".join(parts)
 
 func _on_visibility_changed() -> void:
 	if not visible: _cancel_duel()
@@ -222,15 +204,8 @@ func _cancel_domain() -> void:
 	_redraw_cast()
 
 func take_hit(damage: int, critical := false) -> void:
-	if hp <= 0: return
-	var open := exposed_left > 0.0
-	if armor > 0.0 and not open: damage = maxi(1, roundi(damage * (1.0 - armor)))
-	if open and counters_left > 0 and not _opening_used:
-		_opening_used = true
-		counters_left -= 1
-		queue_redraw()
-	if counters_left > 0 or (finish_exposed and not open): damage = mini(damage, hp - 1)
-	if damage <= 0: return
+	if hp <= 0 or damage <= 0: return
+	if armor > 0.0: damage = maxi(1, roundi(damage * (1.0 - armor)))
 	var above_half := hp * 2 > max_hp
 	super(damage, critical)
 	# One opportunity during combat, and one on defeat (including echo hits).
@@ -275,23 +250,69 @@ func _end_combo() -> void:
 	is_kicking = false
 	_targets_summon = false
 	summon_target = null
+	if is_blinking:
+		is_blinking = false
+		blink_origin = Vector2.ZERO
+		blink_landing = Vector2.ZERO
+		ground_fx.queue_redraw()
+
+func _approach_point(victim: Vector2) -> Vector2:
+	return victim + Vector2(DUEL_GAP if victim.x < position.x else -DUEL_GAP, 0)
+
+func _begin_blink(victim: Vector2) -> void:
+	var goal := _approach_point(victim)
+	var landing := field.constrain(goal)
+	if not landing.is_equal_approx(goal):
+		landing = field.constrain(2.0 * victim - goal)
+	lock_target(null)
+	facing = 1 if victim.x < landing.x else -1
+	blink_origin = position
+	blink_landing = landing
+	blink_cd = BLINK_COOLDOWN
+	is_blinking = true
+	windup = BLINK_WARNING + PUNCH_WINDUP
+	ground_fx.queue_redraw()
+
+func _land_blink() -> bool:
+	# Never shift the promised landing or overlap a player who stepped onto it.
+	var clearance := (field.hero.position - blink_landing) / field.projection
+	if move_factor() == 0.0 or clearance.length() < Ground.BOSS:
+		_end_combo()
+		cooldown = TIMING.boss_attack_cooldown
+		return false
+	position = blink_landing
+	returning = true
+	patrol_wait = 0.0
+	layers.reset(position, facing)
+	return true
+
+func blink_phase() -> float:
+	if windup > PUNCH_WINDUP: return 1.0 - (windup - PUNCH_WINDUP) / BLINK_WARNING
+	return 1.0 + attack_phase()
 
 func _advance_combo(dt: float) -> int:
 	if attack_time > 0.0:
 		attack_time = maxf(0.0, attack_time - dt)
 		if attack_time > 0.0: return 0
-		if is_kicking:
+		if is_kicking or is_blinking:
 			_end_combo()
 		else:
 			is_kicking = true
 			windup = KICK_WINDUP
 		return 0
+	var was_warning := is_blinking and windup > PUNCH_WINDUP
 	windup = maxf(0.0, windup - dt)
+	if is_blinking:
+		# At 30 and 60 Hz, half a second can leave a sub-frame rounding residue.
+		if is_zero_approx(windup): windup = 0.0
+		ground_fx.queue_redraw()
+		if was_warning and windup <= PUNCH_WINDUP and not _land_blink(): return 0
 	if windup > 0.0: return 0
 	attack_time = TIMING.attack_pose_duration
-	if is_kicking:
-		if exposed_left <= 0.0 and (sparring or armor > 0.0 or finish_exposed): open_guard()
-		cooldown = maxf(COMBO_COOLDOWN, exposed_left) if sparring else COMBO_COOLDOWN
+	if is_blinking:
+		cooldown = TIMING.boss_attack_cooldown
+	elif is_kicking:
+		cooldown = SPARRING_COOLDOWN if sparring else COMBO_COOLDOWN
 	# Hold the original target and facing through both blows, even after a dodge.
 	var target := get_target_position()
 	if not target.is_finite(): return 0
@@ -311,7 +332,6 @@ func _can_contact(gap: Vector2, side: int, kick: bool) -> bool:
 
 func pursue(dt: float) -> int:
 	if hp<=0: return 0
-	exposed_left = maxf(0.0, exposed_left - dt)
 	if boss_domain and boss_domain.running: return _hold_domain(dt)
 	if stun_left > 0.0:
 		moving = false
@@ -320,6 +340,7 @@ func pursue(dt: float) -> int:
 	cooldown = maxf(0,cooldown-dt)
 	moving = false
 	if boss: slam_cd = maxf(0,slam_cd-dt)
+	if layers: blink_cd = maxf(0.0, blink_cd - dt)
 	if _is_in_combo(): return _advance_combo(dt)
 	attack_time = maxf(0,attack_time-dt)
 	var attacking_spirit := is_instance_valid(summon_target) and summon_target.hp > 0
@@ -341,7 +362,6 @@ func pursue(dt: float) -> int:
 				recovery = TIMING.slam_recovery_duration
 				cooldown = TIMING.post_slam_attack_cooldown
 				slam_cd = TIMING.slam_cooldown
-				open_guard()
 				var damage := cast_damage_at(field.hero.position)
 				if damage > 0:
 					hit_curse_weight = 1.0
@@ -366,7 +386,6 @@ func pursue(dt: float) -> int:
 		windup = maxf(0, windup - dt)
 		if windup>0: return 0
 		attack_time = TIMING.attack_pose_duration
-		if sparring: open_guard()
 		cooldown = TIMING.boss_attack_cooldown if boss else TIMING.curse_attack_cooldown
 		var spirit := summon_target if _targets_summon else null
 		_targets_summon = false
@@ -378,6 +397,10 @@ func pursue(dt: float) -> int:
 		return amount if can_target_hero else 0
 	if attack_time>0 or (flash>0 and not boss): return 0
 	var engaged: bool = distance<(495 if boss else 362) and (victim-home).length()<615
+	if layers and engaged and distance > SLAM_REACH and distance <= BLINK_REACH \
+			and not attacking_spirit and can_target_hero and cooldown <= 0.0 and blink_cd <= 0.0 and move_factor() > 0.0:
+		_begin_blink(victim)
+		return 0
 	var can_cast := boss and engaged and distance <= cast_reach() and slam_cd <= 0.0 and cooldown <= 0.0
 	if can_cast and (not layers or distance > CLOSE_IN_REACH) and (attacking_spirit or can_target_hero):
 		_targets_summon = attacking_spirit
@@ -406,8 +429,7 @@ func pursue(dt: float) -> int:
 	if engaged:
 		returning = true
 		patrol_wait = 0.0
-		var goal: Vector2 = victim+Vector2(125 if gap.x<0 else -125,0)
-		_walk_to(dt, goal, 115.0 if boss else 103.0)
+		_walk_to(dt, _approach_point(victim), 115.0 if boss else 103.0)
 	else:
 		patrol(dt)
 	return 0
@@ -415,7 +437,7 @@ func pursue(dt: float) -> int:
 func _approach_duel(dt: float, victim: Vector2, gap: Vector2) -> void:
 	returning = true
 	patrol_wait = 0.0
-	var goal := victim + Vector2(125 if gap.x < 0 else -125, 0)
+	var goal := _approach_point(victim)
 	# Step around the feet first when approaching from above or below.
 	if absf(gap.x) < Ground.BOSS:
 		goal.y = position.y
@@ -444,8 +466,6 @@ func _hold_domain(dt: float) -> int:
 	var before := boss_domain.phase
 	var cuts := boss_domain.advance(dt)
 	if before == Domain.Phase.WINDUP and boss_domain.phase != before and boss_domain.rules.get("blink", false): _swap_sides()
-	# The guard is down after the last cut, like after a slam.
-	if before == Domain.Phase.ACTIVE and boss_domain.phase != before: open_guard()
 	_redraw_cast()
 	if not boss_domain.running:
 		cooldown = TIMING.post_slam_attack_cooldown
@@ -513,6 +533,9 @@ func _paint_cast(canvas: BossFX) -> void:
 
 func draw_slam() -> void:
 	if hp <= 0: return
+	if is_blinking:
+		BlinkFX.draw(ground_fx, blink_origin - position, blink_landing - position, field.projection, layers.who, blink_phase())
+		return
 	var center := mark - position
 	if charging > 0:
 		var tint: Color = BossFX.COLORS[layers.who][0] if layers else Color("ff8839")
@@ -560,7 +583,7 @@ func attack_phase() -> float:
 	if charging > 0: return 1.0 - charging / TIMING.slam_charge_duration
 	if recovery > 0: return 2.0 - recovery / TIMING.slam_recovery_duration
 	if windup > 0:
-		if layers: return 1.0 - windup / (KICK_WINDUP if is_kicking else PUNCH_WINDUP)
+		if layers: return maxf(0.0, 1.0 - windup / (KICK_WINDUP if is_kicking else PUNCH_WINDUP))
 		return 1.0 - windup / (TIMING.boss_windup if boss else TIMING.curse_windup)
 	if attack_time > 0: return 2.0 - attack_time / TIMING.attack_pose_duration
 	return -1.0
@@ -654,7 +677,6 @@ func _draw() -> void:
 	var y: float = -355 if shrine_boss and not skin else (boss_meter_y if boss else [-184,-191][kind])
 	var accent := Color("f64781") if boss else Color("ee5444")
 	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
-	var label := "TINH ANH" if elite else ""
-	if not opening_label().is_empty(): label = opening_label()
-	draw_name(field.font, y, "BOSS • " + boss_name + ("  ·  " + label if not label.is_empty() else "") if boss else label)
+	var label := "BOSS • " + boss_name if boss else ("TINH ANH" if elite else "")
+	draw_name(field.font, y, label)
 	if selected: draw_target_arrow(y - (48 if boss else 38))

@@ -115,7 +115,6 @@ skin_title = "Hanami"
 hp = 11223
 wave = 2
 armor = 0.5
-finish_exposed = true
 
 [sub_resource type="Resource" id="fight"]
 script = ExtResource("encounter")
@@ -142,13 +141,13 @@ mob_hp = 771
 boss_hp = 10203
 exp = 11100000
 yen = 420
-briefing = PackedStringArray("Màn chắn này chỉ ngăn một mình Gojo Satoru. Kẻ địch đã tính trước.", "Hanami đang ở rừng sâu. Mở đường qua đám rễ và cầm chân nó.")
+briefing = PackedStringArray("Màn chắn này chỉ ngăn một mình Gojo Satoru. Kẻ địch đã tính trước.", "Hanami đang ở rừng sâu. Mở đường qua đám rễ rồi đánh bại Hanami.")
 encounter = PackedStringArray("Rễ cây của Hanami khóa kín lối đi.", "Bẻ gãy hai gốc rễ để mở đường.")
 turning_point = PackedStringArray("Màn chắn vỡ. Gojo bước vào khu rừng.", "Hanami bỏ chạy, sân giao lưu đã an toàn.")
 aftermath = PackedStringArray("Trong lúc đó, kẻ địch đã lấy trộm ngón tay Sukuna trong kho chú vật.", "Có tin nhiều người gặp nạn sau khi ghé cầu Yasohachi.")
 search = "Dẹp chú linh trong màn chắn"
-objective = "Bẻ rễ và cầm chân Hanami"
+objective = "Bẻ rễ và đánh bại Hanami"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
-interlude = PackedStringArray("Hai gốc rễ đã gãy. Hanami bước ra sau màn chắn.", "Né cú đập, rồi đánh vào lớp gỗ trong 2,5 giây sơ hở.")
-wave_goals = PackedStringArray("Bẻ gãy hai gốc rễ", "Cầm chân Hanami")
+interlude = PackedStringArray("Hai gốc rễ đã gãy. Hanami bước ra sau màn chắn.", "Đánh bại Hanami để giải vây khu rừng.")
+wave_goals = PackedStringArray("Bẻ gãy hai gốc rễ", "Đánh bại Hanami")

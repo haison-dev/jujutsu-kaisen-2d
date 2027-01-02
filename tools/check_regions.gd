@@ -75,14 +75,9 @@ func giver(stage: CampusGame) -> int:
 	return stage.Npc.NANAMI if stage.map_index == stage.KAWASAKI else stage.Npc.ENVOY
 
 func clear_wave(stage: CampusGame) -> void:
-	const Curse := preload("res://characters/enemies/forest_curse.gd")
 	for actor in stage.targets:
 		for i in 40:
 			if actor.hp <= 0: break
-			if actor is Curse and actor.boss and actor.armor > 0.0:
-				# Simulate a separate opening after each boss attack.
-				actor.exposed_left = 0.0
-				actor.open_guard()
 			actor.take_hit(actor.max_hp)
 		check(actor.hp <= 0, "Không hạ được %s sau 40 đòn" % actor.title)
 

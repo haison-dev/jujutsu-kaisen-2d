@@ -47,13 +47,13 @@ Mục tiêu đợt tới là người chơi mới hiểu việc cần làm, đi 
 <a id="kh06"></a>
 ## KH06 · Giai đoạn 3 · Hoàn thiện trận, đường đi và giao diện
 
-1. Ưu tiên các trận có cơ chế quyết định tiến độ như Eishu, Hanami S08, Mahito S18 và lối thoát S19. Rà vùng báo đòn, cửa phản công, điều kiện thử lại và trạng thái nhiệm vụ khi gục hoặc rời trận. Đối chiếu cảnh liên quan trong [storyboard chính](storyboard/JJK-Storyboard.json).
+1. Ưu tiên các trận có cơ chế quyết định tiến độ như Eishu, Hanami S08, Mahito S18 và lối thoát S19. Rà vùng báo đòn, khoảng nghỉ giữa các đòn của boss, điều kiện thử lại và trạng thái nhiệm vụ khi gục hoặc rời trận. Đối chiếu cảnh liên quan trong [storyboard chính](storyboard/JJK-Storyboard.json).
 2. Rà hướng dẫn trên HUD và bản đồ khi đổi khu. Kiểm tra dịch vụ học và trả việc sau S13, tiếp tế sau S16. Thử bấm NPC từ xa để đi tới và mở đúng chức năng.
 3. Kiểm tra dáng nghỉ, chạy, đánh và chân dung của ba lớp. Ưu tiên hiệu ứng che dấu báo đòn, lỗi ảnh cũ quay lại và phần chữ khó đọc ở giao diện.
 
 **Nghiệm thu tự động.** Qua [kiểm tra boss và Lãnh địa](../tools/check_boss_domain.gd) và [giao diện theo vùng](../tools/verify_region_ui.gd). Thử gục, đổi khu và tải lại giữa hai pha. Boss, vùng sát thương và hiệu ứng lặp được dọn đúng, còn mốc truyện và dịch vụ đã mở được giữ.
 
-**Chơi thử.** Kiểm tra trên bản có hình bằng cả ba lớp. Người chơi nhận ra khi nào cần né, phản công hoặc rút lui kể cả khi tắt tiếng. Thử thêm ở chế độ giảm hiệu ứng và trong cảnh đông quái.
+**Chơi thử.** Kiểm tra trên bản có hình bằng cả ba lớp. Người chơi nhận ra khi nào boss sắp đánh, đang nghỉ hoặc chuẩn bị dịch chuyển kể cả khi tắt tiếng. Thử thêm ở chế độ giảm hiệu ứng và trong cảnh đông quái.
 
 <a id="kh07"></a>
 ## KH07 · Giai đoạn 4 · Chơi thử Windows

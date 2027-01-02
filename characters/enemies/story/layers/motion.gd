@@ -100,7 +100,7 @@ func advance(dt: float, enemy, on_screen: bool) -> void:
 	var special: bool = enemy.charging > 0.0 or enemy.recovery > 0.0
 	var distance: float = (enemy.mark.x - enemy.position.x) * side if special else 0.0
 	var phase: float = enemy.attack_phase()
-	var is_chaining: bool = not enemy.is_kicking and enemy.attack_time > 0.0
+	var is_chaining: bool = enemy.attack_time > 0.0 and not enemy.is_kicking and not enemy.is_blinking
 	sample(side, phase, special, distance, enemy.is_kicking, is_chaining)
 
 func _domain_pose(domain: Domain) -> float:

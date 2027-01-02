@@ -1,7 +1,7 @@
 extends SceneTree
 
 # godot --headless --audio-driver Dummy --script res://tools/check_openings.gd
-# Todo falls after three used openings. Hanami and Mahito only fall to a blow in an opening.
+# Armor always applies. An ordinary lethal hit must finish the fight at any time.
 const CAMPUS := preload("res://world/campus.tscn")
 const Definition := preload("res://world/encounters/encounter_definition.gd")
 const Spawn := preload("res://world/encounters/encounter_spawn.gd")
@@ -30,46 +30,25 @@ func meet(id: String) -> CampusGame:
 	stage.transfer(story.current.fight_area())
 	return stage
 
-func close(actor) -> void:
-	actor.exposed_left = 0.0
-
-func check_counters() -> void:
-	var stage := meet("s07")
-	var todo = stage.targets.back()
-	check(todo.boss and todo.counters == 3 and todo.counters_left == 3, "Todo thiếu bộ đếm phản công")
-	todo.take_hit(todo.max_hp * 9)
-	check(todo.hp == 1 and todo.counters_left == 3, "đòn ngoài sơ hở được tính")
-	for left in [2, 1, 0]:
-		todo.open_guard()
-		for i in 5:
-			if todo.hp > 0 and left > 0: todo.take_hit(todo.max_hp * 9)
-		if left == 0: todo.take_hit(1)
-		check(todo.counters_left == left, "sơ hở tính %d thay vì %d" % [todo.counters_left, left])
-		check((todo.hp == 0) == (left == 0), "Todo gục sai lúc khi còn %d" % left)
-		close(todo)
-	todo.reset()
-	check(todo.counters_left == 3 and todo.hp == todo.max_hp, "đấu lại không đặt lại bộ đếm")
-	todo.open_guard()
-	todo.take_hit(1)
-	todo.open_guard()
-	todo.take_hit(1)
-	check(todo.counters_left == 2, "một sơ hở nối dài được tính hai lần")
-	check(todo.opening_label().begins_with("PHẢN CÔNG 1/3"), "nhãn đếm sai: " + todo.opening_label())
-	stage.free()
-
 func check_finish(id: String) -> void:
 	var stage := meet(id)
-	if id == "s08":
-		stage.encounters.call_wave(2)
+	if id in ["s08", "s14"]:
+		stage.encounters.call_wave(2 if id == "s08" else 1)
 		stage.settle_targets()
-	var boss = stage.targets.filter(func(actor) -> bool: return actor.boss)[0]
-	boss.reset()
-	check(boss.finish_exposed, id + " thiếu luật đòn kết")
-	for i in 3: boss.take_hit(boss.max_hp * 9)
-	check(boss.hp == 1 and boss.opening_label() == "CHỜ SƠ HỞ", id + " gục ngoài sơ hở")
-	boss.open_guard()
-	boss.take_hit(1)
-	check(boss.hp == 0, id + " không gục khi trúng sơ hở")
+	var found := false
+	for actor in stage.targets:
+		if not actor.boss or actor.armor <= 0.0: continue
+		found = true
+		actor.reset()
+		actor.take_hit(100)
+		check(actor.max_hp - actor.hp == roundi(100 * (1.0 - actor.armor)), id + " sai sát thương qua giáp")
+		actor.take_hit(ceili(actor.hp / (1.0 - actor.armor)))
+		check(actor.hp == 0, id + " vẫn giữ 1 HP khi nhận đủ sát thương")
+		actor.reset()
+		check(actor.hp == actor.max_hp, id + " sai máu khi đấu lại")
+		actor.take_hit(actor.max_hp * 9)
+		check(actor.hp == 0, id + " không thể hạ ngay từ đòn đầu")
+	check(found, id + " thiếu boss có giáp")
 	stage.free()
 
 func check_rules() -> void:
@@ -80,19 +59,17 @@ func check_rules() -> void:
 	fight.respawn_seconds = 5.0
 	fight.spawns = [spawn]
 	check(fight.validation_error().is_empty(), "từ chối trận thường: " + fight.validation_error())
-	spawn.counters = 3
-	check(not fight.validation_error().is_empty(), "nhận bộ đếm khi không có giáp")
 	spawn.armor = 0.5
-	check(fight.validation_error().is_empty(), "từ chối bộ đếm có giáp")
-	spawn.counters = -1
-	check(not fight.validation_error().is_empty(), "nhận bộ đếm âm")
+	check(fight.validation_error().is_empty(), "từ chối giáp hợp lệ")
+	for invalid in [-0.1, 1.0, NAN]:
+		spawn.armor = invalid
+		check(not fight.validation_error().is_empty(), "nhận giáp không hợp lệ")
 
 func run() -> void:
 	DirAccess.make_dir_absolute(test_dir)
 	check_rules()
-	check_counters()
-	for id in ["s08", "s18"]: check_finish(id)
+	for id in ["s07", "s08", "s14", "s18"]: check_finish(id)
 	for file_name in DirAccess.get_files_at(test_dir): DirAccess.remove_absolute(test_dir + "/" + file_name)
 	DirAccess.remove_absolute(test_dir)
-	if failures == 0: print("OK: used openings, one count each, exposed finishing blow, reset and rules")
+	if failures == 0: print("OK: fixed armor, normal lethal hits and rematches in S07, S08, S14 and S18")
 	quit(1 if failures > 0 else 0)

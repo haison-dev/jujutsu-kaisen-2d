@@ -135,7 +135,6 @@ skin_title = "Awasaka Jiro"
 health_share = 0.4
 wave = 1
 armor = 0.5
-counters = 3
 
 [sub_resource type="Resource" id="s14_2_0"]
 script = ExtResource("spawn")
@@ -173,7 +172,7 @@ boss_hp = 17038
 exp = 352000000
 yen = 920
 briefing = PackedStringArray("Màn chắn ngăn các pháp sư vào Shibuya được giữ từ mái tháp.", "Phá ba cọc trên đó thì mọi người mới vào được.")
-encounter = PackedStringArray("Ogami và Awasaka canh ba cọc màn trên mái tháp.", "Phá cả ba cọc để mở màn chắn.")
+encounter = PackedStringArray("Ogami và Awasaka canh ba cọc màn trên mái tháp.", "Phá cả ba cọc và đánh bại Awasaka.")
 turning_point = PackedStringArray("Choso đã thắng, nhưng bỗng ôm đầu rồi bỏ đi.", "Một ký ức lạ khiến hắn không thể ra đòn cuối.")
 aftermath = PackedStringArray("Màn chắn vỡ. Các pháp sư tiến vào Shibuya.", "Nanami, Maki và Naobito đang xuống ga tàu.")
 search = "Dẹp chú linh trên mái tháp"
@@ -181,4 +180,4 @@ objective = "Mở đường xuống ga"
 finish = "Xem diễn biến tiếp"
 fight = SubResource("fight")
 interlude = PackedStringArray("Đường xuống ga đã bị Choso và một đặc cấp chặn lại.", "Đánh trúng và ở gần để cầm chân nó tới khi có tín hiệu.")
-wave_goals = PackedStringArray("Phá ba cọc màn, phản công Awasaka", "Cầm chân Choso")
+wave_goals = PackedStringArray("Phá ba cọc màn, đánh bại Awasaka", "Cầm chân Choso")

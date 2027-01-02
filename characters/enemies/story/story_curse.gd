@@ -184,7 +184,6 @@ func _draw() -> void:
 				Skills.Skill.BOLT: caption = "Chú lực đạn"
 			if special.empowered: caption = "Đặc cấp  ·  " + caption
 		elif endures and special.held > 0: caption = "Cầm chân  ·  %.1f s" % (special.HOLD-special.held)
-	if not opening_label().is_empty(): caption += "  ·  " + opening_label()
 	draw_name(field.font, y, caption)
 	if layers and boss_domain and boss_domain.running:
 		draw_name(field.font, y - 58.0, BossFX.DOMAIN_TITLES[layers.who], field.minimap_bounds.call())
