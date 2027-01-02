@@ -3,6 +3,7 @@
 param(
     [switch] $CloseOnly,
     [switch] $Megumi,
+    [switch] $Todo,
     [switch] $Nobara,
     [switch] $Login,
     [string] $GodotPath
@@ -31,6 +32,7 @@ if ($Nobara) {
     $options[-1] = 'user://logs/nobara-kite.log'
     $options += @('--script', 'res://characters/nobara/kite_preview.gd')
 }
+elseif ($Todo) { $options += 'res://characters/enemies/story/todo_practice.tscn' }
 elseif ($Megumi) { $options += 'res://characters/megumi/practice.tscn' }
 elseif ($Login) { $options += @('--', '--login') }
 $game = Start-Process -FilePath $engine -WorkingDirectory $project -WindowStyle Normal -ArgumentList $options -PassThru

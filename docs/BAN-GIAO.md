@@ -30,6 +30,8 @@ Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất đư�
 <a id="bg02"></a>
 ## BG02 · Chạy và kiểm thử
 
+- `./play.ps1 -Todo` mở [sân tập Todo](../characters/enemies/story/todo_practice.gd) độc lập, không đọc hoặc ghi hồ sơ. WASD hoặc mũi tên để chạy, Space đấm, K đá, E dịch chuyển đấm, R đặt lại, Esc thoát. Godot headless ghi nhận đủ ba đòn trúng và đặt lại về 0. Đã mở và kiểm tra cửa sổ phản hồi, chưa đánh giá cảm giác điều khiển trực tiếp.
+
 - Chạy từ dự án theo [README](../README.md#chạy-game) hoặc theo [hướng dẫn gói Windows](OPEN-TEST.md).
 - Bản Windows đã qua nhập tài nguyên, đóng gói đủ 31 khu và khởi động Godot headless 720 khung. Các lần kiểm tra headless gần nhất đạt đăng nhập, khu an toàn, chuyển động và chiến đấu của Yuji, cùng các ca quái và boss. Phần hình ảnh của những thay đổi gần nhất đã được xem bằng ảnh dựng CPU.
 - Dùng `powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify.ps1` để kiểm thử hoặc thêm `-StructureOnly` để kiểm tra cấu trúc, tài liệu và diff.
