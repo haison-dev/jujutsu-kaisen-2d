@@ -42,12 +42,6 @@ func piece(id: String, outline: Array, caps := [], origin := 256, folds := []) -
 			if ink.a > 0.0:
 				img.set_pixel(at.x * 2 - x - 1, y - at.y * 2, ink)
 	img.resize(1280, 1088, Image.INTERPOLATE_NEAREST)
-	# Keep the thumb, elbow and shoulder on the same side during the full swing.
-	# Save before the idle-only wrist adjustment. Toji has his own knife grip.
-	if id == "stand" and who in ["todo", "hanami", "mahito"]:
-		img.flip_x()
-		img.save_png(folder.path_join("art/" + who + "_run_far.png"))
-		img.flip_x()
 	if id == "stand":
 		match who:
 			"sukuna": _mirror_fist(img, Vector2(404, 594), 0.68)

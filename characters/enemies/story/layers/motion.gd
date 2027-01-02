@@ -42,8 +42,6 @@ func _init(id: StringName, factor: float) -> void:
 		runner = Pieces.new(Skins.run(Stride.RUN_SCALE), load("res://characters/enemies/story/layers/run_sukuna.tres"))
 	else:
 		runner = Pieces.new(Skins.sprint(id, Stride.RUN_SCALE), SHEET)
-		if runner.parts.has("forearm"):
-			runner.move_child(runner.parts.arm1, runner.parts.torso.get_index())
 	add_child(runner)
 	runner.hide()
 	size = factor * 2.0
@@ -238,9 +236,8 @@ func _fit_run(body: Body, d: Dictionary) -> void:
 			var seam := Vector2(393, 445) if who == &"toji" else Vector2(395, 397)
 			body.shoulder[i] = Pieces.trunk(d, body, seam) + Vector2(3.0 * drive, 0)
 		body.upper[i] = gait.runner.up[i] + 0.12
-		if i == 0: body.wrist[i] = profile.get("run_wrist", -0.12)
 		body.lower[i] = gait.runner.low[i] + 0.30 + 0.08 * drive
-		if who == &"hanami" and i == 1: body.lower[i] -= 0.23
+		if who == &"hanami" and i == 1: body.lower[i] -= 0.23 + 0.12 * (drive + 1.0)
 		var sole: Vector2 = (d.ball[i] - d.ankle[i]) * d.scale
 		body.ankle[i] = gait.runner.ankle[i] * Stride.RUN_SCALE + ball.rotated(body.pitch[i] - Source.SOLE) - sole.rotated(body.pitch[i])
 

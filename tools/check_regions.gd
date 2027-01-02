@@ -264,11 +264,19 @@ func check_boss_motion() -> void:
 		if has_runner:
 			var arms: Array = rig.runner.set_data.art.arm
 			check(arms[0] != arms[1], "%s dùng chung hai mặt bàn tay khi chạy" % id)
-			if id == &"toji": check(arms[0] == "toji_stand", "Toji mất tay cầm dao")
+			if id != &"sukuna":
+				check(arms[0] == String(id) + "_run_far", "%s thiếu tay trong vẽ riêng" % id)
+				var data := rig.runner.set_data
+				var upper: Vector2 = data.elbow[0] - data.shoulder[0]
+				var lower: Vector2 = data.wrist[0] - data.elbow[0]
+				check(upper.cross(lower) < 0.0 and lower.x > 0.0 and lower.y < 0.0,
+					"%s gập ngược khuỷu tay trong" % id)
+				check(data.cuff[0] == data.wrist[0] and data.hand[0].is_equal_approx(lower),
+					"%s lệch trục cổ tay khi chạy" % id)
 			if id in [&"toji", &"hanami"]:
 				var parts := rig.runner.parts
-				check(parts.arm1.get_index() < parts.torso.get_index() and parts.torso.get_index() < parts.forearm.get_index(),
-					"%s lộ mép ghép trên vai" % id)
+				check(parts.arm0.get_index() < parts.torso.get_index() and parts.torso.get_index() < parts.arm1.get_index()
+					and not parts.has("forearm"), "%s cắt ngang lớp vai khi vung tay" % id)
 		for side in [-1, 1]:
 			if has_runner:
 				for fps in [30, 60, 120]: check_boss_run(rig, side, fps)

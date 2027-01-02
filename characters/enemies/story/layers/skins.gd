@@ -2,6 +2,13 @@ extends RefCounted
 # Positions in the original left-facing sheets, at half size. Each arm is
 # shoulder, elbow and wrist. The shoulder identifies the source cell.
 const BASE := preload("res://characters/yuji/skins.gd")
+# Shoulder, elbow and wrist in the local crop, followed by its packing scale.
+const INNER_ARM := {
+	&"todo": [Vector2(175, 163), Vector2(297, 386), Vector2(526, 289), 0.52, Rect2i(0, 0, 768, 512)],
+	&"toji": [Vector2(183, 154), Vector2(290, 390), Vector2(521, 287), 0.46, Rect2i(768, 0, 768, 512)],
+	&"hanami": [Vector2(177, 161), Vector2(302, 389), Vector2(531, 290), 0.48, Rect2i(0, 512, 768, 512)],
+	&"mahito": [Vector2(163, 149), Vector2(277, 402), Vector2(529, 285), 0.41, Rect2i(768, 512, 768, 512)]
+}
 const SHAPES := {
 	&"sukuna": {
 		"head_size": 0.96, "spine": 1.02, "leg_extension": 2.0,
@@ -13,21 +20,21 @@ const SHAPES := {
 	&"todo": {
 		"head_size": 0.88, "spine": 1.06, "leg_extension": 9.0,
 		"root": [124, 154, 254], "neck": [128, 91], "sockets": [95, 125, 153, 104],
-		"stand": [661, 101, 693, 116, 693, 141], "run_wrist": -0.46, "rest_wrist": 0.22,
+		"stand": [661, 101, 693, 116, 693, 141], "rest_wrist": 0.22,
 		"far": [91, 126, 73, 141, 62, 117], "near": [405, 93, 439, 119, 444, 147],
 		"cast": [325, 362, 296, 361, 263, 360], "leg": [111, 174, 92, 202, 96, 231, 74, 253],
 		"stance": [15, 37, 6], "stride": 178.0, "lift": 24.0, "sway": 0.46},
 	&"toji": {
 		"head_size": 0.84, "spine": 1.08, "leg_extension": 11.0,
 		"root": [135, 154, 251], "neck": [127, 91], "sockets": [101, 129, 165, 120],
-		"stand": [592, 392, 574, 417, 559, 435], "run_wrist": -0.25, "rest_wrist": -0.42,
+		"stand": [592, 392, 574, 417, 559, 435], "rest_wrist": -0.42,
 		"far": [103, 132, 94, 140, 86, 129], "near": [423, 112, 443, 132, 445, 154],
 		"cast": [332, 375, 312, 375, 299, 371], "leg": [119, 175, 103, 204, 104, 229, 82, 249],
 		"stance": [15, 34, 6], "stride": 172.0, "lift": 25.0, "sway": 0.39},
 	&"hanami": {
 		"head_size": 0.94, "spine": 1.02, "leg_extension": 5.0,
 		"root": [123, 144, 246], "neck": [119, 79], "sockets": [90, 116, 163, 101],
-		"stand": [686, 96, 697, 113, 694, 129], "run_wrist": -0.41, "rest_wrist": 0.07,
+		"stand": [686, 96, 697, 113, 694, 129], "rest_wrist": 0.07,
 		"far": [88, 116, 72, 129, 58, 109], "near": [164, 101, 186, 130, 182, 157],
 		"cast": [338, 355, 312, 357, 283, 355], "leg": [101, 170, 83, 196, 82, 222, 57, 244],
 		"stance": [19, 40, 6], "stride": 184.0, "lift": 21.0, "sway": 0.34},
@@ -101,18 +108,16 @@ static func run(scale: float) -> Dictionary:
 static func sprint(id: StringName, scale: float) -> Dictionary:
 	var d := build(id, "stand")
 	d.id = String(id) + "_run"
-	if id != &"toji":
-		d.art.arm[0] = String(id) + "_run_far"
-		# Match the full flipped arm in boss_cut, including the wrist pivot.
-		for joint in ["shoulder", "elbow", "wrist"]:
-			d[joint][0].x = 1280.0 - d[joint][0].x
-		d.palm[0].x = d.wrist[0].x
-		d.hand[0] = d.wrist[0] - d.elbow[0]
-	if id in [&"toji", &"hanami"]:
-		# The collar and flower cover the cut at the shoulder, the forearm swings in front.
-		d.front = Rect2(0, d.shoulder[1].y + 38, 9999, 9999)
+	var arm: Array = INNER_ARM[id]
+	d.art.arm[0] = String(id) + "_run_far"
+	for i in 3:
+		d[["shoulder", "elbow", "wrist"][i]][0] = arm[i] * arm[3]
+	d.palm[0] = Vector3(d.wrist[0].x, d.wrist[0].y, 480)
+	d.hand[0] = d.wrist[0] - d.elbow[0]
 	d.spine *= 1.05
-	d.arm_soft = [78.0, 54.0]
+	d.arm_soft = [38.0, 54.0]
+	d.arm_girth[0] = 1.22 if id in [&"todo", &"hanami"] else 1.08
+	d.fist[0] = 1.12 if id in [&"todo", &"hanami"] else 1.04
 	var length: float = BASE.RUN.hip[0].distance_to(BASE.RUN.knee[0]) + BASE.RUN.knee[0].distance_to(BASE.RUN.ankle[0])
 	d.leg.fill(length * BASE.RUN.leg[0] * scale * d.leg[0] / d.leg_length)
 	d.leg_soft = 85.0
