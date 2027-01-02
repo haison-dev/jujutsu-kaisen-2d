@@ -69,19 +69,13 @@ func draw_slam() -> void:
 	if charging > 0.0:
 		Effects.draw_aim(ground_fx, Vector2.ZERO, end, phase, CUT_TINT)
 
+	_paint_cast(ground_fx)
+
 func _paint_cast(canvas: BossFX) -> void:
-	if opponent != &"sukuna" or (boss_domain and boss_domain.running):
+	if opponent != &"sukuna" or (boss_domain and boss_domain.running) or (charging <= 0.0 and recovery <= 0.0):
 		super(canvas)
-		return
-	if hp <= 0 or recovery <= 0.0: return
-	var phase := attack_phase() - 1.0
-	var alpha := 1.0 - smoothstep(0.0, 0.72, phase)
-	var end := mark - position
-	var axis := end.normalized()
-	var start := layers.transform * layers.active.fist(layers.pose, 0)
-	var tip := end + Vector2(0, -76)
-	canvas.streak(start - axis * 18.0, tip, -22.0, 35.0, CUT_TINT, alpha)
-	canvas.streak(start + Vector2(0, 19), tip + Vector2(0, 19), 15.0, 15.0, CUT_TINT, alpha)
+	elif hp > 0:
+		canvas.dismantle(layers, mark - position, field.projection, CUT_HALF_WIDTH, attack_phase())
 
 func contains_point(point: Vector2) -> bool:
 	return hp > 0 and Rect2(position - Vector2(92, 293), Vector2(184, 300)).has_point(point)

@@ -31,7 +31,7 @@ func run() -> void:
 	finish()
 
 func finish() -> void:
-	if failures == 0: print("OK: five bosses open one special phase at half health, hit only inside, clean up and survive a reload")
+	if failures == 0: print("OK: boss domain checks completed")
 	super()
 
 # The same cuts at the same times, whatever the frame rate.
@@ -42,7 +42,7 @@ func check_clock() -> void:
 		check(rules.seconds[0] >= 1.0, "%s: báo trước quá ngắn" % who)
 		check(rules.beats.back() < rules.seconds[1], "%s: nhịp cuối rơi ngoài pha chém" % who)
 		for i in range(1, rules.beats.size()): check(rules.beats[i] - rules.beats[i - 1] > 0.55, "%s: hai nhịp quá sát, nhịp sau bị bỏ qua" % who)
-		for rate in [7, 30, 60, 144]:
+		for rate in [7, 30, 60, 120, 144]:
 			var note := "%s ở %d Hz: " % [who, rate]
 			var domain := Domain.new(who)
 			check(domain.phase == Phase.IDLE and domain.phase_progress == 0.0 and domain.pulse_age == INF, note + "không bắt đầu ở IDLE")
@@ -59,7 +59,7 @@ func check_clock() -> void:
 				cuts += landed
 				if domain.phase != seen.back(): seen.append(domain.phase)
 				check(domain.phase_progress >= 0.0 and domain.phase_progress <= 1.0, note + "phase_progress ra ngoài 0..1")
-				if domain.running: check(domain.center == center and domain.radius == rules.radius, note + "tâm hoặc bán kính đổi giữa chừng")
+				if domain.running: check(domain.center == center, note + "đổi điểm phát chiêu giữa chừng")
 			check(seen == [Phase.WINDUP, Phase.ACTIVE, Phase.RECOVERY, Phase.IDLE], note + "sai thứ tự pha %s" % [seen])
 			check(cuts == rules.beats.size(), note + "%d nhịp" % cuts)
 			var due: float = rules.seconds[0] + rules.beats[0]
@@ -131,25 +131,26 @@ func check_cuts() -> void:
 	var dodge: float = rules.base["dodge"]
 	rules.base["dodge"] = 0.0
 	var losses := {}
-	for place in ["inside", "edge", "outside", "leave", "enter"]:
+	for place in ["near", "corner", "opposite", "leave", "enter"]:
 		var stage := duel("cuts_%s.cfg" % place)
 		var boss := stage.encounters.sukuna
 		var domain := boss.boss_domain
 		boss.take_hit(boss.max_hp / 2)
 		if not check(wait_for(stage, Phase.WINDUP), "Không mở lãnh địa: " + place): return
-		var inside := domain.center + Vector2(-160, 0)
-		var edge := domain.center + Vector2(-(domain.radius - 1.0), 0)
-		var outside := domain.center + Vector2(-(domain.radius + 5.0), 0)
+		var near := domain.center + Vector2(-160, 0)
+		var corner := stage.constrain(Vector2.ZERO)
+		var opposite := stage.constrain(stage.zone.map_size)
+		check(corner.distance_to(near) > 1200 and opposite.distance_to(near) > 1200, "Chưa thử ở hai góc xa boss")
 		var hits := 0
 		var lost := 0
 		while domain.running:
 			var late := domain.phase == Phase.ACTIVE and domain.phase_progress > 0.5
 			match place:
-				"inside": stage.hero.position = inside
-				"edge": stage.hero.position = edge
-				"outside": stage.hero.position = outside
-				"leave": stage.hero.position = outside if late else inside
-				"enter": stage.hero.position = inside if late else outside
+				"near": stage.hero.position = near
+				"corner": stage.hero.position = corner
+				"opposite": stage.hero.position = opposite
+				"leave": stage.hero.position = corner if late else near
+				"enter": stage.hero.position = near if late else opposite
 			stage.life = stage.max_life
 			var counting := domain.phase in [Phase.WINDUP, Phase.ACTIVE]
 			stage.advance(TICK)
@@ -157,21 +158,23 @@ func check_cuts() -> void:
 				hits += 1
 				lost += stage.max_life - stage.life
 		losses[place] = [hits, snappedf(100.0 * lost / stage.max_life, 0.1)]
-		var wanted: int = {"inside": 5, "edge": 5, "outside": 0, "leave": 3, "enter": 2}[place]
+		var wanted: int = domain.rules.beats.size()
 		check(hits == wanted, "%s: trúng %d nhát, cần %d" % [place, hits, wanted])
 		stage.free()
-	rules.base["dodge"] = dodge
 	print("Nhát trúng và % máu mất, Yuji cấp 80 không đồ: ", losses)
-	# Running straight out after the warning starts is enough.
+	# Sprint beyond the old 470-unit circle before the first cut.
 	var stage := duel("run.cfg")
 	var boss := stage.encounters.sukuna
 	boss.take_hit(boss.max_hp / 2)
 	check(wait_for(stage, Phase.WINDUP), "Không mở lãnh địa khi chạy thử")
 	stage.life = stage.max_life
 	for i in roundi(0.4 / TICK): stage.advance(TICK)
-	stage.destination = boss.boss_domain.center - Vector2(boss.boss_domain.radius + 60.0, 0)
+	stage.destination = stage.constrain(Vector2.ZERO)
 	while boss.boss_domain.phase == Phase.WINDUP: stage.advance(TICK)
-	check(not boss.boss_domain.contains(stage.hero.position, stage.PROJECT) and stage.life == stage.max_life, "Phản ứng sau 0,4 giây vẫn không kịp chạy ra")
+	check(((stage.hero.position - boss.position) / stage.PROJECT).length() > 470.0, "Chưa chạy qua biên cũ")
+	stage.advance(TICK)
+	check(stage.life < stage.max_life, "Chạy khỏi biên cũ làm né được toàn bộ lãnh địa")
+	rules.base["dodge"] = dodge
 	stage.free()
 
 func check_crossing_slash() -> void:
@@ -631,11 +634,11 @@ func check_boss(place: String) -> void:
 	var note := "%s (%s): " % [boss.boss_name, place]
 	check(not reach(stage, boss, Phase.WINDUP, 4.0), note + "mở khi còn đầy máu")
 	var worst := 0.0
-	for inside in [true, false]:
+	for is_near in [true, false]:
 		if not check(rearm(stage, boss), note + "không mở ở 50% máu"): break
 		var start := boss.position
-		var spot := domain.center + (Vector2(-40, 0) if inside else Vector2(-(domain.radius + 6.0), 0))
-		if stage.constrain(spot) != spot: spot = domain.center + (Vector2(40, 0) if inside else Vector2(domain.radius + 6.0, 0))
+		var spot := stage.constrain(domain.center - Vector2(40, 0)) if is_near else stage.constrain(Vector2.ZERO)
+		if not is_near: check(spot.distance_to(domain.center) > 500, note + "chưa thử tại góc xa")
 		check(stage.constrain(spot) == spot, note + "không có chỗ đứng để thử")
 		var hits := 0
 		var lost := 0
@@ -649,8 +652,8 @@ func check_boss(place: String) -> void:
 			lost += stage.max_life - stage.life
 			check(not warned or domain.phase == Phase.ACTIVE, note + "trúng đòn khi đang báo trước")
 			check(boss.hit_curse_weight == domain.rules.curse, note + "sai loại sát thương")
-		check(hits == (beats if inside else 0), note + "%s trúng %d nhịp" % ["trong vùng" if inside else "ngoài vùng", hits])
-		if inside: worst = 100.0 * lost / stage.max_life
+		check(hits == beats, note + "%s trúng %d/%d nhịp" % ["gần boss" if is_near else "góc xa", hits, beats])
+		worst = maxf(worst, 100.0 * lost / stage.max_life)
 		check(domain.phase == Phase.RECOVERY and boss.windup == 0.0, note + "không nghỉ sau nhịp cuối")
 		if domain.rules.get("blink", false):
 			check((boss.position.x - domain.center.x) * (start.x - domain.center.x) < 0.0, note + "không đổi bên")
@@ -659,15 +662,13 @@ func check_boss(place: String) -> void:
 		else: check(boss.position == start, note + "di chuyển khi mở pha")
 		check(reach(stage, boss, Phase.IDLE) and not reach(stage, boss, Phase.WINDUP, 6.0), note + "mở hai lần trong một trận")
 	check(worst < 60.0, note + "đứng yên mất %.0f%% máu" % worst)
-	# Reacting after 0.4 seconds is enough to run out.
+	# Movement during the warning cannot escape a map-wide attack.
 	check(rearm(stage, boss), note + "không mở khi chạy thử")
 	advance(stage, 0.4)
-	var away := domain.center - Vector2(domain.radius + 60.0, 0)
-	if stage.constrain(away) != away: away = domain.center + Vector2(domain.radius + 60.0, 0)
-	stage.destination = away
-	var before := stage.life
-	while domain.phase == Phase.WINDUP: stage.advance(TICK)
-	check(not domain.contains(stage.hero.position, stage.PROJECT) and stage.life == before, note + "không kịp chạy ra")
+	var origin := stage.hero.position
+	stage.destination = stage.constrain(Vector2.ZERO)
+	while is_inf(domain.pulse_age) and domain.running: stage.advance(TICK)
+	check(stage.hero.position.distance_to(origin) > 100 and stage.life < stage.max_life, note + "đang chạy không trúng nhịp đầu")
 	stage.destination = Vector2.INF
 	for phase: Phase in [Phase.WINDUP, Phase.ACTIVE, Phase.RECOVERY]:
 		check(rearm(stage, boss) and reach(stage, boss, phase), note + "không tới pha %d" % phase)

@@ -11,6 +11,8 @@ const Signature := preload("res://characters/enemies/story/signature.gd")
 var signature: Signature
 var _follow_up := false
 const Domain := preload("res://characters/enemies/story/boss_domain.gd")
+const DomainBackdrop := preload("res://characters/enemies/story/domain_backdrop.gd")
+var _melee_hit := Vector2.INF
 const Effects := preload("res://characters/enemies/enemy_fx.gd")
 const Atlas := preload("res://characters/sprite_atlas.gd")
 const MOTION_START := 9
@@ -256,6 +258,8 @@ func _is_in_combo() -> bool:
 	return layers != null and (windup > 0.0 or attack_time > 0.0)
 
 func _end_combo() -> void:
+	_melee_hit = Vector2.INF
+	if strike_fx: _redraw_cast()
 	windup = 0.0
 	attack_time = 0.0
 	is_kicking = false
@@ -302,12 +306,14 @@ func blink_phase() -> float:
 	return 1.0 + attack_phase()
 
 func _advance_combo(dt: float) -> int:
+	_redraw_cast()
 	if attack_time > 0.0:
 		attack_time = maxf(0.0, attack_time - dt)
 		if attack_time > 0.0: return 0
 		if is_kicking or is_blinking:
 			_end_combo()
 		else:
+			_melee_hit = Vector2.INF
 			is_kicking = true
 			windup = KICK_WINDUP
 		return 0
@@ -330,6 +336,7 @@ func _advance_combo(dt: float) -> int:
 	if not target.is_finite(): return 0
 	var gap := (target - position) / field.projection
 	if not _can_contact(gap, -facing, is_kicking): return 0
+	_melee_hit = target - position
 	var amount := roundi((9 if is_kicking else 7) * power)
 	if not _targets_summon: return amount
 	summon_target.take_hit(amount)
@@ -421,13 +428,7 @@ func pursue(dt: float) -> int:
 		return 0
 	var can_cast := boss and engaged and distance <= cast_reach() and slam_cd <= 0.0 and cooldown <= 0.0
 	if can_cast and (not layers or distance > CLOSE_IN_REACH or _follow_up) and (attacking_spirit or can_target_hero):
-		_follow_up = false
-		_targets_summon = attacking_spirit
-		facing = 1 if gap.x<0 else -1
-		mark = cast_mark(victim)
-		if signature: signature.aim(position, mark, field)
-		charging = TIMING.slam_charge_duration
-		_redraw_cast()
+		begin_cast(victim, attacking_spirit)
 		return 0
 	if layers and engaged:
 		var side := 1 if gap.x > 0.0 else -1
@@ -465,6 +466,15 @@ func _approach_duel(dt: float, victim: Vector2, gap: Vector2) -> void:
 			goal.x = 2.0 * victim.x - goal.x
 	_walk_to(dt, goal, DUEL_SPEED)
 
+func begin_cast(victim: Vector2, attacking_spirit := false) -> void:
+	_follow_up = false
+	_targets_summon = attacking_spirit
+	facing = 1 if victim.x < position.x else -1
+	mark = cast_mark(victim)
+	if signature: signature.aim(position, mark, field)
+	charging = TIMING.slam_charge_duration
+	_redraw_cast()
+
 func cast_reach() -> float:
 	return Signature.RANGE[signature.who] if signature else SLAM_REACH
 
@@ -491,11 +501,11 @@ func _hold_domain(dt: float) -> int:
 	if not boss_domain.running:
 		cooldown = TIMING.post_slam_attack_cooldown
 		slam_cd = TIMING.slam_cooldown
-	if cuts == 0 or field.hero.vanished() or not boss_domain.contains(field.hero.position, field.projection): return 0
+	if cuts == 0 or field.hero.vanished(): return 0
 	hit_curse_weight = boss_domain.rules.curse
 	return roundi(cuts * boss_domain.rules.damage * power)
 
-# Lands across the circle from where the warning began, facing its center.
+# Land opposite the marked target when Todo claps.
 func _swap_sides() -> void:
 	var center := boss_domain.center
 	var side := 1.0 if position.x <= center.x else -1.0
@@ -548,7 +558,11 @@ func _redraw_cast() -> void:
 func _paint_cast(canvas: BossFX) -> void:
 	if hp <= 0: return
 	if boss_domain and boss_domain.running:
-		canvas.domain(layers, boss_domain, boss_domain.center - position, field.projection)
+		if canvas == ground_fx: DomainBackdrop.paint(canvas, boss_domain)
+		canvas.domain(layers, boss_domain, field.hero.position - position, field.projection)
+	elif _is_in_combo():
+		if not is_blinking or blink_phase() >= 1.0:
+			canvas.melee(layers, attack_phase(), is_kicking, _melee_hit, is_blinking)
 	elif signature and (charging > 0 or recovery > 0):
 		canvas.signature_skill(layers, signature, position, attack_phase())
 	elif charging > 0 or recovery > 0:
@@ -558,6 +572,7 @@ func draw_slam() -> void:
 	if hp <= 0: return
 	if is_blinking:
 		BlinkFX.draw(ground_fx, blink_origin - position, blink_landing - position, field.projection, layers.who, blink_phase())
+		_paint_cast(ground_fx)
 		return
 	if signature and (charging > 0 or recovery > 0):
 		signature.draw_ground(ground_fx, position, attack_phase())

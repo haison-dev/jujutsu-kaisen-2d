@@ -2,6 +2,7 @@ extends "res://characters/figure/energy_stroke.gd"
 
 const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Rig := preload("res://characters/enemies/story/layers/motion.gd")
+const Melee := preload("res://characters/enemies/story/melee_fx.gd")
 const ROOTS := preload("res://characters/enemies/skins/roots.tres")
 const PULSE_SECONDS := 0.46
 const CHEST := Vector2(0, -87)
@@ -38,6 +39,40 @@ func _ready() -> void:
 	super()
 	for palette: Array in COLORS.values(): prepare_stroke(palette[0], palette[1])
 
+func melee(rig: Rig, phase: float, kick: bool, hit := Vector2.INF, blink := false) -> void:
+	Melee.draw(self, rig, phase, kick, hit, blink, _is_front, COLORS[rig.who][0])
+
+# Dismantle covers the whole locked strip on one beat, including its near end.
+func dismantle(rig: Rig, end: Vector2, projection: Vector2, half_width: float, phase: float) -> void:
+	var palette: Array = COLORS[rig.who]
+	var tint: Color = palette[0]
+	var normal := (end / projection).normalized().orthogonal() * half_width * projection
+	if phase < 1.0:
+		if _is_front:
+			_charge(rig, rig.cast_tip(), phase, tint)
+		else:
+			var pinch := 1.0 - smoothstep(0.42, 1.0, phase)
+			for i in [-1, 1]:
+				streak(normal * i * pinch, end + normal * i * pinch, 0, 6, tint, 1.0 - pinch)
+		return
+	var age := phase - 1.0
+	var fade := 1.0 - smoothstep(0.06, 0.76, age)
+	if fade <= 0.0: return
+	var side := signf(rig.scale.x)
+	if _is_front:
+		var offset := CHEST + Vector2.UP * 36.0 * age
+		_slash(offset, end + offset, -7.0 * side, 24.0, fade, palette)
+		for i in 4:
+			var center := offset + end * (0.21 + i * 0.24)
+			var cross := Vector2(32 * side, -47) * (0.72 + age)
+			streak(center - cross, center + cross, 0, 10.0 * fade, tint, fade)
+		return
+	for i in 3:
+		var start := normal * (i - 1) * (0.35 + 0.72 * age)
+		var finish := end - start
+		draw_line(start, finish, Color(palette[2], fade), 10.0 * fade, true)
+		streak(start, finish, 0, 8.0, tint, fade)
+
 # Aimed attacks travel to the locked point, even when the victim has moved.
 func skill(rig: Rig, center: Vector2, projection: Vector2, radius: float, phase: float) -> void:
 	var palette: Array = COLORS[rig.who]
@@ -56,7 +91,14 @@ func signature_skill(rig: Rig, skill, at: Vector2, phase: float) -> void:
 	var origin: Vector2 = skill.origin - at
 	var target: Vector2 = skill.target - at
 	if phase < 1.0:
-		if _is_front: _charge(rig, _fist(rig), phase, palette[0])
+		if not _is_front: return
+		var source := rig.cast_tip()
+		_charge(rig, source, phase, palette[0])
+		if rig.who == &"todo":
+			var close := smoothstep(0.67, 1.0, phase)
+			for i in [-1, 1]:
+				var palm := source + Vector2(i * (60 - 46 * close), 0)
+				crescent(palm, Vector2(12, 40), 0 if i < 0 else PI, PI, 8.0, palette[0], close)
 		return
 	var age := phase - 1.0
 	var fade := 1.0 - smoothstep(0.04, 0.68, age)
@@ -65,23 +107,47 @@ func signature_skill(rig: Rig, skill, at: Vector2, phase: float) -> void:
 			if _is_front: _leaves(root - at, skill.ROOT_RADIUS, age, palette)
 			else: _spread(rig.who, root - at, skill.projection, skill.ROOT_RADIUS, side, age, palette)
 		return
-	if not _is_front or fade <= 0.0: return
+	if fade <= 0.0: return
 	match rig.who:
 		&"todo":
-			for point: Vector2 in [origin, Vector2.ZERO]:
-				crescent(point, Vector2(86, 30) * (1.0 + age), age * TAU, 5.2, 13.0 * fade, palette[0], fade)
-			_impact(rig.who, target, CHEST, skill.CLAP_RADIUS, side, age, palette)
+			if _is_front:
+				_impact(rig.who, target, CHEST, skill.CLAP_RADIUS, side, age, palette)
+			else:
+				var size := Vector2(86, 30) * (1.0 + age)
+				crescent(Vector2.ZERO, size, age * TAU, 5.2, 13.0 * fade, palette[0], fade)
+				if not origin.is_zero_approx():
+					crescent(origin, size, -age * TAU, 5.2, 13.0 * fade, palette[0], fade)
+				var palm := target + CHEST
+				for i in 3:
+					var ring := Vector2(18, 49) * (1.0 + 0.46 * i + age)
+					crescent(palm + Vector2(side * (i + 1) * 26, 0), ring, 0 if side > 0 else PI,
+						PI, 9.0 * fade, palette[0], fade)
 		&"toji":
-			var tip: Vector2 = target + skill.axis * 64.0 * skill.projection
-			_slash(origin + Vector2(0, -52), tip + Vector2(0, -147), -25, 23, fade, palette)
-			_impact(rig.who, target, CHEST, 82.0, side, age, palette)
+			var tip: Vector2 = skill.tip - at
+			if _is_front:
+				_slash(origin + Vector2(0, -52), tip + Vector2(0, -147), -25, 23, fade, palette)
+				flare(target + CHEST, skill.axis.angle(), 34, palette[0], age)
+			else:
+				var normal: Vector2 = skill.axis.orthogonal() * skill.projection
+				for i in 5:
+					var drift := normal * (i - 2) * 24.0
+					var start := origin.lerp(tip, age + 0.06 * (i % 3))
+					streak(start + drift, tip + drift * 0.55, 0, 12 - i, palette[0], fade)
 		&"mahito":
-			var angle: float = skill.axis.angle() - skill.SWEEP
+			var angle: float = skill.axis.angle()
 			var radius: float = skill.RANGE[rig.who]
-			crescent(origin + CHEST, skill.projection * radius, angle + skill.SWEEP, 2.0 * skill.SWEEP, 34.0 * fade, palette[0], fade)
-			var arm := Vector2.from_angle(angle + 2.0 * skill.SWEEP * smoothstep(0.0, 0.38, age))
-			var blade: Vector2 = arm * skill.projection * radius + origin + CHEST
-			streak(_fist(rig), blade, -24.0, 29.0 * fade, palette[0], fade)
+			var sweep: float = skill.SWEEP * side
+			if _is_front:
+				crescent(origin + CHEST, skill.projection * radius, angle, 2.0 * sweep, 28.0 * fade, palette[0], fade)
+				var arm := Vector2.from_angle(angle + sweep * lerpf(-1, 1, smoothstep(0.0, 0.38, age)))
+				var blade: Vector2 = arm * skill.projection * radius + origin + CHEST
+				if rig.active == rig.release:
+					streak(rig.cast_tip(), blade, -24.0 * side, 29.0 * fade, palette[0], fade)
+			else:
+				for i in 3:
+					var direction := Vector2.from_angle(angle + sweep * (i - 1) * 0.65)
+					var grasp: Vector2 = origin + direction * skill.projection * radius * (0.59 + age * 0.34)
+					_hand(grasp, direction.angle(), 49.0, fade, palette)
 
 func domain(rig: Rig, effect: Domain, center: Vector2, projection: Vector2) -> void:
 	var palette: Array = COLORS[rig.who]
@@ -98,25 +164,16 @@ func domain(rig: Rig, effect: Domain, center: Vector2, projection: Vector2) -> v
 	if beat > 0 and beat % 2 == 0: side = -side
 	if _is_front:
 		if winding or is_inf(pulse):
-			_charge(rig, _fist(rig), progress if winding else 1.0, palette[0])
+			_charge(rig, rig.cast_tip(), progress if winding else 1.0, palette[0])
 		elif pulse < 1.0:
 			var offset := Vector2(0, -52) if center.is_zero_approx() else CHEST
-			_impact(rig.who, center, offset, effect.radius, side, pulse, palette)
+			_impact(rig.who, center, offset, effect.impact_radius, side, pulse, palette)
 		return
 	var strength := smoothstep(0.0, 0.65, progress) if winding else 1.0
 	if recovery: strength = 1.0 - smoothstep(0.0, 0.85, progress)
-	if rig.who == &"sukuna":
-		var boundary := 0.4 + 0.47 * strength if winding else 0.87 * strength
-		draw_set_transform(center, 0.0, projection)
-		draw_arc(Vector2.ZERO, effect.radius, 0.0, TAU, 80, Color(palette[2], boundary), 8.0, true)
-		draw_arc(Vector2.ZERO, effect.radius, 0.0, TAU, 80, Color(palette[0], boundary), 3.0, true)
-		draw_set_transform(Vector2.ZERO)
-	_residue(rig, center, projection, effect.radius, strength, palette)
+	_residue(rig, center, projection, effect.impact_radius, strength, palette)
 	if pulse < 1.0:
-		_spread(rig.who, center, projection, effect.radius, side, pulse, palette, beat * 0.21)
-
-func _fist(rig: Rig) -> Vector2:
-	return rig.transform * rig.active.fist(rig.pose, 0)
+		_spread(rig.who, center, projection, effect.impact_radius, side, pulse, palette, beat * 0.21)
 
 func _charge(rig: Rig, source: Vector2, phase: float, tint: Color) -> void:
 	var power := smoothstep(0.0, 0.75, phase)
@@ -139,7 +196,7 @@ static func shot_position(source: Vector2, mark: Vector2, phase: float) -> Vecto
 	return source.lerp(mark + CHEST, smoothstep(0.74, 1.0, phase))
 
 func _launch(rig: Rig, mark: Vector2, phase: float, tint: Color) -> void:
-	var source := _fist(rig)
+	var source := rig.cast_tip()
 	if phase < 1.0: _charge(rig, source, phase, tint)
 	if phase < 0.74: return
 	var tip := shot_position(source, mark, phase)

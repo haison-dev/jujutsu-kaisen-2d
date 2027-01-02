@@ -1,27 +1,32 @@
 extends RefCounted
 
-# The special phase of a boss. It opens once per fight and its circle never moves.
-# The drawing layer only reads phase, phase_progress, center, radius and pulse_age.
+# One map-wide attack per fight. Its origin anchors the cast and Todo's swap.
 enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 
 const HP_SHARE := 0.5
 # Sukuna and Mahito expand a domain. Todo, Toji and Hanami have special phases made for this game.
 # seconds: warning, cuts, recovery. beats: seconds after the warning, at least 0.55 apart, because
 # a hit protects the player that long. curse: share of the damage that counts as cursed energy.
-# around_player: the circle opens under the player instead of the boss.
-# blink: the boss swaps to the other side of the circle when the warning ends.
+# impact_radius only sizes the burst at the point of contact, never the damage.
 const RULES := {
-	&"sukuna": {"seconds": [1.5, 4.0, 0.9], "radius": 470.0, "beats": [0.0, 0.8, 1.6, 2.4, 3.2], "damage": 19, "curse": 1.0},
-	&"todo": {"seconds": [1.1, 0.8, 1.2], "radius": 200.0, "beats": [0.4], "damage": 24, "curse": 0.0, "around_player": true, "blink": true},
-	&"toji": {"seconds": [1.0, 1.4, 0.9], "radius": 270.0, "beats": [0.0, 0.8], "damage": 18, "curse": 0.0},
-	&"hanami": {"seconds": [1.3, 3.2, 1.0], "radius": 360.0, "beats": [0.0, 0.9, 1.8, 2.7], "damage": 12, "curse": 1.0},
-	&"mahito": {"seconds": [1.0, 1.0, 0.9], "radius": 250.0, "beats": [0.0, 0.6], "damage": 17, "curse": 1.0},
+	&"sukuna": {"seconds": [1.5, 4.0, 0.9], "impact_radius": 470.0, "beats": [0.0, 0.8, 1.6, 2.4, 3.2], "damage": 19, "curse": 1.0},
+	&"todo": {"seconds": [1.1, 0.8, 1.2], "impact_radius": 200.0, "beats": [0.4], "damage": 24, "curse": 0.0, "around_player": true, "blink": true},
+	&"toji": {"seconds": [1.0, 1.4, 0.9], "impact_radius": 270.0, "beats": [0.0, 0.8], "damage": 18, "curse": 0.0},
+	&"hanami": {"seconds": [1.3, 3.2, 1.0], "impact_radius": 360.0, "beats": [0.0, 0.9, 1.8, 2.7], "damage": 12, "curse": 1.0},
+	&"mahito": {"seconds": [1.0, 1.0, 0.9], "impact_radius": 250.0, "beats": [0.0, 0.6], "damage": 17, "curse": 1.0},
 }
 
+var who: StringName
 var rules: Dictionary
 var phase := Phase.IDLE
 var center := Vector2.ZERO
-var radius: float
+var impact_radius: float
+var age: float:
+	get:
+		if phase == Phase.WINDUP: return _elapsed
+		if phase == Phase.ACTIVE: return rules.seconds[0] + _elapsed
+		if phase == Phase.RECOVERY: return rules.seconds[0] + rules.seconds[1] + _elapsed
+		return 0.0
 # Seconds since the last cut. INF until the first one.
 var pulse_age := INF
 var spent := false
@@ -33,9 +38,10 @@ var phase_progress: float:
 var _elapsed := 0.0
 var _beat := 0
 
-func _init(who: StringName) -> void:
+func _init(boss_id: StringName) -> void:
+	who = boss_id
 	rules = RULES[who]
-	radius = rules.radius
+	impact_radius = rules.impact_radius
 
 func reset() -> void:
 	cancel()
@@ -56,9 +62,6 @@ func open(boss: Vector2, player: Vector2) -> void:
 	spent = true
 	center = player if rules.get("around_player", false) else boss
 	phase = Phase.WINDUP
-
-func contains(point: Vector2, projection: Vector2) -> bool:
-	return ((point - center) / projection).length() <= radius
 
 # Returns how many cuts landed during this step. Leftover time carries into the next phase.
 func advance(dt: float) -> int:

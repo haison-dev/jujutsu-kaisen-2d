@@ -25,6 +25,7 @@ var active: Pieces
 var runner: Pieces
 var combat: Combat
 var _guard_left := 0.0
+var _guard_weight := 0.0
 var idle := Sprite2D.new()
 var profile: Dictionary
 var who: StringName
@@ -33,8 +34,9 @@ var time := 0.0
 var _stand_arm: Vector2
 var _guard_arm: Vector2
 var _cast_arm: Vector2
-var _punch_reach: float
-var _kick_reach: float
+var _clap_arm: Vector2
+var _punch: Vector2
+var _kick: Vector2
 
 func _init(id: StringName, factor: float) -> void:
 	who = id
@@ -47,17 +49,16 @@ func _init(id: StringName, factor: float) -> void:
 	size = factor * 2.0
 	profile = Skins.SHAPES[who]
 	stand = Pieces.new(Skins.build(id, "stand"), SHEET)
-	guard = Pieces.new(Skins.build(id, "guard"), SHEET)
-	release = Pieces.new(Skins.build(id, "release"), SHEET)
+	combat = Combat.new(who, runner, SHEET)
+	guard = combat.guard
+	release = combat.release
 	_stand_arm = _arm_lengths(stand.set_data)
 	_guard_arm = _arm_lengths(guard.set_data)
 	_cast_arm = _arm_lengths(release.set_data)
+	if combat.clap: _clap_arm = _arm_lengths(combat.clap.set_data)
 	add_child(stand)
-	add_child(guard)
-	add_child(release)
+	add_child(combat)
 	active = stand
-	guard.hide()
-	release.hide()
 	var rest: Vector2i = REST[id]
 	var frame := AtlasTexture.new()
 	frame.atlas = REST_SHEET
@@ -69,21 +70,32 @@ func _init(id: StringName, factor: float) -> void:
 	idle.offset = -REST_FEET
 	idle.scale = Vector2.ONE * (rest.y / 600.0)
 	add_child(idle)
-	combat = Combat.new(who)
-	add_child(combat)
 	# Measure once in an unmoving stance, independent of visibility and draw order.
 	gait.reset(Vector2.ZERO, 1, profile.stance[1])
 	sample(1.0, 1.0, false, 0.0)
-	_punch_reach = contact(false).x
+	_punch = contact(false)
 	sample(1.0, 1.0, false, 0.0, true)
-	_kick_reach = contact(true).x
+	_kick = contact(true)
 	sample(1.0, -1.0, false, 0.0)
 
 func contact(is_kicking: bool) -> Vector2:
 	return transform * (active.feet[1] if is_kicking else active.fist(pose, 1))
 
 func contact_reach(is_kicking: bool) -> float:
-	return _kick_reach if is_kicking else _punch_reach
+	return _kick.x if is_kicking else _punch.x
+
+func contact_height(is_kicking: bool) -> float:
+	return _kick.y if is_kicking else _punch.y
+
+func cast_tip() -> Vector2:
+	if active != release or combat.tip == Vector2.ZERO:
+		return transform * active.fist(pose, 0)
+	var d := active.set_data
+	var forearm: Vector2 = d.wrist[0] - d.elbow[0]
+	var turn := Pieces.down(forearm) - pose.lower[0]
+	var wrist: Vector2 = active.elbow(pose, 0) + forearm.rotated(turn) * d.arm[0] * d.scale
+	var edge: Vector2 = combat.tip - d.wrist[0]
+	return transform * (wrist + edge.rotated(turn + pose.wrist[0]) * d.fist[0] * d.scale)
 
 func _arm_lengths(d: Dictionary) -> Vector2:
 	var elbow: Vector2 = d.elbow[0]
@@ -92,6 +104,7 @@ func _arm_lengths(d: Dictionary) -> Vector2:
 func reset(at: Vector2, facing: int) -> void:
 	time = 0.0
 	_guard_left = 0.0
+	_guard_weight = 0.0
 	gait.reset(at, -facing, profile.stance[1])
 	sample(-facing, -1.0, false, 0.0)
 
@@ -100,28 +113,29 @@ func advance(dt: float, enemy, on_screen: bool) -> void:
 	var side: float = -enemy.facing
 	gait.advance(dt, enemy.position, enemy.field.projection, side, size, profile)
 	if not on_screen: return
+	scale = Vector2(side, 1.0) * size
 	var domain: Domain = enemy.boss_domain
 	if domain and domain.running:
-		var beat := _domain_pose(domain)
-		sample(side, beat, true, 0.0)
-		_fight(beat, false, -1.0, true)
+		_fight(_domain_pose(domain), false, -1.0, true)
 		return
 	var special: bool = enemy.charging > 0.0 or enemy.recovery > 0.0
-	var distance: float = (enemy.mark.x - enemy.position.x) * side if special else 0.0
 	var phase: float = enemy.attack_phase()
-	var is_chaining: bool = enemy.attack_time > 0.0 and not enemy.is_kicking and not enemy.is_blinking
-	sample(side, phase, special, distance, enemy.is_kicking, is_chaining)
 	_guard_left = maxf(0.0, _guard_left - dt)
 	if phase >= 0.0 or (_guard_left > 0.0 and not enemy.moving):
 		_fight(phase, enemy.is_kicking, enemy.blink_phase() if enemy.is_blinking else -1.0, special)
+	else:
+		_guard_weight = 0.0
+		sample(side, -1.0, false, 0.0)
 
 func _fight(phase: float, kick: bool, blink: float, special: bool) -> void:
-	if phase >= 0.0: _guard_left = 0.65
-	idle.hide()
-	active.hide()
-	combat.fight(phase, kick, blink, special, time, minf(profile.stance[1], 33.0) + 2.0)
-	# The painted stance already accounts for the rig's forward travel.
-	combat.position.x -= position.x / scale.x
+	if phase >= 0.0:
+		# Raise the hands once on entry. Chained attacks keep the preceding guard.
+		var rise := smoothstep(0.0, 0.28 if special else 0.48, maxf(phase, blink))
+		_guard_weight = maxf(_guard_weight, rise)
+		_guard_left = 0.65
+	else:
+		_guard_weight = smoothstep(0.0, 0.24, _guard_left) if _guard_left > 0.0 else 1.0
+	_pose(phase, kick, blink, special, _guard_weight, true)
 
 func _domain_pose(domain: Domain) -> float:
 	var beats: Array = domain.rules.beats
@@ -147,56 +161,52 @@ func _select(next: Pieces) -> void:
 	active.show()
 
 # The combat clock puts every contact at phase 1, regardless of frame rate.
-func sample(side: float, phase: float, special: bool, distance: float, is_kicking := false, is_chaining := false) -> void:
-	combat.hide()
-	active.show()
+func sample(side: float, phase: float, special: bool, _distance: float, is_kicking := false, is_chaining := false) -> void:
 	scale = Vector2(side, 1.0) * size
+	var ready := smoothstep(0.0, 0.64, phase) * (1.0 - smoothstep(1.42 if special else 1.04, 2.0, phase))
+	if is_chaining: ready = 1.0
+	_pose(phase, is_kicking, -1.0, special, ready, is_chaining)
+
+func _pose(phase: float, is_kicking: bool, blink: float, special: bool, ready: float, fighting: bool) -> void:
+	active.show()
 	var run := smoothstep(0.0, 1.0, gait.run_weight) * (1.0 - smoothstep(0.0, 0.32, phase))
 	if run > 0.0 and who != &"sukuna":
 		_fit_run(gait.run_pose, runner.set_data)
 	if run == 1.0:
 		position = Vector2.ZERO
+		combat.hide()
 		idle.hide()
 		_select(runner)
 		pose.copy(gait.run_pose)
 		active.short = 0.0
 		active.show_pose(pose)
 		return
-	var hit := smoothstep(0.75, 1.0, phase) * (1.0 - smoothstep(1.04, 2.0, phase))
-	var ready := smoothstep(0.0, 0.64, phase) * (1.0 - smoothstep(1.42 if special else 1.04, 2.0, phase))
-	var lift := 0.0
-	if is_kicking and phase >= 0.0:
-		ready = 1.0 - smoothstep(1.32, 2.0, phase)
-		lift = smoothstep(0.0, 0.71, phase) * (1.0 - smoothstep(1.36, 2.0, phase))
-		hit = smoothstep(0.68, 1.0, phase) * (1.0 - smoothstep(1.05, 1.58, phase))
-	elif not special:
-		if is_chaining: ready = 1.0
-		hit = smoothstep(0.41, 1.0, phase) * (1.0 - smoothstep(1.05, 1.86, phase))
+	combat.fight(phase, is_kicking, blink, special)
+	var hit := combat.hit
+	var wind := combat.wind
+	var lift := combat.lift
 	ready = maxf(ready, gait.weight)
 	var next := release if special and hit >= 0.5 else guard
-	# Sukuna's guard drawing points a finger to cast. Keep the closed hand for melee.
-	if ready < 0.5 or (who == &"sukuna" and not special): next = stand
+	if special and combat.clap and wind > 0.40: next = combat.clap
+	if not fighting and (phase < 0.0 or ready < 0.5 or (who == &"sukuna" and not special)): next = stand
 	_select(next)
 	var d := active.set_data
 	var breath := sin(time * (2.25 if who == &"hanami" else 3.1))
 	var swing := gait.swing
 	var weight := gait.weight
-	var wind := smoothstep(0.0, 0.68, phase) * (1.0 - smoothstep(0.75, 1.0, phase))
 	var drive := 1.0 if special else 0.65
 	var body_x := 0.0 if special else 29.0 * hit
-	if special and who in [&"todo", &"toji"]:
-		body_x = clampf(distance / size - 175.0, 0.0, 89.0) * hit
 	if is_kicking:
 		body_x = (minf(profile.stance[1], 33.0) - 4.0) * lift + 6.0 * hit
-	position = Vector2(body_x * size * side, 0)
+	position = Vector2(body_x * scale.x, 0)
 	var forward := 18.0 if who != &"hanami" else 12.0
 	var drop := 1.6 * breath + weight * (4.0 + 3.0 * absf(swing))
 	pose.gait = 0.0
 	pose.hood = 0.0
 	pose.toe.fill(0.0)
-	drop += (wind * 11.0 + hit * 8.0) * drive
+	drop += (wind * 11.0 + hit * 8.0) * drive + combat.dash * 17.0
 	pose.hips = Vector2((forward * hit - 9.0 * wind) * drive, (d.origin.y - d.floor_y) * d.scale - profile.leg_extension + drop)
-	pose.lean = 0.015 * breath + weight * 0.12 + drive * (0.29 * hit - 0.12 * wind)
+	pose.lean = 0.015 * breath + weight * 0.12 + drive * (0.29 * hit - 0.12 * wind) + combat.dash * 0.80
 	if is_kicking:
 		pose.lean -= 0.10 * lift + 0.40 * hit
 		pose.hips.y -= 7.0 * lift
@@ -205,19 +215,20 @@ func sample(side: float, phase: float, special: bool, distance: float, is_kickin
 	pose.head = 0.015 * sin(time * 3.1 - 0.42) + pose.lean * 0.34
 	pose.bounce = breath * 0.14 + swing * 0.25
 	pose.spine = 1.0 + 0.018 * breath
-	_legs(d, wind, hit, body_x if not special else 0.0, lift)
+	_legs(d, wind, hit, body_x, lift)
 	pose.collar = Pieces.trunk(d, pose, d.neck)
-	_arms(guard.set_data, swing, breath, wind, hit, special, phase, ready, is_kicking)
+	_arms(d, breath, special, phase, ready, is_kicking)
 	if run > 0.0:
 		pose.mix(gait.run_pose, run)
 		# The running hood is separate, the combat collar is painted on the jacket.
 		var offset := Pieces.head_at(runner.set_data, pose) - pose.collar
 		pose.collar += offset * (run if run < 0.5 else run - 1.0)
 		if run >= 0.5: _select(runner)
+	combat.visible = active != stand and active != runner
 	active.short = 0.0
 	active.show_pose(pose)
 	# The rig still tracks anchors for effects and pins under the idle drawing.
-	idle.visible = not is_chaining and (phase < 0.0 or phase >= 2.0) and gait.is_settled(profile.stance[1])
+	idle.visible = not fighting and (phase < 0.0 or phase >= 2.0) and gait.is_settled(profile.stance[1])
 	stand.visible = active == stand and not idle.visible
 	if idle.visible: idle.scale.y = idle.scale.x * (1.0 - 0.004 * breath)
 
@@ -276,14 +287,11 @@ func _legs(d: Dictionary, wind: float, hit: float, advance_x: float, lift: float
 				pose.pitch[i] = -0.38 * lift - 0.75 * hit
 		elif i == 0:
 			pose.ankle[i] += Vector2(16 * hit, -9 * wind - 8 * sin(hit * PI))
-		elif advance_x > 0.0:
+		else:
 			# Drive the rear heel up around the toe, which stays rooted through the punch.
 			pose.pitch[i] = 0.32 * hit
 			var sole: Vector2 = (d.ball[i] - d.ankle[i]) * d.scale
 			pose.ankle[i] += sole - sole.rotated(pose.pitch[i]) - Vector2(advance_x, 0.0)
-		else:
-			pose.ankle[i] += Vector2(10 * hit, -7 * hit)
-			pose.pitch[i] = 0.21 * hit
 		if gait.planted >= 0 and i != gait.planted:
 			pose.pitch[i] += 0.29 * sin(gait.phase * TAU) * gait.weight
 		var gap := pose.ankle[i] - pose.hip[i]
@@ -292,62 +300,24 @@ func _legs(d: Dictionary, wind: float, hit: float, advance_x: float, lift: float
 		pose.hips.y += lower
 		for i in 2: pose.hip[i].y += lower
 
-func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, special: bool, phase: float, ready: float, is_kicking: bool) -> void:
+func _arms(d: Dictionary, breath: float, special: bool, phase: float, ready: float, is_kicking: bool) -> void:
 	for i in 2:
-		var counter := -1.0 if i == 0 else 1.0
 		var socket := Skins.point(profile.sockets, i * 2)
 		if i == 0: socket.y = lerpf((profile.sockets[3] + 4) * 4.0, socket.y, ready)
 		pose.shoulder[i] = Pieces.trunk(d, pose, socket)
-		var arc: float = profile.sway
-		if i == 0:
-			# The high guard travels just ahead of the chin while the torso leans.
-			arc *= 0.28
-			pose.shoulder[i].x += 5.0 * gait.weight
-		var beat: float = counter * (swing * arc + breath * 0.034)
-		var upper := 0.27 if i == 0 else -0.29
-		var lower := 0.28 if i == 0 else 0.04
-		pose.upper[i] = lerpf(upper, Pieces.down(d.elbow[i] - d.shoulder[i]), ready) + beat
-		pose.lower[i] = lerpf(lower, Pieces.down(d.wrist[i] - d.elbow[i]), ready) + beat * 0.76 + 0.045 * sin(time * 3.1 - 0.6)
-	# The resting drawing already bends the wrist. Align it with the guard's grip.
 	pose.wrist[0] = profile.get("rest_wrist", 0.0) if active == stand else 0.0
 	pose.wrist[1] = profile.get("rest_near_wrist", 0.0) * (1.0 - smoothstep(0.0, 0.5, ready))
-	active.set_arm_length(1, 1.0 if special or is_kicking else 1.0 + 0.20 * hit)
-	if is_kicking:
-		# Raise the far hand to the chin and swing the near arm back for balance.
-		pose.upper[0] -= 0.48 * hit
-		pose.lower[0] += 0.38 * hit
-		pose.upper[1] -= 0.35 * hit
-		pose.lower[1] += 0.62 * wind - 0.27 * hit
-		_match_arm(ready, 0.0)
-		return
-	if not special:
-		pose.shoulder[1] += Vector2(18, 5) * hit
-		pose.upper[1] = lerpf(pose.upper[1] - 0.28 * wind, 1.42, hit)
-		pose.lower[1] = lerpf(pose.lower[1] + 1.35 * wind, 1.72, hit)
-		pose.upper[0] -= 1.32 * hit
-		pose.lower[0] += 0.09 * hit
-		_match_arm(ready, 0.0)
-		return
-	pose.upper[1] += 0.64 * wind - 0.53 * hit
-	pose.lower[1] += 1.44 * wind + 0.32 * hit
-	pose.head -= 0.10 * wind
-	var arc := 0.15 - 0.52 * smoothstep(1.0, 1.48, phase)
-	match who:
-		&"hanami": arc = 0.24 - 0.90 * smoothstep(0.88, 1.06, phase)
-		&"toji": arc = 0.42 - 0.80 * smoothstep(0.88, 1.15, phase)
-		&"todo": arc = -0.08
-		&"mahito": arc = 0.25
-	pose.shoulder[0].x -= (7.0 if who in [&"toji", &"mahito"] else 0.0) * hit
-	pose.upper[0] = lerpf(pose.upper[0] + 0.44 * wind, 1.50 + arc, hit)
-	pose.lower[0] = lerpf(pose.lower[0] - 0.27 * wind, 1.65 + arc, hit)
-	pose.wrist[0] -= 0.18 * hit
-	_match_arm(ready, hit)
+	combat.arms(pose, ready, breath, phase, special, is_kicking)
+	var extension := 1.0 if special or is_kicking else 1.0 + 0.20 * combat.hit
+	active.set_arm_length(1, 1.43 if active == combat.clap else extension)
+	_match_arm(ready, combat.hit if special else 0.0)
 
 func _match_arm(ready: float, hit: float) -> void:
 	# Match the forearm first, then hide the small upper-arm difference under the torso.
 	# This keeps both the elbow and the wrist on one path as the drawing changes.
 	var lengths := _stand_arm.lerp(_guard_arm, ready).lerp(_cast_arm, hit)
 	var painted := _cast_arm if active == release else (_guard_arm if active == guard else _stand_arm)
+	if active == combat.clap: painted = _clap_arm
 	var stretch := lengths.y / painted.y
 	active.set_arm_length(0, stretch)
 	pose.shoulder[0] += Vector2.DOWN.rotated(-pose.upper[0]) * (lengths.x - painted.x * stretch)

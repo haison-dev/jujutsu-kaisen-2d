@@ -1,107 +1,142 @@
-extends Sprite2D
+extends Node2D
 
-# Full drawings are keyed to the same attack clock as the contact rig.
+const Body := preload("res://characters/figure/body.gd")
+const Pieces := preload("res://characters/figure/pieces.gd")
+const Skins := preload("res://characters/enemies/story/layers/skins.gd")
+const ARM_KEYS := ["shoulder", "elbow", "wrist", "hand", "palm", "arm_soft", "arm_girth", "fist"]
+
+# The marker identifies the beat for hit effects. The meshes move continuously across it.
 enum Pose { GUARD, WIND, PUNCH, LIFT, KICK, FOLD, DASH, DRIVE, SKILL }
-const CELL := Vector2(512, 384)
-const FLOOR := Vector2(228, 372)
-const ZOOM := 1.4
-# Rear sole offsets for guard, wind and dash, relative to the planted foot at impact.
-const PLANT := {
-	&"sukuna": Vector3(6.9, 1.9, -16.7), &"todo": Vector3(5.4, 16.9, -7.1),
-	&"toji": Vector3(4.0, 22.6, 5.4), &"hanami": Vector3(-4.9, 10.8, -3.5),
-	&"mahito": Vector3(4.0, 14.0, -11.0)
-}
-# Crown measured from FLOOR in each painted pose, before the foot correction.
-const CROWN_X := {
-	&"sukuna": [-2, 19, 3, -50, -61, -22, 71, 16, -11],
-	&"todo": [0, 13, 2, -48, -55, -19, 63, 18, -14],
-	&"toji": [9, 29, 10, -26, -36, -25, 66, 21, 69],
-	&"hanami": [-4, 26, -9, -30, -36, -24, 44, 8, 36],
-	&"mahito": [12, 23, -3, -33, -23, -19, 51, -2, 12]
-}
-const HEIGHT := [238, 220, 229, 245, 231, 240, 183, 192, 238]
+var frame := Pose.GUARD
+var guard: Pieces
+var release: Pieces
+var clap: Pieces
+var tip := Vector2.ZERO
+var wind := 0.0
+var hit := 0.0
+var lift := 0.0
+var dash := 0.0
 var _id: StringName
-var _origins: PackedFloat32Array
-var _crowns: PackedVector2Array
 
-func _init(id: StringName) -> void:
+func _init(id: StringName, runner: Pieces, sheet: Pieces.Atlas) -> void:
 	_id = id
-	var plant: Vector3 = PLANT[id]
-	_origins = PackedFloat32Array([plant.x, plant.y, 29, 0, 0, 0, plant.z, 29, 0])
-	for i in HEIGHT.size():
-		_crowns.append(Vector2(CROWN_X[id][i], -HEIGHT[i]))
-	if id == &"hanami": _crowns[Pose.SKILL].y = -186
-	if id in [&"mahito", &"toji"]: _crowns[Pose.SKILL].y = -196
-	texture = load("res://characters/enemies/story/layers/%s_combat.png" % id)
-	hframes = 3
-	vframes = texture.get_height() / int(CELL.y)
-	centered = false
-	offset = -FLOOR
-	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	scale = Vector2.ONE / ZOOM
+	# Reuse the closed inner fist from the run. Sukuna's casting hand points up.
+	var drawing := Skins.build(id, "stand")
+	drawing.id = String(id) + "_combat"
+	if id != &"sukuna":
+		var sleeve := runner.set_data
+		drawing.art.arm[0] = sleeve.art.arm[0]
+		for key: String in ARM_KEYS:
+			drawing[key][0] = sleeve[key][0]
+	guard = Pieces.new(drawing, sheet)
+	var cast := Skins.build(id, "release")
+	if id in [&"toji", &"mahito"]: cast.palm[0].z = 600.0
+	release = Pieces.new(cast, sheet)
+	match id:
+		&"mahito": _bind_blade()
+		&"toji": tip = Vector2(1188, 456)
+		&"todo":
+			var palms := Skins.build(id, "guard")
+			palms.palm[0].z = 245.0
+			palms.cut = 24.0
+			palms.art.arm[1] = palms.art.arm[0]
+			for key: String in ARM_KEYS: palms[key][1] = palms[key][0]
+			clap = Pieces.new(palms, sheet)
+			add_child(clap)
+			clap.hide()
+	add_child(guard)
+	add_child(release)
+	guard.hide()
+	release.hide()
 	hide()
 
-func fight(phase: float, kick: bool, blink: float, special: bool, time: float, kick_x: float) -> void:
-	show()
-	# Todo teleports to his target on the clap. The blink punch still steps into contact.
-	_origins[Pose.DRIVE] = 0.0 if special else 29.0
+func _bind_blade() -> void:
+	# Map the transformed forearm from the painted strike onto the same elbow and wrist.
+	var blade := Pieces.Atlas.new()
+	blade.texture = preload("res://characters/enemies/story/layers/mahito_combat.png")
+	blade.zoom = 1.0 / 3.0
+	var elbow := Vector2i(1386, 975)
+	var origin := Vector2i(1338, 914)
+	var joint := Vector2i(release.set_data.elbow[0])
+	blade.boxes[&"mahito_blade"] = Rect2i(joint + (origin - elbow) * 3, Vector2i(194, 122) * 3)
+	blade.spots[&"mahito_blade"] = origin
+	tip = Vector2(joint + (Vector2i(1523, 1018) - elbow) * 3)
+	var layer := Pieces.make_layer(blade, "mahito_blade")
+	release.parts.arm0.mesh = layer.mesh
+	release.parts.arm0.texture = layer.texture
+	layer.free()
+
+func fight(phase: float, kick: bool, blink: float, special: bool) -> void:
+	wind = smoothstep(0.0, 0.47, phase) * (1.0 - smoothstep(0.47, 1.0, phase))
+	hit = smoothstep(0.41, 1.0, phase) * (1.0 - smoothstep(1.05, 1.86, phase))
+	lift = 0.0
+	dash = 0.0
+	frame = Pose.GUARD
 	if blink >= 0.0:
-		if blink < 0.36:
-			_move(Pose.GUARD, Pose.WIND, blink / 0.36, Vector2(-7, 3))
-		elif blink < 1.0:
-			_move(Pose.WIND, Pose.DASH, (blink - 0.36) / 0.64, Vector2(-8, 4))
-		elif blink < 2.0:
-			_move(Pose.DASH, Pose.DRIVE, (blink - 1.0) ** 2, Vector2(10, 4))
-		else:
-			_recover(Pose.DRIVE, blink - 2.0)
-	elif phase < 0.0:
-		_place(Pose.GUARD, Vector2(1.5 * sin(time * 5.0), 1.1 * cos(time * 5.0)))
+		dash = smoothstep(0.0, 1.0, blink) * (1.0 - smoothstep(1.06, 1.95, blink))
+		hit = smoothstep(0.22, 1.0, phase) * (1.0 - smoothstep(1.05, 1.86, phase))
+		wind = dash
+		if blink < 1.6: frame = Pose.DASH
+		elif hit > 0.34: frame = Pose.DRIVE
 	elif special:
-		if phase < 0.50:
-			_move(Pose.GUARD, Pose.WIND, phase * 2.0, Vector2(-10, 5))
-		elif phase < 1.0:
-			_move(Pose.WIND, Pose.SKILL, (phase - 0.50) * 2.0, Vector2(-8, 4))
-		else:
-			_recover(Pose.DRIVE if _id == &"todo" else Pose.SKILL, phase - 1.0)
+		wind = smoothstep(0.0, 0.68, phase) * (1.0 - smoothstep(0.75, 1.0, phase))
+		hit = smoothstep(0.75, 1.0, phase) * (1.0 - smoothstep(1.04, 2.0, phase))
+		if wind > 0.14: frame = Pose.WIND
+		if hit >= 0.5: frame = Pose.DRIVE if _id == &"todo" and phase >= 1.0 else Pose.SKILL
 	elif kick:
-		_origins[Pose.LIFT] = kick_x
-		_origins[Pose.KICK] = kick_x
-		_origins[Pose.FOLD] = kick_x
-		if phase < 0.42:
-			_move(Pose.GUARD, Pose.LIFT, phase / 0.42, Vector2(5, 7))
-		elif phase < 1.0:
-			_move(Pose.LIFT, Pose.KICK, (phase - 0.42) / 0.58, Vector2(7, -3))
-		elif phase < 1.60:
-			_move(Pose.KICK, Pose.FOLD, (phase - 1.0) / 0.60, Vector2(-6, 3))
-		else:
-			_move(Pose.FOLD, Pose.GUARD, (phase - 1.60) / 0.40, Vector2(3, 6))
-	elif phase < 0.44:
-		_move(Pose.GUARD, Pose.WIND, phase / 0.44, Vector2(-10, 2))
-	elif phase < 1.0:
-		_move(Pose.WIND, Pose.PUNCH, (phase - 0.44) / 0.56, Vector2(-8, 3))
-	else:
-		_recover(Pose.PUNCH, phase - 1.0)
+		lift = smoothstep(0.0, 0.71, phase) * (1.0 - smoothstep(1.36, 2.0, phase))
+		hit = smoothstep(0.68, 1.0, phase) * (1.0 - smoothstep(1.05, 1.58, phase))
+		if lift > 0.1: frame = Pose.LIFT if phase < 1.0 else Pose.FOLD
+		if hit >= 0.5: frame = Pose.KICK
+	elif hit >= 0.5:
+		frame = Pose.PUNCH
+	elif wind > 0.1:
+		frame = Pose.WIND
 
-func _recover(strike: Pose, progress: float) -> void:
-	if progress < 0.60:
-		_move(strike, Pose.WIND, progress / 0.60, Vector2(8, 3))
+func arms(pose: Body, ready: float, beat: float, phase: float, special: bool, kick: bool) -> void:
+	# Rotate from the shoulder first. The wrist unfolds late and recovers ahead of the elbow.
+	pose.upper[0] = lerpf(0.27, 0.52 + 0.085 * beat, ready)
+	pose.lower[0] = lerpf(0.28, 2.63 - 0.084 * beat, ready)
+	pose.upper[1] = lerpf(-0.29, 0.24 - 0.075 * beat, ready)
+	pose.lower[1] = lerpf(0.04, 2.36 + 0.11 * beat, ready)
+	if special:
+		_cast(pose, phase)
+	elif kick:
+		pose.upper[0] += 0.36 * lift - 0.26 * hit
+		pose.lower[0] += 0.18 * lift - 0.21 * hit
+		pose.upper[1] -= 0.13 * lift + 0.84 * hit
+		pose.lower[1] += 0.15 * lift - 1.36 * hit
 	else:
-		_move(Pose.WIND, Pose.GUARD, (progress - 0.60) / 0.40, Vector2(-4, 3))
+		pose.shoulder[1] += Vector2(18, 5) * hit
+		pose.upper[1] = lerpf(pose.upper[1] - 0.96 * wind - 0.46 * dash, 1.42, hit)
+		pose.lower[1] = lerpf(pose.lower[1] - 1.08 * wind - 1.92 * dash, 1.72, hit)
+		pose.upper[0] -= 1.26 * hit + 1.58 * dash
+		pose.lower[0] -= 0.78 * hit + 3.17 * dash
+		if _id == &"toji": pose.wrist[0] += 1.28 * dash
 
-func _move(start: Pose, finish: Pose, progress: float, arc: Vector2) -> void:
-	var weight := smoothstep(0.0, 1.0, progress)
-	var travel := _crowns[finish] - _crowns[start]
-	travel.x += _origins[finish] - _origins[start]
-	# Change drawings at peak speed. Keep deep crouches within the painted proportions.
-	travel = travel.clamp(Vector2(-34, -20), Vector2(34, 20))
-	var displacement := arc * (4.0 * weight * (1.0 - weight))
-	if weight < 0.5:
-		_place(start, displacement + travel * weight)
-	else:
-		_place(finish, displacement - travel * (1.0 - weight))
-
-func _place(key: Pose, displacement: Vector2) -> void:
-	frame = key
-	# Only the vertical basis changes, keeping the entire sole line fixed.
-	var vertical := Vector2.DOWN + displacement / _crowns[key].y
-	transform = Transform2D(Vector2.RIGHT / ZOOM, vertical / ZOOM, Vector2(_origins[key], 0))
+func _cast(pose: Body, phase: float) -> void:
+	var arc := 0.15 - 0.52 * smoothstep(1.0, 1.48, phase)
+	pose.upper[1] -= 0.68 * wind + 0.83 * hit
+	pose.lower[1] -= 0.32 * wind + 1.42 * hit
+	pose.head -= 0.10 * wind
+	match _id:
+		&"hanami":
+			arc = 0.24 - 0.90 * smoothstep(0.88, 1.06, phase)
+			pose.upper[1] += 0.83 * wind + 1.76 * hit
+			pose.lower[1] -= 0.65 * hit
+		&"toji":
+			arc = 0.42 - 0.80 * smoothstep(0.88, 1.15, phase)
+		&"todo":
+			arc = -0.08
+			pose.upper[1] = lerpf(pose.upper[1], 1.10, wind)
+			pose.lower[1] = lerpf(pose.lower[1], 1.97, wind)
+			pose.wrist[1] -= 0.56 * wind
+			pose.shoulder[1] += Vector2(9, 6) * wind
+			pose.upper[0] -= 0.64 * wind
+			pose.lower[0] += 0.58 * wind
+		&"mahito":
+			arc = 0.25 - 0.68 * smoothstep(1.0, 1.42, phase)
+	pose.shoulder[0].x -= (7.0 if _id in [&"toji", &"mahito"] else 0.0) * hit
+	pose.upper[0] = lerpf(pose.upper[0] + 0.44 * wind, 1.50 + arc, hit)
+	pose.lower[0] = lerpf(pose.lower[0] - 0.27 * wind, 1.65 + arc, hit)
+	pose.wrist[0] -= 0.18 * hit
