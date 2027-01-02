@@ -19,6 +19,7 @@ func run() -> void:
 			check_opening()
 			check_cuts()
 			check_crossing_slash()
+			check_crossing_run()
 			check_melee()
 			check_cleanup()
 			check_reload()
@@ -199,6 +200,41 @@ func check_crossing_slash() -> void:
 	boss.pursue(TICK)
 	stage.jump_to(27)
 	check(not boss.visible and boss.charging == 0.0 and boss.recovery == 0.0, "Rời khu vẫn giữ vệt chém")
+	stage.free()
+
+func check_crossing_run() -> void:
+	var stage := duel("crossing_run.cfg")
+	var boss := stage.encounters.sukuna
+	var center := Vector2(stage.zone.map_size.x, stage.zone.walk_y.x + stage.zone.walk_y.y) * 0.5
+	check(boss.home == center, "Sukuna chưa xuất hiện ở giữa giao lộ")
+	stage.hero.position = center - Vector2(1300, 0)
+	for rate: int in [30, 60, 120]:
+		boss.reset()
+		var bounds := Rect2(center, Vector2.ZERO)
+		var distance := 0.0
+		var airborne := 0
+		var running := 0
+		for frame in 8 * rate:
+			var before := boss.position
+			boss.pursue(1.0 / rate)
+			boss.animate(1.0 / rate)
+			var travel := ((boss.position - before) / stage.PROJECT).length()
+			distance += travel
+			if boss.layers.gait.planted == -1: airborne += 1
+			if boss.layers.pose.lean > 0.2: running += 1
+			if not check(travel <= 451.0 / rate, "Sukuna nhảy vị trí khi chạy"): break
+			bounds = bounds.expand(boss.position)
+		check(bounds.size.x > 700 and bounds.size.y > 150 and distance > 3000, "Sukuna chưa chạy vòng ở %d Hz" % rate)
+		check(bounds.size.x < 1000 and bounds.size.y < 350, "Sukuna chạy ra khỏi vùng giữa")
+		check(airborne > rate / 2 and airborne < 6 * rate and running > 5 * rate,
+			"Sukuna thiếu pha bật chân hoặc ngả thân ở %d Hz" % rate)
+		stage.hero.position = boss.position + Vector2(110, 0)
+		var stop := boss.position
+		boss.pursue(TICK)
+		check(boss.windup > 0 and boss.position == stop, "Sukuna không dừng chạy để đánh")
+		stage.hero.position = center - Vector2(1300, 0)
+		for frame in 2 * rate: boss.pursue(1.0 / rate)
+		check(boss.moving and boss.position.distance_to(stop) > 100.0, "Sukuna chưa chạy tiếp khi hết giao tranh")
 	stage.free()
 
 func check_melee() -> void:

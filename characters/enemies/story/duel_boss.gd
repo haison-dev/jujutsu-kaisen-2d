@@ -5,13 +5,37 @@ const CUT_LENGTH := 510.0
 const CUT_HALF_WIDTH := 62.0
 const CUT_DAMAGE := 36
 const CUT_TINT := Color("ff5269")
+const RUN_WIDTH := 410.0
+const RUN_DEPTH := 145.0
+const RUN_SPEED := 420.0
 var opponent: StringName
+var _route_angle := 0.0
 
 func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 	opponent = spawn.skin
-	# Leave room for the minimap at the east edge of the crossing.
 	if opponent == &"sukuna": boss_meter_y = -300.0
 	super(spawn, health, damage_scale)
+
+func reset() -> void:
+	super()
+	_route_angle = 0.0
+
+func patrol(dt: float) -> void:
+	if opponent != &"sukuna":
+		super(dt)
+		return
+	if hp <= 0 or charging > 0 or recovery > 0 or windup > 0 or attack_time > 0 or boss_domain.running: return
+	moving = false
+	# A figure eight crosses the middle twice. Keep the next waypoint while fighting.
+	var offset := position - home
+	var goal := _route_point()
+	if ((goal - offset) / field.projection).length() < 24.0:
+		_route_angle = fposmod(_route_angle + TAU / 48.0, TAU)
+		goal = _route_point()
+	_walk_to(dt, home + goal, RUN_SPEED)
+
+func _route_point() -> Vector2:
+	return Vector2(RUN_WIDTH * sin(_route_angle), RUN_DEPTH * sin(2.0 * _route_angle)) * field.projection
 
 func cast_reach() -> float:
 	return CUT_LENGTH if opponent == &"sukuna" else super()

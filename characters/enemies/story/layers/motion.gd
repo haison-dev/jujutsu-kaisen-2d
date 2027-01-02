@@ -34,6 +34,7 @@ var _kick_reach: float
 
 func _init(id: StringName, factor: float) -> void:
 	who = id
+	gait.can_run = who == &"sukuna"
 	size = factor * 2.0
 	profile = Skins.SHAPES[who]
 	stand = Pieces.new(Skins.build(id, "stand"), SHEET)
@@ -149,15 +150,19 @@ func sample(side: float, phase: float, special: bool, distance: float, is_kickin
 	position = Vector2(body_x * size * side, 0)
 	var forward := 18.0 if who != &"hanami" else 12.0
 	var drop := 1.6 * breath + weight * (4.0 + 3.0 * absf(swing))
+	pose.gait = gait.run_weight * (1.0 - smoothstep(0.0, 0.32, phase))
+	var bounce := cos(2.0 * TAU * (gait.phase - Stride.CONTACT * 0.5)) if pose.gait > 0.0 else 0.0
+	drop = lerpf(drop, 4.0 + 6.0 * bounce, pose.gait)
 	drop += (wind * 11.0 + hit * 8.0) * drive
 	pose.hips = Vector2((forward * hit - 9.0 * wind) * drive, (d.origin.y - d.floor_y) * d.scale - profile.leg_extension + drop)
 	pose.lean = 0.015 * breath + weight * 0.12 + drive * (0.29 * hit - 0.12 * wind)
+	pose.lean = lerpf(pose.lean, 0.45 + 0.035 * bounce, pose.gait)
 	if is_kicking:
 		pose.lean -= 0.10 * lift + 0.40 * hit
 		pose.hips.y -= 7.0 * lift
 	elif not special:
 		pose.lean += 0.12 * hit
-	pose.head = 0.015 * sin(time * 3.1 - 0.42) + pose.lean * 0.34
+	pose.head = 0.015 * sin(time * 3.1 - 0.42) + pose.lean * (0.34 - 0.23 * pose.gait)
 	pose.bounce = breath * 0.14 + swing * 0.25
 	pose.spine = 1.0 + 0.018 * breath
 	_legs(d, wind, hit, body_x if not special else 0.0, lift)
@@ -201,7 +206,9 @@ func _legs(d: Dictionary, wind: float, hit: float, advance_x: float, lift: float
 		else:
 			pose.ankle[i] += Vector2(10 * hit, -7 * hit)
 			pose.pitch[i] = 0.21 * hit
-		if gait.planted >= 0 and i != gait.planted:
+		if gait.run_weight > 0.0:
+			pose.pitch[i] += gait.pitch[i]
+		elif gait.planted >= 0 and i != gait.planted:
 			pose.pitch[i] += 0.29 * sin(gait.phase * TAU) * gait.weight
 		var gap := pose.ankle[i] - pose.hip[i]
 		lower = maxf(lower, gap.y - sqrt(maxf(0.0, length * length - gap.x * gap.x)))
@@ -225,6 +232,12 @@ func _arms(d: Dictionary, swing: float, breath: float, wind: float, hit: float, 
 		var lower := 0.28 if i == 0 else 0.04
 		pose.upper[i] = lerpf(upper, Pieces.down(d.elbow[i] - d.shoulder[i]), ready) + beat
 		pose.lower[i] = lerpf(lower, Pieces.down(d.wrist[i] - d.elbow[i]), ready) + beat * 0.76 + 0.045 * sin(time * 3.1 - 0.6)
+		if pose.gait > 0.0:
+			var drive := counter * swing
+			var pump := -0.49 + 1.08 * drive
+			pose.shoulder[i].x += (drive + counter) * 12.0 * pose.gait
+			pose.upper[i] = lerpf(pose.upper[i], pump, pose.gait)
+			pose.lower[i] = lerpf(pose.lower[i], pump + 1.66 + 0.26 * (1.0 - drive * drive), pose.gait)
 	# The resting drawing already bends the wrist. Align it with the guard's grip.
 	pose.wrist[0] = profile.get("rest_wrist", 0.0) if active == stand else 0.0
 	pose.wrist[1] = profile.get("rest_near_wrist", 0.0) * (1.0 - smoothstep(0.0, 0.5, ready))

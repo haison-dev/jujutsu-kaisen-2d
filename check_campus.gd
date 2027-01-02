@@ -7435,7 +7435,9 @@ func check_boss_title() -> void:
 	var stage := create_test_stage(test_dir + "/boss_title.cfg")
 	var boss := stage.encounters.sukuna
 	var hud := stage.hud
-	stage.jump_to(stage.progress.sukuna.AREA, boss.home - Vector2(170, 0))
+	# Exercise the minimap overlap at the east edge independently of the patrol route.
+	var east := Vector2(3820, 824)
+	stage.jump_to(stage.progress.sukuna.AREA, east - Vector2(170, 0))
 	var label := boss.level_label(boss.BossFX.DOMAIN_TITLES[&"sukuna"])
 	var baseline := boss.boss_meter_y - 68.0
 	var half := hud.font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5 + 7.0
@@ -7443,6 +7445,9 @@ func check_boss_title() -> void:
 		root.size = size
 		stage.layout()
 		hud.collapsed = false
+		boss.position = boss.home
+		assert(boss.name_offset(hud.font, label, 30, baseline, boss.field.minimap_bounds.call()) == 0.0)
+		boss.position = east
 		var offset := boss.name_offset(hud.font, label, 30, baseline, boss.field.minimap_bounds.call())
 		assert(offset < 0.0)
 		var right := root.canvas_transform * (boss.global_position + Vector2(offset + half, baseline))
