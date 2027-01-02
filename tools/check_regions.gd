@@ -302,30 +302,41 @@ func check_boss_motion() -> void:
 			rig.sample(side, 1.0, true, 160.0)
 			check(rig.active == rig.release and absf(hook - rig.pose.upper[1]) > 0.1, "%s trùng dáng hai đòn" % id)
 			check_boss_swings(rig, side)
-			if id == &"sukuna": check_sukuna_idle_sprite(rig, side)
+			check_boss_idle_sprite(rig, side)
 		rig.free()
 
-func check_sukuna_idle_sprite(rig: BossRig, side: int) -> void:
+func check_boss_idle_sprite(rig: BossRig, side: int) -> void:
 	rig.reset(Vector2.ZERO, -side)
-	if not check(rig.idle != null and rig.idle.texture != null, "Sukuna thiếu hình đứng nghỉ"): return
+	var note := "%s hướng %d: " % [rig.who, side]
+	if not check(rig.idle != null and rig.idle.texture != null, note + "thiếu hình đứng nghỉ"): return
 	var image := rig.idle.texture.get_image()
 	if image.is_compressed(): image.decompress()
-	var painted_bottom := image.get_used_rect().end.y
+	var painted := image.get_used_rect()
+	var height := painted.size.y * rig.idle.scale.y * rig.size
+	check(height > 250.0 and height < 310.0, note + "chiều cao dáng nghỉ %.2f" % height)
 	for phase: float in [-1.0, 0.0, 1.0, 2.0]:
 		rig.sample(side, phase, true, 0.0)
 		var rests := phase < 0.0 or phase >= 2.0
 		check(rig.idle.visible == rests and rig.active.visible != rests,
-			"Sukuna hiện sai hình ở hướng %d, pha %.1f" % [side, phase])
+			note + "hiện sai hình ở pha %.1f" % phase)
 		if rests:
-			var feet := rig.transform * rig.idle.transform * (rig.idle.get_rect().position + BossRig.SUKUNA_FEET)
-			var sole_y := (rig.transform * rig.idle.transform * Vector2(0, painted_bottom + rig.idle.get_rect().position.y)).y
-			check(feet.is_zero_approx() and signf(rig.transform.x.x) == side,
-				"Hình nghỉ Sukuna lệch chân hoặc hướng")
-			# The alpha edge of the painted sole can extend past the foot anchor.
-			check(absf(sole_y) <= 3.0, "Đế giày Sukuna lệch mặt đất %.2f" % sole_y)
+			var transform := rig.transform * rig.idle.transform
+			var sole_y := (transform * Vector2(0, painted.end.y + rig.idle.get_rect().position.y)).y
+			check(signf(transform.x.x) == side and absf(sole_y) <= 3.0, note + "sai hướng hoặc đế lệch %.2f" % sole_y)
+			var chest := rig.pose.hips.lerp(rig.pose.collar, 0.55)
+			var pixel := Vector2i(rig.idle.transform.affine_inverse() * chest - rig.idle.get_rect().position)
+			check(painted.has_point(pixel) and image.get_pixelv(pixel).a > 0.8, note + "điểm gắn đinh nằm ngoài thân")
+	rig.sample(side, 2.0, false, 0.0, false, true)
+	check(not rig.idle.visible and rig.active.visible, note + "chớp hình nghỉ khi nối đấm sang đá")
+	rig.sample(side, 2.0, false, 0.0, true)
+	check(rig.idle.visible and not rig.active.visible, note + "không về dáng nghỉ sau đá")
 	rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
 	rig.sample(side, -1.0, false, 0.0)
-	check(not rig.idle.visible and rig.active.visible, "Sukuna dùng hình đứng khi đang bước")
+	check(not rig.idle.visible and rig.active.visible, note + "dùng hình đứng khi đang bước")
+	for frame in 30:
+		rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
+	rig.sample(side, -1.0, false, 0.0)
+	check(rig.idle.visible and not rig.active.visible, note + "không về dáng nghỉ sau khi dừng")
 
 func check_relaxed_boss_arms(rig: BossRig, state: String) -> void:
 	check(rig.active == rig.stand, "%s chưa hiện dáng đứng khi %s" % [rig.who, state])

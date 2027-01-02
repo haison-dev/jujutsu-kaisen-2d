@@ -6,8 +6,14 @@ const Pieces := preload("res://characters/figure/pieces.gd")
 const Skins := preload("res://characters/enemies/story/layers/skins.gd")
 const Stride := preload("res://characters/enemies/story/layers/stride.gd")
 const SHEET := preload("res://characters/enemies/story/layers/parts.tres")
-# Ground between the ankles, just above the outline of the soles as in the rig.
-const SUKUNA_FEET := Vector2(312, 1388)
+const REST_SHEET := preload("res://characters/enemies/story/layers/rest.png")
+const REST_CELL := Vector2(448, 640)
+const REST_FEET := Vector2(224, 616)
+# Cell index and standing height before the boss-specific scale.
+const REST := {
+	&"sukuna": Vector2i(0, 253), &"todo": Vector2i(1, 256), &"toji": Vector2i(2, 252),
+	&"hanami": Vector2i(3, 243), &"mahito": Vector2i(4, 248)
+}
 
 var gait := Stride.new()
 var pose := Body.new()
@@ -15,7 +21,7 @@ var stand: Pieces
 var guard: Pieces
 var release: Pieces
 var active: Pieces
-var idle: Sprite2D
+var idle := Sprite2D.new()
 var profile: Dictionary
 var who: StringName
 var size: float
@@ -42,16 +48,17 @@ func _init(id: StringName, factor: float) -> void:
 	active = stand
 	guard.hide()
 	release.hide()
-	if id == &"sukuna":
-		idle = Sprite2D.new()
-		idle.texture = preload("res://characters/enemies/story/layers/sukuna_idle.png")
-		idle.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		idle.centered = false
-		idle.offset = -SUKUNA_FEET
-		# Match the painted height to the rig, excluding transparent margins.
-		idle.scale = Vector2.ONE * (253.0 / 1391.0)
-		idle.hide()
-		add_child(idle)
+	var rest: Vector2i = REST[id]
+	var frame := AtlasTexture.new()
+	frame.atlas = REST_SHEET
+	frame.region = Rect2(Vector2(rest.x * REST_CELL.x, 0), REST_CELL)
+	frame.filter_clip = true
+	idle.texture = frame
+	idle.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	idle.centered = false
+	idle.offset = -REST_FEET
+	idle.scale = Vector2.ONE * (rest.y / 600.0)
+	add_child(idle)
 	# Measure once in an unmoving stance, independent of visibility and draw order.
 	gait.reset(Vector2.ZERO, 1, profile.stance[1])
 	sample(1.0, 1.0, false, 0.0)
@@ -159,10 +166,9 @@ func sample(side: float, phase: float, special: bool, distance: float, is_kickin
 	active.short = 0.0
 	active.show_pose(pose)
 	# The rig still tracks anchors for effects and pins under the idle drawing.
-	if idle:
-		idle.visible = not is_chaining and (phase < 0.0 or phase >= 2.0) and gait.is_settled(profile.stance[1])
-		stand.visible = active == stand and not idle.visible
-		if idle.visible: idle.scale.y = idle.scale.x * (1.0 - 0.004 * breath)
+	idle.visible = not is_chaining and (phase < 0.0 or phase >= 2.0) and gait.is_settled(profile.stance[1])
+	stand.visible = active == stand and not idle.visible
+	if idle.visible: idle.scale.y = idle.scale.x * (1.0 - 0.004 * breath)
 
 func _legs(d: Dictionary, wind: float, hit: float, advance_x: float, lift: float) -> void:
 	var half := lerpf(profile.stance[0], -10.0, lift)

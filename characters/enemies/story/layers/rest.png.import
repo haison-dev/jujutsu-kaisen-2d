@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://whw4hpmltnp1"
-path="res://.godot/imported/sukuna_idle.png-13fc1682e8cccc5d078ddee3f635b1f3.ctex"
+uid="uid://cnyl1b5ks07fi"
+path="res://.godot/imported/rest.png-fea302898037bab701ea3539bd44678c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://characters/enemies/story/layers/sukuna_idle.png"
-dest_files=["res://.godot/imported/sukuna_idle.png-13fc1682e8cccc5d078ddee3f635b1f3.ctex"]
+source_file="res://characters/enemies/story/layers/rest.png"
+dest_files=["res://.godot/imported/rest.png-fea302898037bab701ea3539bd44678c.ctex"]
 
 [params]
 
