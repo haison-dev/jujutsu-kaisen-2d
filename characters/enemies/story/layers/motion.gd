@@ -40,8 +40,10 @@ func _init(id: StringName, factor: float) -> void:
 	who = id
 	if who == &"sukuna":
 		runner = Pieces.new(Skins.run(Stride.RUN_SCALE), load("res://characters/enemies/story/layers/run_sukuna.tres"))
-		add_child(runner)
-		runner.hide()
+	else:
+		runner = Pieces.new(Skins.sprint(id, Stride.RUN_SCALE), SHEET)
+	add_child(runner)
+	runner.hide()
 	size = factor * 2.0
 	profile = Skins.SHAPES[who]
 	stand = Pieces.new(Skins.build(id, "stand"), SHEET)
@@ -117,9 +119,9 @@ func _fight(phase: float, kick: bool, blink: float, special: bool) -> void:
 	if phase >= 0.0: _guard_left = 0.65
 	idle.hide()
 	active.hide()
-	combat.fight(phase, kick, blink, special, time)
-	# The painted charge already includes the attacker's full forward reach.
-	if special: combat.position.x -= position.x / scale.x
+	combat.fight(phase, kick, blink, special, time, minf(profile.stance[1], 33.0) + 2.0)
+	# The painted stance already accounts for the rig's forward travel.
+	combat.position.x -= position.x / scale.x
 
 func _domain_pose(domain: Domain) -> float:
 	var beats: Array = domain.rules.beats
@@ -150,14 +152,8 @@ func sample(side: float, phase: float, special: bool, distance: float, is_kickin
 	active.show()
 	scale = Vector2(side, 1.0) * size
 	var run := smoothstep(0.0, 1.0, gait.run_weight) * (1.0 - smoothstep(0.0, 0.32, phase))
-	if not runner and run > 0.0 and phase < 0.0:
-		position = Vector2.ZERO
-		idle.hide()
-		active.hide()
-		pose.copy(gait.run_pose)
-		combat.sprint(gait.phase, pose.axis, Stride.RUN_STRIDE)
-		return
-	if not runner: run = 0.0
+	if run > 0.0 and who != &"sukuna":
+		_fit_run(gait.run_pose, runner.set_data)
 	if run == 1.0:
 		position = Vector2.ZERO
 		idle.hide()
@@ -224,6 +220,22 @@ func sample(side: float, phase: float, special: bool, distance: float, is_kickin
 	idle.visible = not is_chaining and (phase < 0.0 or phase >= 2.0) and gait.is_settled(profile.stance[1])
 	stand.visible = active == stand and not idle.visible
 	if idle.visible: idle.scale.y = idle.scale.x * (1.0 - 0.004 * breath)
+
+# Transfer the same stride to each drawing without moving the planted toes.
+func _fit_run(body: Body, d: Dictionary) -> void:
+	const Source := Stride.Run
+	var ball := (Source.BALL - Source.ANKLE) * Source.SHOE * Stride.RUN_SCALE
+	body.lean = gait.runner.torso + 0.73
+	body.head = gait.runner.head + 0.14
+	body.collar = Pieces.trunk(d, body, d.neck) + Vector2(4, 0)
+	for i in 2:
+		var drive := -cos(TAU * (body.phase + i * 0.5 - 0.02))
+		body.shoulder[i] = Pieces.trunk(d, body, Skins.point(profile.sockets, 2 * i))
+		body.shoulder[i] = body.shoulder[i].lerp(gait.runner.shoulder[i] * Stride.RUN_SCALE, 0.72)
+		body.upper[i] = gait.runner.up[i] + 0.12
+		body.lower[i] = gait.runner.low[i] + 0.34 + 0.12 * drive
+		var sole: Vector2 = (d.ball[i] - d.ankle[i]) * d.scale
+		body.ankle[i] = gait.runner.ankle[i] * Stride.RUN_SCALE + ball.rotated(body.pitch[i] - Source.SOLE) - sole.rotated(body.pitch[i])
 
 func _legs(d: Dictionary, wind: float, hit: float, advance_x: float, lift: float) -> void:
 	var half := lerpf(profile.stance[0], -10.0, lift)

@@ -260,35 +260,10 @@ func check_potions() -> void:
 func check_boss_motion() -> void:
 	for id in [&"sukuna", &"todo", &"toji", &"hanami", &"mahito"]:
 		var rig := BossRig.new(id, load("res://characters/enemies/skins/%s.tres" % id).scale)
+		var has_runner := check(rig.runner is BossRig.Pieces, "%s thiếu bộ khớp chạy" % id)
 		for side in [-1, 1]:
-			for fps in [30, 60, 120]:
-				rig.reset(Vector2.ZERO, -side)
-				var previous := Vector2.ZERO
-				var last := -1
-				var slip := 0.0
-				var swaps := 0
-				for frame in range(1, fps * 2 + 1):
-					var at := Vector2(side * 450.0 * frame / fps, 0)
-					rig.gait.advance(1.0 / fps, at, CampusGame.PROJECT, side, rig.size, rig.profile)
-					rig.sample(side, -1.0, false, 0.0)
-					var foot := rig.gait.planted
-					if rig.gait.run_weight < 1.0: continue
-					var contact := at
-					if rig.runner:
-						if not check(rig.runner.visible, "%s không chạy" % id): break
-						if foot >= 0: contact += rig.active.feet[foot] * rig.scale
-					else:
-						var sprite := rig.combat
-						if not check(sprite.visible and sprite.frame >= sprite.Pose.RUN, "%s thiếu dáng chạy" % id): break
-						var offset := 53.0 if sprite.frame % 3 == 0 else 9.0
-						contact += (sprite.position + Vector2(offset, 0)) * rig.scale
-					# The heel rolls off the ground before the other foot lands.
-					if foot < 0: continue
-					if last == foot: slip = maxf(slip, absf(previous.x - contact.x))
-					elif last >= 0: swaps += 1
-					last = foot
-					previous = contact
-				check(swaps >= 2 and slip < 0.05, "%s hướng %d ở %d FPS đổi chân %d lần, trượt %.4f" % [id, side, fps, swaps, slip])
+			if has_runner:
+				for fps in [30, 60, 120]: check_boss_run(rig, side, fps)
 			rig.reset(Vector2.ZERO, -side)
 			check_relaxed_boss_arms(rig, "vừa xuất hiện")
 			rig.time = 0.7
@@ -309,6 +284,63 @@ func check_boss_motion() -> void:
 			check_boss_swings(rig, side)
 			check_boss_idle_sprite(rig, side)
 		rig.free()
+
+func check_boss_run(rig: BossRig, side: int, fps: int) -> void:
+	rig.reset(Vector2.ZERO, -side)
+	var note := "%s hướng %d ở %d Hz: " % [rig.who, side, fps]
+	var anchor := 0.0
+	var last_foot := -1
+	var is_planted := false
+	var slip := 0.0
+	var swaps := 0
+	var previous := PackedVector2Array()
+	var moving_steps := PackedInt32Array()
+	var samples := 0
+	var max_step := 0.0
+	for frame in range(1, fps * 2 + 1):
+		var at := Vector2(side * 450.0 * frame / fps, 0)
+		rig.gait.advance(1.0 / fps, at, CampusGame.PROJECT, side, rig.size, rig.profile)
+		rig.sample(side, -1.0, false, 0.0)
+		if not check(not rig.combat.visible, note + "dùng tranh cận chiến khi chạy"): return
+		if rig.gait.run_weight < 1.0: continue
+		if not check(rig.active == rig.runner and rig.runner.visible and not rig.idle.visible,
+			note + "không hiện bộ khớp chạy"): return
+		var points := boss_run_joints(rig)
+		if previous.is_empty():
+			moving_steps.resize(points.size())
+		else:
+			samples += 1
+			for joint in points.size():
+				var step := points[joint].distance_to(previous[joint])
+				if step > 0.01: moving_steps[joint] += 1
+				max_step = maxf(max_step, step)
+		previous = points
+		var foot := rig.gait.planted
+		if foot < 0:
+			is_planted = false
+			continue
+		var contact_x := at.x + (rig.transform * rig.runner.feet[foot]).x
+		if is_planted and last_foot == foot:
+			slip = maxf(slip, absf(anchor - contact_x))
+		else:
+			if last_foot >= 0 and last_foot != foot: swaps += 1
+			anchor = contact_x
+		is_planted = true
+		last_foot = foot
+	check(swaps >= 2 and slip < 0.05, note + "đổi chân %d lần, chân trụ trượt %.4f" % [swaps, slip])
+	check(samples >= fps and max_step * fps < 3000.0, note + "khớp nhảy %.2f trong một bước" % max_step)
+	for joint in moving_steps.size():
+		check(moving_steps[joint] > 0.9 * samples,
+			note + "khớp %d chỉ đổi vị trí %d/%d bước" % [joint, moving_steps[joint], samples])
+
+func boss_run_joints(rig: BossRig) -> PackedVector2Array:
+	var joints := PackedVector2Array()
+	for limb in 2:
+		var leg: MeshInstance2D = rig.runner.parts["leg%d" % limb]
+		var knee: Vector2 = leg.material.get_shader_parameter("at")
+		for point: Vector2 in [knee, rig.runner.feet[limb], rig.runner.elbow(rig.pose, limb), rig.runner.fist(rig.pose, limb)]:
+			joints.append(rig.transform * point)
+	return joints
 
 func check_boss_idle_sprite(rig: BossRig, side: int) -> void:
 	rig.reset(Vector2.ZERO, -side)
@@ -337,7 +369,7 @@ func check_boss_idle_sprite(rig: BossRig, side: int) -> void:
 	check(rig.idle.visible and not rig.active.visible, note + "không về dáng nghỉ sau đá")
 	rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
 	rig.sample(side, -1.0, false, 0.0)
-	check(not rig.idle.visible and (rig.active.visible or rig.combat.visible), note + "dùng hình đứng khi đang chạy")
+	check(not rig.idle.visible and rig.active.visible and not rig.combat.visible, note + "dùng tranh đứng yên khi đang chạy")
 	for frame in 30:
 		rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
 	rig.sample(side, -1.0, false, 0.0)

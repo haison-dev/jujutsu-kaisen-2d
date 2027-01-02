@@ -97,3 +97,20 @@ static func run(scale: float) -> Dictionary:
 	d.scale = scale
 	d.head_size = scale * 1.08
 	return d
+
+static func sprint(id: StringName, scale: float) -> Dictionary:
+	var d := build(id, "stand")
+	d.id = String(id) + "_run"
+	if id != &"hanami":
+		d.art.arm[0] = d.art.arm[1]
+		for key in ["shoulder", "elbow", "wrist", "hand", "palm"]:
+			d[key][0] = d[key][1]
+	d.spine *= 1.05
+	d.arm_soft = [50.0, 50.0]
+	var length: float = BASE.RUN.hip[0].distance_to(BASE.RUN.knee[0]) + BASE.RUN.knee[0].distance_to(BASE.RUN.ankle[0])
+	d.leg.fill(length * BASE.RUN.leg[0] * scale * d.leg[0] / d.leg_length)
+	d.leg_soft = 85.0
+	d.pelvis = Vector2.ZERO
+	d.far_leg = Color(0.74, 0.70, 0.82)
+	d.far_arm = Color(0.84, 0.8, 0.86)
+	return d

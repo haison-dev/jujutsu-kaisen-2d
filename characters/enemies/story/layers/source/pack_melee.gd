@@ -27,11 +27,6 @@ func _initialize() -> void:
 				quit(1)
 				return
 			for i in 3: frames[i + 3] = kick[i]
-		if id != "sukuna":
-			frames.append_array(split(id + "_run", 2))
-			if frames.size() != 15:
-				quit(1)
-				return
 		var atlas := Image.create_empty(CELL.x * 3, CELL.y * (frames.size() / 3), false, Image.FORMAT_RGBA8)
 		for i in frames.size(): place(atlas, frames[i], i, id)
 		if atlas.save_png(BASE + id + "_combat.png") != OK:
@@ -68,7 +63,7 @@ func split(id: String, rows: int) -> Array[Image]:
 	return frames
 
 func place(atlas: Image, cell: Image, i: int, id: String) -> void:
-	var height: float = HEIGHT[i] if i < 9 else 207.0
+	var height: float = HEIGHT[i]
 	if id == "hanami" and i == 8: height = 186.0
 	if id in ["toji", "mahito"] and i == 8: height = 196.0
 	var scale := minf(height * ZOOM / cell.get_height(), (CELL.x - 20.0) / cell.get_width())
@@ -80,8 +75,6 @@ func place(atlas: Image, cell: Image, i: int, id: String) -> void:
 		x = FLOOR.x + roundi(ZOOM * 113.0) - width
 	elif i in [3, 4, 5]:
 		x = FLOOR.x - sole(cell) - roundi(ZOOM * 27.0)
-	elif i >= 9 and i % 3 < 2:
-		x = FLOOR.x - sole(cell) + roundi(ZOOM * (53 if i % 3 == 0 else 9))
 	elif i == 8 and id in ["mahito", "toji", "sukuna"]:
 		x = FLOOR.x - int(width * 0.33)
 	x = clampi(x, 8, CELL.x - width - 8)
