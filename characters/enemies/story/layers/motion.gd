@@ -5,6 +5,7 @@ const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Pieces := preload("res://characters/figure/pieces.gd")
 const Skins := preload("res://characters/enemies/story/layers/skins.gd")
 const Stride := preload("res://characters/enemies/story/layers/stride.gd")
+const Combat := preload("res://characters/enemies/story/layers/combat.gd")
 const SHEET := preload("res://characters/enemies/story/layers/parts.tres")
 const REST_SHEET := preload("res://characters/enemies/story/layers/rest.png")
 const REST_CELL := Vector2(448, 640)
@@ -22,6 +23,8 @@ var guard: Pieces
 var release: Pieces
 var active: Pieces
 var runner: Pieces
+var combat: Combat
+var _guard_left := 0.0
 var idle := Sprite2D.new()
 var profile: Dictionary
 var who: StringName
@@ -36,7 +39,6 @@ var _kick_reach: float
 func _init(id: StringName, factor: float) -> void:
 	who = id
 	if who == &"sukuna":
-		gait.runner = Stride.Run.new()
 		runner = Pieces.new(Skins.run(Stride.RUN_SCALE), load("res://characters/enemies/story/layers/run_sukuna.tres"))
 		add_child(runner)
 		runner.hide()
@@ -65,6 +67,8 @@ func _init(id: StringName, factor: float) -> void:
 	idle.offset = -REST_FEET
 	idle.scale = Vector2.ONE * (rest.y / 600.0)
 	add_child(idle)
+	combat = Combat.new(who)
+	add_child(combat)
 	# Measure once in an unmoving stance, independent of visibility and draw order.
 	gait.reset(Vector2.ZERO, 1, profile.stance[1])
 	sample(1.0, 1.0, false, 0.0)
@@ -85,6 +89,7 @@ func _arm_lengths(d: Dictionary) -> Vector2:
 
 func reset(at: Vector2, facing: int) -> void:
 	time = 0.0
+	_guard_left = 0.0
 	gait.reset(at, -facing, profile.stance[1])
 	sample(-facing, -1.0, false, 0.0)
 
@@ -95,13 +100,26 @@ func advance(dt: float, enemy, on_screen: bool) -> void:
 	if not on_screen: return
 	var domain: Domain = enemy.boss_domain
 	if domain and domain.running:
-		sample(side, _domain_pose(domain), true, 0.0)
+		var beat := _domain_pose(domain)
+		sample(side, beat, true, 0.0)
+		_fight(beat, false, -1.0, true)
 		return
 	var special: bool = enemy.charging > 0.0 or enemy.recovery > 0.0
 	var distance: float = (enemy.mark.x - enemy.position.x) * side if special else 0.0
 	var phase: float = enemy.attack_phase()
 	var is_chaining: bool = enemy.attack_time > 0.0 and not enemy.is_kicking and not enemy.is_blinking
 	sample(side, phase, special, distance, enemy.is_kicking, is_chaining)
+	_guard_left = maxf(0.0, _guard_left - dt)
+	if phase >= 0.0 or (_guard_left > 0.0 and not enemy.moving):
+		_fight(phase, enemy.is_kicking, enemy.blink_phase() if enemy.is_blinking else -1.0, special)
+
+func _fight(phase: float, kick: bool, blink: float, special: bool) -> void:
+	if phase >= 0.0: _guard_left = 0.65
+	idle.hide()
+	active.hide()
+	combat.fight(phase, kick, blink, special, time)
+	# The painted charge already includes the attacker's full forward reach.
+	if special: combat.position.x -= position.x / scale.x
 
 func _domain_pose(domain: Domain) -> float:
 	var beats: Array = domain.rules.beats
@@ -128,8 +146,18 @@ func _select(next: Pieces) -> void:
 
 # The combat clock puts every contact at phase 1, regardless of frame rate.
 func sample(side: float, phase: float, special: bool, distance: float, is_kicking := false, is_chaining := false) -> void:
+	combat.hide()
+	active.show()
 	scale = Vector2(side, 1.0) * size
 	var run := smoothstep(0.0, 1.0, gait.run_weight) * (1.0 - smoothstep(0.0, 0.32, phase))
+	if not runner and run > 0.0 and phase < 0.0:
+		position = Vector2.ZERO
+		idle.hide()
+		active.hide()
+		pose.copy(gait.run_pose)
+		combat.sprint(gait.phase, pose.axis, Stride.RUN_STRIDE)
+		return
+	if not runner: run = 0.0
 	if run == 1.0:
 		position = Vector2.ZERO
 		idle.hide()

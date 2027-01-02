@@ -50,6 +50,39 @@ func skill(rig: Rig, center: Vector2, projection: Vector2, radius: float, phase:
 	elif phase >= 1.0:
 		_spread(rig.who, center, projection, radius, side, phase - 1.0, palette)
 
+func signature_skill(rig: Rig, skill, at: Vector2, phase: float) -> void:
+	var palette: Array = COLORS[rig.who]
+	var side := signf(rig.scale.x)
+	var origin: Vector2 = skill.origin - at
+	var target: Vector2 = skill.target - at
+	if phase < 1.0:
+		if _is_front: _charge(rig, _fist(rig), phase, palette[0])
+		return
+	var age := phase - 1.0
+	var fade := 1.0 - smoothstep(0.04, 0.68, age)
+	if rig.who == &"hanami":
+		for root: Vector2 in skill.roots:
+			if _is_front: _leaves(root - at, skill.ROOT_RADIUS, age, palette)
+			else: _spread(rig.who, root - at, skill.projection, skill.ROOT_RADIUS, side, age, palette)
+		return
+	if not _is_front or fade <= 0.0: return
+	match rig.who:
+		&"todo":
+			for point: Vector2 in [origin, Vector2.ZERO]:
+				crescent(point, Vector2(86, 30) * (1.0 + age), age * TAU, 5.2, 13.0 * fade, palette[0], fade)
+			_impact(rig.who, target, CHEST, skill.CLAP_RADIUS, side, age, palette)
+		&"toji":
+			var tip: Vector2 = target + skill.axis * 64.0 * skill.projection
+			_slash(origin + Vector2(0, -52), tip + Vector2(0, -147), -25, 23, fade, palette)
+			_impact(rig.who, target, CHEST, 82.0, side, age, palette)
+		&"mahito":
+			var angle: float = skill.axis.angle() - skill.SWEEP
+			var radius: float = skill.RANGE[rig.who]
+			crescent(origin + CHEST, skill.projection * radius, angle + skill.SWEEP, 2.0 * skill.SWEEP, 34.0 * fade, palette[0], fade)
+			var arm := Vector2.from_angle(angle + 2.0 * skill.SWEEP * smoothstep(0.0, 0.38, age))
+			var blade: Vector2 = arm * skill.projection * radius + origin + CHEST
+			streak(_fist(rig), blade, -24.0, 29.0 * fade, palette[0], fade)
+
 func domain(rig: Rig, effect: Domain, center: Vector2, projection: Vector2) -> void:
 	var palette: Array = COLORS[rig.who]
 	var progress := effect.phase_progress

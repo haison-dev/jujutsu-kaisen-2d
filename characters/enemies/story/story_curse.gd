@@ -185,6 +185,8 @@ func _draw() -> void:
 			if special.empowered: caption = "Đặc cấp  ·  " + caption
 		elif endures and special.held > 0: caption = "Cầm chân  ·  %.1f s" % (special.HOLD-special.held)
 	draw_name(field.font, y, caption)
+	if layers and charging > 0.0:
+		draw_name(field.font, y - 58.0, Signature.NAMES[layers.who], field.minimap_bounds.call())
 	if layers and boss_domain and boss_domain.running:
 		draw_name(field.font, y - 58.0, BossFX.DOMAIN_TITLES[layers.who], field.minimap_bounds.call())
 	var ratio := 1.0 - special.held / special.HOLD if special and endures else float(hp) / max_hp

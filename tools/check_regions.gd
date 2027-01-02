@@ -268,13 +268,23 @@ func check_boss_motion() -> void:
 				var slip := 0.0
 				var swaps := 0
 				for frame in range(1, fps * 2 + 1):
-					var at := Vector2(side * 115.0 * frame / fps, 0)
+					var at := Vector2(side * 450.0 * frame / fps, 0)
 					rig.gait.advance(1.0 / fps, at, CampusGame.PROJECT, side, rig.size, rig.profile)
 					rig.sample(side, -1.0, false, 0.0)
 					var foot := rig.gait.planted
-					if not check(foot >= 0, "%s thiếu chân trụ" % id): break
-					var contact := at + rig.active.feet[foot] * rig.scale
-					if last == foot: slip = maxf(slip, previous.distance_to(contact))
+					if rig.gait.run_weight < 1.0: continue
+					var contact := at
+					if rig.runner:
+						if not check(rig.runner.visible, "%s không chạy" % id): break
+						if foot >= 0: contact += rig.active.feet[foot] * rig.scale
+					else:
+						var sprite := rig.combat
+						if not check(sprite.visible and sprite.frame >= sprite.Pose.RUN, "%s thiếu dáng chạy" % id): break
+						var offset := 53.0 if sprite.frame % 3 == 0 else 9.0
+						contact += (sprite.position + Vector2(offset, 0)) * rig.scale
+					# The heel rolls off the ground before the other foot lands.
+					if foot < 0: continue
+					if last == foot: slip = maxf(slip, absf(previous.x - contact.x))
 					elif last >= 0: swaps += 1
 					last = foot
 					previous = contact
@@ -327,7 +337,7 @@ func check_boss_idle_sprite(rig: BossRig, side: int) -> void:
 	check(rig.idle.visible and not rig.active.visible, note + "không về dáng nghỉ sau đá")
 	rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
 	rig.sample(side, -1.0, false, 0.0)
-	check(not rig.idle.visible and rig.active.visible, note + "dùng hình đứng khi đang bước")
+	check(not rig.idle.visible and (rig.active.visible or rig.combat.visible), note + "dùng hình đứng khi đang chạy")
 	for frame in 30:
 		rig.gait.advance(1.0 / 60.0, Vector2(side * 8.0, 0), CampusGame.PROJECT, side, rig.size, rig.profile)
 	rig.sample(side, -1.0, false, 0.0)

@@ -7,6 +7,9 @@ const Layers := preload("res://characters/enemies/story/layers/motion.gd")
 const Motion := preload("res://characters/enemies/enemy_motion.gd")
 const BossFX := preload("res://characters/enemies/story/boss_fx.gd")
 const BlinkFX := preload("res://characters/enemies/story/blink_fx.gd")
+const Signature := preload("res://characters/enemies/story/signature.gd")
+var signature: Signature
+var _follow_up := false
 const Domain := preload("res://characters/enemies/story/boss_domain.gd")
 const Effects := preload("res://characters/enemies/enemy_fx.gd")
 const Atlas := preload("res://characters/sprite_atlas.gd")
@@ -149,6 +152,7 @@ func customize(spawn: Spawn, health: int, damage_scale: float) -> void:
 		_rename(spawn.skin_title)
 		set_portrait(skin.texture, skin.frame_rects[0])
 		if boss and Layers.Skins.SHAPES.has(spawn.skin):
+			if Signature.RANGE.has(spawn.skin): signature = Signature.new(spawn.skin)
 			layers = Layers.new(spawn.skin, skin.scale)
 			add_child(layers)
 			strike_fx = BossFX.new(true)
@@ -175,6 +179,7 @@ func reset() -> void:
 	super()
 	_end_combo()
 	blink_cd = 0.0
+	_follow_up = false
 	position = home
 	if layers: layers.reset(home, facing)
 	motion = Motion.new(GAITS[kind])
@@ -192,7 +197,12 @@ func reset() -> void:
 	if boss_domain: boss_domain.reset()
 
 func _on_visibility_changed() -> void:
-	if not visible: _cancel_duel()
+	if visible: return
+	_cancel_duel()
+	if charging > 0.0 or recovery > 0.0:
+		charging = 0.0
+		recovery = 0.0
+		_redraw_cast()
 
 func _cancel_duel() -> void:
 	if _is_in_combo(): _end_combo()
@@ -221,12 +231,13 @@ func get_target_position() -> Vector2:
 	return field.hero.position if not field.hero.vanished() else Vector2.INF
 
 func needs_boss_target() -> bool:
+	if layers and charging > 0.0: return false
 	if not boss or _is_in_combo() or (charging <= 0 and windup <= 0): return false
 	var reach := SLAM_REACH if charging > 0 else BOSS_REACH + 36.0
 	return ((get_target_position() - position) / field.projection).length() > reach
 
 func lock_target(spirit: Summon) -> void:
-	if _is_in_combo(): return
+	if _is_in_combo() or (layers and charging > 0.0): return
 	var targets_summon := spirit != null
 	var changed := _targets_summon != targets_summon or (targets_summon and not is_same(summon_target, spirit))
 	if charging > 0:
@@ -312,6 +323,7 @@ func _advance_combo(dt: float) -> int:
 	if is_blinking:
 		cooldown = TIMING.boss_attack_cooldown
 	elif is_kicking:
+		_follow_up = true
 		cooldown = SPARRING_COOLDOWN if sparring else COMBO_COOLDOWN
 	# Hold the original target and facing through both blows, even after a dodge.
 	var target := get_target_position()
@@ -362,9 +374,15 @@ func pursue(dt: float) -> int:
 				recovery = TIMING.slam_recovery_duration
 				cooldown = TIMING.post_slam_attack_cooldown
 				slam_cd = TIMING.slam_cooldown
-				var damage := cast_damage_at(field.hero.position)
+				if signature and signature.landing != signature.origin and move_factor() > 0.0:
+					var clearance := (field.hero.position - signature.landing) / field.projection
+					if clearance.length() >= Ground.BOSS:
+						position = signature.landing
+						facing = 1 if mark.x < position.x else -1
+						layers.reset(position, facing)
+				var damage := cast_damage_at(field.hero.position) if can_target_hero else 0
 				if damage > 0:
-					hit_curse_weight = 1.0
+					hit_curse_weight = boss_domain.rules.curse if boss_domain else 1.0
 					return roundi(damage * power)
 			return 0
 		if recovery>0:
@@ -402,10 +420,12 @@ func pursue(dt: float) -> int:
 		_begin_blink(victim)
 		return 0
 	var can_cast := boss and engaged and distance <= cast_reach() and slam_cd <= 0.0 and cooldown <= 0.0
-	if can_cast and (not layers or distance > CLOSE_IN_REACH) and (attacking_spirit or can_target_hero):
+	if can_cast and (not layers or distance > CLOSE_IN_REACH or _follow_up) and (attacking_spirit or can_target_hero):
+		_follow_up = false
 		_targets_summon = attacking_spirit
 		facing = 1 if gap.x<0 else -1
 		mark = cast_mark(victim)
+		if signature: signature.aim(position, mark, field)
 		charging = TIMING.slam_charge_duration
 		_redraw_cast()
 		return 0
@@ -446,12 +466,13 @@ func _approach_duel(dt: float, victim: Vector2, gap: Vector2) -> void:
 	_walk_to(dt, goal, DUEL_SPEED)
 
 func cast_reach() -> float:
-	return SLAM_REACH
+	return Signature.RANGE[signature.who] if signature else SLAM_REACH
 
 func cast_mark(victim: Vector2) -> Vector2:
 	return victim
 
 func cast_damage_at(point: Vector2) -> int:
+	if signature: return signature.damage_at(point)
 	return SLAM_DAMAGE if ((point - mark) / field.projection).length() <= SLAM_RADIUS else 0
 
 func _can_open_domain() -> bool:
@@ -488,7 +509,7 @@ func patrol(dt: float) -> void:
 	if hp <= 0 or charging > 0 or recovery > 0 or windup > 0 or attack_time > 0: return
 	moving = false
 	var goal: Vector2
-	var speed := 115.0 if boss else 103.0
+	var speed := DUEL_SPEED if layers else (115.0 if boss else 103.0)
 	if returning:
 		goal = home
 		if position.distance_to(home) <= 2:
@@ -497,9 +518,9 @@ func patrol(dt: float) -> void:
 		if patrol_wait > 0:
 			patrol_wait = maxf(0.0, patrol_wait - dt)
 			return
-		var span := 75.0 if boss else 90.0 + fmod(home.x, 46.0)
+		var span := 190.0 if layers else (75.0 if boss else 90.0 + fmod(home.x, 46.0))
 		goal = field.constrain(home + Vector2(patrol_side * span, 0))
-		speed = [55.0, 46.0, 38.0][kind]
+		if not layers: speed = [55.0, 46.0, 38.0][kind]
 		if position.distance_to(goal) <= 2:
 			patrol_side = -patrol_side
 			patrol_wait = 0.45 + fmod(home.y * 0.01, 0.45)
@@ -528,6 +549,8 @@ func _paint_cast(canvas: BossFX) -> void:
 	if hp <= 0: return
 	if boss_domain and boss_domain.running:
 		canvas.domain(layers, boss_domain, boss_domain.center - position, field.projection)
+	elif signature and (charging > 0 or recovery > 0):
+		canvas.signature_skill(layers, signature, position, attack_phase())
 	elif charging > 0 or recovery > 0:
 		canvas.skill(layers, mark - position, field.projection, SLAM_RADIUS, attack_phase())
 
@@ -535,6 +558,10 @@ func draw_slam() -> void:
 	if hp <= 0: return
 	if is_blinking:
 		BlinkFX.draw(ground_fx, blink_origin - position, blink_landing - position, field.projection, layers.who, blink_phase())
+		return
+	if signature and (charging > 0 or recovery > 0):
+		signature.draw_ground(ground_fx, position, attack_phase())
+		_paint_cast(ground_fx)
 		return
 	var center := mark - position
 	if charging > 0:
@@ -679,4 +706,6 @@ func _draw() -> void:
 	draw_meter(radius, y, float(hp) / max_hp, Color("ffa435") if elite else accent, boss or elite)
 	var label := "BOSS • " + boss_name if boss else ("TINH ANH" if elite else "")
 	draw_name(field.font, y, label)
+	if layers and charging > 0.0:
+		draw_name(field.font, y - 58.0, Signature.NAMES[layers.who], field.minimap_bounds.call())
 	if selected: draw_target_arrow(y - (48 if boss else 38))

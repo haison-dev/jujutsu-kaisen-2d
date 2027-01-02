@@ -275,6 +275,7 @@ func check_melee() -> void:
 		var stage := duel("melee.cfg") if place == "farm" else meet(place)
 		var boss := boss_of(stage)
 		if check(boss != null, place + ": thiếu boss cận chiến"):
+			check_signature(stage, boss)
 			for side: int in [-1, 1]:
 				for rate: int in [30, 60, 120]:
 					check_pair(stage, boss, side, rate)
@@ -316,6 +317,42 @@ func check_melee() -> void:
 		stage.free()
 	rules.base["dodge"] = dodge
 
+func check_signature(stage: CampusGame, boss: Enemy) -> void:
+	var id := boss.layers.who
+	for side in [-1, 1]:
+		boss.reset()
+		boss.cooldown = 0.0
+		var origin := boss.position
+		var target := origin + Vector2(side * 265, 0)
+		stage.hero.position = target
+		boss.pursue(TICK)
+		if not check(boss.charging > 0, "%s thiếu kỹ năng riêng" % id): return
+		var aim := boss.mark
+		var damage := 0
+		for i in 60:
+			damage += boss.pursue(TICK)
+			boss.animate(TICK)
+			if boss.recovery > 0.0: break
+		check(boss.mark == aim and damage > 0 and boss.recovery > 0, "%s đánh sai điểm báo" % id)
+		var art := boss.layers.combat
+		check(art.visible and art.frame == (art.Pose.DRIVE if id == &"todo" else art.Pose.SKILL),
+			"%s chưa hiện tranh kỹ năng" % id)
+		check(boss.cast_damage_at(origin - Vector2(side * 130, 0)) == 0, "%s đánh trúng phía sau" % id)
+		var across := Vector2(0, 156) * stage.PROJECT
+		match id:
+			&"todo":
+				check((boss.position.x - target.x) * side > 0 and boss.facing == side, "Todo chưa đổi bên")
+				check(boss.cast_damage_at(origin.lerp(target, 0.5)) == 0, "Todo trúng cả đường đi")
+			&"toji":
+				check(boss.position != origin and boss.cast_damage_at(origin.lerp(target, 0.5)) > 0
+					and boss.cast_damage_at(target + across) == 0, "Sai đường đột kích Toji")
+			&"hanami":
+				check(boss.cast_damage_at(target + across) > 0 and boss.cast_damage_at(target - across) > 0
+					and boss.cast_damage_at(target + across * 2) == 0, "Sai cụm rễ Hanami")
+			&"mahito":
+				check(boss.cast_damage_at(target + across) > 0 and boss.cast_damage_at(origin + across) == 0,
+					"Sai góc quét của Mahito")
+
 func check_blink(stage: CampusGame, boss: Enemy, side: int, rate: int) -> void:
 	var note := "%s dịch chuyển hướng %d ở %d Hz: " % [boss.layers.who, side, rate]
 	var tick := 1.0 / rate
@@ -341,6 +378,8 @@ func check_blink(stage: CampusGame, boss: Enemy, side: int, rate: int) -> void:
 			if damage <= 0: continue
 			hits += 1
 			check(frame + 1 == rate / 2 and damage == roundi(7 * boss.power), note + "sai nhịp hoặc lực đấm")
+			check(boss.layers.combat.visible and boss.layers.combat.frame == boss.layers.combat.Pose.DRIVE,
+				note + "thiếu tranh đấm lao")
 			check(arrival > 0 and frame + 1 > arrival and is_equal_approx(boss.attack_phase(), 1.0)
 				and not boss.is_kicking, note + "sát thương lệch nhịp đấm")
 			var fist := boss.position + boss.layers.contact(false)
@@ -423,6 +462,9 @@ func check_pair(stage: CampusGame, boss: Enemy, side: int, rate: int) -> void:
 		check(boss.charging == 0.0 and boss.recovery == 0.0 and is_equal_approx(boss.attack_phase(), 1.0),
 			note + "sát thương không khớp lúc chạm")
 		check(boss.is_kicking == (hits.size() == 1), note + "sai thứ tự đấm và đá")
+		var art := boss.layers.combat
+		check(art.visible and art.frame == (art.Pose.KICK if boss.is_kicking else art.Pose.PUNCH),
+			note + "sai tranh tiếp xúc")
 		var contact: Vector2 = boss.layers.contact(boss.is_kicking)
 		check(absf(boss.position.x + contact.x - stage.hero.position.x) < 55.0 and contact.y < -40.0,
 			note + "điểm chạm nằm ngoài thân người %s" % contact)

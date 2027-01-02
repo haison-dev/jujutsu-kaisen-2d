@@ -54,22 +54,6 @@ func cast_damage_at(point: Vector2) -> int:
 	var lateral := absf(offset.cross(axis))
 	return CUT_DAMAGE if forward >= 0.0 and forward <= CUT_LENGTH and lateral <= CUT_HALF_WIDTH else 0
 
-func needs_boss_target() -> bool:
-	if opponent == &"sukuna" and charging > 0.0: return false
-	return super()
-
-func lock_target(spirit: Summon) -> void:
-	# The signaled path stays fixed through the windup, even if the target changes.
-	if opponent == &"sukuna" and charging > 0.0: return
-	super(spirit)
-
-func _on_visibility_changed() -> void:
-	super()
-	if visible or opponent != &"sukuna" or (charging <= 0.0 and recovery <= 0.0): return
-	charging = 0.0
-	recovery = 0.0
-	_redraw_cast()
-
 func draw_slam() -> void:
 	if opponent != &"sukuna" or (charging <= 0.0 and recovery <= 0.0):
 		super()
