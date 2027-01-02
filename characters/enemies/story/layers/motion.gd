@@ -237,6 +237,18 @@ func _fit_run(body: Body, d: Dictionary) -> void:
 			body.shoulder[i] = Pieces.trunk(d, body, seam) + Vector2(3.0 * drive, 0)
 		body.upper[i] = gait.runner.up[i] + 0.12
 		body.lower[i] = gait.runner.low[i] + 0.30 + 0.08 * drive
+		if who == &"todo" and i == 1:
+			# Lead with the elbow so the rising fist clears the chin.
+			var reach := smoothstep(0.12, 0.92, drive)
+			body.shoulder[i] += Vector2(13, 4) * reach
+			body.upper[i] += 0.48 * reach
+			body.lower[i] -= 0.24 * reach
+		if who == &"toji" and i == 0:
+			# Carry the knife above the far knee as the hand swings back.
+			var cycle := fposmod(body.phase - 0.60, 1.0)
+			var tuck := smoothstep(0.0, 0.24, cycle) * (1.0 - smoothstep(0.40, 0.59, cycle))
+			body.lower[i] += 0.72 * tuck
+			body.wrist[i] = -0.93 * smoothstep(0.15, 0.35, cycle) * (1.0 - smoothstep(0.48, 0.68, cycle))
 		if who == &"hanami" and i == 1: body.lower[i] -= 0.23 + 0.12 * (drive + 1.0)
 		var sole: Vector2 = (d.ball[i] - d.ankle[i]) * d.scale
 		body.ankle[i] = gait.runner.ankle[i] * Stride.RUN_SCALE + ball.rotated(body.pitch[i] - Source.SOLE) - sole.rotated(body.pitch[i])

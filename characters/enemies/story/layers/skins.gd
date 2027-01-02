@@ -122,6 +122,12 @@ static func sprint(id: StringName, scale: float) -> Dictionary:
 	d.leg.fill(length * BASE.RUN.leg[0] * scale * d.leg[0] / d.leg_length)
 	d.leg_soft = 85.0
 	d.pelvis = Vector2.ZERO
+	if id == &"toji":
+		# Bind the top of the trousers to the belt, keeping the same stride length.
+		var hip: Vector2 = d.hip[0] + Vector2(8, -48)
+		var span: float = hip.distance_to(d.knee[0]) + d.knee[0].distance_to(d.ankle[0])
+		d.hip.fill(hip)
+		d.leg.fill(length * BASE.RUN.leg[0] * scale / (span * d.scale))
 	d.far_leg = Color(0.74, 0.70, 0.82)
 	d.far_arm = Color(0.84, 0.8, 0.86)
 	return d
