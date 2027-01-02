@@ -207,9 +207,35 @@ func check_crossing_run() -> void:
 	var boss := stage.encounters.sukuna
 	var center := Vector2(stage.zone.map_size.x, stage.zone.walk_y.x + stage.zone.walk_y.y) * 0.5
 	check(boss.home == center, "Sukuna chưa xuất hiện ở giữa giao lộ")
+	var rig := boss.layers
+	var parts := ["head", "hood", "run_torso", "run_arm", "run_far_arm",
+		"run_leg", "run_far_leg", "run_foot", "run_far_foot"]
+	check(rig.runner.atlas.validation_error(parts).is_empty(), "Thiếu lớp chạy của Sukuna")
+	for side in [-1, 1]:
+		rig.reset(center, -side)
+		var previous := -1
+		var anchor := 0.0
+		var contacts := 0
+		for frame in 120:
+			var at := center + Vector2(7 * side * (frame + 1), 0)
+			rig.gait.advance(TICK, at, stage.PROJECT, side, rig.size, rig.profile)
+			rig.sample(side, -1.0, false, 0.0)
+			var foot := rig.gait.planted
+			if foot >= 0 and rig.pose.gait == 1.0:
+				var x := at.x + (rig.transform * rig.active.feet[foot]).x
+				if previous == foot:
+					if not check(absf(x - anchor) < 1.0, "Chân trụ Sukuna bị trượt"): break
+				else:
+					contacts += 1
+					anchor = x
+				previous = foot
+			else:
+				previous = -1
+		check(contacts >= 4, "Sukuna chưa đổi chân trụ khi chạy")
 	stage.hero.position = center - Vector2(1300, 0)
 	for rate: int in [30, 60, 120]:
 		boss.reset()
+		check(rig.idle.visible and not rig.runner.visible, "Dáng chạy chồng lên dáng nghỉ")
 		var bounds := Rect2(center, Vector2.ZERO)
 		var distance := 0.0
 		var airborne := 0
@@ -221,7 +247,9 @@ func check_crossing_run() -> void:
 			var travel := ((boss.position - before) / stage.PROJECT).length()
 			distance += travel
 			if boss.layers.gait.planted == -1: airborne += 1
-			if boss.layers.pose.lean > 0.2: running += 1
+			if rig.pose.lean > 0.2 and rig.active == rig.runner and rig.runner.visible:
+				running += 1
+				if not check(not rig.idle.visible and not rig.stand.visible, "Lẫn lớp đứng khi chạy"): break
 			if not check(travel <= 451.0 / rate, "Sukuna nhảy vị trí khi chạy"): break
 			bounds = bounds.expand(boss.position)
 		check(bounds.size.x > 700 and bounds.size.y > 150 and distance > 3000, "Sukuna chưa chạy vòng ở %d Hz" % rate)
@@ -232,6 +260,8 @@ func check_crossing_run() -> void:
 		var stop := boss.position
 		boss.pursue(TICK)
 		check(boss.windup > 0 and boss.position == stop, "Sukuna không dừng chạy để đánh")
+		rig.sample(1.0, 1.0, false, 0.0)
+		check(not rig.runner.visible and rig.active == rig.stand, "Sukuna còn dùng lớp chạy khi đấm")
 		stage.hero.position = center - Vector2(1300, 0)
 		for frame in 2 * rate: boss.pursue(1.0 / rate)
 		check(boss.moving and boss.position.distance_to(stop) > 100.0, "Sukuna chưa chạy tiếp khi hết giao tranh")

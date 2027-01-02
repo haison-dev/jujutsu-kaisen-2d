@@ -1,11 +1,13 @@
 extends RefCounted
 # Alternate a planted foot and a swinging foot. Distances are measured in the
 # drawing's units, before mirroring. A turn never moves the planted ankle.
-const RUN_STRIDE := 192.0
-const CONTACT := 0.27
-var can_run := false
+const Run := preload("res://characters/yuji/run_pose.gd")
+const Moves := preload("res://characters/yuji/moves.gd")
+const RUN_SCALE := 0.18
+const RUN_STRIDE := Run.STRIDE * RUN_SCALE
+var runner: Run
+var run_pose: Moves.Body
 var run_weight := 0.0
-var pitch: Array[float] = [0.0, 0.0]
 var planted := -1
 var phase := 0.0
 var weight := 0.0
@@ -25,10 +27,10 @@ func reset(position: Vector2, side: float, stance: float) -> void:
 	weight = 0.0
 	swing = 0.0
 	run_weight = 0.0
-	pitch.fill(0.0)
+	run_pose = null
 
 func is_settled(stance: float) -> bool:
-	return weight == 0.0 and feet[0] == Vector2(stance, 0) and feet[1] == Vector2(-stance, 0)
+	return run_weight == 0.0 and weight == 0.0 and feet[0] == Vector2(stance, 0) and feet[1] == Vector2(-stance, 0)
 
 func advance(dt: float, position: Vector2, projection: Vector2, side: float, size: float, profile: Dictionary) -> void:
 	var step := (position - _previous) / size
@@ -36,7 +38,7 @@ func advance(dt: float, position: Vector2, projection: Vector2, side: float, siz
 	var stance: float = profile.stance[1]
 	var distance := (step / projection).length()
 	step.x *= side
-	if can_run and distance < profile.stride and distance * size > 260.0 * dt:
+	if runner and distance < profile.stride and distance * size > 260.0 * dt:
 		_side = side
 		_run(dt, step, distance)
 		return
@@ -52,7 +54,6 @@ func advance(dt: float, position: Vector2, projection: Vector2, side: float, siz
 		weight = move_toward(weight, 0.0, dt * 8.0)
 		swing = move_toward(swing, 0.0, dt * 8.0)
 		for i in 2:
-			pitch[i] = move_toward(pitch[i], 0.0, dt * 10.0)
 			feet[i] = feet[i].move_toward(Vector2(stance if i == 0 else -stance, 0), dt * settle_speed)
 		return
 	if planted < 0:
@@ -85,27 +86,17 @@ func advance(dt: float, position: Vector2, projection: Vector2, side: float, siz
 func _run(dt: float, step: Vector2, distance: float) -> void:
 	if run_weight == 0.0:
 		phase = 0.0
-		planted = 0
 	run_weight = move_toward(run_weight, 1.0, dt * 10.0)
 	weight = maxf(weight, run_weight)
 	phase = fposmod(phase + distance / RUN_STRIDE, 1.0)
-	swing = cos(TAU * (phase - 0.02)) * weight
-	var direction := step / distance
-	var previous := planted
+	# Keep the combat anchors and the running drawing in the same local units.
+	run_pose = Moves.run(phase, runner, step / distance)
+	run_pose.hips *= RUN_SCALE
+	run_pose.collar *= RUN_SCALE
+	run_pose.bounce *= RUN_SCALE
 	planted = -1
 	for i in 2:
-		var t := fposmod(phase + i * 0.5, 1.0)
-		if t <= CONTACT:
-			planted = i
-			feet[i] = feet[i] - step if previous == i else direction * RUN_STRIDE * (CONTACT * 0.5 - t)
-			pitch[i] = 0.0
-			continue
-		# The heel folds back after push-off, then the knee leads the foot to touchdown.
-		var arc := (t - CONTACT) / (1.0 - CONTACT)
-		var lift := sin(PI * arc)
-		var trail := cos(PI * arc)
-		var goal := direction * RUN_STRIDE * CONTACT * (arc - 0.5)
-		goal.x -= maxf(0.75, direction.x) * sin(TAU * arc) * (RUN_STRIDE / TAU + 14.0 * lift)
-		goal.y -= lift * (38.0 + 10.0 * trail)
-		feet[i] = feet[i].move_toward(goal, dt * 1100.0)
-		pitch[i] = run_weight * lift * (0.68 + 1.12 * trail)
+		run_pose.shoulder[i] *= RUN_SCALE
+		run_pose.hip[i] *= RUN_SCALE
+		run_pose.ankle[i] *= RUN_SCALE
+		if runner.planted(phase, i): planted = i

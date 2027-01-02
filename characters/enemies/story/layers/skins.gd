@@ -89,3 +89,11 @@ static func build(id: StringName, pose: String) -> Dictionary:
 	var factor: float = d.leg_length / (leg * d.scale)
 	d.leg.fill(factor)
 	return d
+
+static func run(scale: float) -> Dictionary:
+	var d := BASE.of("run").duplicate(true)
+	d.art.leg[0] = "run_far_leg"
+	d.art.shoe[0] = "run_far_foot"
+	d.scale = scale
+	d.head_size = scale * 1.08
+	return d
