@@ -44,6 +44,14 @@ const SLAM_RADIUS := 155.0
 const SLAM_DAMAGE := 22
 const BOSS_REACH := 190.0
 const SLAM_REACH := 285.0
+const DUEL_SPEED := 450.0
+const CLOSE_IN_REACH := 240.0
+const PUNCH_DISTANCE := 145.0
+const BODY_RADIUS := 48.0
+const PUNCH_WINDUP := 0.18
+# The punch recovery and kick windup must outlast the hero's 0.55 s of protection.
+const KICK_WINDUP := 0.35
+const COMBO_COOLDOWN := 0.85
 # How far the player may be when a boss opens its special phase. Nobara fights from 520 and drifts up to 550.
 const DOMAIN_SIGHT := 560.0
 const Field := preload("res://world/encounters/enemy_field.gd")
@@ -67,6 +75,7 @@ var facing := 1
 var cooldown := 0.0
 var windup := 0.0
 var attack_time := 0.0
+var is_kicking := false
 var moving := false
 var patrol_side := 1
 var patrol_wait := 0.0
@@ -178,6 +187,7 @@ func reset() -> void:
 	cooldown = TIMING.spawn_cooldown
 	attack_time = 0
 	windup = 0
+	is_kicking = false
 	moving = false
 	patrol_side = 1 if int(home.x + home.y) % 3 == 0 else -1
 	patrol_wait = 0.0
@@ -200,7 +210,11 @@ func opening_label() -> String:
 	return "  ·  ".join(parts)
 
 func _on_visibility_changed() -> void:
-	if not visible: _cancel_domain()
+	if not visible: _cancel_duel()
+
+func _cancel_duel() -> void:
+	if _is_in_combo(): _end_combo()
+	_cancel_domain()
 
 func _cancel_domain() -> void:
 	if not boss_domain or not boss_domain.running: return
@@ -223,7 +237,7 @@ func take_hit(damage: int, critical := false) -> void:
 	if hp == 0 or (above_half and hp * 2 <= max_hp):
 		loot_roll.emit(position, boss, hp == 0)
 	if boss and hp<=0:
-		_cancel_domain()
+		_cancel_duel()
 		_redraw_cast()
 
 func get_target_position() -> Vector2:
@@ -232,11 +246,12 @@ func get_target_position() -> Vector2:
 	return field.hero.position if not field.hero.vanished() else Vector2.INF
 
 func needs_boss_target() -> bool:
-	if not boss or (charging <= 0 and windup <= 0): return false
+	if not boss or _is_in_combo() or (charging <= 0 and windup <= 0): return false
 	var reach := SLAM_REACH if charging > 0 else BOSS_REACH + 36.0
 	return ((get_target_position() - position) / field.projection).length() > reach
 
 func lock_target(spirit: Summon) -> void:
+	if _is_in_combo(): return
 	var targets_summon := spirit != null
 	var changed := _targets_summon != targets_summon or (targets_summon and not is_same(summon_target, spirit))
 	if charging > 0:
@@ -251,6 +266,49 @@ func lock_target(spirit: Summon) -> void:
 	summon_target = spirit
 	_targets_summon = targets_summon
 
+func _is_in_combo() -> bool:
+	return layers != null and (windup > 0.0 or attack_time > 0.0)
+
+func _end_combo() -> void:
+	windup = 0.0
+	attack_time = 0.0
+	is_kicking = false
+	_targets_summon = false
+	summon_target = null
+
+func _advance_combo(dt: float) -> int:
+	if attack_time > 0.0:
+		attack_time = maxf(0.0, attack_time - dt)
+		if attack_time > 0.0: return 0
+		if is_kicking:
+			_end_combo()
+		else:
+			is_kicking = true
+			windup = KICK_WINDUP
+		return 0
+	windup = maxf(0.0, windup - dt)
+	if windup > 0.0: return 0
+	attack_time = TIMING.attack_pose_duration
+	if is_kicking:
+		if exposed_left <= 0.0 and (sparring or armor > 0.0 or finish_exposed): open_guard()
+		cooldown = maxf(COMBO_COOLDOWN, exposed_left) if sparring else COMBO_COOLDOWN
+	# Hold the original target and facing through both blows, even after a dodge.
+	var target := get_target_position()
+	if not target.is_finite(): return 0
+	var gap := (target - position) / field.projection
+	if not _can_contact(gap, -facing, is_kicking): return 0
+	var amount := roundi((9 if is_kicking else 7) * power)
+	if not _targets_summon: return amount
+	summon_target.take_hit(amount)
+	return 0
+
+# Vertical rig coordinates are height above the floor, not depth on the ground.
+func _can_contact(gap: Vector2, side: int, kick: bool) -> bool:
+	if gap.x * side <= 0.0: return false
+	var tip := Vector2(side * layers.contact_reach(kick), 0.0)
+	var closest := Geometry2D.get_closest_point_to_segment(gap, Vector2.ZERO, tip)
+	return gap.distance_squared_to(closest) <= BODY_RADIUS * BODY_RADIUS
+
 func pursue(dt: float) -> int:
 	if hp<=0: return 0
 	exposed_left = maxf(0.0, exposed_left - dt)
@@ -260,6 +318,9 @@ func pursue(dt: float) -> int:
 		return 0
 	hit_curse_weight = 0.0
 	cooldown = maxf(0,cooldown-dt)
+	moving = false
+	if boss: slam_cd = maxf(0,slam_cd-dt)
+	if _is_in_combo(): return _advance_combo(dt)
 	attack_time = maxf(0,attack_time-dt)
 	var attacking_spirit := is_instance_valid(summon_target) and summon_target.hp > 0
 	var can_target_hero := not field.hero.vanished()
@@ -267,14 +328,12 @@ func pursue(dt: float) -> int:
 	var gap: Vector2 = (victim-position)/field.projection
 	var distance := gap.length()
 	var reach := BOSS_REACH if boss else 145.0
-	moving = false
 	if windup > 0 and needs_boss_target():
 		windup = 0.0
 		lock_target(null)
 		cooldown = TIMING.post_slam_attack_cooldown
 		return 0
 	if boss:
-		slam_cd = maxf(0,slam_cd-dt)
 		if charging>0:
 			charging = maxf(0,charging-dt)
 			_redraw_cast()
@@ -319,12 +378,23 @@ func pursue(dt: float) -> int:
 		return amount if can_target_hero else 0
 	if attack_time>0 or (flash>0 and not boss): return 0
 	var engaged: bool = distance<(495 if boss else 362) and (victim-home).length()<615
-	if boss and engaged and distance<=cast_reach() and slam_cd<=0 and cooldown<=0 and (attacking_spirit or can_target_hero):
+	var can_cast := boss and engaged and distance <= cast_reach() and slam_cd <= 0.0 and cooldown <= 0.0
+	if can_cast and (not layers or distance > CLOSE_IN_REACH) and (attacking_spirit or can_target_hero):
 		_targets_summon = attacking_spirit
 		facing = 1 if gap.x<0 else -1
 		mark = cast_mark(victim)
 		charging = TIMING.slam_charge_duration
 		_redraw_cast()
+		return 0
+	if layers and engaged:
+		var side := 1 if gap.x > 0.0 else -1
+		if absf(gap.x) > PUNCH_DISTANCE or not _can_contact(gap, side, false):
+			_approach_duel(dt, victim, gap)
+		elif attacking_spirit or can_target_hero:
+			facing = -side
+			if cooldown <= 0.0:
+				_targets_summon = attacking_spirit
+				windup = PUNCH_WINDUP
 		return 0
 	if engaged and distance<reach and absf(gap.y)<60:
 		if absf(gap.x)>1: facing = 1 if gap.x<0 else -1
@@ -340,6 +410,17 @@ func pursue(dt: float) -> int:
 	else:
 		patrol(dt)
 	return 0
+
+func _approach_duel(dt: float, victim: Vector2, gap: Vector2) -> void:
+	returning = true
+	patrol_wait = 0.0
+	var goal := victim + Vector2(125 if gap.x < 0 else -125, 0)
+	# Step around the feet first when approaching from above or below.
+	if absf(gap.x) < Ground.BOSS:
+		goal.y = position.y
+		if absf(field.constrain(goal).x - victim.x) < Ground.BOSS:
+			goal.x = 2.0 * victim.x - goal.x
+	_walk_to(dt, goal, DUEL_SPEED)
 
 func cast_reach() -> float:
 	return SLAM_REACH
@@ -449,13 +530,14 @@ func draw_slam() -> void:
 func animate(dt: float, on_screen := true) -> void:
 	if hp <= 0:
 		# A dungeon that runs out of time dismisses the boss without a last blow.
-		_cancel_domain()
+		_cancel_duel()
 		return
 	clock += dt
 	# The fight paused after a revival. Do not resume the cuts without a new warning.
 	if not _domain_ticked: _cancel_domain()
 	_domain_ticked = false
 	if layers:
+		if _is_in_combo() and field.hero.is_respawning(): _end_combo()
 		layers.advance(dt, self, on_screen)
 	else:
 		motion.advance(dt, animation_frame(), clock, stride, moving, attack_drive(), 1.45 if boss else 1.0)
@@ -476,7 +558,9 @@ func attack_drive() -> float:
 func attack_phase() -> float:
 	if charging > 0: return 1.0 - charging / TIMING.slam_charge_duration
 	if recovery > 0: return 2.0 - recovery / TIMING.slam_recovery_duration
-	if windup > 0: return 1.0 - windup / (TIMING.boss_windup if boss else TIMING.curse_windup)
+	if windup > 0:
+		if layers: return 1.0 - windup / (KICK_WINDUP if is_kicking else PUNCH_WINDUP)
+		return 1.0 - windup / (TIMING.boss_windup if boss else TIMING.curse_windup)
 	if attack_time > 0: return 2.0 - attack_time / TIMING.attack_pose_duration
 	return -1.0
 

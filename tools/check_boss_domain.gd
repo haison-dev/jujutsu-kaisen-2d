@@ -19,6 +19,7 @@ func run() -> void:
 			check_opening()
 			check_cuts()
 			check_crossing_slash()
+			check_melee()
 			check_cleanup()
 			check_reload()
 			check_owners()
@@ -199,6 +200,94 @@ func check_crossing_slash() -> void:
 	stage.jump_to(27)
 	check(not boss.visible and boss.charging == 0.0 and boss.recovery == 0.0, "Rời khu vẫn giữ vệt chém")
 	stage.free()
+
+func check_melee() -> void:
+	var rules := HuntSave.Progress.BUILDS
+	var dodge: float = rules.base["dodge"]
+	rules.base["dodge"] = 0.0
+	for place: String in ["farm", "s07", "s08", "s11", "s18"]:
+		var stage := duel("melee.cfg") if place == "farm" else meet(place)
+		var boss := boss_of(stage)
+		if check(boss != null, place + ": thiếu boss cận chiến"):
+			for side: int in [-1, 1]:
+				for rate: int in [30, 60, 120]:
+					check_pair(stage, boss, side, rate)
+				boss.reset()
+				boss.cooldown = 0.0
+				stage.hero.position = boss.position + Vector2(side * 125, 0)
+				boss.pursue(TICK)
+				check(boss.windup > 0.0, place + ": không chuẩn bị đấm")
+				stage.hero.position.y += 112.0 * stage.PROJECT.y
+				var damage := 0
+				for frame in 16: damage += boss.pursue(TICK)
+				check(damage == 0, place + ": né ngang vẫn trúng đấm")
+				stage.hero.position = boss.position - Vector2(side * 125, 0)
+				for frame in 38: damage += boss.pursue(TICK)
+				check(damage == 0, place + ": đòn đá tự xoay theo mục tiêu ra sau lưng")
+			boss.reset()
+			boss.cooldown = 0.0
+			stage.hero.position = boss.position - Vector2(230, 0)
+			var first_hit := 0
+			for frame in 34:
+				first_hit = boss.pursue(TICK)
+				boss.animate(TICK)
+				if first_hit > 0: break
+			check(first_hit > 0 and boss.position.x < boss.home.x - 60.0 and boss.recovery == 0.0,
+				place + ": không áp sát để đấm ở cự ly trung bình")
+			if place == "farm":
+				boss.reset()
+				boss.cooldown = 0.0
+				stage.hero.position = boss.position - Vector2(125, 0)
+				var hits := 0
+				for frame in 60:
+					var before := stage.life
+					stage.update_targets(TICK)
+					if stage.life < before: hits += 1
+				check(hits == 2, "Sukuna: người chơi phải nhận đủ cả đấm và đá khi đứng yên")
+				check_summon_combo(stage, boss)
+		stage.free()
+	rules.base["dodge"] = dodge
+
+func check_summon_combo(stage: CampusGame, boss: Enemy) -> void:
+	boss.reset()
+	boss.cooldown = 0.0
+	var spirit := Enemy.Summon.new(1.0, 90.0)
+	stage.add_child(spirit)
+	spirit.summon(1, boss.position - Vector2(110, 0))
+	boss.lock_target(spirit)
+	var damage := 0
+	for frame in 60:
+		if frame == 16: boss.lock_target(null)
+		damage += boss.pursue(TICK)
+	check(spirit.hp == 0 and damage == 0, "Mất thức thần giữa chuỗi, cú đá chuyển nhầm sang người chơi")
+
+func check_pair(stage: CampusGame, boss: Enemy, side: int, rate: int) -> void:
+	boss.reset()
+	boss.cooldown = 0.0
+	stage.hero.position = boss.position + Vector2(side * 125, 0)
+	var note := "%s hướng %d ở %d Hz: " % [boss.layers.who, side, rate]
+	var tick := 1.0 / rate
+	var hits: Array[float] = []
+	boss.layers.reset(boss.position, -side)
+	var feet := boss.layers.active.feet.duplicate()
+	var slip := 0.0
+	for frame in rate:
+		var damage := boss.pursue(tick)
+		boss.animate(tick)
+		var support := 0 if boss.is_kicking else 1
+		var planted := boss.layers.transform * boss.layers.active.feet[support]
+		slip = maxf(slip, planted.distance_to(feet[support] * boss.layers.scale))
+		if damage <= 0: continue
+		check(boss.charging == 0.0 and boss.recovery == 0.0 and is_equal_approx(boss.attack_phase(), 1.0),
+			note + "sát thương không khớp lúc chạm")
+		check(boss.is_kicking == (hits.size() == 1), note + "sai thứ tự đấm và đá")
+		var contact: Vector2 = boss.layers.contact(boss.is_kicking)
+		check(absf(boss.position.x + contact.x - stage.hero.position.x) < 55.0 and contact.y < -40.0,
+			note + "điểm chạm nằm ngoài thân người %s" % contact)
+		hits.append(frame * tick)
+	check(slip < 0.05, note + "chân trụ trượt %.3f" % slip)
+	if check(hits.size() == 2, note + "số lần trúng %d" % hits.size()):
+		check(hits[0] <= 0.29 and hits[1] - hits[0] > 0.55, note + "nhịp đòn sai %s" % [hits])
 
 func check_cleanup() -> void:
 	for phase: Phase in [Phase.WINDUP, Phase.ACTIVE, Phase.RECOVERY]:
