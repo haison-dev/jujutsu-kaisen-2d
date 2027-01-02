@@ -7,6 +7,8 @@
 
 Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất được đóng gói từ `aa52470` với Godot 4.5.1.
 
+- Trailer gameplay 30 giây nằm tại `.codex-attachments/trailer/JJK-2D-Trailer.mp4` trên máy dựng, ngoài Git. Godot chạy `director.gd` với `--fixed-fps 30 --quit-after 810 --write-movie .codex-attachments/trailer/take.avi` ở 1920×1080. Từ thư mục trailer, chạy `node edit.cjs` rồi `./encode.ps1` với nhạc và ảnh kết đã lưu. Đã kiểm tra khung hình và nghe bản MP4. Dùng Hình nhân rơm vì khi quay chiêu Rừng Đinh của Nobara, Godot báo lỗi đa giác tại dòng 136 của `characters/nobara/forest.gd`.
+
 - [Ba lớp chơi được](../characters/character_classes.gd) gồm Yuji, Megumi và Nobara. [Hồ sơ nhân vật](../world/accounts/local_accounts.gd) giữ tiến độ riêng theo ô. Ô Panda còn trong bản lưu cũ được đánh dấu ngừng hỗ trợ.
 - [Màn đăng nhập](../world/ui/entrance/entrance.gd) có hộp thoại giữa màn hình. [Yuji](../characters/yuji/figure.gd) dùng bộ khớp cùng màu khi nghỉ, chạy và đánh. [Atlas NPC](../characters/npcs/) và [bộ dựng đối thủ](../characters/enemies/) đã được đồng bộ màu.
 - Bản nguồn sau MVP đã nâng hàng tên và thêm [13 mẫu huy hiệu danh hiệu](../world/ui/title_badge.gd) với màu, dáng khung và họa tiết riêng. Cùng một mẫu hiện trên đầu nhân vật và trong Sưu tập. Đã kiểm tra cấu trúc, vẽ đủ 13 mẫu bằng Godot headless và thử Sưu tập cho cả ba lớp ở 720p và 1080p. Phần hiển thị trực tiếp còn cần xem trong cửa sổ game.
