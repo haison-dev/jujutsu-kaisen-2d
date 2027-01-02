@@ -23,6 +23,7 @@ const SHOUT := preload("res://characters/yuji/audio/yuji_shout.wav")
 var wind := AudioStreamPlayer.new()
 var burst := AudioStreamPlayer.new()
 var voice := AudioStreamPlayer.new()
+var boss_voice := AudioStreamPlayer.new()
 var aura := AudioStreamPlayer.new()
 var _voice_rest := 0.0
 var _duck_left := 0.0
@@ -48,7 +49,7 @@ func setup(save_path: String, dimensions: Vector2) -> void:
 			values[key] = value
 	add_child(music)
 	add_child(effects)
-	for player in [wind, burst, voice, aura]:
+	for player in [wind, burst, voice, boss_voice, aura]:
 		add_child(player)
 	for i in PITCH.size():
 		var player := AudioStreamPlayer.new()
@@ -69,10 +70,12 @@ func set_audio(options: Dictionary) -> void:
 		_aura_gain = 0.0
 		for player in [wind, burst, voice, aura]:
 			player.stop()
+		set_sukuna_windup(false)
 		aura.stream = null
 	music.volume_linear = _music_gain * (db_to_linear(-4.0) if _duck_left > 0 else 1.0)
 	wind.volume_linear = effects.volume_linear
 	voice.volume_linear = effects.volume_linear * 0.81
+	boss_voice.volume_linear = voice.volume_linear
 	burst.volume_linear = effects.volume_linear * 0.78
 	aura.volume_linear = effects.volume_linear * _aura_gain
 	for player in impacts:
@@ -94,6 +97,13 @@ func _shout(line: AudioStream) -> void:
 	if _voice_rest > 0.0 or voice.volume_linear <= 0: return
 	_play(voice, line)
 	_voice_rest = 1.65
+
+func set_sukuna_windup(active: bool) -> void:
+	if active:
+		_play(boss_voice, preload("res://characters/enemies/story/sukuna_cry.wav"))
+	else:
+		boss_voice.stop()
+		boss_voice.stream = null
 
 # This event fires once per successful attack, even when a rush hits several targets.
 func play_confirmed_hit(action: int) -> void:

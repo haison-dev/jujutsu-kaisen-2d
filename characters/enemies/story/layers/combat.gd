@@ -9,6 +9,7 @@ const ARM_KEYS := ["shoulder", "elbow", "wrist", "hand", "palm", "arm_soft", "ar
 enum Pose { GUARD, WIND, PUNCH, LIFT, KICK, FOLD, DASH, DRIVE, SKILL }
 var frame := Pose.GUARD
 var guard: Pieces
+var fists: Pieces
 var release: Pieces
 var clap: Pieces
 var tip := Vector2.ZERO
@@ -28,7 +29,12 @@ func _init(id: StringName, runner: Pieces, sheet: Pieces.Atlas) -> void:
 		drawing.art.arm[0] = sleeve.art.arm[0]
 		for key: String in ARM_KEYS:
 			drawing[key][0] = sleeve[key][0]
-	guard = Pieces.new(drawing, sheet)
+	fists = Pieces.new(drawing, sheet)
+	guard = fists
+	if id == &"sukuna":
+		guard = Pieces.new(Skins.build(id, "guard"), sheet)
+		add_child(fists)
+		fists.hide()
 	var cast := Skins.build(id, "release")
 	if id in [&"toji", &"mahito"]: cast.palm[0].z = 600.0
 	release = Pieces.new(cast, sheet)
@@ -99,7 +105,9 @@ func arms(pose: Body, ready: float, beat: float, phase: float, special: bool, ki
 	pose.lower[0] = lerpf(0.28, 2.63 - 0.084 * beat, ready)
 	pose.upper[1] = lerpf(-0.29, 0.24 - 0.075 * beat, ready)
 	pose.lower[1] = lerpf(0.04, 2.36 + 0.11 * beat, ready)
-	if special:
+	if _id == &"sukuna" and (special or phase < 0.0):
+		_dismantle(pose, ready, phase)
+	elif special:
 		_cast(pose, phase)
 	elif kick:
 		pose.upper[0] += 0.36 * lift - 0.26 * hit
@@ -113,6 +121,33 @@ func arms(pose: Body, ready: float, beat: float, phase: float, special: bool, ki
 		pose.upper[0] -= 1.26 * hit + 1.58 * dash
 		pose.lower[0] -= 0.78 * hit + 3.17 * dash
 		if _id == &"toji": pose.wrist[0] += 1.28 * dash
+
+func _dismantle(pose: Body, ready: float, phase: float) -> void:
+	var reach := 1.80 - 0.52 * smoothstep(1.0, 1.48, phase)
+	pose.head -= 0.10 * wind
+	pose.shoulder[0].x -= 6.0 * ready
+	pose.upper[0] = lerpf(0.27, lerpf(0.78 + 0.12 * wind, reach + 0.29, hit), ready)
+	pose.lower[0] = lerpf(0.28, lerpf(2.68 - 0.12 * wind, reach, hit), ready)
+	pose.upper[1] = lerpf(-0.29, -0.10 - 0.20 * wind, ready)
+	pose.lower[1] = lerpf(0.04, 1.78 + 0.15 * wind - 0.50 * hit, ready)
+	pose.wrist[1] = lerpf(pose.wrist[1], -0.12, ready)
+
+func join_hands(rig: Pieces, pose: Body, phase: float) -> void:
+	var close := smoothstep(0.20, 0.58, phase) * (1.0 - smoothstep(0.78, 0.97, phase))
+	if close <= 0.0: return
+	# Follow the raised hand as the torso tilts, then open into the first cut.
+	pose.shoulder[1] += Vector2(20, 4) * close
+	rig.set_arm_length(1, 1.0 + 0.34 * close)
+	var d := rig.set_data
+	var target := rig.fist(pose, 0) + Vector2(-7, 3) - pose.shoulder[1]
+	var upper: float = d.shoulder[1].distance_to(d.elbow[1]) * d.arm[1] * d.scale
+	var lower: float = (d.elbow[1].distance_to(d.wrist[1]) * d.arm[1] + 75.0 * d.fist[1]) * d.scale
+	var fold := acos(clampf((upper * upper + target.length_squared() - lower * lower) / (2.0 * upper * target.length()), -1.0, 1.0))
+	var angle := Pieces.down(target) - fold
+	var elbow := Vector2.DOWN.rotated(-angle) * upper
+	pose.upper[1] = lerpf(pose.upper[1], angle, close)
+	pose.lower[1] = lerpf(pose.lower[1], Pieces.down(target - elbow), close)
+	pose.wrist[1] -= 0.22 * close
 
 func _cast(pose: Body, phase: float) -> void:
 	var arc := 0.15 - 0.52 * smoothstep(1.0, 1.48, phase)

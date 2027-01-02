@@ -7,6 +7,8 @@
 
 Người dùng đã xác nhận MVP đạt. Bản Windows x64 gần nhất được đóng gói từ `aa52470` với Godot 4.5.1.
 
+- Sukuna tại Giao lộ Shibuya giơ ngón khi tụ Giải, kết ấn hai tay trong 1,5 giây rồi bung tay chém. [Khớp tay](../characters/enemies/story/layers/combat.gd) và [hiệu ứng](../characters/enemies/story/boss_fx.gd) tách tư thế tụ chiêu và mở Lãnh địa. [Tiếng hét](../characters/enemies/story/sukuna_cry.wav) theo âm lượng hiệu ứng, phát một lần lúc bắt đầu kết ấn. Godot headless đạt `tools/check_boss_domain.gd` với `-- --only=rules` và `-- --only=bosses`, `tools/check_regions.gd -- --only=saves` và `tools/check_boss_practice.gd`. Đã xem ảnh dựng CPU và nghe WAV riêng. Chưa thử trực tiếp. Nhật ký kiểm tra toàn dự án ở `.codex-attachments/trailer/verify-game.log`.
+
 - Trailer gameplay 30 giây nằm tại `.codex-attachments/trailer/JJK-2D-Trailer-v2.mp4` trên máy dựng, ngoài Git. Godot chạy `director.gd` với `--fixed-fps 30 --quit-after 810 --write-movie .codex-attachments/trailer/clean.avi` ở 1920×1080. Từ thư mục trailer, chạy `node edit.cjs` rồi `./encode.ps1` với nhạc và ảnh kết đã lưu. Bản 2 chỉnh tay thủ thế của Sukuna, đưa hiệu ứng ra trước ngón tay, ẩn vòng chọn và vạch báo đòn riêng khi quay. Đã xem cận cảnh và đối chiếu nhịp chém với bản đầu. Dùng Hình nhân rơm vì khi quay chiêu Rừng Đinh của Nobara, Godot báo lỗi đa giác tại dòng 136 của `characters/nobara/forest.gd`.
 
 - [Ba lớp chơi được](../characters/character_classes.gd) gồm Yuji, Megumi và Nobara. [Hồ sơ nhân vật](../world/accounts/local_accounts.gd) giữ tiến độ riêng theo ô. Ô Panda còn trong bản lưu cũ được đánh dấu ngừng hỗ trợ.

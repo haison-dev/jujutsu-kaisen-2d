@@ -87,6 +87,9 @@ func contact_reach(is_kicking: bool) -> float:
 func contact_height(is_kicking: bool) -> float:
 	return _kick.y if is_kicking else _punch.y
 
+func seal_center() -> Vector2:
+	return transform * active.fist(pose, 0).lerp(active.fist(pose, 1), 0.5)
+
 func cast_tip() -> Vector2:
 	if active != release or combat.tip == Vector2.ZERO:
 		return transform * active.fist(pose, 0)
@@ -116,7 +119,7 @@ func advance(dt: float, enemy, on_screen: bool) -> void:
 	scale = Vector2(side, 1.0) * size
 	var domain: Domain = enemy.boss_domain
 	if domain and domain.running:
-		_fight(_domain_pose(domain), false, -1.0, true)
+		_fight(_domain_pose(domain), false, -1.0, true, who == &"sukuna" and domain.phase == Domain.Phase.WINDUP)
 		return
 	var special: bool = enemy.charging > 0.0 or enemy.recovery > 0.0
 	var phase: float = enemy.attack_phase()
@@ -127,7 +130,7 @@ func advance(dt: float, enemy, on_screen: bool) -> void:
 		_guard_weight = 0.0
 		sample(side, -1.0, false, 0.0)
 
-func _fight(phase: float, kick: bool, blink: float, special: bool) -> void:
+func _fight(phase: float, kick: bool, blink: float, special: bool, sealing := false) -> void:
 	if phase >= 0.0:
 		# Raise the hands once on entry. Chained attacks keep the preceding guard.
 		var rise := smoothstep(0.0, 0.28 if special else 0.48, maxf(phase, blink))
@@ -135,7 +138,7 @@ func _fight(phase: float, kick: bool, blink: float, special: bool) -> void:
 		_guard_left = 0.65
 	else:
 		_guard_weight = smoothstep(0.0, 0.24, _guard_left) if _guard_left > 0.0 else 1.0
-	_pose(phase, kick, blink, special, _guard_weight, true)
+	_pose(phase, kick, blink, special, _guard_weight, true, sealing)
 
 func _domain_pose(domain: Domain) -> float:
 	var beats: Array = domain.rules.beats
@@ -167,7 +170,7 @@ func sample(side: float, phase: float, special: bool, _distance: float, is_kicki
 	if is_chaining: ready = 1.0
 	_pose(phase, is_kicking, -1.0, special, ready, is_chaining)
 
-func _pose(phase: float, is_kicking: bool, blink: float, special: bool, ready: float, fighting: bool) -> void:
+func _pose(phase: float, is_kicking: bool, blink: float, special: bool, ready: float, fighting: bool, sealing := false) -> void:
 	active.show()
 	var run := smoothstep(0.0, 1.0, gait.run_weight) * (1.0 - smoothstep(0.0, 0.32, phase))
 	if run > 0.0 and who != &"sukuna":
@@ -187,6 +190,8 @@ func _pose(phase: float, is_kicking: bool, blink: float, special: bool, ready: f
 	var lift := combat.lift
 	ready = maxf(ready, gait.weight)
 	var next := release if special and hit >= 0.5 else guard
+	# Open the casting hand only once the wrist has risen above the elbow.
+	if next == guard and (ready < 0.76 or (not special and phase >= 0.0)): next = combat.fists
 	if special and combat.clap and wind > 0.40: next = combat.clap
 	if not fighting and (phase < 0.0 or ready < 0.5 or (who == &"sukuna" and not special)): next = stand
 	_select(next)
@@ -218,6 +223,7 @@ func _pose(phase: float, is_kicking: bool, blink: float, special: bool, ready: f
 	_legs(d, wind, hit, body_x, lift)
 	pose.collar = Pieces.trunk(d, pose, d.neck)
 	_arms(d, breath, special, phase, ready, is_kicking)
+	if sealing: combat.join_hands(active, pose, phase)
 	if run > 0.0:
 		pose.mix(gait.run_pose, run)
 		# The running hood is separate, the combat collar is painted on the jacket.
@@ -310,7 +316,10 @@ func _arms(d: Dictionary, breath: float, special: bool, phase: float, ready: flo
 	combat.arms(pose, ready, breath, phase, special, is_kicking)
 	var extension := 1.0 if special or is_kicking else 1.0 + 0.20 * combat.hit
 	active.set_arm_length(1, 1.43 if active == combat.clap else extension)
-	_match_arm(ready, combat.hit if special else 0.0)
+	if who == &"sukuna" and not special and phase >= 0.0:
+		active.set_arm_length(0, 1.0)
+	else:
+		_match_arm(ready, combat.hit if special else 0.0)
 
 func _match_arm(ready: float, hit: float) -> void:
 	# Match the forearm first, then hide the small upper-arm difference under the torso.

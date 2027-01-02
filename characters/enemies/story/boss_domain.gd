@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal windup_changed(active: bool)
+
 # One map-wide attack per fight. Its origin anchors the cast and Todo's swap.
 enum Phase { IDLE, WINDUP, ACTIVE, RECOVERY }
 
@@ -18,7 +20,12 @@ const RULES := {
 
 var who: StringName
 var rules: Dictionary
-var phase := Phase.IDLE
+var phase := Phase.IDLE:
+	set(value):
+		var was_winding_up := phase == Phase.WINDUP
+		phase = value
+		if was_winding_up != (phase == Phase.WINDUP):
+			windup_changed.emit(phase == Phase.WINDUP)
 var center := Vector2.ZERO
 var impact_radius: float
 var age: float:

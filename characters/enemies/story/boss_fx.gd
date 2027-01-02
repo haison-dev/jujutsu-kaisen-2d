@@ -43,13 +43,17 @@ func melee(rig: Rig, phase: float, kick: bool, hit := Vector2.INF, blink := fals
 	Melee.draw(self, rig, phase, kick, hit, blink, _is_front, COLORS[rig.who][0])
 
 # Dismantle covers the whole locked strip on one beat, including its near end.
+static func dismantle_source(rig: Rig) -> Vector2:
+	# Keep the spinning strokes clear of the raised finger on either side.
+	return rig.cast_tip() + rig.transform.basis_xform(Vector2(47, -38))
+
 func dismantle(rig: Rig, end: Vector2, projection: Vector2, half_width: float, phase: float) -> void:
 	var palette: Array = COLORS[rig.who]
 	var tint: Color = palette[0]
 	var normal := (end / projection).normalized().orthogonal() * half_width * projection
 	if phase < 1.0:
 		if _is_front:
-			_charge(rig, rig.cast_tip(), phase, tint)
+			_charge(rig, dismantle_source(rig), phase, tint)
 		else:
 			var pinch := 1.0 - smoothstep(0.42, 1.0, phase)
 			for i in [-1, 1]:
@@ -162,6 +166,10 @@ func domain(rig: Rig, effect: Domain, center: Vector2, projection: Vector2) -> v
 		var elapsed: float = (1.0 if recovery else progress) * effect.rules.seconds[1]
 		beat = effect.rules.beats.bsearch(elapsed, false)
 	if beat > 0 and beat % 2 == 0: side = -side
+	# Draw the buildup behind the seal so both hands stay visible.
+	if rig.who == &"sukuna" and (winding or is_inf(pulse)):
+		if _is_front: return
+		_charge(rig, rig.seal_center(), progress if winding else 1.0, palette[0])
 	if _is_front:
 		if winding or is_inf(pulse):
 			_charge(rig, rig.cast_tip(), progress if winding else 1.0, palette[0])

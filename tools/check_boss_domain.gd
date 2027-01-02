@@ -17,6 +17,7 @@ func run() -> void:
 		if only in ["", "rules"]:
 			check_clock()
 			check_opening()
+			check_sukuna_cues()
 			check_cuts()
 			check_crossing_slash()
 			check_crossing_run()
@@ -124,6 +125,49 @@ func check_opening() -> void:
 	# A stun during the warning does not close it.
 	boss.apply_control(boss.ControlKind.STUN, 3.0)
 	check(wait_for(stage, Phase.ACTIVE, 1.6), "Choáng làm kẹt lãnh địa")
+	stage.free()
+
+func check_sukuna_cues() -> void:
+	var stage := duel("sukuna_cues.cfg")
+	var boss := stage.encounters.sukuna
+	var domain := boss.boss_domain
+	var rig := boss.layers
+	var voice := stage.settings.boss_voice
+	var events: Array[bool] = []
+	domain.windup_changed.connect(func(active: bool) -> void: events.append(active))
+	stage.settings.set_audio({"effects": 70, "music": 0})
+	for side in [-1, 1]:
+		boss.facing = -side
+		rig.reset(boss.position, boss.facing)
+		rig.sample(side, 0.68, true, 0.0)
+		var gap := Enemy.BossFX.dismantle_source(rig) - rig.cast_tip()
+		check(gap.x * side > 40 and gap.y < -30, "Tụ chiêu che tay Sukuna hướng %d" % side)
+		domain.reset()
+		events.clear()
+		domain.open(boss.position, stage.hero.position)
+		check(voice.stream == preload("res://characters/enemies/story/sukuna_cry.wav"), "Thiếu tiếng hét mở lãnh địa")
+		for i in 126:
+			domain.advance(1.0 / 120)
+			rig.advance(1.0 / 120, boss, true)
+		var far := rig.active.fist(rig.pose, 0)
+		var near := rig.active.fist(rig.pose, 1)
+		check(far.distance_to(near) < 32 and near.y < rig.pose.hips.y, "Sukuna chưa chụm tay kết ấn")
+		check(rig.seal_center().is_equal_approx(rig.transform * far.lerp(near, 0.5)), "Chú lực lệch khỏi tâm ấn")
+		domain.advance(0.46)
+		rig.advance(TICK, boss, true)
+		check(rig.active == rig.release and is_equal_approx(rig.active.set_data.arm[1], 1.0), "Chưa bung tay khi chém")
+		domain.advance(5.0)
+		check(events == [true, false] and voice.stream == null, "Tiếng hét lặp theo nhịp chém")
+	domain.reset()
+	domain.open(boss.position, stage.hero.position)
+	boss.reset()
+	check(voice.stream == null, "Đặt lại trận chưa ngắt tiếng hét")
+	domain.open(boss.position, stage.hero.position)
+	stage.settings.set_audio({"effects": 0, "music": 0})
+	check(voice.stream == null, "Tắt hiệu ứng chưa ngắt tiếng hét")
+	domain.reset()
+	domain.open(boss.position, stage.hero.position)
+	check(voice.stream == null, "Vẫn hét khi đã tắt hiệu ứng")
 	stage.free()
 
 func check_cuts() -> void:
